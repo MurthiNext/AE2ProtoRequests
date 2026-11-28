@@ -1,0 +1,36 @@
+package com.murthinext.ae2pr.mixin.minecraft.world.level.block;
+
+import com.murthinext.ae2pr.block.sculk.SculkInfection;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.MultifaceSpreader;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(MultifaceSpreader.class)
+public abstract class MultifaceSpreaderMixin {
+
+    @Inject(method = "spreadToFace", at = @At("RETURN"))
+    private void ae2pr$infectAfterVeinPlacement(
+            LevelAccessor level,
+            MultifaceSpreader.SpreadPos spreadPos,
+            boolean worldGen,
+            CallbackInfoReturnable<Optional<MultifaceSpreader.SpreadPos>> cir) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        Optional<MultifaceSpreader.SpreadPos> result = cir.getReturnValue();
+        if (result.isEmpty()) {
+            return;
+        }
+        BlockPos pos = spreadPos.pos();
+        if (level.getBlockState(pos).is(Blocks.SCULK_VEIN)) {
+            SculkInfection.tryInfectAdjacent(serverLevel, pos);
+        }
+    }
+}

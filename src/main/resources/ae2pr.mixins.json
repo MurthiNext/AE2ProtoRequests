@@ -36,7 +36,10 @@
         "ae2.worldgen.meteorite.MeteoriteStructureMixin",
         "ae2cs.common.me.logic.IntegratedInterfaceLogicMixin",
         "extendedae.common.inventory.OversizeConfigInventoryMixin",
-        "minecraft.world.entity.item.ItemEntityMixin"
+        "minecraft.world.entity.item.ItemEntityMixin",
+        "minecraft.world.level.block.MultifaceSpreaderMixin",
+        "minecraft.world.level.block.SculkVeinBlockMixin",
+        "minecraft.world.level.block.entity.SculkShriekerBlockEntityMixin"
     ],
     "client": [
         "ae2.accessor.CPUSelectionListAccessor",

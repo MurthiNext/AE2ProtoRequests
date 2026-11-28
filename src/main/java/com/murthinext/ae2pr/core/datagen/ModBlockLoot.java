@@ -62,15 +62,11 @@ public final class ModBlockLoot extends BlockLootSubProvider {
             dropSelf(block);
         }
 
-        budding(
+        add(
                 ModBlocks.FLAWLESS_BUDDING_SCULK_CRYSTAL.get(),
-                ModBlocks.FLAWED_BUDDING_SCULK_CRYSTAL.get());
-        budding(
-                ModBlocks.FLAWED_BUDDING_SCULK_CRYSTAL.get(),
-                ModBlocks.CHIPPED_BUDDING_SCULK_CRYSTAL.get());
-        budding(
-                ModBlocks.CHIPPED_BUDDING_SCULK_CRYSTAL.get(),
-                ModBlocks.DAMAGED_BUDDING_SCULK_CRYSTAL.get());
+                createSingleItemTable(ModBlocks.FLAWED_BUDDING_SCULK_CRYSTAL.get()));
+        budding(ModBlocks.FLAWED_BUDDING_SCULK_CRYSTAL.get(), ModBlocks.CHIPPED_BUDDING_SCULK_CRYSTAL.get());
+        budding(ModBlocks.CHIPPED_BUDDING_SCULK_CRYSTAL.get(), ModBlocks.DAMAGED_BUDDING_SCULK_CRYSTAL.get());
         budding(ModBlocks.DAMAGED_BUDDING_SCULK_CRYSTAL.get(), ModBlocks.SCULK_CRYSTAL_BLOCK.get());
 
         sculkBud(ModBlocks.SMALL_SCULK_CRYSTAL_BUD.get());
@@ -78,18 +74,10 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         sculkBud(ModBlocks.LARGE_SCULK_CRYSTAL_BUD.get());
         sculkCluster(ModBlocks.SCULK_CRYSTAL_CLUSTER.get());
 
-        add(
-                ModBlocks.METEORITE_IRON_ORE.get(),
-                createOreDrop(ModBlocks.METEORITE_IRON_ORE.get(), Items.RAW_IRON));
-        add(
-                ModBlocks.METEORITE_GOLD_ORE.get(),
-                createOreDrop(ModBlocks.METEORITE_GOLD_ORE.get(), Items.RAW_GOLD));
-        add(
-                ModBlocks.METEORITE_DIAMOND_ORE.get(),
-                createOreDrop(ModBlocks.METEORITE_DIAMOND_ORE.get(), Items.DIAMOND));
-        add(
-                ModBlocks.METEORITE_EMERALD_ORE.get(),
-                createOreDrop(ModBlocks.METEORITE_EMERALD_ORE.get(), Items.EMERALD));
+        add(ModBlocks.METEORITE_IRON_ORE.get(), createOreDrop(ModBlocks.METEORITE_IRON_ORE.get(), Items.RAW_IRON));
+        add(ModBlocks.METEORITE_GOLD_ORE.get(), createOreDrop(ModBlocks.METEORITE_GOLD_ORE.get(), Items.RAW_GOLD));
+        add(ModBlocks.METEORITE_DIAMOND_ORE.get(), createOreDrop(ModBlocks.METEORITE_DIAMOND_ORE.get(), Items.DIAMOND));
+        add(ModBlocks.METEORITE_EMERALD_ORE.get(), createOreDrop(ModBlocks.METEORITE_EMERALD_ORE.get(), Items.EMERALD));
         add(
                 ModBlocks.METEORITE_ZIRCON_ORE.get(),
                 createOreDrop(ModBlocks.METEORITE_ZIRCON_ORE.get(), ModItems.ZIRCON.get()));
@@ -106,18 +94,14 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                                         .setRolls(ConstantValue.exactly(1.0F))
                                         .add(LootItem.lootTableItem(patternBuffer)
                                                 .apply(CopyNbtFunction.copyData(ContextNbtProvider.BLOCK_ENTITY)
-                                                        .copy(
-                                                                "shared_fluids",
-                                                                "BlockEntityTag.shared_fluids"))))));
+                                                        .copy("shared_fluids", "BlockEntityTag.shared_fluids"))))));
     }
 
     private void budding(Block block, Block fallback) {
         add(
                 block,
                 createSilkTouchDispatchTable(
-                        block,
-                        LootItem.lootTableItem(fallback)
-                                .when(ExplosionCondition.survivesExplosion())));
+                        block, LootItem.lootTableItem(fallback).when(ExplosionCondition.survivesExplosion())));
     }
 
     private void sculkBud(Block bud) {
@@ -125,11 +109,10 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                 bud,
                 createSilkTouchDispatchTable(
                         bud,
-                        LootItem.lootTableItem(
-                                        ModMaterials.SCULK_CRYSTAL
-                                                .item(Form.DUST)
-                                                .orElseThrow()
-                                                .get())
+                        LootItem.lootTableItem(ModMaterials.SCULK_CRYSTAL
+                                        .item(Form.DUST)
+                                        .orElseThrow()
+                                        .get())
                                 .when(ExplosionCondition.survivesExplosion())));
     }
 
