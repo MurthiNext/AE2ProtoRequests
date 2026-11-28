@@ -13,6 +13,7 @@ import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
@@ -82,6 +83,8 @@ public final class ServerConfig {
     private static final ForgeConfigSpec.IntValue CRYSTAL_REACTOR_CERTUS_WEIGHT;
     private static final ForgeConfigSpec.IntValue CRYSTAL_REACTOR_ENERGIZED_WEIGHT;
     private static final ForgeConfigSpec.IntValue CRYSTAL_REACTOR_OVERLOAD_WEIGHT;
+
+    private static final ForgeConfigSpec.BooleanValue SHRIEKER_REQUIRES_CAN_SUMMON;
 
     private static final ForgeConfigSpec.DoubleValue LOSSY_SPEED_PER_CARD;
     private static final ForgeConfigSpec.DoubleValue LOSSY_ENERGY_MULTIPLIER_PER_CARD;
@@ -221,6 +224,12 @@ public final class ServerConfig {
                 .defineInRange("energizedWeight", 1, 0, 1_000_000);
         CRYSTAL_REACTOR_OVERLOAD_WEIGHT = BUILDER.comment("水晶反应器 AE2 Lightning Tech 过载水晶母岩的材质权重")
                 .defineInRange("overloadWeight", 1, 0, 1_000_000);
+        BUILDER.pop();
+
+        BUILDER.push("sculkCrystal");
+        SHRIEKER_REQUIRES_CAN_SUMMON = BUILDER.comment(
+                        "通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）")
+                .define("shriekerRequiresCanSummon", false);
         BUILDER.pop();
 
         BUILDER.push("upgradeCards");
@@ -471,6 +480,10 @@ public final class ServerConfig {
         };
     }
 
+    public static boolean shriekerRequiresCanSummon() {
+        return read(SHRIEKER_REQUIRES_CAN_SUMMON);
+    }
+
     public static double lossySpeedPerCard() {
         return read(LOSSY_SPEED_PER_CARD);
     }
@@ -485,7 +498,7 @@ public final class ServerConfig {
 
     public static List<String> collapseExtraBlocks() {
         return read(COLLAPSE_EXTRA_BLOCKS).stream()
-                .filter(String.class::isInstance)
+                .filter(Objects::nonNull)
                 .map(String.class::cast)
                 .toList();
     }
