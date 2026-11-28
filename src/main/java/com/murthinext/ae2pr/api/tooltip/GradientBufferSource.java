@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.tooltip;
+package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;

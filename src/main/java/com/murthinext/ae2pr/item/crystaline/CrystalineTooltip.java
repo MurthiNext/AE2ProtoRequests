@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.item.crystaline;
 
-import com.murthinext.ae2pr.client.tooltip.TooltipRenderer;
+import com.murthinext.ae2pr.api.tooltip.TooltipRenderer;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;

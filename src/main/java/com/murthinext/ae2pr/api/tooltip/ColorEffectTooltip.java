@@ -1,7 +1,7 @@
-package com.murthinext.ae2pr.client.tooltip;
+package com.murthinext.ae2pr.api.tooltip;
 
 import com.murthinext.ae2pr.api.text.GradientText;
-import com.murthinext.ae2pr.client.tooltip.ColorEffectLine.Segment;
+import com.murthinext.ae2pr.api.tooltip.ColorEffectComponent.Segment;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;
@@ -16,18 +16,18 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 @OnlyIn(Dist.CLIENT)
-public final class ColorEffectClientTooltip extends ClientTextTooltip {
+public final class ColorEffectTooltip extends ClientTextTooltip {
 
     private static final int TRANSPARENT_LIGHT = 15728880;
 
     private static final float SWITCH_STEPS_PER_SECOND = 4.0F;
     private static final float GRADIENT_LOOPS_PER_SECOND = 0.5F;
 
-    private final ColorEffectLine line;
+    private final ColorEffectComponent line;
 
-    public ColorEffectClientTooltip(ColorEffectLine line) {
+    public ColorEffectTooltip(ColorEffectComponent line) {
         // 保留原版文本及样式，供 Modern UI 等识别标题。
-        super(ColorEffectLine.toComponent(line.segments()).getVisualOrderText());
+        super(ColorEffectComponent.toComponent(line.segments()).getVisualOrderText());
         this.line = line;
     }
 

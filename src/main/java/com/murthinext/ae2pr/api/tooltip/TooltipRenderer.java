@@ -1,9 +1,9 @@
-package com.murthinext.ae2pr.client.tooltip;
+package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.api.text.GradientText;
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.client.tooltip.ColorEffectLine.Segment;
+import com.murthinext.ae2pr.api.tooltip.ColorEffectComponent.Segment;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -70,7 +70,7 @@ public final class TooltipRenderer {
     // 元素列表中是否包含特效文本
     public static boolean containsEffect(List<Either<FormattedText, TooltipComponent>> elements) {
         for (var element : elements) {
-            if (element.left().filter(ColorEffectLine::containsEffect).isPresent()) {
+            if (element.left().filter(ColorEffectComponent::containsEffect).isPresent()) {
                 return true;
             }
         }
@@ -94,15 +94,16 @@ public final class TooltipRenderer {
 
     private static void prepareText(
             FormattedText text, List<Either<FormattedText, TooltipComponent>> result, Font font, int maxWidth) {
-        if (ColorEffectLine.containsEffect(text)) {
-            List<Segment> segments = ColorEffectLine.collect(text);
-            List<List<Segment>> lines =
-                    font == null ? ColorEffectLine.split(segments) : ColorEffectLine.wrap(segments, font, maxWidth);
+        if (ColorEffectComponent.containsEffect(text)) {
+            List<Segment> segments = ColorEffectComponent.collect(text);
+            List<List<Segment>> lines = font == null
+                    ? ColorEffectComponent.split(segments)
+                    : ColorEffectComponent.wrap(segments, font, maxWidth);
             for (List<Segment> line : lines) {
-                if (ColorEffectLine.hasEffect(line)) {
-                    result.add(Either.right(new ColorEffectLine(line)));
+                if (ColorEffectComponent.hasEffect(line)) {
+                    result.add(Either.right(new ColorEffectComponent(line)));
                 } else {
-                    result.add(Either.left(ColorEffectLine.toComponent(line)));
+                    result.add(Either.left(ColorEffectComponent.toComponent(line)));
                 }
             }
             return;

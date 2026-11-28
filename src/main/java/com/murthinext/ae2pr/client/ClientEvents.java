@@ -2,11 +2,11 @@ package com.murthinext.ae2pr.client;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
+import com.murthinext.ae2pr.api.tooltip.TooltipRenderer;
 import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderRounds;
 import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderState;
-import com.murthinext.ae2pr.client.tooltip.FormulaTooltip;
-import com.murthinext.ae2pr.client.tooltip.TooltipRenderer;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
 import com.murthinext.ae2pr.item.upgrade.MachineUpgradeCardItem;
 import net.minecraft.client.Minecraft;
@@ -48,7 +48,7 @@ public final class ClientEvents {
                                     && component.getContents() instanceof TranslatableContents contents
                                     && contents.getKey().equals("tooltip.ae2pr.machine_upgrade.formula"))
                             .isPresent()
-                    ? Either.right(new FormulaTooltip(card.definition().formula(), maxWidth))
+                    ? Either.right(new FormulaComponent(card.definition().formula(), maxWidth))
                     : element);
         }
         var prepared = TooltipRenderer.prepareElements(elements, Minecraft.getInstance().font, maxWidth);

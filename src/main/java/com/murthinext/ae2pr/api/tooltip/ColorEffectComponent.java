@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.tooltip;
+package com.murthinext.ae2pr.api.tooltip;
 
 import com.murthinext.ae2pr.api.text.GradientText;
 import java.util.ArrayList;
@@ -11,7 +11,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
-public record ColorEffectLine(List<Segment> segments) implements TooltipComponent {
+public record ColorEffectComponent(List<Segment> segments) implements TooltipComponent {
 
     private static final GradientText.StyledEffectConsumer<Boolean> EFFECT_FINDER =
             new GradientText.StyledEffectConsumer<>() {
@@ -26,7 +26,7 @@ public record ColorEffectLine(List<Segment> segments) implements TooltipComponen
                 }
             };
 
-    public ColorEffectLine(List<Segment> segments) {
+    public ColorEffectComponent(List<Segment> segments) {
         this.segments = List.copyOf(segments);
     }
 

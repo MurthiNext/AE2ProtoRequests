@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.sound;
+package com.murthinext.ae2pr.client;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.machine.MachineBlock;

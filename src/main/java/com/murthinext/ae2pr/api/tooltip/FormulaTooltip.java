@@ -1,15 +1,18 @@
-package com.murthinext.ae2pr.client.tooltip;
+package com.murthinext.ae2pr.api.tooltip;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
-public final class FormulaClientTooltip implements ClientTooltipComponent {
+@OnlyIn(Dist.CLIENT)
+public final class FormulaTooltip implements ClientTooltipComponent {
     private final FormulaLayout.Box layout;
     private final float scale;
 
-    public FormulaClientTooltip(FormulaTooltip tooltip) {
+    public FormulaTooltip(FormulaComponent tooltip) {
         layout = new FormulaLayout(Minecraft.getInstance().font).formula(tooltip.formula());
         scale = Math.min(1, Math.max(1, tooltip.maxWidth()) / Math.max(1, layout.width()));
     }

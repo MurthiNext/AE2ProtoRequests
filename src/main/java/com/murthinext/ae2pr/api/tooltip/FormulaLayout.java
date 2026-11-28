@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.tooltip;
+package com.murthinext.ae2pr.api.tooltip;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.math.LatexFormula;
