@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
-import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -19,15 +19,12 @@ public final class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ae2pr.MODID);
 
-    public static final RegistryObject<BlockEntityType<BlockEntity>> CERTUS_QUARTZ_CRYSTAL_MACHINE_PART =
-            BLOCK_ENTITIES.register(
-                    "certus_quartz_crystal_machine_part",
-                    () -> BlockEntityType.Builder.of(
-                                    MachinePartBlock::createBlockEntity,
-                                    ModBlocks.machineParts().stream()
-                                            .map(BlockDef::get)
-                                            .toArray(Block[]::new))
-                            .build(null));
+    public static final RegistryObject<BlockEntityType<BlockEntity>> MACHINE_PART = BLOCK_ENTITIES.register(
+            "machine_part",
+            () -> BlockEntityType.Builder.of(
+                            MachinePartBlock::createBlockEntity,
+                            ModBlocks.machineParts().stream().map(BlockDef::get).toArray(Block[]::new))
+                    .build(null));
 
     public static final RegistryObject<BlockEntityType<MENetworkAccessHatchBlockEntity>> ME_NETWORK_ACCESS_HATCH =
             BLOCK_ENTITIES.register(

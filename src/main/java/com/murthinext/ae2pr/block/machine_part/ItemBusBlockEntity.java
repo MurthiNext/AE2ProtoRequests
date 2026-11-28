@@ -36,7 +36,7 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
     private LazyOptional<IItemHandler> storageCapability;
 
     public ItemBusBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.CERTUS_QUARTZ_CRYSTAL_MACHINE_PART.get(), pos, state);
+        super(ModBlockEntities.MACHINE_PART.get(), pos, state);
         int slotLimit = MachinePartBlock.itemCapacity(state);
         this.storage = new ItemStackHandler(MachinePartBlock.itemSlotCount(state)) {
             @Override

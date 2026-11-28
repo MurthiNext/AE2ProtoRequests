@@ -25,7 +25,7 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
     private boolean recipeIsolated;
 
     public FluidHatchBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.CERTUS_QUARTZ_CRYSTAL_MACHINE_PART.get(), pos, state);
+        super(ModBlockEntities.MACHINE_PART.get(), pos, state);
         fluidStorage = new MachinePartFluidStorage(this);
     }
 
