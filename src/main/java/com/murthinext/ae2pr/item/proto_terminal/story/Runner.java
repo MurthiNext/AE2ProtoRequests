@@ -239,7 +239,7 @@ public final class Runner {
                 output = output.substring(separator + 1).stripLeading();
             }
             boolean reply = hasTag(tags, "reply");
-            int delay = Integer.parseInt(tag(tags, "delay", reply ? "500" : "0"));
+            int delay = Integer.parseInt(tag(tags, "delay", reply ? "1000" : "0"));
             if (delay < 0 || delay > 60000) {
                 throw new IllegalArgumentException("Story delay must be between 0 and 60000 ms");
             }

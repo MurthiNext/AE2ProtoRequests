@@ -16,6 +16,8 @@ public final class Starfield {
     private static final int FIELD_MASK = FIELD_SIZE - 1;
     private static final int FIELD_PERIOD = 2048;
     private static final int MESH_STEP = 10;
+    private static final float PAN_FOLLOW = 0.18F;
+    private static final float PAN_DECAY_MILLIS = 90;
     private static final int[] NEBULA = createNebula();
     private static final int[] STAR_COLORS = {0xC8DBFF, 0xE1EEFF, 0xBCDDE8, 0xF8DEBC};
 
@@ -27,6 +29,7 @@ public final class Starfield {
     private final Layer[] stars = {
         new Layer(0.22F, 24, 0.65F, 0.55F), new Layer(0.55F, 37, 0.58F, 0.8F), new Layer(1, 63, 0.62F, 1.1F)
     };
+    private long lastFrame = -1;
 
     public Starfield(int x, int y, int width, int height) {
         halfWidth = width / 2.0F;
@@ -44,6 +47,8 @@ public final class Starfield {
         private float scale = 1;
         private float offsetX;
         private float offsetY;
+        private float targetX;
+        private float targetY;
 
         private Layer(float depth, int spacing, float density, float size) {
             this.depth = depth;
@@ -53,8 +58,13 @@ public final class Starfield {
         }
 
         private void pan(float deltaX, float deltaY) {
-            offsetX += deltaX * depth;
-            offsetY += deltaY * depth;
+            targetX += deltaX * depth * PAN_FOLLOW;
+            targetY += deltaY * depth * PAN_FOLLOW;
+        }
+
+        private void approach(float blend) {
+            offsetX = Mth.lerp(blend, offsetX, targetX);
+            offsetY = Mth.lerp(blend, offsetY, targetY);
         }
 
         private void zoom(float zoom, float anchorX, float anchorY) {
@@ -62,6 +72,8 @@ public final class Starfield {
             float ratio = target / scale;
             offsetX = anchorX - (anchorX - offsetX) * ratio;
             offsetY = anchorY - (anchorY - offsetY) * ratio;
+            targetX = anchorX - (anchorX - targetX) * ratio;
+            targetY = anchorY - (anchorY - targetY) * ratio;
             scale = target;
         }
     }
@@ -77,6 +89,15 @@ public final class Starfield {
         nebula.zoom(zoom, anchorX, anchorY);
         for (Layer layer : stars) {
             layer.zoom(zoom, anchorX, anchorY);
+        }
+    }
+
+    public void updatePan(long now) {
+        float blend = lastFrame < 0 ? 1 : (float) -Math.expm1(-(now - lastFrame) / PAN_DECAY_MILLIS);
+        lastFrame = now;
+        nebula.approach(blend);
+        for (Layer layer : stars) {
+            layer.approach(blend);
         }
     }
 

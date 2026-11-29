@@ -242,6 +242,7 @@ public final class TerminalScreen extends Screen {
         }
         updateTransitions(now);
         updateZoom(now);
+        starfield.updatePan(now);
         if (detail != null && detailClosingStarted < 0 && terminalClosingStarted < 0) {
             detail.update(now);
         }
@@ -834,7 +835,8 @@ public final class TerminalScreen extends Screen {
         if (panning && button == 0) {
             float nextPanX = Mth.clamp(panX + (float) (dragX / canvasScale), -PAN_LIMIT, PAN_LIMIT);
             float nextPanY = Mth.clamp(panY + (float) (dragY / canvasScale), -PAN_LIMIT, PAN_LIMIT);
-            starfield.pan(nextPanX - panX, nextPanY - panY);
+            float motion = minecraft.options.screenEffectScale().get().floatValue();
+            starfield.pan((nextPanX - panX) * motion, (nextPanY - panY) * motion);
             panX = nextPanX;
             panY = nextPanY;
             updateNodePositions(Util.getMillis() - openingStarted);
