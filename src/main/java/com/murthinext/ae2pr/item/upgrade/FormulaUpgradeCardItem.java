@@ -11,10 +11,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-public class MachineUpgradeCardItem extends UpgradeCardItem {
+public class FormulaUpgradeCardItem extends UpgradeCardItem {
     private final MachineUpgradeDefinition definition;
 
-    public MachineUpgradeCardItem(Properties properties, MachineUpgradeDefinition definition) {
+    public FormulaUpgradeCardItem(Properties properties, MachineUpgradeDefinition definition) {
         super(properties);
         this.definition = definition;
     }

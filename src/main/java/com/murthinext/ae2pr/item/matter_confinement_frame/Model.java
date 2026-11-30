@@ -25,17 +25,17 @@ import net.minecraftforge.client.model.geometry.IGeometryLoader;
 import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
 import org.jetbrains.annotations.Nullable;
 
-public final class MatterConfinementFrameModel implements IUnbakedGeometry<MatterConfinementFrameModel> {
+public final class Model implements IUnbakedGeometry<Model> {
 
-    public static final IGeometryLoader<MatterConfinementFrameModel> LOADER =
-            (json, context) -> new MatterConfinementFrameModel(
+    public static final IGeometryLoader<Model> LOADER =
+            (json, context) -> new Model(
                     ElementsModel.Loader.INSTANCE.read(json, context),
                     new Crystal(json.getAsJsonObject("crystal")));
 
     private final ElementsModel frame;
     private final Crystal crystal;
 
-    private MatterConfinementFrameModel(ElementsModel frame, Crystal crystal) {
+    private Model(ElementsModel frame, Crystal crystal) {
         this.frame = frame;
         this.crystal = crystal;
     }

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.component;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.murthinext.ae2pr.item.proto_terminal.render.ShapeRenderer;
+import com.murthinext.ae2pr.item.proto_terminal.ShapeRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;

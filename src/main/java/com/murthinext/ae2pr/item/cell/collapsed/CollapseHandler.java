@@ -30,12 +30,12 @@ public final class CollapseHandler {
 
     @Nullable
     public static ItemStack tryCollapse(BlockEntity blockEntity) {
-        return collapse(CollapseSources.of(blockEntity));
+        return collapse(Sources.of(blockEntity));
     }
 
     @Nullable
     public static ItemStack tryCollapse(ResourceLocation id, IItemHandler handler) {
-        return CollapseMatcher.allows(id) ? collapse(List.of(CollapseSource.of(id, handler))) : null;
+        return Matcher.allows(id) ? collapse(List.of(Source.of(id, handler))) : null;
     }
 
     public static void dropBufferedContents(
@@ -68,7 +68,7 @@ public final class CollapseHandler {
 
     private static boolean collapseBufferedItems(
             ResourceLocation id, Map<AEKey, BigInteger> keys, Consumer<ItemStack> drop) {
-        if (!ServerConfig.collapseEnabled() || !CollapseMatcher.allows(id)) {
+        if (!ServerConfig.collapseEnabled() || !Matcher.allows(id)) {
             return false;
         }
         BigInteger total = BigInteger.ZERO;
@@ -115,7 +115,7 @@ public final class CollapseHandler {
     }
 
     @Nullable
-    public static ResourceLocation idOf(@Nullable Object owner) {
+    static ResourceLocation idOf(@Nullable Object owner) {
         if (owner instanceof IPart part) {
             return BuiltInRegistries.ITEM.getKey(part.getPartItem().asItem());
         }
@@ -126,14 +126,14 @@ public final class CollapseHandler {
     }
 
     @Nullable
-    private static ItemStack collapse(List<CollapseSource> sources) {
+    private static ItemStack collapse(List<Source> sources) {
         if (!ServerConfig.collapseEnabled() || sources.isEmpty()) {
             return null;
         }
         var stacks = new ArrayList<GenericStack>();
-        var accepted = new ArrayList<CollapseSource>(sources.size());
+        var accepted = new ArrayList<Source>(sources.size());
         for (var source : sources) {
-            if (CollapseMatcher.allows(source.id())) {
+            if (Matcher.allows(source.id())) {
                 accepted.add(source);
                 stacks.addAll(source.read());
             }

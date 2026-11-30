@@ -17,6 +17,6 @@ public class CollapsedCellHandler implements ICellHandler {
     @Nullable
     @Override
     public StorageCell getCellInventory(ItemStack is, @Nullable ISaveProvider host) {
-        return isCell(is) ? new CollapsedCellInventory(is, host) : null;
+        return isCell(is) ? new CellInventory(is, host) : null;
     }
 }

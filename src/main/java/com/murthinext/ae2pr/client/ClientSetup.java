@@ -19,7 +19,7 @@ import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.core.registry.ModMenus;
-import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameModel;
+import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryRenderer;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -104,7 +104,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
         event.register("sky_dome_annihilation_plane", SkyDomeAnnihilationPlaneModel.LOADER);
-        event.register("matter_confinement_frame", MatterConfinementFrameModel.LOADER);
+        event.register("matter_confinement_frame", Model.LOADER);
     }
 
     @SubscribeEvent

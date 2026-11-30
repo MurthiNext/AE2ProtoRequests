@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 坍缩物品存储元件的内容视图：网络只能读取与抽取，存入一律拒绝。
  */
-public class CollapsedCellInventory implements StorageCell {
+class CellInventory implements StorageCell {
 
     private final ItemStack cell;
     private final List<GenericStack> contents;
@@ -25,7 +25,7 @@ public class CollapsedCellInventory implements StorageCell {
     @Nullable
     private final ISaveProvider host;
 
-    public CollapsedCellInventory(ItemStack cell, @Nullable ISaveProvider host) {
+    CellInventory(ItemStack cell, @Nullable ISaveProvider host) {
         this.cell = cell;
         this.contents = new ArrayList<>(CollapsedCellItem.readContents(cell));
         this.host = host;

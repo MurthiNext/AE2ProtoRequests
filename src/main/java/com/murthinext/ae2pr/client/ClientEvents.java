@@ -8,7 +8,7 @@ import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderRounds;
 import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderState;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
-import com.murthinext.ae2pr.item.upgrade.MachineUpgradeCardItem;
+import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -42,7 +42,7 @@ public final class ClientEvents {
         }
         // 特效行由自定义组件渲染，需在此处自行折行
         int maxWidth = event.getMaxWidth() > 0 ? event.getMaxWidth() : event.getScreenWidth() - 32;
-        if (stack.getItem() instanceof MachineUpgradeCardItem card) {
+        if (stack.getItem() instanceof FormulaUpgradeCardItem card) {
             elements.replaceAll(element -> element.left()
                             .filter(text -> text instanceof Component component
                                     && component.getContents() instanceof TranslatableContents contents

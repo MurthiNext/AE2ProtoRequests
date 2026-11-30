@@ -12,35 +12,35 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
-public final class CollapseSource {
+final class Source {
 
     private final ResourceLocation id;
-    private final Collapsible content;
+    private final Content content;
 
-    private CollapseSource(ResourceLocation id, Collapsible content) {
+    private Source(ResourceLocation id, Content content) {
         this.id = id;
         this.content = content;
     }
 
     @Nullable
-    public ResourceLocation id() {
+    ResourceLocation id() {
         return id;
     }
 
-    public List<GenericStack> read() {
+    List<GenericStack> read() {
         return content.readContents();
     }
 
-    public void clear() {
+    void clear() {
         content.clearContents();
     }
 
-    public static CollapseSource of(ResourceLocation id, Collapsible content) {
-        return new CollapseSource(id, content);
+    static Source of(ResourceLocation id, Content content) {
+        return new Source(id, content);
     }
 
-    public static CollapseSource of(ResourceLocation id, GenericInternalInventory inventory) {
-        return of(id, new Collapsible() {
+    static Source of(ResourceLocation id, GenericInternalInventory inventory) {
+        return of(id, new Content() {
             @Override
             public List<GenericStack> readContents() {
                 var stacks = new ArrayList<GenericStack>(inventory.size());
@@ -66,8 +66,8 @@ public final class CollapseSource {
         });
     }
 
-    public static CollapseSource of(ResourceLocation id, IItemHandler handler) {
-        return of(id, new Collapsible() {
+    static Source of(ResourceLocation id, IItemHandler handler) {
+        return of(id, new Content() {
             @Override
             public List<GenericStack> readContents() {
                 var stacks = new ArrayList<GenericStack>(handler.getSlots());

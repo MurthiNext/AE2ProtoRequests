@@ -18,7 +18,7 @@ final class CrystalMaterial {
     private final double specularPower;
     private final double rimStrength;
 
-    public CrystalMaterial(JsonObject settings) {
+    CrystalMaterial(JsonObject settings) {
         var direction = settings.getAsJsonArray("light_direction");
         light = new Vector3d(
                         direction.get(0).getAsDouble(),
@@ -41,7 +41,7 @@ final class CrystalMaterial {
         rimStrength = GsonHelper.getAsDouble(settings, "rim_strength");
     }
 
-    public Lighting shade(Vector3d normal) {
+    Lighting shade(Vector3d normal) {
         double edge = 1 - Math.abs(normal.z);
         double body = ambient + diffuse * Math.max(0, light.dot(normal));
         double highlight = specular * Math.pow(Math.max(0, halfway.dot(normal)), specularPower);
@@ -55,9 +55,9 @@ final class CrystalMaterial {
                 highlight + rim * reflectionTint.z);
     }
 
-    public record Lighting(int alpha, double body, double redReflection, double greenReflection, double blueReflection) {
+    record Lighting(int alpha, double body, double redReflection, double greenReflection, double blueReflection) {
 
-        public int color(double[] pigment) {
+        int color(double[] pigment) {
             int red = toSrgb(pigment[0] * body + redReflection);
             int green = toSrgb(pigment[1] * body + greenReflection);
             int blue = toSrgb(pigment[2] * body + blueReflection);

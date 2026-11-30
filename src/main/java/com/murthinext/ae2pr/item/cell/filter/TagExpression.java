@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code &} 与、{@code |} 或、{@code ^} 异或、{@code !} 取反、{@code ()} 分组、{@code *} 通配；优先级 {@code ! > & > ^
  * > |}。
  */
-public final class TagExpression implements Predicate<AEKey> {
+final class TagExpression implements Predicate<AEKey> {
 
     private final Node root;
 
@@ -32,7 +32,7 @@ public final class TagExpression implements Predicate<AEKey> {
     }
 
     @Nullable
-    public static TagExpression parse(String text) {
+    static TagExpression parse(String text) {
         if (text == null || text.isBlank()) {
             return null;
         }

@@ -5,7 +5,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.item.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
-import com.murthinext.ae2pr.item.crystaline.CrystalineItem;
+import com.murthinext.ae2pr.item.CrystalineItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPartItem;
@@ -13,7 +13,7 @@ import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterP
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePartItem;
-import com.murthinext.ae2pr.item.upgrade.MachineUpgradeCardItem;
+import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
@@ -40,14 +40,14 @@ public final class ModItems {
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));
 
-    public static final RegistryObject<MachineUpgradeCardItem> AEV_SPEED_CARD = ITEMS.register(
-            "aev_speed_card", () -> new MachineUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_SPEED));
+    public static final RegistryObject<FormulaUpgradeCardItem> AEV_SPEED_CARD = ITEMS.register(
+            "aev_speed_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_SPEED));
 
-    public static final RegistryObject<MachineUpgradeCardItem> AEV_PARALLEL_CARD = ITEMS.register(
-            "aev_parallel_card", () -> new MachineUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_PARALLEL));
+    public static final RegistryObject<FormulaUpgradeCardItem> AEV_PARALLEL_CARD = ITEMS.register(
+            "aev_parallel_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_PARALLEL));
 
-    public static final RegistryObject<MachineUpgradeCardItem> AEV_ENERGY_CARD = ITEMS.register(
-            "aev_energy_card", () -> new MachineUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_ENERGY));
+    public static final RegistryObject<FormulaUpgradeCardItem> AEV_ENERGY_CARD = ITEMS.register(
+            "aev_energy_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_ENERGY));
 
     public static final RegistryObject<CollapsedCellItem> COLLAPSED_ITEM_STORAGE_CELL = ITEMS.register(
             "collapsed_item_storage_cell", () -> new CollapsedCellItem(new Item.Properties().stacksTo(1)));

@@ -114,13 +114,13 @@ public class CollapsedCellItem extends AEBaseItem {
         }
     }
 
-    public static ItemStack create(List<GenericStack> contents) {
+    static ItemStack create(List<GenericStack> contents) {
         var cell = new ItemStack(ModItems.COLLAPSED_ITEM_STORAGE_CELL.get());
         writeContents(cell, contents);
         return cell;
     }
 
-    public static List<GenericStack> readContents(ItemStack cell) {
+    static List<GenericStack> readContents(ItemStack cell) {
         var tag = cell.getTag();
         if (tag == null || !tag.contains(CONTENT_TAG, Tag.TAG_LIST)) {
             return List.of();
@@ -136,7 +136,7 @@ public class CollapsedCellItem extends AEBaseItem {
         return contents;
     }
 
-    public static void writeContents(ItemStack cell, List<GenericStack> contents) {
+    static void writeContents(ItemStack cell, List<GenericStack> contents) {
         if (contents.isEmpty()) {
             cell.removeTagKey(CONTENT_TAG);
             return;

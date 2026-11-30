@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.item.proto_terminal.render;
+package com.murthinext.ae2pr.item.proto_terminal;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;

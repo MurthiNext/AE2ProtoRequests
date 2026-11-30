@@ -24,7 +24,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrders;
-import com.murthinext.ae2pr.item.upgrade.MachineUpgrades;
+import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import com.murthinext.ae2pr.api.WrenchInteractions;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryBlockEntity;
@@ -63,7 +63,7 @@ public class ae2pr {
         ModMaterials.register();
         ModMachines.register();
         CollapseSink.install(CollapseHandler::dropBufferedContents);
-        UpgradeModifier.install(MachineUpgrades::apply);
+        UpgradeModifier.install(FormulaUpgrades::apply);
         ModBlocks.installStructureHooks();
         ModRegistries.registerAll(modEventBus);
 

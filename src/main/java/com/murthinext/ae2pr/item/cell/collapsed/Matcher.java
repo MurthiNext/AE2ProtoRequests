@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
-public final class CollapseMatcher {
+final class Matcher {
 
     private static final Set<String> BUILT_IN_NAMESPACES = Set.of(ae2pr.MODID, "ae2");
     private static final String WILDCARD = "*";
@@ -17,14 +17,14 @@ public final class CollapseMatcher {
     private static Set<ResourceLocation> cachedExact = Set.of();
     private static Set<String> cachedNamespaces = Set.of();
 
-    private CollapseMatcher() {}
+    private Matcher() {}
 
     // 内建兼容
-    public static boolean isBuiltIn(ResourceLocation id) {
+    static boolean isBuiltIn(ResourceLocation id) {
         return id != null && BUILT_IN_NAMESPACES.contains(id.getNamespace());
     }
 
-    public static boolean isExtra(ResourceLocation id) {
+    static boolean isExtra(ResourceLocation id) {
         if (id == null) {
             return false;
         }
@@ -32,7 +32,7 @@ public final class CollapseMatcher {
         return cachedExact.contains(id) || cachedNamespaces.contains(id.getNamespace());
     }
 
-    public static boolean allows(ResourceLocation id) {
+    static boolean allows(ResourceLocation id) {
         return isBuiltIn(id) || isExtra(id);
     }
 

@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-public final class MachineUpgrades {
-    private MachineUpgrades() {}
+public final class FormulaUpgrades {
+    private FormulaUpgrades() {}
 
     public static double apply(IUpgradeInventory inventory, MachineUpgradeType type, double value) {
         return apply(inventory, type, value, value * MachineTuning.speedPerCard(), null);
@@ -27,7 +27,7 @@ public final class MachineUpgrades {
             @Nullable List<MachineStat.Source> sources) {
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
-            boolean formulaCard = stack.getItem() instanceof MachineUpgradeCardItem card
+            boolean formulaCard = stack.getItem() instanceof FormulaUpgradeCardItem card
                     && card.definition().type() == type;
             boolean speedCard = AEItems.SPEED_CARD.isSameAs(stack) && type != MachineUpgradeType.PARALLEL;
             if (!formulaCard && !speedCard) {
@@ -35,7 +35,7 @@ public final class MachineUpgrades {
             }
             double before = value;
             for (int count = 0; count < stack.getCount(); count++) {
-                if (formulaCard && stack.getItem() instanceof MachineUpgradeCardItem card) {
+                if (formulaCard && stack.getItem() instanceof FormulaUpgradeCardItem card) {
                     value = card.definition().apply(value);
                 } else if (type == MachineUpgradeType.SPEED) {
                     value = Math.min(Integer.MAX_VALUE, value + speedPerCard);

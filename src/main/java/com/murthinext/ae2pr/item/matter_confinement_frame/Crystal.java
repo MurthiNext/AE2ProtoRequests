@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.client.model.IQuadTransformer;
 import org.joml.Vector3d;
 
-public final class Crystal {
+final class Crystal {
 
     private final double radius;
     private final double spinSpeed;
@@ -25,7 +25,7 @@ public final class Crystal {
     private final CrystalMaterial material;
     private final List<Facet> facets;
 
-    public Crystal(JsonObject settings) {
+    Crystal(JsonObject settings) {
         radius = Mth.clamp(GsonHelper.getAsDouble(settings, "radius"), 0.5, 4.0) / 16;
         spinSpeed = Math.toRadians(GsonHelper.getAsDouble(settings, "spin_degrees_per_second"));
         animationFps = Mth.clamp(GsonHelper.getAsInt(settings, "animation_fps"), 1, 120);
@@ -67,7 +67,7 @@ public final class Crystal {
         return points;
     }
 
-    public Surface createSurface(Map<AEColor, Integer> contents, TextureAtlasSprite sprite) {
+    Surface createSurface(Map<AEColor, Integer> contents, TextureAtlasSprite sprite) {
         return new Surface(pattern.createPalette(contents), sprite);
     }
 
@@ -142,7 +142,7 @@ public final class Crystal {
         }
     }
 
-    public final class Surface {
+    final class Surface {
 
         private final ColorPattern.Palette palette;
         private final List<CrystalQuad> quads;
@@ -154,11 +154,11 @@ public final class Crystal {
             update();
         }
 
-        public List<BakedQuad> quads() {
+        List<BakedQuad> quads() {
             return List.copyOf(quads);
         }
 
-        public void update() {
+        void update() {
             long frame = (Util.getMillis() - animationStart) * animationFps / 1000;
             if (spinSpeed == 0 && !palette.isAnimated()) {
                 frame = 0;
