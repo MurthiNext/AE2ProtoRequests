@@ -45,12 +45,14 @@ public final class ModFluids {
             FLUID_TYPES,
             FLUIDS,
             ModItems.ITEMS,
-            () -> SimpleFluidType.waterLike("coarse_meteorite_slurry", 0, 3000, 8000, 350));
+            () -> SimpleFluidType.waterLike("coarse_meteorite_slurry", 0, 3000, 8000, 350),
+            null);
 
     public static final FluidSet COARSE_METEORITE_SOLUTION = FluidSet.of(
             "coarse_meteorite_solution",
             FLUID_TYPES,
             FLUIDS,
             ModItems.ITEMS,
-            () -> SimpleFluidType.waterLike("coarse_meteorite_solution", 0, 1600, 2200, 310));
+            () -> SimpleFluidType.waterLike("coarse_meteorite_solution", 0, 1600, 2200, 310),
+            null);
 }

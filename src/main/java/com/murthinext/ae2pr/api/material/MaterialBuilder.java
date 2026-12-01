@@ -5,11 +5,15 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.SimpleFluidType;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.registries.RegistryObject;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 材料构建器：所有标准形态在链式调用中直接注册物品，{@link #register()} 为唯一终点。
@@ -25,6 +29,12 @@ public final class MaterialBuilder {
     private String modelSet = "metallic";
     private String dustOverlay;
     private FluidSpec fluidSpec;
+    private String stillTexture;
+    private String flowingTexture;
+
+    @Nullable
+    private RegistryObject<? extends LiquidBlock> fluidBlock;
+
     private Material material;
     private boolean registered;
 
@@ -142,10 +152,19 @@ public final class MaterialBuilder {
         return this;
     }
 
+    public MaterialBuilder fluidTextures(String still, String flowing) {
+        this.stillTexture = still;
+        this.flowingTexture = flowing;
+        return this;
+    }
+
+    public MaterialBuilder fluidBlock(RegistryObject<? extends LiquidBlock> block) {
+        this.fluidBlock = block;
+        return this;
+    }
+
     public Material register() {
-        if (registered) {
-            throw new IllegalStateException("Material builder already registered: " + id);
-        }
+        ensureNotRegistered();
         registered = true;
         if (forms.isEmpty() && fluidSpec == null) {
             throw new IllegalStateException("Material must declare at least one form or fluid: " + id);
@@ -153,22 +172,23 @@ public final class MaterialBuilder {
 
         material = new Material(id, forms, color, modelSet, dustOverlay);
         if (fluidSpec != null) {
-            String texture = TEXTURE_ROOT + modelSet + "/liquid";
+            String defaultTexture = TEXTURE_ROOT + modelSet + "/liquid";
+            String still = stillTexture != null ? stillTexture : defaultTexture;
+            String flowing = flowingTexture != null ? flowingTexture : defaultTexture;
+            int tint = stillTexture != null ? SimpleFluidType.NO_TINT : material.argb(0);
+            String fluidId = fluidSpec.id();
+            Supplier<FluidType> typeFactory = () -> SimpleFluidType.of(
+                    SimpleFluidType.fluidProperties(
+                            fluidSpec.lavaLike(),
+                            fluidSpec.lightLevel(),
+                            fluidSpec.density(),
+                            fluidSpec.viscosity(),
+                            fluidSpec.temperature()),
+                    Ids.of(still),
+                    Ids.of(flowing),
+                    tint);
             FluidSet fluidSet = FluidSet.of(
-                    fluidSpec.id(),
-                    registry.fluidTypes(),
-                    registry.fluids(),
-                    registry.items(),
-                    () -> SimpleFluidType.of(
-                            SimpleFluidType.fluidProperties(
-                                    fluidSpec.lavaLike(),
-                                    fluidSpec.lightLevel(),
-                                    fluidSpec.density(),
-                                    fluidSpec.viscosity(),
-                                    fluidSpec.temperature()),
-                            Ids.of(texture),
-                            Ids.of(texture),
-                            material.argb(0)));
+                    fluidId, registry.fluidTypes(), registry.fluids(), registry.items(), typeFactory, fluidBlock);
             material.attachFluid(fluidSet);
         }
         return registry.add(material);

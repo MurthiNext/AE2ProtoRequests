@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.data.BlockTagsProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
@@ -62,7 +63,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-            if (entry.get() == ModBlocks.ALIEN_LAVA.get()) {
+            if (entry.get() instanceof LiquidBlock) {
                 continue;
             }
             tag(BlockTags.MINEABLE_WITH_PICKAXE).add(entry.get());
@@ -74,17 +75,15 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         }
 
         for (Material material : ModMaterials.ALL) {
-            material.form(Form.BLOCK)
-                    .flatMap(MaterialForm::ownItem)
-                    .ifPresent(holder -> {
-                        if (holder.get() instanceof BlockItem blockItem) {
-                            Block block = blockItem.getBlock();
-                            var storageBlockTag = BlockTags.create(ResourceLocation.fromNamespaceAndPath(
-                                    "forge", "storage_blocks/" + material.id()));
-                            tag(storageBlockTag).add(block);
-                            tag(Tags.Blocks.STORAGE_BLOCKS).addTag(storageBlockTag);
-                        }
-                    });
+            material.form(Form.BLOCK).flatMap(MaterialForm::ownItem).ifPresent(holder -> {
+                if (holder.get() instanceof BlockItem blockItem) {
+                    Block block = blockItem.getBlock();
+                    var storageBlockTag = BlockTags.create(
+                            ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/" + material.id()));
+                    tag(storageBlockTag).add(block);
+                    tag(Tags.Blocks.STORAGE_BLOCKS).addTag(storageBlockTag);
+                }
+            });
         }
     }
 }

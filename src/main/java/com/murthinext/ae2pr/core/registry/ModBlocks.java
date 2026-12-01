@@ -3,22 +3,22 @@ package com.murthinext.ae2pr.core.registry;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
+import com.murthinext.ae2pr.block.DisassemblableBlock;
+import com.murthinext.ae2pr.block.DisassemblableGlassBlock;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
-import com.murthinext.ae2pr.block.DisassemblableBlock;
-import com.murthinext.ae2pr.block.DisassemblableGlassBlock;
-import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
-import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
-import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
+import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
+import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
+import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
+import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Storage;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Tier;
 import com.murthinext.ae2pr.block.ore.MeteoriteOreBlock;
-import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
@@ -34,6 +34,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlassBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -102,17 +103,17 @@ public final class ModBlocks {
 
     private static final List<MachinePartSet> TIERS = List.of(QUARTZ_PARTS, AEV_PARTS, XPV_PARTS);
 
-    public static final BlockDef<Block> AEV_MACHINE_CASING = block(
-            "aev_machine_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
+    public static final BlockDef<Block> AEV_MACHINE_CASING =
+            block("aev_machine_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
 
-    public static final BlockDef<Block> XPV_MACHINE_CASING = block(
-            "xpv_machine_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
+    public static final BlockDef<Block> XPV_MACHINE_CASING =
+            block("xpv_machine_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
 
     public static final BlockDef<CarbonFiberMachineFrameBlock> CARBON_FIBER_MACHINE_FRAME =
             block("carbon_fiber_machine_frame", BlockGroup.CASING, CarbonFiberMachineFrameBlock::new);
 
-    public static final BlockDef<Block> CRYSTAL_ENERGY_CASING = block(
-            "crystal_energy_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
+    public static final BlockDef<Block> CRYSTAL_ENERGY_CASING =
+            block("crystal_energy_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
 
     public static final BlockDef<Block> CRYSTAL_ENERGY_INJECTION_CASING = block(
             "crystal_energy_injection_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
@@ -131,8 +132,8 @@ public final class ModBlocks {
     public static final BlockDef<ComputerCasingBlock> ME_COMPUTER_CASING =
             block("me_computer_casing", BlockGroup.CASING, () -> new ComputerCasingBlock(casingProperties()));
 
-    public static final BlockDef<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING = block(
-            "me_advanced_computer_casing", BlockGroup.CASING, () -> new ComputerCasingBlock(casingProperties()));
+    public static final BlockDef<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING =
+            block("me_advanced_computer_casing", BlockGroup.CASING, () -> new ComputerCasingBlock(casingProperties()));
 
     public static final BlockDef<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH =
             block("me_network_access_hatch", BlockGroup.MACHINE_PART, MENetworkAccessHatchBlock::new);
@@ -159,6 +160,20 @@ public final class ModBlocks {
                             .pushReaction(PushReaction.DESTROY)
                             .lightLevel(state -> 15)
                             .noLootTable()));
+
+    public static final BlockDef<LiquidBlock> LIQUID_SCULK = blockWithoutItem(
+            "liquid_sculk",
+            BlockGroup.NONE,
+            () -> new LiquidBlock(
+                    ModMaterials.LIQUID_SCULK.fluid().orElseThrow().source(),
+                    BlockProperties.fluid(MapColor.COLOR_CYAN, ModMaterials.LIQUID_SCULK_LIGHT)));
+
+    public static final BlockDef<LiquidBlock> LIQUID_ECHO = blockWithoutItem(
+            "liquid_echo",
+            BlockGroup.NONE,
+            () -> new LiquidBlock(
+                    ModMaterials.LIQUID_ECHO.fluid().orElseThrow().source(),
+                    BlockProperties.fluid(MapColor.COLOR_BLUE, ModMaterials.LIQUID_ECHO_LIGHT)));
 
     public static final BlockDef<MeteoriteOreBlock> METEORITE_IRON_ORE = block(
             "meteorite_iron_ore",
@@ -207,22 +222,20 @@ public final class ModBlocks {
     public static final BlockDef<BuddingSculkCrystalBlock> DAMAGED_BUDDING_SCULK_CRYSTAL =
             buddingSculkCrystal("damaged_budding_sculk_crystal", Quality.DAMAGED);
 
-    public static final BlockDef<SculkCrystalClusterBlock> SMALL_SCULK_CRYSTAL_BUD = sculkCrystalCluster(
-            "small_sculk_crystal_bud", 3, 4, SoundType.SMALL_AMETHYST_BUD, 1);
+    public static final BlockDef<SculkCrystalClusterBlock> SMALL_SCULK_CRYSTAL_BUD =
+            sculkCrystalCluster("small_sculk_crystal_bud", 3, 4, SoundType.SMALL_AMETHYST_BUD, 1);
 
-    public static final BlockDef<SculkCrystalClusterBlock> MEDIUM_SCULK_CRYSTAL_BUD = sculkCrystalCluster(
-            "medium_sculk_crystal_bud", 4, 3, SoundType.MEDIUM_AMETHYST_BUD, 2);
+    public static final BlockDef<SculkCrystalClusterBlock> MEDIUM_SCULK_CRYSTAL_BUD =
+            sculkCrystalCluster("medium_sculk_crystal_bud", 4, 3, SoundType.MEDIUM_AMETHYST_BUD, 2);
 
-    public static final BlockDef<SculkCrystalClusterBlock> LARGE_SCULK_CRYSTAL_BUD = sculkCrystalCluster(
-            "large_sculk_crystal_bud", 5, 3, SoundType.LARGE_AMETHYST_BUD, 4);
+    public static final BlockDef<SculkCrystalClusterBlock> LARGE_SCULK_CRYSTAL_BUD =
+            sculkCrystalCluster("large_sculk_crystal_bud", 5, 3, SoundType.LARGE_AMETHYST_BUD, 4);
 
-    public static final BlockDef<SculkCrystalClusterBlock> SCULK_CRYSTAL_CLUSTER = sculkCrystalCluster(
-            "sculk_crystal_cluster", 7, 3, SoundType.AMETHYST_CLUSTER, 5);
+    public static final BlockDef<SculkCrystalClusterBlock> SCULK_CRYSTAL_CLUSTER =
+            sculkCrystalCluster("sculk_crystal_cluster", 7, 3, SoundType.AMETHYST_CLUSTER, 5);
 
-    public static final BlockDef<Block> SCULK_CRYSTAL_BLOCK = block(
-            "sculk_crystal_block",
-            BlockGroup.STORAGE_BLOCK,
-            () -> new Block(sculkCrystalBlockProperties()));
+    public static final BlockDef<Block> SCULK_CRYSTAL_BLOCK =
+            block("sculk_crystal_block", BlockGroup.STORAGE_BLOCK, () -> new Block(sculkCrystalBlockProperties()));
 
     public static final BlockDef<Block> METEOR_STEEL_BLOCK = block(
             "meteor_steel_block", BlockGroup.STORAGE_BLOCK, () -> new Block(storageBlockProperties(MapColor.METAL)));
@@ -272,8 +285,8 @@ public final class ModBlocks {
 
     static <T extends Block> BlockDef<T> block(String path, BlockGroup group, Supplier<T> factory) {
         RegistryObject<T> block = BLOCKS.register(path, factory);
-        RegistryObject<BlockItem> item = ModItems.ITEMS.register(
-                path, () -> new VoltageBlockItem(block.get(), new Item.Properties()));
+        RegistryObject<BlockItem> item =
+                ModItems.ITEMS.register(path, () -> new VoltageBlockItem(block.get(), new Item.Properties()));
         BlockDef<T> def = new BlockDef<>(path, group, block, item);
         ALL.add(def);
         return def;

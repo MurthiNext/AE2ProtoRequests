@@ -11,6 +11,9 @@ public final class ModMaterials {
     private static final MaterialRegistry MATERIALS =
             new MaterialRegistry(ModItems.ITEMS, ModFluids.FLUID_TYPES, ModFluids.FLUIDS);
 
+    public static final int LIQUID_SCULK_LIGHT = 2;
+    public static final int LIQUID_ECHO_LIGHT = 4;
+
     public static Material METEOR_STEEL;
     public static Material ZIRCONIUM;
     public static Material ZIRCONIUM_IRON_ALLOY;
@@ -32,6 +35,8 @@ public final class ModMaterials {
     public static Material CERTUS_QUARTZ;
     public static Material FLUIX_CRYSTAL;
     public static Material SCULK_CRYSTAL;
+    public static Material LIQUID_SCULK;
+    public static Material LIQUID_ECHO;
     public static Material CRYSTALINE;
     public static Material CRYSTAL_ADHESIVE;
 
@@ -150,6 +155,20 @@ public final class ModMaterials {
                 .dust()
                 .color(0x3FB39E)
                 .fluid(FluidSpec.water("liquid_sculk_crystal", 8, 2000, 3000, 400))
+                .register();
+        LIQUID_SCULK = MATERIALS
+                .define("liquid_sculk")
+                .color(0x2A7A68)
+                .fluid(FluidSpec.water("liquid_sculk", LIQUID_SCULK_LIGHT, 2000, 3000, 300))
+                .fluidTextures("block/fluid/liquid_sculk_still", "block/fluid/liquid_sculk_flow")
+                .fluidBlock(ModBlocks.LIQUID_SCULK.holder())
+                .register();
+        LIQUID_ECHO = MATERIALS
+                .define("liquid_echo")
+                .color(0x24466E)
+                .fluid(FluidSpec.water("liquid_echo", LIQUID_ECHO_LIGHT, 2200, 3500, 300))
+                .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
+                .fluidBlock(ModBlocks.LIQUID_ECHO.holder())
                 .register();
         CRYSTALINE = MATERIALS
                 .define("crystaline")
