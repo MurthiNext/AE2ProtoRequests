@@ -22,13 +22,8 @@ public class FilterPressCategory extends AbstractSimpleMachineCategory {
     }
 
     @Override
-    protected SlotArea itemInputs() {
-        return new SlotArea(1, 1, 4, 8);
-    }
-
-    @Override
     protected SlotArea fluidInputs() {
-        return SlotArea.column(2, 4, 26);
+        return SlotArea.column(1, 4, 26);
     }
 
     @Override
