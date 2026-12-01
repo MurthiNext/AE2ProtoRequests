@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.feature;
 
-import com.murthinext.ae2pr.block.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.DisassemblableBlock;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactorCoreBlockEntity;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactorStructure;
 import java.util.List;

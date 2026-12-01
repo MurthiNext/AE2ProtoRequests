@@ -5,7 +5,7 @@ import appeng.core.definitions.AEItems;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.api.upgrade.MachineUpgradeType;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -15,13 +15,13 @@ import org.jetbrains.annotations.Nullable;
 public final class FormulaUpgrades {
     private FormulaUpgrades() {}
 
-    public static double apply(IUpgradeInventory inventory, MachineUpgradeType type, double value) {
+    public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double value) {
         return apply(inventory, type, value, value * MachineTuning.speedPerCard(), null);
     }
 
     public static double apply(
             IUpgradeInventory inventory,
-            MachineUpgradeType type,
+            FormulaUpgradeType type,
             double value,
             double speedPerCard,
             @Nullable List<MachineStat.Source> sources) {
@@ -29,7 +29,7 @@ public final class FormulaUpgrades {
             ItemStack stack = inventory.getStackInSlot(slot);
             boolean formulaCard = stack.getItem() instanceof FormulaUpgradeCardItem card
                     && card.definition().type() == type;
-            boolean speedCard = AEItems.SPEED_CARD.isSameAs(stack) && type != MachineUpgradeType.PARALLEL;
+            boolean speedCard = AEItems.SPEED_CARD.isSameAs(stack) && type != FormulaUpgradeType.PARALLEL;
             if (!formulaCard && !speedCard) {
                 continue;
             }
@@ -37,7 +37,7 @@ public final class FormulaUpgrades {
             for (int count = 0; count < stack.getCount(); count++) {
                 if (formulaCard && stack.getItem() instanceof FormulaUpgradeCardItem card) {
                     value = card.definition().apply(value);
-                } else if (type == MachineUpgradeType.SPEED) {
+                } else if (type == FormulaUpgradeType.SPEED) {
                     value = Math.min(Integer.MAX_VALUE, value + speedPerCard);
                 } else {
                     value *= MachineTuning.energyMultiplierPerCard();

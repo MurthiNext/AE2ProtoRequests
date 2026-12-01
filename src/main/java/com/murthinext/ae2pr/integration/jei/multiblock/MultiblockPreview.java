@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.multiblock;
+package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;

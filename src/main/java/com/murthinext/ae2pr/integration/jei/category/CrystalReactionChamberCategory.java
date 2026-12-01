@@ -28,7 +28,7 @@ public class CrystalReactionChamberCategory extends AbstractMachineCategory<Mach
     private static final int PROCESS_W = 44;
     private static final int PROCESS_H = ITEM_ROWS * SLOT;
     private static final int OUTPUT_X = PROCESS_X + PROCESS_W + 4;
-    private static final int OUTPUT_Y = CONTENT_Y + SLOT;
+    private static final int ITEM_OUTPUT_COUNT = 3;
     private static final int OUTPUT_FLUIDS_X = OUTPUT_X + SLOT + 4;
     private static final int INFO_Y = CONTENT_Y + PROCESS_H + 4;
     private static final int WIDTH = OUTPUT_FLUIDS_X + SLOT + PADDING;
@@ -64,7 +64,7 @@ public class CrystalReactionChamberCategory extends AbstractMachineCategory<Mach
 
     @Override
     protected SlotArea itemOutputs() {
-        return new SlotArea(1, 1, OUTPUT_X, OUTPUT_Y);
+        return SlotArea.column(ITEM_OUTPUT_COUNT, OUTPUT_X, CONTENT_Y);
     }
 
     @Override

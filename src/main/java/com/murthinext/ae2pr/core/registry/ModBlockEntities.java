@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
@@ -23,7 +24,7 @@ public final class ModBlockEntities {
             "machine_part",
             () -> BlockEntityType.Builder.of(
                             MachinePartBlock::createBlockEntity,
-                            ModBlocks.machineParts().stream().map(BlockDef::get).toArray(Block[]::new))
+                            ModBlocks.machineParts().stream().map(BlockSet::get).toArray(Block[]::new))
                     .build(null));
 
     public static final RegistryObject<BlockEntityType<MENetworkAccessHatchBlockEntity>> ME_NETWORK_ACCESS_HATCH =

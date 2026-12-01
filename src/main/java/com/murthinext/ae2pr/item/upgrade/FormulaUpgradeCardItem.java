@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.item.upgrade;
 
 import appeng.items.materials.UpgradeCardItem;
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.api.upgrade.MachineUpgradeDefinition;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -12,9 +12,9 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class FormulaUpgradeCardItem extends UpgradeCardItem {
-    private final MachineUpgradeDefinition definition;
+    private final FormulaUpgradeDefinition definition;
 
-    public FormulaUpgradeCardItem(Properties properties, MachineUpgradeDefinition definition) {
+    public FormulaUpgradeCardItem(Properties properties, FormulaUpgradeDefinition definition) {
         super(properties);
         this.definition = definition;
     }
@@ -29,7 +29,7 @@ public class FormulaUpgradeCardItem extends UpgradeCardItem {
         return Voltage.name(getDescriptionId());
     }
 
-    public MachineUpgradeDefinition definition() {
+    public FormulaUpgradeDefinition definition() {
         return definition;
     }
 

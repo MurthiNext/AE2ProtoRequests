@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.casing;
 
-import com.murthinext.ae2pr.block.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.DisassemblableBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;

@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.registry;
 
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.multiblock.StructureHooks;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import java.util.stream.Stream;
@@ -15,7 +16,7 @@ final class MachinePartAppearance {
     static void install() {
         StructureHooks.install(
                 () -> Stream.concat(
-                                ModBlocks.machineParts().stream().map(BlockDef::get),
+                                ModBlocks.machineParts().stream().map(BlockSet::get),
                                 Stream.<Block>of(ModBlocks.ME_PATTERN_BUFFER.get()))
                         .toList(),
                 ModBlocks.ME_NETWORK_ACCESS_HATCH::get,

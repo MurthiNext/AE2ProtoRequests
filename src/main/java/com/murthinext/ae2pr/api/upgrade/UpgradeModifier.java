@@ -13,7 +13,7 @@ public final class UpgradeModifier {
     public interface Sink {
         double apply(
                 IUpgradeInventory inventory,
-                MachineUpgradeType type,
+                FormulaUpgradeType type,
                 double value,
                 double speedPerCard,
                 @Nullable List<MachineStat.Source> sources);
@@ -33,13 +33,13 @@ public final class UpgradeModifier {
         sink = value;
     }
 
-    public static double apply(IUpgradeInventory inventory, MachineUpgradeType type, double value) {
+    public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double value) {
         return sink.apply(inventory, type, value, value * MachineTuning.speedPerCard(), null);
     }
 
     public static double apply(
             IUpgradeInventory inventory,
-            MachineUpgradeType type,
+            FormulaUpgradeType type,
             double value,
             double speedPerCard,
             @Nullable List<MachineStat.Source> sources) {

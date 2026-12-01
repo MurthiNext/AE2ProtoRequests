@@ -10,7 +10,7 @@ import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
-import com.murthinext.ae2pr.client.multiblock.MultiblockPreview;
+import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreview;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;

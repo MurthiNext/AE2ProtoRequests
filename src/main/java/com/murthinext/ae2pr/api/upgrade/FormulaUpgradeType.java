@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.upgrade;
 
-public enum MachineUpgradeType {
+public enum FormulaUpgradeType {
     SPEED,
     PARALLEL,
     ENERGY;

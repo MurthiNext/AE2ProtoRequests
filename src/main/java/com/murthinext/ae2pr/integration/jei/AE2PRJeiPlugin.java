@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.integration.jei.plugin;
+package com.murthinext.ae2pr.integration.jei;
 
 import appeng.recipes.handlers.ChargerRecipe;
 import appeng.recipes.handlers.InscriberRecipe;
@@ -6,9 +6,9 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.integration.jei.category.*;
 import com.murthinext.ae2pr.integration.jei.gui.MachineGuiHandler;
-import com.murthinext.ae2pr.integration.jei.recipe.MultiblockPreviewRecipe;
+import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreviewRecipe;
 import com.murthinext.ae2pr.integration.jei.transfer.CrystalAssemblyLinePatternTransferHandler;
-import com.murthinext.ae2pr.integration.jei.transfer.MultiblockPatternTransferHandler;
+import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPatternTransferHandler;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationMode;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerMode;
 import com.murthinext.ae2pr.core.registry.ModMachines;

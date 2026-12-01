@@ -1,6 +1,8 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.def.BlockGroup;
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import net.minecraft.core.registries.Registries;
@@ -134,7 +136,7 @@ public final class ModCreativeTabs {
     }
 
     private static void acceptGroup(CreativeModeTab.Output output, BlockGroup group) {
-        for (BlockDef<?> def : ModBlocks.group(group)) {
+        for (BlockSet<?> def : ModBlocks.group(group)) {
             if (def.hasItem()) {
                 output.accept(def.item());
             }

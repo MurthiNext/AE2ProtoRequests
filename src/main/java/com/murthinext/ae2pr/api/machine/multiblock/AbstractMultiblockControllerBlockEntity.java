@@ -31,7 +31,7 @@ import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
 import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
-import com.murthinext.ae2pr.api.upgrade.MachineUpgradeType;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -164,7 +164,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public int maxParallel() {
-        return (int) UpgradeModifier.apply(upgrades, MachineUpgradeType.PARALLEL, baseParallel());
+        return (int) UpgradeModifier.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel());
     }
 
     private double baseParallel() {
@@ -404,7 +404,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected double energyCost(Match match) {
         double perParallel = match.recipe().getEnergyPerParallel();
         return EnergyAmount.clamp(
-                UpgradeModifier.apply(upgrades, MachineUpgradeType.ENERGY, perParallel) * match.parallel());
+                UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, perParallel) * match.parallel());
     }
 
     private void finishJob() {
@@ -705,7 +705,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     public double getSpeedMultiplier() {
         double base = baseSpeedMultiplier();
         return UpgradeModifier.apply(
-                upgrades, MachineUpgradeType.SPEED, base, base * MachineTuning.speedPerCard(), null);
+                upgrades, FormulaUpgradeType.SPEED, base, base * MachineTuning.speedPerCard(), null);
     }
 
     protected double baseSpeedMultiplier() {
@@ -716,8 +716,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return true;
     }
 
-    protected void collectBaseStatSources(MachineUpgradeType type, List<MachineStat.Source> sources) {
-        if (type == MachineUpgradeType.PARALLEL && parallelBonus() != 0) {
+    protected void collectBaseStatSources(FormulaUpgradeType type, List<MachineStat.Source> sources) {
+        if (type == FormulaUpgradeType.PARALLEL && parallelBonus() != 0) {
             sources.add(new MachineStat.Source(
                     Component.translatable("gui.ae2pr.multiblock.data.structure"),
                     definition.maxParallel(),
@@ -729,18 +729,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         double speedBase = baseSpeedMultiplier();
         List<MachineStat.Source> speedSources = new ArrayList<>();
         speedSources.add(new MachineStat.Source(Component.translatable("gui.ae2pr.multiblock.data.base"), 1, 1));
-        collectBaseStatSources(MachineUpgradeType.SPEED, speedSources);
+        collectBaseStatSources(FormulaUpgradeType.SPEED, speedSources);
         double speed = UpgradeModifier.apply(
-                upgrades, MachineUpgradeType.SPEED, speedBase, speedBase * MachineTuning.speedPerCard(), speedSources);
+                upgrades, FormulaUpgradeType.SPEED, speedBase, speedBase * MachineTuning.speedPerCard(), speedSources);
 
         List<MachineStat.Source> parallelSources = new ArrayList<>();
         parallelSources.add(new MachineStat.Source(
                 Component.translatable("gui.ae2pr.multiblock.data.base"),
                 definition.maxParallel(),
                 definition.maxParallel()));
-        collectBaseStatSources(MachineUpgradeType.PARALLEL, parallelSources);
+        collectBaseStatSources(FormulaUpgradeType.PARALLEL, parallelSources);
         double parallel =
-                UpgradeModifier.apply(upgrades, MachineUpgradeType.PARALLEL, baseParallel(), 0, parallelSources);
+                UpgradeModifier.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, parallelSources);
 
         MultiblockRecipe recipe = currentRecipe();
         boolean recipeBasis = recipe != null && recipe.getEnergyPerParallel() > 0;
@@ -749,7 +749,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         energySources.add(new MachineStat.Source(
                 Component.translatable("gui.ae2pr.multiblock.data.base"), energyBase, energyBase));
         double energy = usesRecipeEnergy()
-                ? UpgradeModifier.apply(upgrades, MachineUpgradeType.ENERGY, energyBase, 0, energySources)
+                ? UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, energySources)
                 : energyBase;
         return new MachineStats(
                 new MachineStat(speed, speedSources),

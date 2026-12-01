@@ -4,16 +4,16 @@ import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.math.LatexFormula;
 import java.util.function.Supplier;
 
-public final class MachineUpgradeDefinition {
+public final class FormulaUpgradeDefinition {
     private final String id;
-    private final MachineUpgradeType type;
+    private final FormulaUpgradeType type;
     private final String fallback;
     private final Supplier<String> configuredFormula;
     private LatexFormula formula;
     private boolean warned;
 
-    public MachineUpgradeDefinition(
-            String id, MachineUpgradeType type, String fallback, Supplier<String> configuredFormula) {
+    public FormulaUpgradeDefinition(
+            String id, FormulaUpgradeType type, String fallback, Supplier<String> configuredFormula) {
         this.id = id;
         this.type = type;
         this.fallback = fallback;
@@ -24,7 +24,7 @@ public final class MachineUpgradeDefinition {
         return id;
     }
 
-    public MachineUpgradeType type() {
+    public FormulaUpgradeType type() {
         return type;
     }
 

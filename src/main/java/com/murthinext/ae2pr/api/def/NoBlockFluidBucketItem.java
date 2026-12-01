@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api;
+package com.murthinext.ae2pr.api.def;
 
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;

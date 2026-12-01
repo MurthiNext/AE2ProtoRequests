@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.FluidSet;
-import com.murthinext.ae2pr.api.SimpleFluidType;
+import com.murthinext.ae2pr.api.def.FluidSet;
+import com.murthinext.ae2pr.api.def.SimpleFluidType;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaFluid;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaFluidType;
 import net.minecraft.world.level.material.Fluid;

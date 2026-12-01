@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.multiblock;
+package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;

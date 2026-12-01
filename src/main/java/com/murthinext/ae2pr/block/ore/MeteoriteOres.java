@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.ore;
 
-import com.murthinext.ae2pr.core.registry.BlockDef;
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.util.RandomSource;
@@ -12,7 +12,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 
 public final class MeteoriteOres {
 
-    private record OreEntry(BlockDef<MeteoriteOreBlock> block, int weight) {}
+    private record OreEntry(BlockSet<MeteoriteOreBlock> block, int weight) {}
 
     // 原版稀有度权重，总和 100
     private static final List<OreEntry> VANILLA_ORES = List.of(

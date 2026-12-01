@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.integration.jei.recipe;
+package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;

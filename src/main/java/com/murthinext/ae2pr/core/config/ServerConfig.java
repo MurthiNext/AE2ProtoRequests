@@ -6,8 +6,8 @@ import com.electronwill.nightconfig.toml.TomlFormat;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.math.LatexFormula;
-import com.murthinext.ae2pr.api.upgrade.MachineUpgradeDefinition;
-import com.murthinext.ae2pr.api.upgrade.MachineUpgradeType;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineStructure;
 import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
 import com.murthinext.ae2pr.core.network.ModNetwork;
@@ -93,9 +93,9 @@ public final class ServerConfig {
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> COLLAPSE_EXTRA_BLOCKS;
     private static final ForgeConfigSpec.LongValue COLLAPSE_THRESHOLD;
 
-    public static final MachineUpgradeDefinition AEV_SPEED;
-    public static final MachineUpgradeDefinition AEV_PARALLEL;
-    public static final MachineUpgradeDefinition AEV_ENERGY;
+    public static final FormulaUpgradeDefinition AEV_SPEED;
+    public static final FormulaUpgradeDefinition AEV_PARALLEL;
+    public static final FormulaUpgradeDefinition AEV_ENERGY;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -239,15 +239,15 @@ public final class ServerConfig {
                 .defineInRange("lossyEnergyMultiplierPerCard", 4.0, 1.0, 1000.0);
         AEV_SPEED = define(
                 "aev_speed_card",
-                MachineUpgradeType.SPEED,
+                FormulaUpgradeType.SPEED,
                 "f(x)=\\lceil x+\\sqrt{x}\\cdot\\log_2(x+1) \\rceil",
                 "AEV 速度升级卡");
         AEV_PARALLEL = define(
                 "aev_parallel_card",
-                MachineUpgradeType.PARALLEL,
+                FormulaUpgradeType.PARALLEL,
                 "f(x)=\\lfloor \\frac{x\\cdot\\log_2(x+1)}{3} \\rfloor",
                 "AEV 并行升级卡");
-        AEV_ENERGY = define("aev_energy_card", MachineUpgradeType.ENERGY, "f(x)=\\frac{4}{5}x", "AEV 节能升级卡");
+        AEV_ENERGY = define("aev_energy_card", FormulaUpgradeType.ENERGY, "f(x)=\\frac{4}{5}x", "AEV 节能升级卡");
         BUILDER.pop();
 
         BUILDER.push("collapse");
@@ -290,8 +290,8 @@ public final class ServerConfig {
         }
     }
 
-    private static MachineUpgradeDefinition define(
-            String id, MachineUpgradeType type, String fallback, String meaning) {
+    private static FormulaUpgradeDefinition define(
+            String id, FormulaUpgradeType type, String fallback, String meaning) {
         LatexFormula.parse(fallback);
         BUILDER.push(id);
         ForgeConfigSpec.ConfigValue<String> value = BUILDER.comment(meaning).define("formula", fallback, candidate -> {
@@ -307,7 +307,7 @@ public final class ServerConfig {
             }
         });
         BUILDER.pop();
-        return new MachineUpgradeDefinition(id, type, fallback, () -> read(value));
+        return new FormulaUpgradeDefinition(id, type, fallback, () -> read(value));
     }
 
     public static int maxRounds() {

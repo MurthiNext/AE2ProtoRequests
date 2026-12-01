@@ -6,7 +6,7 @@ import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerScreen;
-import com.murthinext.ae2pr.integration.jei.plugin.AE2PRJeiPlugin;
+import com.murthinext.ae2pr.integration.jei.AE2PRJeiPlugin;
 import com.murthinext.nextui.client.GuiExtraAreas;
 import java.util.Collection;
 import java.util.List;

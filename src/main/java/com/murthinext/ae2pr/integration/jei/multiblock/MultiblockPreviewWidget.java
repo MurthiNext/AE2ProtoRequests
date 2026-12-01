@@ -1,10 +1,7 @@
-package com.murthinext.ae2pr.integration.jei.widget;
+package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.client.multiblock.MultiblockPreview;
-import com.murthinext.ae2pr.client.multiblock.MultiblockPreviewRenderer;
 import com.murthinext.ae2pr.integration.jei.category.MultiblockPreviewCategory;
-import com.murthinext.ae2pr.integration.jei.recipe.MultiblockPreviewRecipe;
 import com.murthinext.ae2pr.integration.jei.render.ItemStackAmountRenderer;
 import com.murthinext.nextui.client.GuiPanels;
 import com.murthinext.nextui.client.GuiSlots;

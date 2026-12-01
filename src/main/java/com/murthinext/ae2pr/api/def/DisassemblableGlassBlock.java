@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.block;
+package com.murthinext.ae2pr.api.def;
 
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import net.minecraft.world.level.block.GlassBlock;

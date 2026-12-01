@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.feature.molecular_assembly_core;
 
-import com.murthinext.ae2pr.block.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.DisassemblableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;

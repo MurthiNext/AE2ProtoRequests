@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.registry;
 
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Tier;
 import java.util.List;
@@ -12,14 +13,14 @@ import org.jetbrains.annotations.Nullable;
  */
 public record MachinePartSet(
         Tier tier,
-        BlockDef<MachinePartBlock> inputBus,
-        BlockDef<MachinePartBlock> outputBus,
-        BlockDef<MachinePartBlock> inputHatch,
-        BlockDef<MachinePartBlock> outputHatch,
-        @Nullable BlockDef<MachinePartBlock> dualInputHatch,
-        @Nullable BlockDef<MachinePartBlock> dualOutputHatch) {
+        BlockSet<MachinePartBlock> inputBus,
+        BlockSet<MachinePartBlock> outputBus,
+        BlockSet<MachinePartBlock> inputHatch,
+        BlockSet<MachinePartBlock> outputHatch,
+        @Nullable BlockSet<MachinePartBlock> dualInputHatch,
+        @Nullable BlockSet<MachinePartBlock> dualOutputHatch) {
 
-    public List<BlockDef<MachinePartBlock>> all() {
+    public List<BlockSet<MachinePartBlock>> all() {
         return Stream.of(inputBus, outputBus, inputHatch, outputHatch, dualInputHatch, dualOutputHatch)
                 .filter(Objects::nonNull)
                 .toList();

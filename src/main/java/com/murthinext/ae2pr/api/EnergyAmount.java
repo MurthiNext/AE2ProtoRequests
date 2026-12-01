@@ -7,7 +7,7 @@ public final class EnergyAmount {
     private EnergyAmount() {}
 
     public static double clamp(double amount) {
-        if (!(amount > 0)) {
+        if (amount <= 0) {
             return 0;
         }
         return Math.min(amount, MAX);

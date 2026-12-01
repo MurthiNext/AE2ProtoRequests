@@ -12,7 +12,7 @@ import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.api.upgrade.MachineUpgradeType;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +53,8 @@ public class CrystalAssemblyLineControllerBlockEntity extends AbstractMultiblock
     }
 
     @Override
-    protected void collectBaseStatSources(MachineUpgradeType type, List<MachineStat.Source> sources) {
-        if (type == MachineUpgradeType.SPEED && modules.count(ModModules.SPEED) > 0) {
+    protected void collectBaseStatSources(FormulaUpgradeType type, List<MachineStat.Source> sources) {
+        if (type == FormulaUpgradeType.SPEED && modules.count(ModModules.SPEED) > 0) {
             sources.add(new MachineStat.Source(
                     Component.translatable(
                             "gui.ae2pr.multiblock.data.modules",
@@ -62,7 +62,7 @@ public class CrystalAssemblyLineControllerBlockEntity extends AbstractMultiblock
                             AmountText.exact(modules.count(ModModules.SPEED))),
                     1,
                     baseSpeedMultiplier()));
-        } else if (type == MachineUpgradeType.PARALLEL) {
+        } else if (type == FormulaUpgradeType.PARALLEL) {
             double base = definition().maxParallel();
             long repeatBonus = repeatSliceParallelBonus();
             double extended = Math.min(Integer.MAX_VALUE, base + repeatBonus);

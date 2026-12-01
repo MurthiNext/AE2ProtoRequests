@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.core.registry;
+package com.murthinext.ae2pr.api.def;
 
 public enum BlockGroup {
     NONE,
