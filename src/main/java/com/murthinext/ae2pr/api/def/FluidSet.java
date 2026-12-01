@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.api.def;
 
 import java.util.function.Supplier;
-
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;

@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.machine.crystal_assembly_line;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
@@ -13,6 +12,7 @@ import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.ArrayList;
 import java.util.List;

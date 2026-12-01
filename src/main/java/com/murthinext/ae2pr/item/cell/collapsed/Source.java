@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.item.cell.collapsed;
 import appeng.api.behaviors.GenericInternalInventory;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
-
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;

@@ -1,9 +1,8 @@
 package com.murthinext.ae2pr.item;
 
 import com.murthinext.ae2pr.api.ClientHooks;
-import java.util.List;
-
 import com.murthinext.ae2pr.api.tooltip.TooltipRenderer;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

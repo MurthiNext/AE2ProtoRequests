@@ -27,10 +27,8 @@ import org.jetbrains.annotations.Nullable;
 
 public final class Model implements IUnbakedGeometry<Model> {
 
-    public static final IGeometryLoader<Model> LOADER =
-            (json, context) -> new Model(
-                    ElementsModel.Loader.INSTANCE.read(json, context),
-                    new Crystal(json.getAsJsonObject("crystal")));
+    public static final IGeometryLoader<Model> LOADER = (json, context) ->
+            new Model(ElementsModel.Loader.INSTANCE.read(json, context), new Crystal(json.getAsJsonObject("crystal")));
 
     private final ElementsModel frame;
     private final Crystal crystal;

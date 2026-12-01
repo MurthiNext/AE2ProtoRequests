@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.api.material;
 
-import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.def.SimpleFluidType;
 import java.util.LinkedHashMap;
 import java.util.Map;

@@ -1,18 +1,18 @@
 package com.murthinext.ae2pr.core.registry;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.item.ComputationCellComponentItem;
-import com.murthinext.ae2pr.item.CrystalProcessorItem;
-import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
-import com.murthinext.ae2pr.item.CrystalineItem;
-import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
-import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPartItem;
+import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePartItem;
+import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.item.ComputationCellComponentItem;
+import com.murthinext.ae2pr.item.CrystalProcessorItem;
+import com.murthinext.ae2pr.item.CrystalineItem;
+import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
+import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
+import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
-import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePartItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
 import net.minecraft.world.item.BucketItem;

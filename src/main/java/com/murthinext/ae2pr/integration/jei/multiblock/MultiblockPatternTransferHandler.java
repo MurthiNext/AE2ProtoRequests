@@ -4,7 +4,6 @@ import appeng.api.stacks.GenericStack;
 import appeng.integration.modules.jeirei.EncodingHelper;
 import appeng.menu.me.items.PatternEncodingTermMenu;
 import com.murthinext.ae2pr.integration.jei.category.MultiblockPreviewCategory;
-
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;

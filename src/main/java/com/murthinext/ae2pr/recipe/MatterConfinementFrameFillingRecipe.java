@@ -2,9 +2,9 @@ package com.murthinext.ae2pr.recipe;
 
 import appeng.api.util.AEColor;
 import appeng.items.misc.PaintBallItem;
-import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
+import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import java.util.EnumMap;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;

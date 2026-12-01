@@ -2,10 +2,10 @@ package com.murthinext.ae2pr.integration.ae2.repeat_order;
 
 import appeng.api.features.IPlayerRegistry;
 import appeng.api.stacks.AEKey;
+import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFailedPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFinishedPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderRoundPacket;
-import com.murthinext.ae2pr.core.network.ModNetwork;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.item.cell.collapsed;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

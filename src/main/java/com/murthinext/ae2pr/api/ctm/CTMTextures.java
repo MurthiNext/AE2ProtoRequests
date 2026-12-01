@@ -96,8 +96,7 @@ public final class CTMTextures {
             GRIDS_BY_SPRITE.put(baseSprite.contents().name(), grid);
         }
         if (!missing.isEmpty()) {
-            Log.LOGGER.warn(
-                    "Connected texture atlas is missing, affected blocks will use plain textures: {}", missing);
+            Log.LOGGER.warn("Connected texture atlas is missing, affected blocks will use plain textures: {}", missing);
         }
     }
 

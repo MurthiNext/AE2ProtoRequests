@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.core.registry;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.CoreLight;
 import com.murthinext.ae2pr.api.machine.MachineControllerBlockEntity;
@@ -11,6 +10,8 @@ import com.murthinext.ae2pr.api.machine.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.RecipeSpec;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.block.feature.HighEnergyCoreBlock;
+import com.murthinext.ae2pr.block.feature.filter_press.FilterPressStructure;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineControllerBlockEntity;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineRecipe;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineStructure;
@@ -20,7 +21,6 @@ import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactorCoreBlockEntit
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationControllerBlockEntity;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationMode;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationStructure;
-import com.murthinext.ae2pr.block.feature.filter_press.FilterPressStructure;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterControllerBlockEntity;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterMenu;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterStructure;

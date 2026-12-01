@@ -34,7 +34,10 @@ public final class MaterialModelProvider extends ItemModelProvider {
                                 .texture(
                                         "layer1",
                                         modLoc("item/material_sets/" + material.modelSet() + "/dust_secondary"))
-                                .texture("layer2", ResourceLocation.parse(material.dustOverlay().orElseThrow()));
+                                .texture(
+                                        "layer2",
+                                        ResourceLocation.parse(
+                                                material.dustOverlay().orElseThrow()));
                     } else {
                         withExistingParent(
                                 form.form().itemId(material.id()),

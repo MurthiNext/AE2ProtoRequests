@@ -32,8 +32,7 @@ final class Sources {
         if (generic == null) {
             return null;
         }
-        return Source.of(
-                BuiltInRegistries.ITEM.getKey(part.getPartItem().asItem()), generic);
+        return Source.of(BuiltInRegistries.ITEM.getKey(part.getPartItem().asItem()), generic);
     }
 
     @Nullable

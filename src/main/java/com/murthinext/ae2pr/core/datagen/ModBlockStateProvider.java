@@ -187,9 +187,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 case WEST -> entry.rotationX(90).rotationY(270);
                 default -> {}
             }
-            builder.partialState()
-                    .with(BlockStateProperties.FACING, facing)
-                    .setModels(entry.build());
+            builder.partialState().with(BlockStateProperties.FACING, facing).setModels(entry.build());
         }
     }
 

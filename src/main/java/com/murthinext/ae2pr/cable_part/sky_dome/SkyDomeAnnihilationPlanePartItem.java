@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.cable_part.sky_dome;
 
 import appeng.items.parts.PartItem;
-
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

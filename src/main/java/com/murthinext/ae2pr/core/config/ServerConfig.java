@@ -8,9 +8,9 @@ import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.math.LatexFormula;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineStructure;
-import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
 import com.murthinext.ae2pr.core.network.ModNetwork;
+import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineStructure;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
@@ -227,8 +227,7 @@ public final class ServerConfig {
         BUILDER.pop();
 
         BUILDER.push("sculkCrystal");
-        SHRIEKER_REQUIRES_CAN_SUMMON = BUILDER.comment(
-                        "通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）")
+        SHRIEKER_REQUIRES_CAN_SUMMON = BUILDER.comment("通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）")
                 .define("shriekerRequiresCanSummon", false);
         BUILDER.pop();
 

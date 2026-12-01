@@ -20,16 +20,13 @@ public final class Material {
     private final Map<Form, MaterialForm> forms;
     private final int color;
     private final String modelSet;
+
     @Nullable
     private final String dustOverlay;
+
     private FluidSet fluidSet;
 
-    Material(
-            String id,
-            Map<Form, MaterialForm> forms,
-            int color,
-            String modelSet,
-            @Nullable String dustOverlay) {
+    Material(String id, Map<Form, MaterialForm> forms, int color, String modelSet, @Nullable String dustOverlay) {
         this.id = id;
         this.forms = Collections.unmodifiableMap(new LinkedHashMap<>(forms));
         this.color = color;

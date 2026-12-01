@@ -41,9 +41,7 @@ public class SculkCrystalClusterBlock extends Block implements SimpleWaterlogged
 
     public SculkCrystalClusterBlock(int height, int inset, Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState()
-                .setValue(WATERLOGGED, false)
-                .setValue(FACING, Direction.UP));
+        registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false).setValue(FACING, Direction.UP));
         upShape = Block.box(inset, 0.0, inset, 16 - inset, height, 16 - inset);
         downShape = Block.box(inset, 16 - height, inset, 16 - inset, 16.0, 16 - inset);
         northShape = Block.box(inset, inset, 16 - height, 16 - inset, 16 - inset, 16.0);

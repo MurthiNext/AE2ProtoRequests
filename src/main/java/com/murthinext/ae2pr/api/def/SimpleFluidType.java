@@ -1,8 +1,7 @@
 package com.murthinext.ae2pr.api.def;
 
-import java.util.function.Consumer;
-
 import com.murthinext.ae2pr.api.Ids;
+import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;

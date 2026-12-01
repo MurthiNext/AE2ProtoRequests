@@ -42,10 +42,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             Map.of("meteor_steel_pipe_block", "meteor_steel_pipe_block/meteor_steel_pipe_block_axis_y");
 
     private static final Set<String> CROSS_ITEMS = Set.of(
-            "small_sculk_crystal_bud",
-            "medium_sculk_crystal_bud",
-            "large_sculk_crystal_bud",
-            "sculk_crystal_cluster");
+            "small_sculk_crystal_bud", "medium_sculk_crystal_bud", "large_sculk_crystal_bud", "sculk_crystal_cluster");
 
     private static final Set<String> BESPOKE = Set.of(
             "entangled_casing",
@@ -78,7 +75,8 @@ public final class ModItemModelProvider extends ItemModelProvider {
         Set<String> materialModelPaths = materialModelPaths();
         for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
             Item item = entry.get();
-            if (item instanceof BlockItem || materialModelPaths.contains(entry.getId().getPath())
+            if (item instanceof BlockItem
+                    || materialModelPaths.contains(entry.getId().getPath())
                     || BESPOKE.contains(entry.getId().getPath())) {
                 continue;
             }

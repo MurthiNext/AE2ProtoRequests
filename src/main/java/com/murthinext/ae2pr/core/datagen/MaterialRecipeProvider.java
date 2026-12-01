@@ -69,19 +69,11 @@ public class MaterialRecipeProvider extends RecipeProvider {
 
                 ingot.ifPresent(ingotItem -> {
                     SimpleCookingRecipeBuilder.smelting(
-                                    Ingredient.of(dustTag),
-                                    RecipeCategory.MISC,
-                                    ingotItem.get(),
-                                    0.7F,
-                                    200)
+                                    Ingredient.of(dustTag), RecipeCategory.MISC, ingotItem.get(), 0.7F, 200)
                             .unlockedBy("has_dust", has(dustTag))
                             .save(writer, Ids.of("smelting/" + material.id() + "_dust"));
                     SimpleCookingRecipeBuilder.blasting(
-                                    Ingredient.of(dustTag),
-                                    RecipeCategory.MISC,
-                                    ingotItem.get(),
-                                    0.7F,
-                                    100)
+                                    Ingredient.of(dustTag), RecipeCategory.MISC, ingotItem.get(), 0.7F, 100)
                             .unlockedBy("has_dust", has(dustTag))
                             .save(writer, Ids.of("blasting/" + material.id() + "_dust"));
                 });

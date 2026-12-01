@@ -43,8 +43,7 @@ public final class ResourceAudit {
             List<String> missingResources = new ArrayList<>();
             for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
                 Block block = entry.get();
-                ModelResourceLocation stateModel =
-                        BlockModelShaper.stateToModelLocation(block.defaultBlockState());
+                ModelResourceLocation stateModel = BlockModelShaper.stateToModelLocation(block.defaultBlockState());
                 if (isMissing(bakery, missing, event, stateModel)) {
                     missingResources.add("blockstate " + entry.getId());
                 }

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.core.network;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.api.ClientHooks;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.ConfigSync;

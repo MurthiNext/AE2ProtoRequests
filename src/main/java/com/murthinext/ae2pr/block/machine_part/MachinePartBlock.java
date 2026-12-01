@@ -56,13 +56,7 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
         private final int fluidTanks;
         final int fluidCapacity;
 
-        Tier(
-                String idPrefix,
-                boolean dualHatch,
-                int itemSlots,
-                int itemCapacity,
-                int fluidTanks,
-                int fluidCapacity) {
+        Tier(String idPrefix, boolean dualHatch, int itemSlots, int itemCapacity, int fluidTanks, int fluidCapacity) {
             this.idPrefix = idPrefix;
             this.dualHatch = dualHatch;
             this.itemSlots = itemSlots;

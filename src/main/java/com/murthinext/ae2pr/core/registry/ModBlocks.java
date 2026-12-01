@@ -1,11 +1,12 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.def.DisassemblableBlock;
 import com.murthinext.ae2pr.api.def.DisassemblableGlassBlock;
+import com.murthinext.ae2pr.api.def.VoltageBlockItem;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
@@ -24,7 +25,6 @@ import com.murthinext.ae2pr.block.ore.MeteoriteOreBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
-import com.murthinext.ae2pr.api.def.VoltageBlockItem;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineModuleBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineUnitBlock;
 import java.util.ArrayList;
