@@ -1,16 +1,9 @@
-package com.murthinext.ae2pr.client.repeat;
+package com.murthinext.ae2pr.integration.ae2.repeat_order.client;
 
 import appeng.api.stacks.AEKey;
-import appeng.client.gui.me.common.MEStorageScreen;
-import appeng.items.tools.powered.WirelessTerminalItem;
-import appeng.util.SearchInventoryEvent;
-import com.murthinext.ae2pr.core.config.ServerConfig;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.FailureReason;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -28,32 +21,11 @@ public final class ClientRepeatOrderFailures {
 
     private ClientRepeatOrderFailures() {}
 
-    public static void onFailure(
-            @Nullable AEKey what, long amountPerRound, int totalRounds, int completedRounds, FailureReason reason) {
+    public static void onFailure(@Nullable AEKey what) {
         if (what == null) {
             return;
         }
         MARKS.put(what, new FailedMark(-1));
-
-        var minecraft = Minecraft.getInstance();
-        if (ServerConfig.notifyOnFailure()
-                && !(minecraft.screen instanceof MEStorageScreen<?>)
-                && minecraft.player != null
-                && hasNotificationEnablingItem(minecraft.player)) {
-            RepeatOrderFailedToast.show(what, amountPerRound, totalRounds, completedRounds, reason);
-        }
-    }
-
-    public static boolean hasNotificationEnablingItem(LocalPlayer player) {
-        for (var stack : SearchInventoryEvent.getItems(player)) {
-            if (!stack.isEmpty()
-                    && stack.getItem() instanceof WirelessTerminalItem wirelessTerminal
-                    && wirelessTerminal.getAECurrentPower(stack) > 0
-                    && wirelessTerminal.getLinkedPosition(stack) != null) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public static void renderMark(GuiGraphics guiGraphics, int x, int y, AEKey what) {

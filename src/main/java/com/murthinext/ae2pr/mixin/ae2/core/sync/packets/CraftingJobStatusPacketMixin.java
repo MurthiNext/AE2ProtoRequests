@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.mixin.ae2.core.sync.packets;
 
 import appeng.api.stacks.AEKey;
 import appeng.core.sync.packets.CraftingJobStatusPacket;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrders;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import java.util.UUID;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +25,6 @@ public abstract class CraftingJobStatusPacketMixin {
             long remainingAmount,
             CraftingJobStatusPacket.Status status,
             CallbackInfo ci) {
-        GeneralRepeatOrders.observeConstruction(jobId, what, requestedAmount, status);
+        GenericRepeatOrders.observeConstruction(jobId, what, requestedAmount, status);
     }
 }

@@ -4,7 +4,7 @@ import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.menu.me.crafting.CraftingStatusMenu;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.CpuRoundInfo;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrders;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderHost;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderStatusPacket;
 import com.murthinext.ae2pr.mixin.ae2.accessor.CraftingStatusMenuAccessor;
@@ -45,7 +45,7 @@ public abstract class CraftingStatusMenuBroadcastMixin {
                 }
             } else {
                 // 通用（VCPU）订单按 CPU 实例查询轮次
-                var info = GeneralRepeatOrders.getRoundInfo(cpu);
+                var info = GenericRepeatOrders.getRoundInfo(cpu);
                 if (info != null) {
                     round = info.round();
                     total = info.total();

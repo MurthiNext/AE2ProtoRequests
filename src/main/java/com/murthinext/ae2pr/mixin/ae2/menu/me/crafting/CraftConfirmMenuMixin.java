@@ -7,8 +7,8 @@ import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.GenericStack;
 import appeng.menu.me.crafting.CraftConfirmMenu;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrder;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrders;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrder;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderBinding;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderNotifier;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.ServerRepeatRegistry;
@@ -66,7 +66,7 @@ public abstract class CraftConfirmMenuMixin {
             }
         } catch (Throwable t) {
             this.ae2pr$busyBefore = null;
-            GeneralRepeatOrders.logObserverFailure(t);
+            GenericRepeatOrders.logObserverFailure(t);
         }
     }
 
@@ -81,7 +81,7 @@ public abstract class CraftConfirmMenuMixin {
         try {
             ae2pr$registerGenericOrder(leftover, busyBefore);
         } catch (Throwable t) {
-            GeneralRepeatOrders.logObserverFailure(t);
+            GenericRepeatOrders.logObserverFailure(t);
         }
     }
 
@@ -113,7 +113,7 @@ public abstract class CraftConfirmMenuMixin {
             return;
         }
 
-        var order = new GeneralRepeatOrder();
+        var order = new GenericRepeatOrder();
         order.grid = grid;
         order.level = serverPlayer.serverLevel();
         order.source = this.getActionSrc();
@@ -126,7 +126,7 @@ public abstract class CraftConfirmMenuMixin {
         // 提交目标保留玩家选择/自动选择；展示目标取实际开始执行的 CPU
         order.cpu = this.selectedCpu;
         order.displayCpu = newlyBusy != null ? newlyBusy : target;
-        GeneralRepeatOrders.register(order);
+        GenericRepeatOrders.register(order);
         RepeatOrderNotifier.sendRound(
                 order.ownerPlayerId, order.level, order.what, order.totalRounds, order.totalRounds);
         order.notifyCooldownTicks = 20;

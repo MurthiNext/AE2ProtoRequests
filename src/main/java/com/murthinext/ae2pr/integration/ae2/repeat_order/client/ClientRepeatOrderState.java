@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.repeat;
+package com.murthinext.ae2pr.integration.ae2.repeat_order.client;
 
 import com.murthinext.ae2pr.integration.ae2.repeat_order.CpuRoundInfo;
 import java.util.HashMap;

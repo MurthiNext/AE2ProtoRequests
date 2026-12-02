@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 // 通用重复订单上下文，适用于 VCPU 型 CPU
-public final class GeneralRepeatOrder {
+public final class GenericRepeatOrder {
     public IGrid grid;
     public ServerLevel level;
     public IActionSource source;

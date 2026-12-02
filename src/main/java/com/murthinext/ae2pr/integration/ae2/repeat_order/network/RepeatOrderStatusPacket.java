@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.integration.ae2.repeat_order.network;
 
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.CpuRoundInfo;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -40,8 +41,8 @@ public class RepeatOrderStatusPacket {
 
     public static void handle(RepeatOrderStatusPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(() -> ClientHooks.run(() -> () ->
-                com.murthinext.ae2pr.client.repeat.ClientRepeatOrderState.update(packet.containerId, packet.entries)));
+        context.enqueueWork(
+                () -> ClientHooks.run(() -> () -> ClientRepeatOrderState.update(packet.containerId, packet.entries)));
         context.setPacketHandled(true);
     }
 }

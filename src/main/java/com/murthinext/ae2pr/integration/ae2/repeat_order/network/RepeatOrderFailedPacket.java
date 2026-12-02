@@ -4,6 +4,8 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.FailureReason;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderToasts;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
@@ -44,13 +46,11 @@ public class RepeatOrderFailedPacket {
 
     public static void handle(RepeatOrderFailedPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(() ->
-                ClientHooks.run(() -> () -> com.murthinext.ae2pr.client.repeat.ClientRepeatOrderFailures.onFailure(
-                        packet.what,
-                        packet.amountPerRound,
-                        packet.totalRounds,
-                        packet.completedRounds,
-                        packet.reason)));
+        context.enqueueWork(() -> ClientHooks.run(() -> () -> {
+            ClientRepeatOrderFailures.onFailure(packet.what);
+            RepeatOrderToasts.failed(
+                    packet.what, packet.amountPerRound, packet.totalRounds, packet.completedRounds, packet.reason);
+        }));
         context.setPacketHandled(true);
     }
 }

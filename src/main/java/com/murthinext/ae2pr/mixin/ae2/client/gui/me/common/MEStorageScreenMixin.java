@@ -4,7 +4,7 @@ import appeng.client.gui.me.common.MEStorageScreen;
 import appeng.client.gui.me.common.RepoSlot;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.menu.me.common.MEStorageMenu;
-import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderFailures;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;

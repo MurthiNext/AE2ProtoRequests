@@ -23,14 +23,14 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.Nullable;
 
 // 通用重复订单管理器，接管 VCPU 型 CPU
-public final class GeneralRepeatOrders {
-    private static final List<GeneralRepeatOrder> ORDERS = new ArrayList<>();
-    private static final Map<ICraftingCPU, GeneralRepeatOrder> BY_CPU = new IdentityHashMap<>();
+public final class GenericRepeatOrders {
+    private static final List<GenericRepeatOrder> ORDERS = new ArrayList<>();
+    private static final Map<ICraftingCPU, GenericRepeatOrder> BY_CPU = new IdentityHashMap<>();
     private static final ThreadLocal<PendingStatus> PENDING_STATUS = new ThreadLocal<>();
 
     private static boolean observerFailureLogged;
 
-    private GeneralRepeatOrders() {}
+    private GenericRepeatOrders() {}
 
     // 状态包构造时暂存参数（Mixin 调用）
     public static void observeConstruction(
@@ -53,7 +53,7 @@ public final class GeneralRepeatOrders {
         }
     }
 
-    public static void register(GeneralRepeatOrder order) {
+    public static void register(GenericRepeatOrder order) {
         ORDERS.add(order);
         if (order.displayCpu != null) {
             BY_CPU.put(order.displayCpu, order);
@@ -141,7 +141,7 @@ public final class GeneralRepeatOrders {
         RepeatOrderNotifier.sendRound(order.ownerPlayerId, order.level, order.what, order.totalRounds, 0);
     }
 
-    private static boolean tick(GeneralRepeatOrder order) {
+    private static boolean tick(GenericRepeatOrder order) {
         if (order.level.getServer() == null || !order.level.getServer().isRunning() || order.what == null) {
             return false;
         }
@@ -181,7 +181,7 @@ public final class GeneralRepeatOrders {
         return true;
     }
 
-    private static void beginRecalc(GeneralRepeatOrder order) {
+    private static void beginRecalc(GenericRepeatOrder order) {
         if (order.source == null) {
             retryOrFail(order, FailureReason.UNKNOWN);
             return;
@@ -203,7 +203,7 @@ public final class GeneralRepeatOrders {
         }
     }
 
-    private static void pollRecalc(GeneralRepeatOrder order) {
+    private static void pollRecalc(GenericRepeatOrder order) {
         var future = order.recalc;
         if (future == null) {
             order.state = RepeatOrderState.PENDING_NEXT;
@@ -229,7 +229,7 @@ public final class GeneralRepeatOrders {
         submit(order, plan);
     }
 
-    private static void submit(GeneralRepeatOrder order, ICraftingPlan plan) {
+    private static void submit(GenericRepeatOrder order, ICraftingPlan plan) {
         var service = order.grid.getCraftingService();
         var busyBefore = busyCpus(order.grid);
         ICraftingSubmitResult result;
@@ -262,7 +262,7 @@ public final class GeneralRepeatOrders {
         }
     }
 
-    private static void retryOrFail(GeneralRepeatOrder order, FailureReason reason) {
+    private static void retryOrFail(GenericRepeatOrder order, FailureReason reason) {
         order.recalc = null;
         if (++order.retryCount > ServerConfig.retryCount()) {
             ae2pr.LOGGER.info(
@@ -288,8 +288,8 @@ public final class GeneralRepeatOrders {
     }
 
     @Nullable
-    private static GeneralRepeatOrder findRunning(int playerId, UUID jobId, AEKey what, long requestedAmount) {
-        GeneralRepeatOrder fallback = null;
+    private static GenericRepeatOrder findRunning(int playerId, UUID jobId, AEKey what, long requestedAmount) {
+        GenericRepeatOrder fallback = null;
         for (var order : ORDERS) {
             if (order.state != RepeatOrderState.RUNNING
                     || order.ownerPlayerId == null
@@ -323,7 +323,7 @@ public final class GeneralRepeatOrders {
     }
 
     // 刷新展示用 CPU，取新进入忙碌者；提交目标不变
-    private static void updateDisplayCpu(GeneralRepeatOrder order, Set<ICraftingCPU> busyBefore) {
+    private static void updateDisplayCpu(GenericRepeatOrder order, Set<ICraftingCPU> busyBefore) {
         ICraftingCPU newlyBusy = null;
         for (var cpu : order.grid.getCraftingService().getCpus()) {
             if (cpu.isBusy() && !busyBefore.contains(cpu)) {
@@ -336,7 +336,7 @@ public final class GeneralRepeatOrders {
         }
     }
 
-    private static void attachDisplayCpu(GeneralRepeatOrder order, @Nullable ICraftingCPU cpu) {
+    private static void attachDisplayCpu(GenericRepeatOrder order, @Nullable ICraftingCPU cpu) {
         if (order.displayCpu == cpu) {
             return;
         }
@@ -347,7 +347,7 @@ public final class GeneralRepeatOrders {
         }
     }
 
-    private static void detachDisplayCpu(GeneralRepeatOrder order) {
+    private static void detachDisplayCpu(GenericRepeatOrder order) {
         if (order.displayCpu != null && BY_CPU.get(order.displayCpu) == order) {
             BY_CPU.remove(order.displayCpu);
         }

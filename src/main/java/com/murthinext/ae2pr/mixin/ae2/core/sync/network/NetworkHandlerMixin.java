@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.mixin.ae2.core.sync.network;
 import appeng.core.sync.BasePacket;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.CraftingJobStatusPacket;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrders;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,15 +19,15 @@ public abstract class NetworkHandlerMixin {
         if (!(message instanceof CraftingJobStatusPacket)) {
             return;
         }
-        var pending = GeneralRepeatOrders.pollConstruction();
+        var pending = GenericRepeatOrders.pollConstruction();
         if (pending == null) {
             return;
         }
         try {
-            GeneralRepeatOrders.onJobStatus(
+            GenericRepeatOrders.onJobStatus(
                     player, pending.jobId(), pending.what(), pending.requestedAmount(), pending.status());
         } catch (Throwable t) {
-            GeneralRepeatOrders.logObserverFailure(t);
+            GenericRepeatOrders.logObserverFailure(t);
         }
     }
 }

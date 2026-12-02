@@ -23,7 +23,7 @@ import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
-import com.murthinext.ae2pr.integration.ae2.repeat_order.GeneralRepeatOrders;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
@@ -78,8 +78,8 @@ public class ae2pr {
         });
         ModNetwork.register();
 
-        MinecraftForge.EVENT_BUS.addListener(GeneralRepeatOrders::onServerTick);
-        MinecraftForge.EVENT_BUS.addListener(GeneralRepeatOrders::onServerStopped);
+        MinecraftForge.EVENT_BUS.addListener(GenericRepeatOrders::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(GenericRepeatOrders::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(WrenchInteractions::onRightClickBlock);
         MinecraftForge.EVENT_BUS.addListener(MeteoriteOres::onBreakSpeed);
         MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onBlockBreak);

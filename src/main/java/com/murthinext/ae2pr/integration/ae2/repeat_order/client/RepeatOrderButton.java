@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.repeat;
+package com.murthinext.ae2pr.integration.ae2.repeat_order.client;
 
 import appeng.client.gui.Icon;
 import appeng.client.gui.style.Blitter;

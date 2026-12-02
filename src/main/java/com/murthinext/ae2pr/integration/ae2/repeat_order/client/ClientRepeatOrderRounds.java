@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.repeat;
+package com.murthinext.ae2pr.integration.ae2.repeat_order.client;
 
 import appeng.api.stacks.AEKey;
 import java.util.HashMap;
@@ -32,12 +32,11 @@ public final class ClientRepeatOrderRounds {
         return ROUNDS.get(what);
     }
 
-    public static void onFinished(@Nullable AEKey what, long amountPerRound, int totalRounds) {
+    public static void onFinished(@Nullable AEKey what) {
         if (what == null) {
             return;
         }
         ROUNDS.remove(what);
-        RepeatOrderFinishedToast.show(what, amountPerRound, totalRounds);
     }
 
     public static void clear() {

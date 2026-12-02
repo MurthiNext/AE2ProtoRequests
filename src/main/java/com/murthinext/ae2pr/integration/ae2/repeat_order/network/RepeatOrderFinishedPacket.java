@@ -3,6 +3,8 @@ package com.murthinext.ae2pr.integration.ae2.repeat_order.network;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import com.murthinext.ae2pr.api.ClientHooks;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderToasts;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
@@ -34,9 +36,10 @@ public class RepeatOrderFinishedPacket {
 
     public static void handle(RepeatOrderFinishedPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         var context = contextSupplier.get();
-        context.enqueueWork(
-                () -> ClientHooks.run(() -> () -> com.murthinext.ae2pr.client.repeat.ClientRepeatOrderRounds.onFinished(
-                        packet.what, packet.amountPerRound, packet.totalRounds)));
+        context.enqueueWork(() -> ClientHooks.run(() -> () -> {
+            ClientRepeatOrderRounds.onFinished(packet.what);
+            RepeatOrderToasts.finished(packet.what, packet.amountPerRound, packet.totalRounds);
+        }));
         context.setPacketHandled(true);
     }
 }

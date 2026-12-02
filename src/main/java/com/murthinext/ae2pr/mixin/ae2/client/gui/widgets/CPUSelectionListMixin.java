@@ -5,7 +5,7 @@ import appeng.client.gui.Tooltip;
 import appeng.client.gui.widgets.CPUSelectionList;
 import appeng.menu.me.crafting.CraftingStatusMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.client.repeat.ClientRepeatOrderState;
+import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderState;
 import com.murthinext.ae2pr.mixin.ae2.accessor.CPUSelectionListAccessor;
 import java.util.ArrayList;
 import net.minecraft.ChatFormatting;
