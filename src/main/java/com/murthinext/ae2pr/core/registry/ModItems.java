@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.item.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.CrystalineItem;
+import com.murthinext.ae2pr.item.AngelHaloItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
@@ -36,6 +37,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> PROTO_TERMINAL =
             ITEMS.register("proto_terminal", () -> new ProtoTerminalItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<AngelHaloItem> ANGEL_HALO =
+            ITEMS.register("angel_halo", () -> new AngelHaloItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));

@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterS
 import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlaneModel;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
+import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.core.registry.ModMenus;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
@@ -82,6 +83,10 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        // 光环共用灰度底图，颜色由物品 tint 决定
+        event.register(
+                (stack, layer) -> layer == 0 ? ModItems.ANGEL_HALO.get().getColor(stack) : -1,
+                ModItems.ANGEL_HALO.get());
         ItemLike[] items = ModMaterials.ALL.stream()
                 .flatMap(material -> material.forms().stream())
                 .flatMap(form -> form.ownItem().stream())

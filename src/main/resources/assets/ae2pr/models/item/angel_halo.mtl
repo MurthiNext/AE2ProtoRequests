@@ -1,0 +1,3 @@
+newmtl halo_body
+Kd 1 1 1
+map_Kd ae2pr:item/angel_halo

@@ -50,7 +50,8 @@
         "ae2.client.gui.me.common.PendingCraftingJobsMixin",
         "ae2.client.gui.me.crafting.CraftAmountScreenMixin",
         "ae2.client.gui.widgets.CPUSelectionListMixin",
-        "ae2.items.materials.UpgradeCardItemMixin"
+        "ae2.items.materials.UpgradeCardItemMixin",
+        "minecraft.client.renderer.AngelHaloHeadLayerMixin"
     ],
     "injectors": {
         "defaultRequire": 1
