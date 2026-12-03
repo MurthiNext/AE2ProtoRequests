@@ -1,6 +1,9 @@
 {
     "values": [
         "#forge:gems/zircon",
-        "#forge:gems/sculk_crystal"
+        "#forge:gems/sculk_crystal",
+        "#forge:gems/deep_dark_sculk_crystal",
+        "#forge:gems/echo_crystal",
+        "#forge:gems/resonant_echo_crystal"
     ]
 }

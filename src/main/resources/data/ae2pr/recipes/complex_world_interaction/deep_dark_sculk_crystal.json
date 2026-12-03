@@ -1,0 +1,20 @@
+{
+    "type": "ae2pr:complex_world_interaction",
+    "circumstance": {
+        "type": "fluid",
+        "tag": "ae2pr:liquid_sculk",
+        "source_only": true
+    },
+    "item_inputs": [
+        {
+            "tag": "forge:gems/sculk_crystal",
+            "count": 1
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:deep_dark_sculk_crystal",
+            "count": 1
+        }
+    ]
+}

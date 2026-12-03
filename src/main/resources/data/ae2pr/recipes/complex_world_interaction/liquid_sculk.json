@@ -1,0 +1,25 @@
+{
+    "type": "ae2pr:complex_world_interaction",
+    "circumstance": {
+        "type": "fluid",
+        "tag": "minecraft:water",
+        "source_only": true
+    },
+    "item_inputs": [
+        {
+            "item": "minecraft:sculk_catalyst",
+            "count": 4
+        },
+        {
+            "item": "minecraft:sculk",
+            "count": 64
+        }
+    ],
+    "item_outputs": [],
+    "fluid_outputs": [
+        {
+            "amount": 1000,
+            "fluid": "ae2pr:liquid_sculk"
+        }
+    ]
+}

@@ -76,6 +76,9 @@ public final class ModCreativeTabs {
                         // 宝石
                         output.accept(ModItems.ZIRCON.get());
                         output.accept(ModItems.SCULK_CRYSTAL.get());
+                        output.accept(ModItems.DEEP_DARK_SCULK_CRYSTAL.get());
+                        output.accept(ModItems.ECHO_CRYSTAL.get());
+                        output.accept(ModItems.RESONANT_ECHO_CRYSTAL.get());
 
                         // 粉末
                         acceptMaterials(output, Form.DUST);

@@ -5,10 +5,10 @@ import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePartItem;
 import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.item.AngelHaloItem;
 import com.murthinext.ae2pr.item.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.CrystalineItem;
-import com.murthinext.ae2pr.item.AngelHaloItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
@@ -155,6 +155,15 @@ public final class ModItems {
 
     public static final RegistryObject<Item> SCULK_CRYSTAL =
             ITEMS.register("sculk_crystal", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> DEEP_DARK_SCULK_CRYSTAL =
+            ITEMS.register("deep_dark_sculk_crystal", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> ECHO_CRYSTAL =
+            ITEMS.register("echo_crystal", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> RESONANT_ECHO_CRYSTAL =
+            ITEMS.register("resonant_echo_crystal", () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<Item> ZIRCON_BRICK =
             ITEMS.register("zircon_brick", () -> new Item(new Item.Properties()));

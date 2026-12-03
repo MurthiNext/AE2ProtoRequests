@@ -156,6 +156,15 @@ public final class ModMaterials {
                 .color(0x3FB39E)
                 .fluid(FluidSpec.water("liquid_sculk_crystal", 8, 2000, 3000, 400))
                 .register();
+        MATERIALS
+                .define("deep_dark_sculk_crystal")
+                .gem(ModItems.DEEP_DARK_SCULK_CRYSTAL)
+                .register();
+        MATERIALS.define("echo_crystal").gem(ModItems.ECHO_CRYSTAL).register();
+        MATERIALS
+                .define("resonant_echo_crystal")
+                .gem(ModItems.RESONANT_ECHO_CRYSTAL)
+                .register();
         LIQUID_SCULK = MATERIALS
                 .define("liquid_sculk")
                 .color(0x2A7A68)

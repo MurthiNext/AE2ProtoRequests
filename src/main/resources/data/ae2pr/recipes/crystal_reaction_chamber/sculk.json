@@ -32,5 +32,11 @@
             "item": "ae2pr:sculk_crystal_dust",
             "count": 1
         }
+    ],
+    "fluid_outputs": [
+        {
+            "fluid": "ae2pr:liquid_sculk",
+            "amount": 1
+        }
     ]
 }

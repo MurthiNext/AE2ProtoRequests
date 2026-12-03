@@ -1,0 +1,28 @@
+{
+    "type": "ae2pr:crystal_reaction_chamber",
+    "duration": 100,
+    "energy": 1280000,
+    "item_inputs": [
+        {
+            "item": "minecraft:sculk",
+            "count": 64
+        },
+        {
+            "item": "minecraft:sculk_catalyst",
+            "catalyst": true,
+            "count": 1
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:liquid_sculk",
+            "amount": 144
+        }
+    ],
+    "fluid_outputs": [
+        {
+            "fluid": "ae2pr:liquid_sculk",
+            "amount": 1000
+        }
+    ]
+}
