@@ -73,7 +73,7 @@ public final class CrystalWorkstationCTM {
         } else {
             worldMask = MachineCTM.INSTANCE.mask(level, pos, state);
         }
-        List<BakedQuad> result = CTMMeshBuilder.rewrite(quads, worldMask);
+        List<BakedQuad> result = CTMMeshBuilder.rewrite(quads, worldMask, pos);
         if (!pane) {
             return result;
         }
@@ -92,7 +92,7 @@ public final class CrystalWorkstationCTM {
         if (base != null && facade != null && base != facade) {
             quads = CTMMeshBuilder.retarget(quads, base, facade);
         }
-        return CTMMeshBuilder.rewrite(quads, MachineCTM.mask(level, pos, CrystalWorkstationCTM::connectsShell));
+        return CTMMeshBuilder.rewrite(quads, MachineCTM.mask(level, pos, CrystalWorkstationCTM::connectsShell), pos);
     }
 
     private static List<BakedQuad> retargetPanel(

@@ -60,6 +60,6 @@ public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
         if (appearance != null) {
             return appearance;
         }
-        return binding.enabled(state) ? CTMMeshBuilder.rewrite(quads, binding.mask(level, pos, state)) : quads;
+        return binding.enabled(state) ? CTMMeshBuilder.rewrite(quads, binding.mask(level, pos, state), pos) : quads;
     }
 }

@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 连接纹理的图集登记表：基础贴图 → 图集贴图，图集路径为底图路径加 {@code _ctm}。
+ * 连接纹理的图集登记表：基础贴图 {@code block/...} 对应图集 {@code ctm/..._ctm}。
  *
  * <p>两种连接方式都只需登记一张底图：
  * <ul>
@@ -25,6 +25,8 @@ import org.jetbrains.annotations.Nullable;
 public final class CTMTextures {
 
     public static final String ATLAS_SUFFIX = "_ctm";
+
+    private static final String BLOCK_PREFIX = "block/";
 
     // 8×8 图集共 64 格，用前 47 格
     public static final int TILE_47_GRID = 8;
@@ -67,6 +69,14 @@ public final class CTMTextures {
         GRIDS.putIfAbsent(base, 0);
     }
 
+    public static ResourceLocation atlasId(ResourceLocation base) {
+        String path = base.getPath();
+        if (path.startsWith(BLOCK_PREFIX)) {
+            path = path.substring(BLOCK_PREFIX.length());
+        }
+        return ResourceLocation.fromNamespaceAndPath(base.getNamespace(), "ctm/" + path + ATLAS_SUFFIX);
+    }
+
     // 图集拼接完成后缓存基础与图集 sprite
     public static void stitch(TextureAtlas atlas) {
         BASES.clear();
@@ -85,9 +95,7 @@ public final class CTMTextures {
             if (grid == 0) {
                 continue;
             }
-            ResourceLocation ctm =
-                    ResourceLocation.fromNamespaceAndPath(base.getNamespace(), base.getPath() + ATLAS_SUFFIX);
-            TextureAtlasSprite atlasSprite = spriteOrNull(atlas, ctm);
+            TextureAtlasSprite atlasSprite = spriteOrNull(atlas, atlasId(base));
             if (atlasSprite == null) {
                 missing.add(base);
                 continue;

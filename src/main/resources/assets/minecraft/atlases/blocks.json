@@ -2,39 +2,39 @@
     "sources": [
         {
             "type": "single",
-            "resource": "ae2pr:block/crystal_reinforced_composite_machine_casing_ctm"
+            "resource": "ae2pr:ctm/crystal_reinforced_composite_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/crystal_glass_ctm"
+            "resource": "ae2pr:ctm/crystal_glass_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/fireproof_crystal_glass_ctm"
+            "resource": "ae2pr:ctm/fireproof_crystal_glass_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/aev_machine_casing_ctm"
+            "resource": "ae2pr:ctm/aev_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/xpv_machine_casing_ctm"
+            "resource": "ae2pr:ctm/xpv_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/crystal_energy_casing_ctm"
+            "resource": "ae2pr:ctm/crystal_energy_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/zirconia_corundum_bricks_ctm"
+            "resource": "ae2pr:ctm/zirconia_corundum_bricks_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/zirconium_iron_alloy_machine_casing_ctm"
+            "resource": "ae2pr:ctm/zirconium_iron_alloy_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/stability_casing_ctm"
+            "resource": "ae2pr:ctm/stability_casing_ctm"
         },
         {
             "type": "unstitch",
@@ -52,11 +52,11 @@
         },
         {
             "type": "unstitch",
-            "resource": "ae2pr:block/entangled_casing_ctm",
+            "resource": "ae2pr:ctm/entangled_casing_ctm",
             "divisor_y": 8,
             "regions": [
                 {
-                    "sprite": "ae2pr:block/entangled_casing_idle_ctm",
+                    "sprite": "ae2pr:ctm/entangled_casing_idle_ctm",
                     "x": 0,
                     "y": 0,
                     "width": 1,
@@ -186,47 +186,47 @@
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_computer_casing/front_ctm"
+            "resource": "ae2pr:ctm/me_computer_casing/front_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_computer_casing/back_ctm"
+            "resource": "ae2pr:ctm/me_computer_casing/back_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_computer_casing/side_ctm"
+            "resource": "ae2pr:ctm/me_computer_casing/side_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_computer_casing/top_ctm"
+            "resource": "ae2pr:ctm/me_computer_casing/top_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_computer_casing/bottom_ctm"
+            "resource": "ae2pr:ctm/me_computer_casing/bottom_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_advanced_computer_casing/front_ctm"
+            "resource": "ae2pr:ctm/me_advanced_computer_casing/front_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_advanced_computer_casing/back_ctm"
+            "resource": "ae2pr:ctm/me_advanced_computer_casing/back_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_advanced_computer_casing/side_ctm"
+            "resource": "ae2pr:ctm/me_advanced_computer_casing/side_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_advanced_computer_casing/top_ctm"
+            "resource": "ae2pr:ctm/me_advanced_computer_casing/top_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/me_advanced_computer_casing/bottom_ctm"
+            "resource": "ae2pr:ctm/me_advanced_computer_casing/bottom_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/meteor_steel_pipe_block/side_ctm"
+            "resource": "ae2pr:ctm/meteor_steel_pipe_block/side_ctm"
         },
         {
             "type": "single",

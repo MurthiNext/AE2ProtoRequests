@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 // 连接纹理的面重写：按邻居掩码选图块并重写 UV
@@ -12,7 +14,7 @@ public final class CTMMeshBuilder {
 
     private static final int STRIDE = 8;
     private static final int UV_OFFSET = 4;
-    private static final float GRID = 8.0F;
+    private static final int GRID = CTMTextures.TILE_47_GRID;
     private static final float EPS = 1.0E-4F;
 
     private static final int[] VALID_CORNERS = {0, 0, 0, 0, 0, 1, 2, 3, 0, 4, 8, 12, 0, 5, 10, 15};
@@ -22,37 +24,39 @@ public final class CTMMeshBuilder {
     private CTMMeshBuilder() {}
 
     // 按底图所用的连接方式重写整组面，未登记连接图集的面原样保留
-    public static List<BakedQuad> rewrite(List<BakedQuad> quads, int worldMask) {
+    public static List<BakedQuad> rewrite(List<BakedQuad> quads, int worldMask, BlockPos pos) {
         List<BakedQuad> result = new ArrayList<>(quads.size());
+        int positionHash = Long.hashCode(Mth.getSeed(pos.getX(), pos.getY(), pos.getZ()));
         for (BakedQuad quad : quads) {
             TextureAtlasSprite base = quad.getSprite();
-            result.addAll(rewrite(quad, base, worldMask));
+            TextureAtlasSprite atlas = CTMTextures.atlasFor(base);
+            if (atlas == null) {
+                result.add(quad);
+            } else if (CTMTextures.isQuadrant(base)) {
+                result.addAll(QuadrantCTMMeshBuilder.build(quad, base, atlas, worldMask));
+            } else {
+                result.add(rewriteTile(quad, base, atlas, worldMask, positionHash));
+            }
         }
         return result;
     }
 
-    public static List<BakedQuad> rewrite(BakedQuad quad, TextureAtlasSprite base, int worldMask) {
-        TextureAtlasSprite atlas = CTMTextures.atlasFor(base);
-        if (atlas == null) {
-            return List.of(quad);
-        }
-        return CTMTextures.isQuadrant(base)
-                ? QuadrantCTMMeshBuilder.build(quad, base, atlas, worldMask)
-                : List.of(rewriteTile(quad, base, atlas, worldMask));
-    }
-
-    // 把四边形 UV 重写到 47-tile 图集中对应图块
-    public static BakedQuad rewriteTile(
-            BakedQuad quad, TextureAtlasSprite base, TextureAtlasSprite atlas, int worldMask) {
+    // 每个斑点变体占一张正方形 47-tile 图集，沿 V 轴叠放
+    private static BakedQuad rewriteTile(
+            BakedQuad quad, TextureAtlasSprite base, TextureAtlasSprite atlas, int worldMask, int positionHash) {
         int[] src = quad.getVertices();
         int[] out = src.clone();
 
+        int width = atlas.contents().width();
+        int height = atlas.contents().height();
+        int variantCount = height % width == 0 ? height / width : 1;
+        int variant = Math.floorMod(positionHash + quad.getDirection().ordinal(), variantCount);
         int tileIndex = tileIndex(src, worldMask);
-        int tileX = tileIndex & 7;
-        int tileY = tileIndex >> 3;
+        int tileX = tileIndex % GRID;
+        int tileY = variant * GRID + tileIndex / GRID;
 
         float tileWidth = (atlas.getU1() - atlas.getU0()) / GRID;
-        float tileHeight = (atlas.getV1() - atlas.getV0()) / GRID;
+        float tileHeight = (atlas.getV1() - atlas.getV0()) / (variantCount * GRID);
         float tileU0 = atlas.getU0() + tileX * tileWidth;
         float tileV0 = atlas.getV0() + tileY * tileHeight;
 

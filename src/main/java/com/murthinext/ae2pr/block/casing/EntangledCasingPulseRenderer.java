@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 public final class EntangledCasingPulseRenderer {
 
     public static final ResourceLocation BASE = Ids.of("block/entangled_casing_idle");
-    private static final ResourceLocation CTM = Ids.of(BASE.getPath() + CTMTextures.ATLAS_SUFFIX);
+    private static final ResourceLocation CTM = CTMTextures.atlasId(BASE);
 
     private static final double RENDER_DISTANCE = 64;
     private static final float OUTSET = 0.002F;
