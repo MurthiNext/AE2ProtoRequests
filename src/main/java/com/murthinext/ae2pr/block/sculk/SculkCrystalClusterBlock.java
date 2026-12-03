@@ -31,6 +31,7 @@ public class SculkCrystalClusterBlock extends Block implements SimpleWaterlogged
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final int CLUSTER_DROP_COUNT = 4;
 
     private final VoxelShape northShape;
     private final VoxelShape southShape;

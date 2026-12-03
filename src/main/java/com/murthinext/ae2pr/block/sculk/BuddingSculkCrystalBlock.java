@@ -22,7 +22,7 @@ public final class BuddingSculkCrystalBlock extends Block {
     }
 
     private static final int GROWTH_CHANCE = 5;
-    private static final int DECAY_CHANCE = 12;
+    public static final int DECAY_CHANCE = 12;
     private static final Direction[] DIRECTIONS = Direction.values();
 
     private final Quality quality;

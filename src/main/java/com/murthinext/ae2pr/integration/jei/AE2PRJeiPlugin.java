@@ -113,6 +113,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         }
         registration.addRecipeCategories(new MultiblockPreviewCategory(guiHelper));
         registration.addRecipeCategories(new ComplexWorldInteractionCategory(guiHelper));
+        registration.addRecipeCategories(new SculkCultivationCategory(guiHelper));
     }
 
     @Override
@@ -128,6 +129,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
                 registration,
                 ComplexWorldInteractionCategory.RECIPE_TYPE,
                 ModRecipes.COMPLEX_WORLD_INTERACTION_TYPE.get());
+        registration.addRecipes(SculkCultivationCategory.RECIPE_TYPE, SculkCultivationCategory.guides());
     }
 
     @Override

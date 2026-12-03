@@ -28,7 +28,7 @@ public abstract class SculkShriekerBlockEntityMixin {
                 && !shrieker.getBlockState().getValue(SculkShriekerBlock.CAN_SUMMON)) {
             return;
         }
-        if (level.getRandom().nextInt(3) != 0) {
+        if (level.getRandom().nextInt(SculkInfection.SHRIEKER_UPGRADE_CHANCE) != 0) {
             return;
         }
         level.setBlockAndUpdate(

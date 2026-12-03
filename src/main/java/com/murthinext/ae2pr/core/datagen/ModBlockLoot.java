@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.core.datagen;
 
 import com.murthinext.ae2pr.api.material.Form;
+import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
@@ -122,7 +123,8 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                 createSilkTouchDispatchTable(
                         cluster,
                         LootItem.lootTableItem(ModItems.SCULK_CRYSTAL.get())
-                                .apply(SetItemCountFunction.setCount(ConstantValue.exactly(4.0F)))
+                                .apply(SetItemCountFunction.setCount(
+                                        ConstantValue.exactly(SculkCrystalClusterBlock.CLUSTER_DROP_COUNT)))
                                 .apply(ApplyBonusCount.addUniformBonusCount(Enchantments.BLOCK_FORTUNE))
                                 .apply(ApplyExplosionDecay.explosionDecay())));
     }

@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class SculkInfection {
 
+    public static final int SHRIEKER_UPGRADE_CHANCE = 3;
+
     private static final Map<GlobalPos, Long> LAST_CONVERSION = new HashMap<>();
 
     private SculkInfection() {}
@@ -41,10 +43,7 @@ public final class SculkInfection {
 
     @Nullable
     private static BlockState convert(ServerLevel level, BlockPos pos, BlockState state) {
-        BlockState converted = convertCertusBudding(state);
-        if (converted == null) {
-            converted = upgradeSculkBudding(state);
-        }
+        BlockState converted = conversionResult(state);
         if (converted == null) {
             return null;
         }
@@ -60,6 +59,12 @@ public final class SculkInfection {
         }
         LAST_CONVERSION.put(key, now);
         return converted;
+    }
+
+    @Nullable
+    public static BlockState conversionResult(BlockState state) {
+        BlockState converted = convertCertusBudding(state);
+        return converted != null ? converted : upgradeSculkBudding(state);
     }
 
     @Nullable
