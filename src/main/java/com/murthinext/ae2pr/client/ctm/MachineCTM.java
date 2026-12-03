@@ -13,7 +13,7 @@ import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreview;
-import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationCTM;
+import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
 import java.util.List;
 import java.util.function.BiPredicate;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -117,7 +117,7 @@ public final class MachineCTM implements CTMBinding {
     public List<BakedQuad> appearance(
             List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
         // 预览环境下不做成型换装
-        return level instanceof MultiblockPreview ? null : CrystalWorkstationCTM.appearance(quads, side, level, pos);
+        return level instanceof MultiblockPreview ? null : CrystalWorkstationClient.appearance(quads, side, level, pos);
     }
 
     @Override

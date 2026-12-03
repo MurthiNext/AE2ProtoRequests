@@ -11,7 +11,7 @@ import com.murthinext.ae2pr.api.material.MaterialForm;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
-import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerMode;
+import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -41,7 +41,6 @@ public class MaterialRecipeProvider extends RecipeProvider {
 
     private static final int MB_PER_UNIT = 144;
     private static final int ENERGY_PER_UNIT = 50_000;
-    private static final MatterPhaseTransformerMode MELTING = MatterPhaseTransformerMode.MELTING;
 
     public MaterialRecipeProvider(PackOutput output) {
         super(output);
@@ -171,12 +170,15 @@ public class MaterialRecipeProvider extends RecipeProvider {
         @Override
         public ResourceLocation getId() {
             String fluid = material.fluid().orElseThrow().id();
-            return MELTING.recipeId(fluid + "_from_" + form.form().name());
+            return MatterPhaseTransformer.MELTING.recipeId(
+                    fluid + "_from_" + form.form().name());
         }
 
         @Override
         public RecipeSerializer<?> getType() {
-            return ModMachines.matterPhaseTransformer().recipe(MELTING).serializer();
+            return ModMachines.matterPhaseTransformer()
+                    .recipe(MatterPhaseTransformer.MELTING)
+                    .serializer();
         }
 
         @Override

@@ -44,7 +44,7 @@ public final class MachineBlock<E extends AbstractMultiblockControllerBlockEntit
 
     private final MultiblockMachineDefinition<E> definition;
 
-    public MachineBlock(MultiblockMachineDefinition<E> definition, Properties properties) {
+    MachineBlock(MultiblockMachineDefinition<E> definition, Properties properties) {
         super(properties);
         this.definition = definition;
         registerDefaultState(stateDefinition

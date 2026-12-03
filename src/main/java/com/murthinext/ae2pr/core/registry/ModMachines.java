@@ -1,77 +1,94 @@
 package com.murthinext.ae2pr.core.registry;
 
-import com.murthinext.ae2pr.api.machine.MachineControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineControllerBlockEntity;
-import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamberControllerBlockEntity;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactorCoreBlockEntity;
-import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationControllerBlockEntity;
-import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterControllerBlockEntity;
-import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricatorControllerBlockEntity;
-import com.murthinext.ae2pr.machine.jig.JigControllerBlockEntity;
-import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerControllerBlockEntity;
-import com.murthinext.ae2pr.machine.multi_factory.MultiFactoryControllerBlockEntity;
-import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryBlockEntity;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
+import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamber;
+import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstation;
+import com.murthinext.ae2pr.machine.filter_press.FilterPress;
+import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
+import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricator;
+import com.murthinext.ae2pr.machine.jig.Jig;
+import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
+import com.murthinext.ae2pr.machine.multi_factory.MultiFactory;
+import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import java.util.List;
 
 public final class ModMachines {
 
+    private static List<MachineDefinition<?>> machines;
+
     private ModMachines() {}
 
     // 由模组构造阶段显式引导，避免首次访问落在注册事件之后
-    public static void register() {
-        MachineCatalog.bootstrap();
+    public static synchronized void register() {
+        if (machines != null) {
+            throw new IllegalStateException("ModMachines already registered");
+        }
+        machines = List.of(
+                FilterPress.register(),
+                Jig.register(),
+                CrystalReactionChamber.register(),
+                CrystalAssemblyLine.register(),
+                MatterPhaseTransformer.register(),
+                HighReactivityLavaSmelter.register(),
+                CrystalWorkstation.register(),
+                MultiFactory.register(),
+                IntegratedMassFabricator.register(),
+                NamingFactory.register(),
+                CrystalReactor.register());
     }
 
-    public static MultiblockMachineDefinition<MachineControllerBlockEntity> filterPress() {
-        return MachineCatalog.get().filterPress;
+    public static MultiblockMachineDefinition<?> filterPress() {
+        return FilterPress.definition();
     }
 
-    public static MultiblockMachineDefinition<JigControllerBlockEntity> jig() {
-        return MachineCatalog.get().jig;
+    public static MultiblockMachineDefinition<?> jig() {
+        return Jig.definition();
     }
 
-    public static MultiblockMachineDefinition<CrystalReactionChamberControllerBlockEntity> crystalReactionChamber() {
-        return MachineCatalog.get().crystalReactionChamber;
+    public static MultiblockMachineDefinition<?> crystalReactionChamber() {
+        return CrystalReactionChamber.definition();
     }
 
-    public static MultiblockMachineDefinition<CrystalAssemblyLineControllerBlockEntity> crystalAssemblyLine() {
-        return MachineCatalog.get().crystalAssemblyLine;
+    public static MultiblockMachineDefinition<?> crystalAssemblyLine() {
+        return CrystalAssemblyLine.definition();
     }
 
-    public static MultiblockMachineDefinition<MatterPhaseTransformerControllerBlockEntity> matterPhaseTransformer() {
-        return MachineCatalog.get().matterPhaseTransformer;
+    public static MultiblockMachineDefinition<?> matterPhaseTransformer() {
+        return MatterPhaseTransformer.definition();
     }
 
-    public static MultiblockMachineDefinition<HighReactivityLavaSmelterControllerBlockEntity>
-            highReactivityLavaSmelter() {
-        return MachineCatalog.get().highReactivityLavaSmelter;
+    public static MultiblockMachineDefinition<?> highReactivityLavaSmelter() {
+        return HighReactivityLavaSmelter.definition();
     }
 
-    public static MultiblockMachineDefinition<CrystalWorkstationControllerBlockEntity> crystalWorkstation() {
-        return MachineCatalog.get().crystalWorkstation;
+    public static MultiblockMachineDefinition<?> crystalWorkstation() {
+        return CrystalWorkstation.definition();
     }
 
-    public static MultiblockMachineDefinition<MultiFactoryControllerBlockEntity> multiFactory() {
-        return MachineCatalog.get().multiFactory;
+    public static MultiblockMachineDefinition<?> multiFactory() {
+        return MultiFactory.definition();
     }
 
-    public static MultiblockMachineDefinition<IntegratedMassFabricatorControllerBlockEntity>
-            integratedMassFabricator() {
-        return MachineCatalog.get().integratedMassFabricator;
+    public static MultiblockMachineDefinition<?> integratedMassFabricator() {
+        return IntegratedMassFabricator.definition();
     }
 
-    public static SingleblockMachineDefinition<NamingFactoryBlockEntity> namingFactory() {
-        return MachineCatalog.get().namingFactory;
+    public static SingleblockMachineDefinition<?> namingFactory() {
+        return NamingFactory.definition();
     }
 
-    public static MachineDefinition<CrystalReactorCoreBlockEntity> crystalReactor() {
-        return MachineCatalog.get().crystalReactor;
+    public static MachineDefinition<?> crystalReactor() {
+        return CrystalReactor.definition();
     }
 
     public static List<MachineDefinition<?>> all() {
-        return MachineCatalog.get().all;
+        if (machines == null) {
+            throw new IllegalStateException("ModMachines not registered");
+        }
+        return machines;
     }
 }

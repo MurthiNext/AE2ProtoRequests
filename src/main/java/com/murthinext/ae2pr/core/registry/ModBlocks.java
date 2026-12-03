@@ -25,8 +25,7 @@ import com.murthinext.ae2pr.block.ore.MeteoriteOreBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineModuleBlock;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineUnitBlock;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -59,28 +58,28 @@ public final class ModBlocks {
     public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_CASING = block(
             "crystal_assembly_line_casing", BlockGroup.FEATURE, () -> new DisassemblableBlock(casingProperties()));
 
-    public static final BlockSet<CrystalAssemblyLineUnitBlock> CRYSTAL_ASSEMBLY_LINE_UNIT =
-            block("crystal_assembly_line_unit", BlockGroup.FEATURE, CrystalAssemblyLineUnitBlock::new);
+    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_UNIT =
+            block("crystal_assembly_line_unit", BlockGroup.FEATURE, CrystalAssemblyLine::createUnit);
 
-    public static final BlockSet<CrystalAssemblyLineModuleBlock> CRYSTAL_ASSEMBLY_LINE_CHARGING_UNIT = block(
+    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_CHARGING_UNIT = block(
             "crystal_assembly_line_charging_unit",
             BlockGroup.FEATURE,
-            () -> new CrystalAssemblyLineModuleBlock(ModuleDefinition.of(ModModules.CHARGING, 1)));
+            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.CHARGING, 1)));
 
-    public static final BlockSet<CrystalAssemblyLineModuleBlock> CRYSTAL_ASSEMBLY_LINE_ADVANCED_CHARGING_UNIT = block(
+    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_ADVANCED_CHARGING_UNIT = block(
             "crystal_assembly_line_advanced_charging_unit",
             BlockGroup.FEATURE,
-            () -> new CrystalAssemblyLineModuleBlock(ModuleDefinition.of(ModModules.CHARGING, 2)));
+            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.CHARGING, 2)));
 
-    public static final BlockSet<CrystalAssemblyLineModuleBlock> CRYSTAL_ASSEMBLY_LINE_PARALLEL_UNIT = block(
+    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_PARALLEL_UNIT = block(
             "crystal_assembly_line_parallel_unit",
             BlockGroup.FEATURE,
-            () -> new CrystalAssemblyLineModuleBlock(ModuleDefinition.of(ModModules.PARALLEL, 1)));
+            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.PARALLEL, 1)));
 
-    public static final BlockSet<CrystalAssemblyLineModuleBlock> CRYSTAL_ASSEMBLY_LINE_SPEED_UNIT = block(
+    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_SPEED_UNIT = block(
             "crystal_assembly_line_speed_unit",
             BlockGroup.FEATURE,
-            () -> new CrystalAssemblyLineModuleBlock(ModuleDefinition.of(ModModules.SPEED, 1)));
+            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.SPEED, 1)));
 
     public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_GRATING = block(
             "crystal_assembly_line_grating", BlockGroup.FEATURE, () -> new DisassemblableBlock(casingProperties()));

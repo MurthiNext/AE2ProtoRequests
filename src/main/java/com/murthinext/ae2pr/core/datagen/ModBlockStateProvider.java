@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.core.datagen;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
-import com.murthinext.ae2pr.block.feature.HighEnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
@@ -11,8 +10,9 @@ import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineUnitBlock;
-import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryBlock;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
+import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
@@ -59,13 +59,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 formed6(block, existing("block/" + path), existing("block/" + path + "_formed"));
             } else if (block instanceof ComputerCasingBlock) {
                 horizontal4(block, existing("block/" + path), true);
-            } else if (block instanceof NamingFactoryBlock) {
+            } else if (block == NamingFactory.definition().block()) {
                 horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
             } else if (block instanceof MeteorSteelPipeBlock) {
                 pipe(block, path);
-            } else if (block instanceof CrystalAssemblyLineUnitBlock) {
+            } else if (CrystalAssemblyLine.isUnit(block)) {
                 active(block, path);
-            } else if (block instanceof HighEnergyCoreBlock) {
+            } else if (block == CrystalReactor.definition().block()) {
                 lit(block, existing("block/" + path));
             } else if (block instanceof SculkCrystalClusterBlock) {
                 crossFacing(block, existing("block/" + path));
@@ -163,7 +163,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         VariantBlockStateBuilder builder = getVariantBuilder(block);
         for (boolean isActive : BOOLEANS) {
             builder.partialState()
-                    .with(CrystalAssemblyLineUnitBlock.ACTIVE, isActive)
+                    .with(CrystalAssemblyLine.UNIT_ACTIVE, isActive)
                     .setModels(new ConfiguredModel(isActive ? active : idle));
         }
     }
@@ -171,7 +171,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     private void lit(Block block, ModelFile model) {
         VariantBlockStateBuilder builder = getVariantBuilder(block);
         for (boolean lit : BOOLEANS) {
-            builder.partialState().with(HighEnergyCoreBlock.LIT, lit).setModels(new ConfiguredModel(model));
+            builder.partialState().with(BlockStateProperties.LIT, lit).setModels(new ConfiguredModel(model));
         }
     }
 

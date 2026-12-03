@@ -1,0 +1,49 @@
+package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
+
+import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.RecipeConstraints;
+import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.core.config.ServerConfig;
+import java.util.Objects;
+import java.util.OptionalInt;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+public final class HighReactivityLavaSmelter {
+
+    private static MultiblockMachineDefinition<Controller> definition;
+
+    private HighReactivityLavaSmelter() {}
+
+    public static MultiblockMachineDefinition<?> register() {
+        definition = MultiblockMachineDefinition.builder("high_reactivity_lava_smelter", Controller.class)
+                .controller(Controller::new)
+                .properties(BlockProperties::stone)
+                .structure(() -> Structure.INSTANCE)
+                .parallel(ServerConfig::highReactivityLavaSmelterBaseParallel)
+                .recipe(RecipeSpec.simple(
+                        100,
+                        RecipeConstraints.builder()
+                                .itemInputs(0, 4)
+                                .fluidInputs(0, 2)
+                                .itemOutputs(1, 2)
+                                .fluidOutputs(0, 0)
+                                .build()))
+                .menu(() -> Menu.TYPE, Menu::new)
+                .register();
+        return definition;
+    }
+
+    public static MultiblockMachineDefinition<?> definition() {
+        return registered();
+    }
+
+    public static OptionalInt durability(BlockEntity entity) {
+        Controller controller = registered().controller(entity);
+        return controller == null ? OptionalInt.empty() : OptionalInt.of(controller.getDurability());
+    }
+
+    static MultiblockMachineDefinition<Controller> registered() {
+        return Objects.requireNonNull(definition, "High reactivity lava smelter not registered");
+    }
+}

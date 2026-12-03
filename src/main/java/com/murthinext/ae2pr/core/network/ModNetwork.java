@@ -17,7 +17,7 @@ import com.murthinext.ae2pr.item.proto_terminal.network.StorySyncPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUnlockPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUpdatePacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryWatchPacket;
-import com.murthinext.ae2pr.machine.naming_factory.network.NamingFactoryRenamePacket;
+import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
@@ -112,12 +112,7 @@ public final class ModNetwork {
                 HatchTankClickPacket::decode,
                 HatchTankClickPacket::handle);
 
-        CHANNEL.registerMessage(
-                nextMessageId++,
-                NamingFactoryRenamePacket.class,
-                NamingFactoryRenamePacket::encode,
-                NamingFactoryRenamePacket::decode,
-                NamingFactoryRenamePacket::handle);
+        NamingFactory.registerPacket(CHANNEL, nextMessageId++);
 
         CHANNEL.registerMessage(
                 nextMessageId++,

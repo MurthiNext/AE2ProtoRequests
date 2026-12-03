@@ -34,7 +34,7 @@ final class PhaseMeltRenderer {
         new Section(1.16F, 0.455F, 0.82F),
         new Section(CROWN_Y, 0, 1)
     };
-    static final float FLOOR = MatterPhaseTransformerStructure.COLLECTOR_Y + 0.007F;
+    static final float FLOOR = Structure.COLLECTOR_Y + 0.007F;
     private static final int INCANDESCENT = 0xFFFFBD5A;
     private static final int WHITE = 0xFFFFFFFF;
     private static final Rim[] BASE =

@@ -3,10 +3,13 @@ package com.murthinext.ae2pr.integration.jei.category;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.Mode;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
 import com.murthinext.ae2pr.integration.jei.render.AnimatedTextureDrawable;
-import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationMode;
+import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstation;
+import java.util.Map;
+import java.util.Objects;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
@@ -20,6 +23,9 @@ public class CrystalWorkstationCategory extends AbstractMachineCategory<MachineR
             RecipeType.create(ae2pr.MODID, "crystal_workstation_etching", MachineRecipe.class);
     public static final RecipeType<MachineRecipe> CUTTING =
             RecipeType.create(ae2pr.MODID, "crystal_workstation_cutting", MachineRecipe.class);
+
+    private static final Map<Mode, RecipeType<MachineRecipe>> TYPES =
+            Map.of(CrystalWorkstation.ETCHING, ETCHING, CrystalWorkstation.CUTTING, CUTTING);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PADDING = 4;
@@ -38,10 +44,10 @@ public class CrystalWorkstationCategory extends AbstractMachineCategory<MachineR
     private static final int WIDTH = FLUID_OUTPUT_X + SLOT + PADDING;
     private static final int HEIGHT = 96;
 
-    private final CrystalWorkstationMode mode;
+    private final Mode mode;
     private final IDrawable process;
 
-    public CrystalWorkstationCategory(IGuiHelper guiHelper, CrystalWorkstationMode mode) {
+    public CrystalWorkstationCategory(IGuiHelper guiHelper, Mode mode) {
         super(guiHelper, new ItemStack(ModMachines.crystalWorkstation().item()), WIDTH, HEIGHT);
         this.mode = mode;
         this.process = new AnimatedTextureDrawable(
@@ -52,8 +58,8 @@ public class CrystalWorkstationCategory extends AbstractMachineCategory<MachineR
                 80);
     }
 
-    public static RecipeType<MachineRecipe> recipeType(CrystalWorkstationMode mode) {
-        return mode == CrystalWorkstationMode.ETCHING ? ETCHING : CUTTING;
+    public static RecipeType<MachineRecipe> recipeType(Mode mode) {
+        return Objects.requireNonNull(TYPES.get(mode), "Unknown crystal workstation mode");
     }
 
     @Override

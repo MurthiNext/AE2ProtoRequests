@@ -1,18 +1,11 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
-import com.murthinext.ae2pr.block.feature.filter_press.FilterPressStructure;
 import com.murthinext.ae2pr.core.registry.ModMachines;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineStructure;
-import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamberStructure;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactorStructure;
-import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationStructure;
-import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterStructure;
-import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricatorStructure;
-import com.murthinext.ae2pr.machine.jig.JigStructure;
-import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerStructure;
-import com.murthinext.ae2pr.machine.multi_factory.MultiFactoryStructure;
+import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,36 +26,18 @@ public record MultiblockPreviewRecipe(
         IntSupplier maxRepeatSlices) {
 
     public static List<MultiblockPreviewRecipe> recipes() {
+        MultiblockPattern reactor = CrystalReactor.pattern();
         return List.of(
-                of(
-                        "crystal_assembly_line",
-                        ModMachines.crystalAssemblyLine().block(),
-                        CrystalAssemblyLineStructure.PATTERN,
-                        CrystalAssemblyLineStructure.INSTANCE::maxRepeatSlices),
-                of(
-                        "crystal_reaction_chamber",
-                        ModMachines.crystalReactionChamber().block(),
-                        CrystalReactionChamberStructure.PATTERN),
-                of(
-                        "crystal_workstation",
-                        ModMachines.crystalWorkstation().block(),
-                        CrystalWorkstationStructure.PATTERN),
-                of("jig", ModMachines.jig().block(), JigStructure.PATTERN),
-                of("filter_press", ModMachines.filterPress().block(), FilterPressStructure.PATTERN),
-                of(
-                        "high_reactivity_lava_smelter",
-                        ModMachines.highReactivityLavaSmelter().block(),
-                        HighReactivityLavaSmelterStructure.PATTERN),
-                of(
-                        "matter_phase_transformer",
-                        ModMachines.matterPhaseTransformer().block(),
-                        MatterPhaseTransformerStructure.PATTERN),
-                of("multi_factory", ModMachines.multiFactory().block(), MultiFactoryStructure.PATTERN),
-                of(
-                        "integrated_mass_fabricator",
-                        ModMachines.integratedMassFabricator().block(),
-                        IntegratedMassFabricatorStructure.PATTERN),
-                of("crystal_reactor", ModMachines.crystalReactor().block(), CrystalReactorStructure.PATTERN));
+                of(ModMachines.crystalAssemblyLine()),
+                of(ModMachines.crystalReactionChamber()),
+                of(ModMachines.crystalWorkstation()),
+                of(ModMachines.jig()),
+                of(ModMachines.filterPress()),
+                of(ModMachines.highReactivityLavaSmelter()),
+                of(ModMachines.matterPhaseTransformer()),
+                of(ModMachines.multiFactory()),
+                of(ModMachines.integratedMassFabricator()),
+                of("crystal_reactor", CrystalReactor.definition().block(), reactor, reactor::maxRepeatSlices));
     }
 
     public List<ItemStack> ingredients() {
@@ -92,8 +67,9 @@ public record MultiblockPreviewRecipe(
                 .toList();
     }
 
-    private static MultiblockPreviewRecipe of(String name, Block controller, MultiblockPattern pattern) {
-        return of(name, controller, pattern, pattern::maxRepeatSlices);
+    private static MultiblockPreviewRecipe of(MultiblockMachineDefinition<?> machine) {
+        AbstractStructureFacade structure = machine.structure();
+        return of(machine.id(), machine.block(), structure.pattern(), structure::maxRepeatSlices);
     }
 
     private static MultiblockPreviewRecipe of(

@@ -41,27 +41,27 @@ public final class MachineRegistries {
         MachineRegistries.recipeSerializers = recipeSerializers;
     }
 
-    public static DeferredRegister<Block> blocks() {
+    static DeferredRegister<Block> blocks() {
         return require(blocks, "blocks");
     }
 
-    public static DeferredRegister<Item> items() {
+    static DeferredRegister<Item> items() {
         return require(items, "items");
     }
 
-    public static DeferredRegister<BlockEntityType<?>> blockEntities() {
+    static DeferredRegister<BlockEntityType<?>> blockEntities() {
         return require(blockEntities, "blockEntities");
     }
 
-    public static DeferredRegister<MenuType<?>> menus() {
+    static DeferredRegister<MenuType<?>> menus() {
         return require(menus, "menus");
     }
 
-    public static DeferredRegister<RecipeType<?>> recipeTypes() {
+    static DeferredRegister<RecipeType<?>> recipeTypes() {
         return require(recipeTypes, "recipeTypes");
     }
 
-    public static DeferredRegister<RecipeSerializer<?>> recipeSerializers() {
+    static DeferredRegister<RecipeSerializer<?>> recipeSerializers() {
         return require(recipeSerializers, "recipeSerializers");
     }
 

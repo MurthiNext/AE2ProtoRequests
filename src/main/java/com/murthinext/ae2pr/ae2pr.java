@@ -30,8 +30,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
-import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryBlockEntity;
-import java.util.Objects;
+import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
@@ -95,14 +94,12 @@ public class ae2pr {
             var multiLevelEmitterItem = ModItems.MULTI_LEVEL_EMITTER.get();
             var multiThresholdLevelEmitterItem = ModItems.MULTI_THRESHOLD_LEVEL_EMITTER.get();
             var networkAccessHatchType = ModBlockEntities.ME_NETWORK_ACCESS_HATCH.get();
-            var namingFactoryType = ModMachines.namingFactory().blockEntityType();
-
             Upgrades.add(AEItems.FUZZY_CARD, ModItems.FILTER_CELL.get(), 1);
             Upgrades.add(AEItems.FUZZY_CARD, multiLevelEmitterItem, 1);
             Upgrades.add(AEItems.CRAFTING_CARD, multiLevelEmitterItem, 1);
             Upgrades.add(AEItems.FUZZY_CARD, multiThresholdLevelEmitterItem, 1);
             Upgrades.add(AEItems.CRAFTING_CARD, multiThresholdLevelEmitterItem, 1);
-            for (var machine : Objects.requireNonNull(ModMachines.all(), "ModMachines.register() not called")) {
+            for (var machine : ModMachines.all()) {
                 if (machine.speedUpgrades() > 0) {
                     Upgrades.add(AEItems.SPEED_CARD, machine.block(), machine.speedUpgrades());
                 }
@@ -131,11 +128,7 @@ public class ae2pr {
                             null);
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     networkAccessHatchType, ModBlocks.ME_NETWORK_ACCESS_HATCH.item());
-            ModMachines.namingFactory()
-                    .block()
-                    .setBlockEntity(NamingFactoryBlockEntity.class, namingFactoryType, null, null);
-            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                    namingFactoryType, ModMachines.namingFactory().item());
+            NamingFactory.bindBlockEntity();
 
             ModSelfCheck.run();
         });

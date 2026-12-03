@@ -8,7 +8,7 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineRecipe;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine.Recipe;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,10 +26,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public class CrystalAssemblyLineCategory extends AbstractMachineCategory<CrystalAssemblyLineRecipe> {
+public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Recipe> {
 
-    public static final RecipeType<CrystalAssemblyLineRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "crystal_assembly_line", CrystalAssemblyLineRecipe.class);
+    public static final RecipeType<Recipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "crystal_assembly_line", Recipe.class);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PADDING = 4;
@@ -60,7 +60,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Crystal
     }
 
     @Override
-    public RecipeType<CrystalAssemblyLineRecipe> getRecipeType() {
+    public RecipeType<Recipe> getRecipeType() {
         return RECIPE_TYPE;
     }
 
@@ -90,7 +90,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Crystal
     }
 
     @Override
-    protected void addExtraSlots(IRecipeLayoutBuilder builder, CrystalAssemblyLineRecipe recipe) {
+    protected void addExtraSlots(IRecipeLayoutBuilder builder, Recipe recipe) {
         List<ModuleRequirement> requirements = recipe.getModuleRequirements();
         for (int index = 0; index < requirements.size() && index < MODULE_SLOT_COUNT; index++) {
             ModuleRequirement requirement = requirements.get(index);
@@ -126,7 +126,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Crystal
 
     // 装配线只展示一个产物，超出部分单独提示
     @Override
-    protected void drawInfo(GuiGraphics graphics, CrystalAssemblyLineRecipe recipe) {
+    protected void drawInfo(GuiGraphics graphics, Recipe recipe) {
         var font = Minecraft.getInstance().font;
         graphics.drawString(font, JeiRecipeInfo.duration(recipe.getDuration()), PADDING, INFO_Y, COLOR_TEXT, false);
         graphics.drawString(

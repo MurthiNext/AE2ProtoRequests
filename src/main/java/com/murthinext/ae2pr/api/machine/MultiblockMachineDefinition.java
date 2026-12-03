@@ -1,15 +1,18 @@
 package com.murthinext.ae2pr.api.machine;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -73,28 +76,9 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         this.modeRecipes = Map.copyOf(modeRecipes);
     }
 
-    public static <E extends AbstractMultiblockControllerBlockEntity> MultiblockMachineDefinition<E> of(
-            MachineSpec<E> spec) {
-        Mode[] modes =
-                spec.modeType() == null ? new Mode[0] : (Mode[]) spec.modeType().getEnumConstants();
-        if (spec.modeType() != null && modes.length == 0) {
-            throw new IllegalArgumentException("Machine must have at least one mode: " + spec.id());
-        }
-        Function<MachineDefinition<E>, MenuHandle<E, ?>> menu =
-                spec.menu() == null ? MultiblockMachineDefinition::defaultMenu : spec.menu();
-        return new MultiblockMachineDefinition<>(
-                spec.id(),
-                spec.entityClass(),
-                spec.controller(),
-                spec.properties(),
-                spec.structure(),
-                spec.parallel(),
-                spec.parallelPerRepeatSlice(),
-                spec.modeType(),
-                spec.recipe(),
-                List.of(modes),
-                menu,
-                spec.coreLight());
+    public static <E extends AbstractMultiblockControllerBlockEntity> Builder<E> builder(
+            String id, Class<E> entityClass) {
+        return new Builder<>(id, entityClass);
     }
 
     private static <E extends AbstractMultiblockControllerBlockEntity> MenuHandle<E, MachineMenu<E>> defaultMenu(
@@ -124,8 +108,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return parallel.getAsInt();
     }
 
-    @SuppressWarnings("unchecked") // modeType 与 modes 同源，由 MachineSpec 在构造期保证
-    public <T extends Enum<T> & Mode> Class<T> modeType() {
+    @SuppressWarnings("unchecked") // modeType 由 Builder.modes 约束
+    <T extends Enum<T> & Mode> Class<T> modeType() {
         if (modeType == null) {
             throw new IllegalStateException("Machine has no modes: " + id());
         }
@@ -163,7 +147,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         clientTicker = ticker;
     }
 
-    public void clientTick(E controller) {
+    void clientTick(E controller) {
         clientTicker.accept(controller);
     }
 
@@ -175,5 +159,93 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     @FunctionalInterface
     public interface ControllerFactory<E extends AbstractMultiblockControllerBlockEntity> {
         E create(MultiblockMachineDefinition<E> definition, BlockPos pos, BlockState state);
+    }
+
+    public static final class Builder<E extends AbstractMultiblockControllerBlockEntity> {
+
+        private final String id;
+        private final Class<E> entityClass;
+        private ControllerFactory<E> controller;
+        private Supplier<Block.Properties> properties;
+        private Supplier<? extends AbstractStructureFacade> structure;
+        private IntSupplier parallel;
+        private IntSupplier parallelPerRepeatSlice = () -> 0;
+        private Class<? extends Enum<?>> modeType;
+        private List<Mode> modes = List.of();
+        private RecipeSpec<?> recipe;
+        private Function<MachineDefinition<E>, MenuHandle<E, ?>> menu = MultiblockMachineDefinition::defaultMenu;
+        private CoreLight coreLight;
+
+        private Builder(String id, Class<E> entityClass) {
+            this.id = id;
+            this.entityClass = entityClass;
+        }
+
+        public Builder<E> controller(ControllerFactory<E> controller) {
+            this.controller = controller;
+            return this;
+        }
+
+        public Builder<E> properties(Supplier<Block.Properties> properties) {
+            this.properties = properties;
+            return this;
+        }
+
+        public Builder<E> structure(Supplier<? extends AbstractStructureFacade> structure) {
+            this.structure = structure;
+            return this;
+        }
+
+        public Builder<E> parallel(IntSupplier parallel) {
+            this.parallel = parallel;
+            return this;
+        }
+
+        public Builder<E> parallelPerRepeatSlice(IntSupplier parallelPerRepeatSlice) {
+            this.parallelPerRepeatSlice = parallelPerRepeatSlice;
+            return this;
+        }
+
+        public <T extends Enum<T> & Mode> Builder<E> modes(Class<T> modeType) {
+            List<Mode> values = List.of(modeType.getEnumConstants());
+            if (values.isEmpty()) {
+                throw new IllegalArgumentException("Machine must have at least one mode: " + id);
+            }
+            this.modeType = modeType;
+            this.modes = values;
+            return this;
+        }
+
+        public Builder<E> recipe(RecipeSpec<?> recipe) {
+            this.recipe = recipe;
+            return this;
+        }
+
+        public <M extends AbstractMultiblockControllerMenu<E>> Builder<E> menu(
+                Supplier<MenuType<M>> type, MenuHandle.MenuFactory<E, M> factory) {
+            this.menu = definition -> MenuHandle.register(definition, type, factory);
+            return this;
+        }
+
+        public Builder<E> coreLight(CoreLight coreLight) {
+            this.coreLight = coreLight;
+            return this;
+        }
+
+        public MultiblockMachineDefinition<E> register() {
+            return new MultiblockMachineDefinition<>(
+                    id,
+                    entityClass,
+                    Objects.requireNonNull(controller, () -> "Missing controller: " + id),
+                    Objects.requireNonNull(properties, () -> "Missing properties: " + id),
+                    Objects.requireNonNull(structure, () -> "Missing structure: " + id),
+                    Objects.requireNonNull(parallel, () -> "Missing parallel: " + id),
+                    parallelPerRepeatSlice,
+                    modeType,
+                    recipe,
+                    modes,
+                    menu,
+                    coreLight);
+        }
     }
 }

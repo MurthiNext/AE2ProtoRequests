@@ -153,7 +153,7 @@ public abstract class MachineDefinition<E extends BlockEntity> {
     }
 
     @SuppressWarnings("unchecked") // 声明点已保证 M 与实际注册的菜单类型一致
-    public final <M extends AbstractContainerMenu> MenuHandle<E, M> menu() {
+    private <M extends AbstractContainerMenu> MenuHandle<E, M> menu() {
         if (menu == null) {
             throw new IllegalStateException("Machine has no menu: " + id);
         }

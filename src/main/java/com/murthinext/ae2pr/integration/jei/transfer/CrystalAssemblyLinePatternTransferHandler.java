@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
 import com.murthinext.ae2pr.integration.jei.category.CrystalAssemblyLineCategory;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineRecipe;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine.Recipe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("removal")
 public class CrystalAssemblyLinePatternTransferHandler
-        implements IRecipeTransferHandler<PatternEncodingTermMenu, CrystalAssemblyLineRecipe> {
+        implements IRecipeTransferHandler<PatternEncodingTermMenu, Recipe> {
 
     @Override
     public Class<? extends PatternEncodingTermMenu> getContainerClass() {
@@ -35,7 +35,7 @@ public class CrystalAssemblyLinePatternTransferHandler
     }
 
     @Override
-    public RecipeType<CrystalAssemblyLineRecipe> getRecipeType() {
+    public RecipeType<Recipe> getRecipeType() {
         return CrystalAssemblyLineCategory.RECIPE_TYPE;
     }
 
@@ -43,7 +43,7 @@ public class CrystalAssemblyLinePatternTransferHandler
     @Override
     public IRecipeTransferError transferRecipe(
             PatternEncodingTermMenu menu,
-            CrystalAssemblyLineRecipe recipe,
+            Recipe recipe,
             IRecipeSlotsView slotsView,
             Player player,
             boolean maxTransfer,
@@ -55,7 +55,7 @@ public class CrystalAssemblyLinePatternTransferHandler
         return null;
     }
 
-    private static List<List<GenericStack>> inputs(CrystalAssemblyLineRecipe recipe) {
+    private static List<List<GenericStack>> inputs(Recipe recipe) {
         List<List<GenericStack>> inputs = new ArrayList<>();
         for (ItemInput input : recipe.getItemInputs()) {
             if (input.catalyst()) {
@@ -78,7 +78,7 @@ public class CrystalAssemblyLinePatternTransferHandler
         return inputs;
     }
 
-    private static List<GenericStack> outputs(CrystalAssemblyLineRecipe recipe) {
+    private static List<GenericStack> outputs(Recipe recipe) {
         return recipe.getItemOutputs().stream()
                 .map(ItemOutput::stack)
                 .map(GenericStack::fromItemStack)

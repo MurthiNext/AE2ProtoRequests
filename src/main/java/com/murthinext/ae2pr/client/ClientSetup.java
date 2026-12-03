@@ -21,13 +21,11 @@ import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.core.registry.ModMenus;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
-import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryRenderer;
+import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.ItemLike;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -114,22 +112,13 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
-        event.register(NamingFactoryRenderer.FORGE_MODEL);
+        NamingFactoryClient.registerModel(event);
         event.register(COLLAPSED_ITEM_STORAGE_CELL_MODEL);
     }
 
     @SubscribeEvent
     public static void onBakingCompleted(ModelEvent.BakingCompleted event) {
-        NamingFactoryRenderer.acceptModels(event.getModels());
-        logNamingFactorySprites(event.getModelManager());
-    }
-
-    private static void logNamingFactorySprites(ModelManager modelManager) {
-        var atlas = modelManager.getAtlas(InventoryMenu.BLOCK_ATLAS);
-        for (String path : new String[] {"naming_factory/machine", "naming_factory/rod", "naming_factory/glass"}) {
-            var sprite = atlas.getSprite(Ids.of("block/" + path));
-            ae2pr.LOGGER.info("atlas sprite {} -> {}", path, sprite.contents().name());
-        }
+        NamingFactoryClient.onBakingCompleted(event);
     }
 
     @SubscribeEvent

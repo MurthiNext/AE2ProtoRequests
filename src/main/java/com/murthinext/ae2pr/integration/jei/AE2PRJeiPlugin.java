@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.integration.jei;
 import appeng.recipes.handlers.ChargerRecipe;
 import appeng.recipes.handlers.InscriberRecipe;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.machine.Mode;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
@@ -11,8 +12,7 @@ import com.murthinext.ae2pr.integration.jei.gui.MachineGuiHandler;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPatternTransferHandler;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreviewRecipe;
 import com.murthinext.ae2pr.integration.jei.transfer.CrystalAssemblyLinePatternTransferHandler;
-import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationMode;
-import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerMode;
+import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -69,8 +69,8 @@ public class AE2PRJeiPlugin implements IModPlugin {
                         ModMachines.highReactivityLavaSmelter().recipe().type(),
                         HighReactivityLavaSmelterCategory::new,
                         ModMachines.highReactivityLavaSmelter().item().getDefaultInstance()),
-                phaseTransformerCategory(MatterPhaseTransformerMode.MELTING),
-                phaseTransformerCategory(MatterPhaseTransformerMode.MIXING),
+                phaseTransformerCategory(MatterPhaseTransformer.MELTING),
+                phaseTransformerCategory(MatterPhaseTransformer.MIXING),
                 new MachineCategory(
                         IntegratedMassFabricatorCategory.RECIPE_TYPE,
                         ModMachines.integratedMassFabricator().recipe().type(),
@@ -83,7 +83,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
                         ModMachines.crystalAssemblyLine().block().asItem().getDefaultInstance()));
     }
 
-    private static MachineCategory phaseTransformerCategory(MatterPhaseTransformerMode mode) {
+    private static MachineCategory phaseTransformerCategory(Mode mode) {
         return new MachineCategory(
                 MatterPhaseTransformerCategory.recipeType(mode),
                 mode.recipeType(),
@@ -91,10 +91,8 @@ public class AE2PRJeiPlugin implements IModPlugin {
                 ModMachines.matterPhaseTransformer().item().getDefaultInstance());
     }
 
-    private static CrystalWorkstationMode[] workstationModes() {
-        return ModMachines.crystalWorkstation()
-                .<CrystalWorkstationMode>modeType()
-                .getEnumConstants();
+    private static List<Mode> workstationModes() {
+        return ModMachines.crystalWorkstation().modes();
     }
 
     @Override
@@ -108,7 +106,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         for (MachineCategory machine : machines()) {
             registration.addRecipeCategories(machine.factory().apply(guiHelper));
         }
-        for (CrystalWorkstationMode mode : workstationModes()) {
+        for (Mode mode : workstationModes()) {
             registration.addRecipeCategories(new CrystalWorkstationCategory(guiHelper, mode));
         }
         registration.addRecipeCategories(new MultiblockPreviewCategory(guiHelper));
@@ -121,7 +119,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         for (MachineCategory machine : machines()) {
             addRecipes(registration, machine.jeiType(), machine.vanillaType());
         }
-        for (CrystalWorkstationMode mode : workstationModes()) {
+        for (Mode mode : workstationModes()) {
             addRecipes(registration, CrystalWorkstationCategory.recipeType(mode), mode.recipeType());
         }
         registration.addRecipes(MultiblockPreviewCategory.RECIPE_TYPE, MultiblockPreviewRecipe.recipes());
@@ -175,7 +173,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         for (MachineCategory machine : machines()) {
             types.put(machine.vanillaType(), machine.jeiType());
         }
-        for (CrystalWorkstationMode mode : workstationModes()) {
+        for (Mode mode : workstationModes()) {
             types.put(mode.recipeType(), CrystalWorkstationCategory.recipeType(mode));
         }
         types.put(InscriberRecipe.TYPE, AE2_INSCRIBER);

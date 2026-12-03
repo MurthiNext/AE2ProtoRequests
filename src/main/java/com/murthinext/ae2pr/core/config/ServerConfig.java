@@ -10,7 +10,7 @@ import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineStructure;
+import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
@@ -127,9 +127,9 @@ public final class ServerConfig {
         ASSEMBLY_MAX_REPEAT_SLICES = BUILDER.comment("水晶装配线最多允许的重复片数，不含首尾固定片")
                 .defineInRange(
                         "maxRepeatSlices",
-                        CrystalAssemblyLineStructure.MAX_REPEAT_SLICES,
-                        CrystalAssemblyLineStructure.MIN_REPEAT_SLICES,
-                        CrystalAssemblyLineStructure.MAX_REPEAT_SLICES);
+                        CrystalAssemblyLine.MAX_REPEAT_SLICES,
+                        CrystalAssemblyLine.MIN_REPEAT_SLICES,
+                        CrystalAssemblyLine.MAX_REPEAT_SLICES);
         ASSEMBLY_MODULE_PARALLEL_PER_UNIT =
                 BUILDER.comment("水晶装配线每个并行控制外壳增加的并行数").defineInRange("moduleParallelPerUnit", 16, 0, Integer.MAX_VALUE);
         ASSEMBLY_MODULE_SPEED_PER_UNIT =

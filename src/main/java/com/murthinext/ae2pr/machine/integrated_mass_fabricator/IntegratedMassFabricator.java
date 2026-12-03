@@ -1,0 +1,41 @@
+package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
+
+import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.RecipeConstraints;
+import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import java.util.Objects;
+
+public final class IntegratedMassFabricator {
+
+    private static MultiblockMachineDefinition<Controller> definition;
+
+    private IntegratedMassFabricator() {}
+
+    public static MultiblockMachineDefinition<?> register() {
+        definition = MultiblockMachineDefinition.builder("integrated_mass_fabricator", Controller.class)
+                .controller(Controller::new)
+                .properties(BlockProperties::metal)
+                .structure(() -> Structure.INSTANCE)
+                .parallel(() -> 1)
+                .recipe(RecipeSpec.simple(
+                        200,
+                        RecipeConstraints.builder()
+                                .itemInputs(0, 4)
+                                .fluidInputs(0, 1)
+                                .itemOutputs(1, 2)
+                                .fluidOutputs(0, 0)
+                                .requireEnergy()
+                                .build()))
+                .register();
+        return definition;
+    }
+
+    public static MultiblockMachineDefinition<?> definition() {
+        return registered();
+    }
+
+    static MultiblockMachineDefinition<Controller> registered() {
+        return Objects.requireNonNull(definition, "Integrated mass fabricator not registered");
+    }
+}

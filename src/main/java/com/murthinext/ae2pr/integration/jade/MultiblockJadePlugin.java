@@ -9,7 +9,7 @@ import com.murthinext.ae2pr.api.machine.port.ChannelStatus;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModMachines;
-import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterControllerBlockEntity;
+import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -94,9 +94,8 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
     }
 
     private void appendExtraServerData(CompoundTag data, BlockEntity controller) {
-        if (controller instanceof HighReactivityLavaSmelterControllerBlockEntity smelter) {
-            data.putInt(KEY_DURABILITY, smelter.getDurability());
-        } else if (controller instanceof ModeMachineBlockEntity<?> machine) {
+        HighReactivityLavaSmelter.durability(controller).ifPresent(value -> data.putInt(KEY_DURABILITY, value));
+        if (controller instanceof ModeMachineBlockEntity<?> machine) {
             data.putString(KEY_MODE, machine.getMode().translationKey());
         }
     }
