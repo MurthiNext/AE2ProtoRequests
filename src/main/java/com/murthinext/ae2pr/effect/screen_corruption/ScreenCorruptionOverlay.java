@@ -49,18 +49,24 @@ public final class ScreenCorruptionOverlay {
             level = null;
             return;
         }
-        var effect = player.getEffect(ModEffects.SCREEN_CORRUPTION.get());
-        if (effect == null) {
-            STATE.clear();
-            ScreenCorruptionShader.clear();
-            return;
-        }
         if (level != minecraft.level) {
             STATE.clear();
             ScreenCorruptionShader.clear();
             level = minecraft.level;
         }
-        STATE.update(player.getUUID(), effect.getAmplifier() + 1, System.nanoTime() * 1.0e-9);
+        var effect = player.getEffect(ModEffects.SCREEN_CORRUPTION.get());
+        int targetCount = effect == null ? 0 : effect.getAmplifier() + 1;
+        if (targetCount == 0 && STATE.isEmpty()) {
+            STATE.clear();
+            ScreenCorruptionShader.clear();
+            return;
+        }
+        STATE.update(player.getUUID(), targetCount, System.nanoTime() * 1.0e-9);
+        if (STATE.isEmpty()) {
+            STATE.clear();
+            ScreenCorruptionShader.clear();
+            return;
+        }
         if (minecraft.getOverlay() != null) {
             return;
         }
@@ -87,9 +93,11 @@ public final class ScreenCorruptionOverlay {
             RenderSystem.applyModelViewMatrix();
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
-            RenderSystem.disableBlend();
             RenderSystem.disableScissor();
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
             ScreenCorruptionShader.render(graphics, STATE.regions(), width, height, STATE.time());
+            RenderSystem.disableBlend();
             ScreenCorruptionShader.renderImpact(
                     graphics,
                     width,

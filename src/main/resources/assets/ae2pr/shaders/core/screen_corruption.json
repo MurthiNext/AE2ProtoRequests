@@ -1,4 +1,9 @@
 {
+    "blend": {
+        "func": "add",
+        "srcrgb": "srcalpha",
+        "dstrgb": "1-srcalpha"
+    },
     "vertex": "ae2pr:screen_corruption",
     "fragment": "ae2pr:screen_corruption",
     "attributes": [

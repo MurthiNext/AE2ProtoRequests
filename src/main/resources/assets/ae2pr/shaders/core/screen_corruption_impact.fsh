@@ -9,11 +9,11 @@ uniform float Seed;
 in vec2 texCoord;
 out vec4 fragColor;
 
-const vec3 INK = vec3(0.035, 0.024, 0.067);
-const vec3 VIOLET = vec3(0.584, 0.400, 0.910);
-const vec3 CYAN = vec3(0.447, 0.906, 0.937);
-const vec3 MAGENTA = vec3(0.918, 0.420, 0.686);
-const vec3 PALE = vec3(0.933, 0.898, 1.0);
+const vec3 INK = vec3(0.024, 0.030, 0.082);
+const vec3 DEEP_BLUE = vec3(0.160, 0.250, 0.680);
+const vec3 VIOLET = vec3(0.460, 0.310, 0.860);
+const vec3 INDIGO = vec3(0.320, 0.420, 0.920);
+const vec3 PALE = vec3(0.840, 0.820, 1.0);
 
 float hash(vec2 value) {
     vec3 p = fract(vec3(value.xyx) * 0.1031);
@@ -69,8 +69,8 @@ void main() {
 
     float arc = hash(vec2(floor(atan(center.y, center.x) * 36.0), 19.0));
     float rim = exp(-waveDistance * waveDistance * 5.0) * (1.0 - smoothstep(0.15, 0.58, t));
-    color += mix(VIOLET, CYAN, arc) * rim * (0.1 + step(0.6, arc) * 0.24) * Strength;
-    color += MAGENTA * wave * torn * tail * Strength * 0.12;
+    color += mix(VIOLET, INDIGO, arc) * rim * (0.1 + step(0.6, arc) * 0.24) * Strength;
+    color += DEEP_BLUE * wave * torn * tail * Strength * 0.14;
 
     vec2 cell = floor(point / vec2(24.0, 6.0));
     vec2 pixel = mod(point, vec2(24.0, 6.0));
@@ -82,7 +82,7 @@ void main() {
     float packet = step(0.82, packetSeed) * packetLife * fade;
     packet *= step(pixel.x, 7.0 + packetSeed * 15.0) * step(pixel.y, 4.0);
     float bits = step(0.55, hash(floor(point / vec2(2.0, 1.0)))) * step(1.0, pixel.y);
-    vec3 packetColor = mix(VIOLET, CYAN, step(0.94, packetSeed));
+    vec3 packetColor = mix(VIOLET, INDIGO, step(0.65, packetSeed));
     color = mix(color, INK + packetColor * (0.18 + bits * 0.38), packet * Strength * 0.7);
     color += packetColor * packet * (1.0 - step(1.0, pixel.y)) * Strength * 0.5;
     float scanline = mod(floor(point.y), 3.0) < 1.0 ? 1.0 : 0.0;
