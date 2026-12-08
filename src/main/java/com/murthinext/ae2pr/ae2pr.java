@@ -82,6 +82,7 @@ public class ae2pr {
         MinecraftForge.EVENT_BUS.addListener(WrenchInteractions::onRightClickBlock);
         MinecraftForge.EVENT_BUS.addListener(MeteoriteOres::onBreakSpeed);
         MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onBlockBreak);
+        MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onExplosionDetonate);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ModGuide.init();
