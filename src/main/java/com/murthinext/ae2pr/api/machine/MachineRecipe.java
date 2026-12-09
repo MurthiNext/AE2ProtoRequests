@@ -3,7 +3,9 @@ package com.murthinext.ae2pr.api.machine;
 import com.google.gson.JsonObject;
 import com.murthinext.ae2pr.api.recipe.AbstractMultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.AbstractMultiblockRecipeSerializer;
+import com.murthinext.ae2pr.api.recipe.ExtraRequirement;
 import com.murthinext.ae2pr.api.recipe.RecipeDraft;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -36,17 +38,27 @@ public final class MachineRecipe extends AbstractMultiblockRecipe {
 
         private final RecipeDefinition<MachineRecipe> definition;
         private final RecipeConstraints constraints;
+        private final List<ExtraRequirement> requirements;
 
         public Serializer(
-                RecipeDefinition<MachineRecipe> definition, int defaultDuration, RecipeConstraints constraints) {
+                RecipeDefinition<MachineRecipe> definition,
+                int defaultDuration,
+                RecipeConstraints constraints,
+                List<ExtraRequirement> requirements) {
             super(defaultDuration);
             this.definition = definition;
             this.constraints = constraints;
+            this.requirements = List.copyOf(requirements);
         }
 
         @Override
         protected boolean energyRequired() {
             return constraints.energyRequired();
+        }
+
+        @Override
+        protected List<ExtraRequirement> extraRequirements() {
+            return requirements;
         }
 
         @Override

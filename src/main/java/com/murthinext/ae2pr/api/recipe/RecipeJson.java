@@ -6,7 +6,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import com.murthinext.ae2pr.api.EnergyAmount;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
@@ -22,14 +24,23 @@ public final class RecipeJson {
 
     private RecipeJson() {}
 
-    public static RecipeDraft readDraft(JsonObject json, int defaultDuration) {
+    public static RecipeDraft readDraft(JsonObject json, int defaultDuration, List<ExtraRequirement> requirements) {
         return new RecipeDraft(
                 readItemInputs(json, "item_inputs"),
                 readFluidInputs(json, "fluid_inputs"),
                 readItemOutputs(json, "item_outputs"),
                 readFluidOutputs(json, "fluid_outputs"),
                 readDuration(json, defaultDuration),
-                readEnergy(json));
+                readEnergy(json),
+                readExtraRequirements(json, requirements));
+    }
+
+    private static Map<String, Integer> readExtraRequirements(JsonObject json, List<ExtraRequirement> requirements) {
+        Map<String, Integer> values = new LinkedHashMap<>();
+        for (ExtraRequirement requirement : requirements) {
+            values.put(requirement.key(), requirement.read(json));
+        }
+        return values;
     }
 
     public static List<ItemInput> readItemInputs(JsonObject json, String key) {

@@ -1,6 +1,7 @@
 {
     "type": "ae2pr:high_reactivity_lava_smelter",
     "duration": 100,
+    "durability_cost": 1,
     "item_inputs": [
         {
             "item": "ae2:certus_quartz_crystal",
@@ -10,7 +11,7 @@
     "fluid_inputs": [
         {
             "fluid": "ae2pr:liquid_crystaline",
-            "amount": 144
+            "amount": 9
         }
     ],
     "item_outputs": [

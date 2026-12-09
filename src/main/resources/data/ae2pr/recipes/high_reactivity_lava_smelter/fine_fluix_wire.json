@@ -1,6 +1,7 @@
 {
     "type": "ae2pr:high_reactivity_lava_smelter",
-    "duration": 70,
+    "duration": 100,
+    "durability_cost": 2,
     "item_inputs": [
         {
             "item": "ae2:fluix_glass_cable",

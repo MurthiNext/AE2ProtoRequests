@@ -4,12 +4,15 @@ import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.api.recipe.ExtraRequirement;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.Objects;
 import java.util.OptionalInt;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public final class HighReactivityLavaSmelter {
+
+    public static final ExtraRequirement DURABILITY_COST = new ExtraRequirement("durability_cost", 1);
 
     private static MultiblockMachineDefinition<Controller> definition;
 
@@ -28,7 +31,8 @@ public final class HighReactivityLavaSmelter {
                                 .fluidInputs(0, 2)
                                 .itemOutputs(1, 2)
                                 .fluidOutputs(0, 0)
-                                .build()))
+                                .build(),
+                        DURABILITY_COST))
                 .menu(() -> Menu.TYPE, Menu::new)
                 .register();
         return definition;

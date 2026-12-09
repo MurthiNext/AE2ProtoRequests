@@ -1,6 +1,7 @@
 {
     "type": "ae2pr:high_reactivity_lava_smelter",
     "duration": 2400,
+    "durability_cost": 16,
     "item_inputs": [
         {
             "tag": "forge:storage_blocks/diamond",

@@ -1,7 +1,9 @@
 package com.murthinext.ae2pr.api.recipe;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -19,6 +21,7 @@ public final class RecipeNetwork {
         writeFluidOutputs(buffer, draft.fluidOutputs());
         buffer.writeVarInt(draft.duration());
         writeEnergy(buffer, draft.energy());
+        writeExtraRequirements(buffer, draft.extraRequirements());
     }
 
     public static RecipeDraft readDraft(FriendlyByteBuf buffer) {
@@ -28,7 +31,8 @@ public final class RecipeNetwork {
                 readItemOutputs(buffer),
                 readFluidOutputs(buffer),
                 buffer.readVarInt(),
-                readEnergy(buffer));
+                readEnergy(buffer),
+                readExtraRequirements(buffer));
     }
 
     public static void writeItemInputs(FriendlyByteBuf buffer, List<ItemInput> inputs) {
@@ -117,5 +121,22 @@ public final class RecipeNetwork {
     @Nullable
     public static Double readEnergy(FriendlyByteBuf buffer) {
         return buffer.readBoolean() ? buffer.readDouble() : null;
+    }
+
+    public static void writeExtraRequirements(FriendlyByteBuf buffer, Map<String, Integer> requirements) {
+        buffer.writeVarInt(requirements.size());
+        for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
+            buffer.writeUtf(entry.getKey());
+            buffer.writeVarInt(entry.getValue());
+        }
+    }
+
+    public static Map<String, Integer> readExtraRequirements(FriendlyByteBuf buffer) {
+        int size = buffer.readVarInt();
+        Map<String, Integer> requirements = new LinkedHashMap<>(size);
+        for (int i = 0; i < size; i++) {
+            requirements.put(buffer.readUtf(), buffer.readVarInt());
+        }
+        return requirements;
     }
 }

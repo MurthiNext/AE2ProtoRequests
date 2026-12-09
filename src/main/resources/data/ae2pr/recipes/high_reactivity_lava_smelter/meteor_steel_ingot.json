@@ -1,6 +1,7 @@
 {
     "type": "ae2pr:high_reactivity_lava_smelter",
-    "duration": 400,
+    "duration": 200,
+    "durability_cost": 1,
     "item_inputs": [
         {
             "item": "minecraft:iron_ingot",

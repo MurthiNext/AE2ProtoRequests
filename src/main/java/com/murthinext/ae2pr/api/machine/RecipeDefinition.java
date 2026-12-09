@@ -2,6 +2,8 @@ package com.murthinext.ae2pr.api.machine;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.recipe.AbstractMultiblockRecipe;
+import com.murthinext.ae2pr.api.recipe.ExtraRequirement;
+import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -24,8 +26,13 @@ public final class RecipeDefinition<R extends AbstractMultiblockRecipe> {
 
     public static RecipeDefinition<MachineRecipe> simple(
             String id, int defaultDuration, RecipeConstraints constraints) {
+        return simple(id, defaultDuration, constraints, List.of());
+    }
+
+    public static RecipeDefinition<MachineRecipe> simple(
+            String id, int defaultDuration, RecipeConstraints constraints, List<ExtraRequirement> requirements) {
         return new RecipeDefinition<>(
-                id, definition -> new MachineRecipe.Serializer(definition, defaultDuration, constraints));
+                id, definition -> new MachineRecipe.Serializer(definition, defaultDuration, constraints, requirements));
     }
 
     public static <R extends AbstractMultiblockRecipe> RecipeDefinition<R> custom(

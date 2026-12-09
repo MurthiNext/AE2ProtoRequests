@@ -18,4 +18,8 @@ public interface MultiblockRecipe {
     int getDuration();
 
     double getEnergyPerParallel();
+
+    default int getExtraRequirement(ExtraRequirement requirement) {
+        return requirement.defaultValue();
+    }
 }

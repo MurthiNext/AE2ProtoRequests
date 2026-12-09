@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.recipe;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -17,7 +18,7 @@ public abstract class AbstractMultiblockRecipeSerializer<T extends AbstractMulti
 
     @Override
     public final T fromJson(ResourceLocation id, JsonObject json) {
-        RecipeDraft draft = RecipeJson.readDraft(json, defaultDuration);
+        RecipeDraft draft = RecipeJson.readDraft(json, defaultDuration, extraRequirements());
         validate(draft, json);
         return create(id, draft, json);
     }
@@ -47,6 +48,10 @@ public abstract class AbstractMultiblockRecipeSerializer<T extends AbstractMulti
 
     protected boolean energyRequired() {
         return false;
+    }
+
+    protected List<ExtraRequirement> extraRequirements() {
+        return List.of();
     }
 
     protected abstract T create(ResourceLocation id, RecipeDraft draft, JsonObject json);

@@ -77,7 +77,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     @Override
     protected int capParallel(MultiblockRecipe recipe, int parallel) {
-        return Math.min(parallel, durability);
+        int cost = recipe.getExtraRequirement(HighReactivityLavaSmelter.DURABILITY_COST);
+        return cost <= 0 ? parallel : Math.min(parallel, durability / cost);
     }
 
     @Override
@@ -87,7 +88,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     @Override
     protected void onJobStarted(Match match) {
-        durability -= match.parallel();
+        int cost = match.recipe().getExtraRequirement(HighReactivityLavaSmelter.DURABILITY_COST);
+        durability -= cost * match.parallel();
         setChanged();
     }
 

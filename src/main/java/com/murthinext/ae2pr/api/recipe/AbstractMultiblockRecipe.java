@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.recipe;
 
 import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,6 +11,7 @@ public abstract class AbstractMultiblockRecipe extends AbstractRecipe implements
     private final List<ItemOutput> itemOutputs;
     private final List<FluidOutput> fluidOutputs;
     private final int duration;
+    private final Map<String, Integer> extraRequirements;
 
     @Nullable
     private final Double energy;
@@ -21,10 +23,12 @@ public abstract class AbstractMultiblockRecipe extends AbstractRecipe implements
         this.fluidOutputs = draft.fluidOutputs();
         this.duration = draft.duration();
         this.energy = draft.energy();
+        this.extraRequirements = draft.extraRequirements();
     }
 
     public final RecipeDraft toDraft() {
-        return new RecipeDraft(getItemInputs(), fluidInputs, itemOutputs, fluidOutputs, duration, energy);
+        return new RecipeDraft(
+                getItemInputs(), fluidInputs, itemOutputs, fluidOutputs, duration, energy, extraRequirements);
     }
 
     @Override
@@ -50,5 +54,10 @@ public abstract class AbstractMultiblockRecipe extends AbstractRecipe implements
     @Override
     public final double getEnergyPerParallel() {
         return energy != null ? energy : 0.0D;
+    }
+
+    @Override
+    public final int getExtraRequirement(ExtraRequirement requirement) {
+        return extraRequirements.getOrDefault(requirement.key(), requirement.defaultValue());
     }
 }

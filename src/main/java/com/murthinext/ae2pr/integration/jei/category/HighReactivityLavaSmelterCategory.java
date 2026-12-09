@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.machine.MachineRecipe;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
+import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
@@ -85,7 +86,9 @@ public class HighReactivityLavaSmelterCategory extends AbstractMachineCategory<M
         var font = Minecraft.getInstance().font;
         graphics.drawString(
                 font,
-                Component.translatable("jei.ae2pr.high_reactivity_lava_smelter.durability_cost", AmountText.exact(1)),
+                Component.translatable(
+                        "jei.ae2pr.high_reactivity_lava_smelter.durability_cost",
+                        AmountText.exact(recipe.getExtraRequirement(HighReactivityLavaSmelter.DURABILITY_COST))),
                 4,
                 INFO_Y,
                 COLOR_TEXT,
