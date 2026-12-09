@@ -439,6 +439,7 @@
     "message.ae2pr.multiblock.assemble.misoriented": "%s 个方块朝向不符，请手动摆正",
     "jei.ae2pr.multiblock.orientation": "此格方块需按结构排布摆放朝向",
     "effect.ae2pr.screen_corruption": "数据损坏",
+    "effect.ae2pr.echo": "回声",
     "group.ae2pr.interface.name": "ME接口",
     "group.ae2pr.pattern_provider.name": "ME样板供应器"
 }

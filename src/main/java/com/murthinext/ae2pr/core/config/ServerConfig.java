@@ -85,6 +85,8 @@ public final class ServerConfig {
     private static final ForgeConfigSpec.IntValue CRYSTAL_REACTOR_OVERLOAD_WEIGHT;
 
     private static final ForgeConfigSpec.BooleanValue SHRIEKER_REQUIRES_CAN_SUMMON;
+    private static final ForgeConfigSpec.DoubleValue ECHO_STEP_VOLUME_MULTIPLIER;
+    private static final ForgeConfigSpec.DoubleValue ECHO_LISTENER_RADIUS_MULTIPLIER;
 
     private static final ForgeConfigSpec.DoubleValue LOSSY_SPEED_PER_CARD;
     private static final ForgeConfigSpec.DoubleValue LOSSY_ENERGY_MULTIPLIER_PER_CARD;
@@ -229,6 +231,10 @@ public final class ServerConfig {
         BUILDER.push("sculkCrystal");
         SHRIEKER_REQUIRES_CAN_SUMMON = BUILDER.comment("通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）")
                 .define("shriekerRequiresCanSummon", false);
+        ECHO_STEP_VOLUME_MULTIPLIER =
+                BUILDER.comment("回声效果下脚步声的音量倍率").defineInRange("echoStepVolumeMultiplier", 6.0, 1.0, 64.0);
+        ECHO_LISTENER_RADIUS_MULTIPLIER = BUILDER.comment("回声效果下幽匿感测体等振动监听范围的倍率，上限受振动事件派发半径限制")
+                .defineInRange("echoListenerRadiusMultiplier", 1.75, 1.0, 2.0);
         BUILDER.pop();
 
         BUILDER.push("upgradeCards");
@@ -481,6 +487,14 @@ public final class ServerConfig {
 
     public static boolean shriekerRequiresCanSummon() {
         return read(SHRIEKER_REQUIRES_CAN_SUMMON);
+    }
+
+    public static double echoStepVolumeMultiplier() {
+        return read(ECHO_STEP_VOLUME_MULTIPLIER);
+    }
+
+    public static double echoListenerRadiusMultiplier() {
+        return read(ECHO_LISTENER_RADIUS_MULTIPLIER);
     }
 
     public static double lossySpeedPerCard() {

@@ -439,6 +439,7 @@
     "message.ae2pr.multiblock.assemble.misoriented": "%s blocks face the wrong way, rotate them manually",
     "jei.ae2pr.multiblock.orientation": "This cell requires a specific block orientation",
     "effect.ae2pr.screen_corruption": "Data Corruption",
+    "effect.ae2pr.echo": "Echo",
     "group.ae2pr.interface.name": "ME Interface",
     "group.ae2pr.pattern_provider.name": "ME Pattern Provider"
 }

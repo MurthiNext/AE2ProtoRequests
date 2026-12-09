@@ -23,6 +23,7 @@ import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
+import com.murthinext.ae2pr.effect.ItemEffect;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
@@ -83,6 +84,7 @@ public class ae2pr {
         MinecraftForge.EVENT_BUS.addListener(MeteoriteOres::onBreakSpeed);
         MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onBlockBreak);
         MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onExplosionDetonate);
+        MinecraftForge.EVENT_BUS.addListener(ItemEffect::onPlayerTick);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ModGuide.init();

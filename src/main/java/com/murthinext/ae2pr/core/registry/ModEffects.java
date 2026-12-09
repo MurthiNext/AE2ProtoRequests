@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.effect.echo.EchoEffect;
 import com.murthinext.ae2pr.effect.screen_corruption.ScreenCorruptionEffect;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraftforge.registries.DeferredRegister;
@@ -13,6 +14,8 @@ public final class ModEffects {
 
     public static final RegistryObject<ScreenCorruptionEffect> SCREEN_CORRUPTION =
             EFFECTS.register("screen_corruption", ScreenCorruptionEffect::new);
+
+    public static final RegistryObject<EchoEffect> ECHO = EFFECTS.register("echo", EchoEffect::new);
 
     private ModEffects() {}
 }
