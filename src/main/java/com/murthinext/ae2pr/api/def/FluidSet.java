@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidType;
@@ -14,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 普通流体的整套注册：类型、源、流动，以及配套的桶。
- * 传入方块时流体可在世界中放置，桶也随之改为原版放置逻辑。
+ * 补上方块态后流体可在世界中放置，桶也随之改为原版放置逻辑。
  */
 public final class FluidSet implements Supplier<ForgeFlowingFluid> {
 
@@ -25,17 +26,15 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
     private final RegistryObject<BucketItem> bucket;
 
     @Nullable
-    private final RegistryObject<? extends LiquidBlock> block;
+    private RegistryObject<? extends LiquidBlock> block;
 
     private FluidSet(
             String id,
             DeferredRegister<FluidType> types,
             DeferredRegister<Fluid> fluids,
             DeferredRegister<Item> items,
-            Supplier<? extends FluidType> typeFactory,
-            @Nullable RegistryObject<? extends LiquidBlock> block) {
+            Supplier<? extends FluidType> typeFactory) {
         this.id = id;
-        this.block = block;
         this.type = types.register(id, typeFactory);
         this.source = fluids.register(id, () -> new ForgeFlowingFluid.Source(properties()));
         this.flowing = fluids.register("flowing_" + id, () -> new ForgeFlowingFluid.Flowing(properties()));
@@ -43,7 +42,7 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
                 id + "_bucket",
                 () -> block == null
                         ? new NoBlockFluidBucketItem(this, bucketProperties())
-                        : new BucketItem(this, bucketProperties()));
+                        : new FluidBucketItem(this, bucketProperties(), true));
     }
 
     public static FluidSet of(
@@ -51,9 +50,18 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
             DeferredRegister<FluidType> types,
             DeferredRegister<Fluid> fluids,
             DeferredRegister<Item> items,
-            Supplier<? extends FluidType> typeFactory,
-            @Nullable RegistryObject<? extends LiquidBlock> block) {
-        return new FluidSet(id, types, fluids, items, typeFactory, block);
+            Supplier<? extends FluidType> typeFactory) {
+        return new FluidSet(id, types, fluids, items, typeFactory);
+    }
+
+    /**
+     * 以流体 ID 注册方块态；必须在注册事件之前调用，桶的可放置性在注册时才确定。
+     */
+    public void attachBlock(DeferredRegister<Block> blocks, Supplier<? extends LiquidBlock> blockFactory) {
+        if (block != null) {
+            throw new IllegalStateException("Fluid block already attached: " + id);
+        }
+        block = blocks.register(id, blockFactory);
     }
 
     private static Item.Properties bucketProperties() {
@@ -87,6 +95,11 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
 
     public RegistryObject<BucketItem> bucket() {
         return bucket;
+    }
+
+    @Nullable
+    public RegistryObject<? extends LiquidBlock> block() {
+        return block;
     }
 
     @Override

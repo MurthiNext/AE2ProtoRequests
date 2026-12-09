@@ -34,7 +34,6 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlassBlock;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -159,20 +158,6 @@ public final class ModBlocks {
                             .pushReaction(PushReaction.DESTROY)
                             .lightLevel(state -> 15)
                             .noLootTable()));
-
-    public static final BlockSet<LiquidBlock> LIQUID_SCULK = blockWithoutItem(
-            "liquid_sculk",
-            BlockGroup.NONE,
-            () -> new LiquidBlock(
-                    ModMaterials.LIQUID_SCULK.fluid().orElseThrow().source(),
-                    BlockProperties.fluid(MapColor.COLOR_CYAN, ModMaterials.LIQUID_SCULK_LIGHT)));
-
-    public static final BlockSet<LiquidBlock> LIQUID_ECHO = blockWithoutItem(
-            "liquid_echo",
-            BlockGroup.NONE,
-            () -> new LiquidBlock(
-                    ModMaterials.LIQUID_ECHO.fluid().orElseThrow().source(),
-                    BlockProperties.fluid(MapColor.COLOR_BLUE, ModMaterials.LIQUID_ECHO_LIGHT)));
 
     public static final BlockSet<MeteoriteOreBlock> METEORITE_IRON_ORE = block(
             "meteorite_iron_ore",

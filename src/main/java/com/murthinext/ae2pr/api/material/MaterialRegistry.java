@@ -5,24 +5,30 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.registries.DeferredRegister;
 
 /**
- * 材料注册上下文：绑定物品、流体类型与流体注册表，并维护声明顺序。
+ * 材料注册上下文：绑定物品、方块、流体类型与流体注册表，并维护声明顺序。
  */
 public final class MaterialRegistry {
 
     private final DeferredRegister<Item> items;
+    private final DeferredRegister<Block> blocks;
     private final DeferredRegister<FluidType> fluidTypes;
     private final DeferredRegister<Fluid> fluids;
     private final List<Material> all = new ArrayList<>();
     private final Map<String, Material> byId = new LinkedHashMap<>();
 
     public MaterialRegistry(
-            DeferredRegister<Item> items, DeferredRegister<FluidType> fluidTypes, DeferredRegister<Fluid> fluids) {
+            DeferredRegister<Item> items,
+            DeferredRegister<Block> blocks,
+            DeferredRegister<FluidType> fluidTypes,
+            DeferredRegister<Fluid> fluids) {
         this.items = items;
+        this.blocks = blocks;
         this.fluidTypes = fluidTypes;
         this.fluids = fluids;
     }
@@ -53,6 +59,10 @@ public final class MaterialRegistry {
 
     DeferredRegister<Item> items() {
         return items;
+    }
+
+    DeferredRegister<Block> blocks() {
+        return blocks;
     }
 
     DeferredRegister<FluidType> fluidTypes() {

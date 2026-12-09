@@ -1,0 +1,9 @@
+{
+    "type": "ae2:charger",
+    "ingredient": {
+        "item": "ae2pr:certus_solution_bucket"
+    },
+    "result": {
+        "item": "ae2pr:rebirth_catalyst_bucket"
+    }
+}

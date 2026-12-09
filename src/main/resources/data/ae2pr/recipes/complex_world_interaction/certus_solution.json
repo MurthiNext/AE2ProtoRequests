@@ -1,0 +1,25 @@
+{
+    "type": "ae2pr:complex_world_interaction",
+    "circumstance": {
+        "type": "fluid",
+        "tag": "minecraft:water",
+        "source_only": true
+    },
+    "item_inputs": [
+        {
+            "tag": "forge:dusts/certus_quartz",
+            "count": 16
+        },
+        {
+            "item": "ae2:sky_dust",
+            "count": 16
+        }
+    ],
+    "item_outputs": [],
+    "fluid_outputs": [
+        {
+            "amount": 1000,
+            "fluid": "ae2pr:certus_solution"
+        }
+    ]
+}

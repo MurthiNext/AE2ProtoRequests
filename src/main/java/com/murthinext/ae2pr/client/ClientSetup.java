@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.client;
 import appeng.init.client.InitScreens;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.material.MaterialItem;
 import com.murthinext.ae2pr.api.tooltip.ColorEffectComponent;
 import com.murthinext.ae2pr.api.tooltip.ColorEffectTooltip;
@@ -70,6 +71,10 @@ public final class ClientSetup {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.MEDIUM_SCULK_CRYSTAL_BUD.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.LARGE_SCULK_CRYSTAL_BUD.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SCULK_CRYSTAL_CLUSTER.get(), RenderType.cutout());
+            // 流体图层按流体查表，半透明贴图必须注册在流体上
+            FluidSet solution = ModMaterials.CERTUS_SOLUTION.fluid().orElseThrow();
+            ItemBlockRenderTypes.setRenderLayer(solution.source().get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(solution.flowing().get(), RenderType.translucent());
         });
     }
 

@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.def.FluidBucketItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePartItem;
@@ -16,7 +17,6 @@ import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrame
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.DeferredRegister;
@@ -142,11 +142,12 @@ public final class ModItems {
     public static final RegistryObject<MatterConfinementFrameItem> MATTER_CONFINEMENT_FRAME =
             ITEMS.register("matter_confinement_frame", () -> new MatterConfinementFrameItem(new Item.Properties()));
 
-    public static final RegistryObject<BucketItem> ALIEN_LAVA_BUCKET = ITEMS.register(
+    public static final RegistryObject<FluidBucketItem> ALIEN_LAVA_BUCKET = ITEMS.register(
             "alien_lava_bucket",
-            () -> new BucketItem(
+            () -> new FluidBucketItem(
                     ModFluids.ALIEN_LAVA,
-                    new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
+                    new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1),
+                    true));
 
     public static final RegistryObject<Item> ZIRCON = ITEMS.register("zircon", () -> new Item(new Item.Properties()));
 

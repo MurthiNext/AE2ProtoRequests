@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.material;
 
+import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.def.SimpleFluidType;
@@ -13,7 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.registries.RegistryObject;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 材料构建器：所有标准形态在链式调用中直接注册物品，{@link #register()} 为唯一终点。
@@ -29,11 +29,9 @@ public final class MaterialBuilder {
     private String modelSet = "metallic";
     private String dustOverlay;
     private FluidSpec fluidSpec;
+    private BlockSpec fluidBlockSpec;
     private String stillTexture;
     private String flowingTexture;
-
-    @Nullable
-    private RegistryObject<? extends LiquidBlock> fluidBlock;
 
     private Material material;
     private boolean registered;
@@ -158,8 +156,8 @@ public final class MaterialBuilder {
         return this;
     }
 
-    public MaterialBuilder fluidBlock(RegistryObject<? extends LiquidBlock> block) {
-        this.fluidBlock = block;
+    public MaterialBuilder fluidBlock(BlockSpec blockSpec) {
+        this.fluidBlockSpec = blockSpec;
         return this;
     }
 
@@ -168,6 +166,9 @@ public final class MaterialBuilder {
         registered = true;
         if (forms.isEmpty() && fluidSpec == null) {
             throw new IllegalStateException("Material must declare at least one form or fluid: " + id);
+        }
+        if (fluidBlockSpec != null && fluidSpec == null) {
+            throw new IllegalStateException("Fluid block requires a fluid: " + id);
         }
 
         material = new Material(id, forms, color, modelSet, dustOverlay);
@@ -187,8 +188,16 @@ public final class MaterialBuilder {
                     Ids.of(still),
                     Ids.of(flowing),
                     tint);
-            FluidSet fluidSet = FluidSet.of(
-                    fluidId, registry.fluidTypes(), registry.fluids(), registry.items(), typeFactory, fluidBlock);
+            FluidSet fluidSet =
+                    FluidSet.of(fluidId, registry.fluidTypes(), registry.fluids(), registry.items(), typeFactory);
+            if (fluidBlockSpec != null) {
+                BlockSpec blockSpec = fluidBlockSpec;
+                fluidSet.attachBlock(
+                        registry.blocks(),
+                        () -> new LiquidBlock(
+                                fluidSet.source(),
+                                BlockProperties.fluid(blockSpec.mapColor(), blockSpec.lightLevel())));
+            }
             material.attachFluid(fluidSet);
         }
         return registry.add(material);
