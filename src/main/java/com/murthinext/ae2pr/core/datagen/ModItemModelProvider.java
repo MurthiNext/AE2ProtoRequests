@@ -51,6 +51,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "coarse_meteorite_solution_bucket",
             "angel_halo",
             "matter_confinement_frame",
+            "maybe_singularity",
             "multi_level_emitter",
             "multi_threshold_level_emitter",
             "sky_dome_annihilation_plane");

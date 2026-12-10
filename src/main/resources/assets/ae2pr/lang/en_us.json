@@ -57,6 +57,7 @@
     "item.ae2pr.high_energy_singularity": "High-Energy Singularity",
     "item.ae2pr.hyper_energy_singularity": "Hyper-Energy Singularity",
     "item.ae2pr.stellar_energy_singularity": "Stellar-Energy Singularity",
+    "item.ae2pr.maybe_singularity": "Singularity?",
     "item.ae2pr.matter_confinement_frame": "Matter Confinement Frame",
     "tooltip.ae2pr.matter_confinement_frame.empty": "No matter confined",
     "tooltip.ae2pr.matter_confinement_frame.content": "%s × %s",

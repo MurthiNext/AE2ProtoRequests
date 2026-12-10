@@ -66,6 +66,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CRYSTAL_PROCESSOR_MAINFRAME.get());
 
                         // 奇点
+                        output.accept(ModItems.MAYBE_SINGULARITY.get());
                         output.accept(ModItems.UNCHARGED_SINGULARITY.get());
                         output.accept(ModItems.HIGH_ENERGY_SINGULARITY.get());
                         output.accept(ModItems.HYPER_ENERGY_SINGULARITY.get());

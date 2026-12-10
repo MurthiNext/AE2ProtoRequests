@@ -57,6 +57,7 @@
     "item.ae2pr.high_energy_singularity": "高能奇点",
     "item.ae2pr.hyper_energy_singularity": "超能奇点",
     "item.ae2pr.stellar_energy_singularity": "星能奇点",
+    "item.ae2pr.maybe_singularity": "奇点？",
     "item.ae2pr.matter_confinement_frame": "物质约束框架",
     "tooltip.ae2pr.matter_confinement_frame.empty": "尚未填入物质",
     "tooltip.ae2pr.matter_confinement_frame.content": "%s × %s",

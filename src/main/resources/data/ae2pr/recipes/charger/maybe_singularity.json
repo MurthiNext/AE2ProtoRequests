@@ -1,0 +1,9 @@
+{
+    "type": "ae2:charger",
+    "ingredient": {
+        "item": "ae2:charger"
+    },
+    "result": {
+        "item": "ae2pr:maybe_singularity"
+    }
+}
