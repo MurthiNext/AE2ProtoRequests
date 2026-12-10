@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.item;
 
 import com.murthinext.ae2pr.api.ClientHooks;
-import com.murthinext.ae2pr.api.tooltip.TooltipRenderer;
+import com.murthinext.ae2pr.api.text.ColorfulText;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -32,8 +32,11 @@ public class CrystalineItem extends Item {
         private Tooltip() {}
 
         static void append(List<Component> tooltip) {
-            tooltip.add(TooltipRenderer.flow(
-                    Component.translatable("tooltip.ae2pr.crystaline.desc").getString(), GROWTH_COLORS));
+            tooltip.add(ColorfulText.component(
+                    Component.translatable("tooltip.ae2pr.crystaline.desc").getString(),
+                    ColorfulText.Mode.FLOW,
+                    ColorfulText.DEFAULT_SPEED,
+                    GROWTH_COLORS));
         }
     }
 }

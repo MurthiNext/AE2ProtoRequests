@@ -4,11 +4,14 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
 // 按字形顶点的行内横向位置重写颜色，得到子字符级平滑渐变
-final class GradientBufferSource implements MultiBufferSource {
+@OnlyIn(Dist.CLIENT)
+final class ColorfulBufferSource implements MultiBufferSource {
 
     private final int[] colors;
     private final VertexColorizer colorizer;
@@ -17,7 +20,7 @@ final class GradientBufferSource implements MultiBufferSource {
     private float width;
     private float phase;
 
-    GradientBufferSource(int[] colors) {
+    ColorfulBufferSource(int[] colors) {
         this.colors = colors;
         this.colorizer = new VertexColorizer(this);
     }
@@ -59,12 +62,12 @@ final class GradientBufferSource implements MultiBufferSource {
 
     private static final class VertexColorizer implements VertexConsumer {
 
-        private final GradientBufferSource owner;
+        private final ColorfulBufferSource owner;
         private MultiBufferSource.BufferSource delegate;
         private VertexConsumer target;
         private float localX;
 
-        private VertexColorizer(GradientBufferSource owner) {
+        private VertexColorizer(ColorfulBufferSource owner) {
             this.owner = owner;
         }
 

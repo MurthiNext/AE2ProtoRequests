@@ -5,8 +5,8 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.material.MaterialItem;
-import com.murthinext.ae2pr.api.tooltip.ColorEffectComponent;
-import com.murthinext.ae2pr.api.tooltip.ColorEffectTooltip;
+import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
+import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaTooltip;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreRenderer;
@@ -80,7 +80,7 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
-        event.register(ColorEffectComponent.class, ColorEffectTooltip::new);
+        event.register(ColorfulComponent.class, ColorfulTooltip::new);
         event.register(FormulaComponent.class, FormulaTooltip::new);
     }
 

@@ -1,9 +1,8 @@
 package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.datafixers.util.Either;
-import com.murthinext.ae2pr.api.text.GradientText;
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.api.tooltip.ColorEffectComponent.Segment;
+import com.murthinext.ae2pr.api.tooltip.ColorfulComponent.Segment;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -14,19 +13,14 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.StringDecomposer;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
-// 统一物品 Tooltip 文本处理与渲染入口
-public final class TooltipRenderer {
-    private TooltipRenderer() {}
+// 统一处理物品 Tooltip 中的特效文本：标题动画、行拆分与组件替换
+@OnlyIn(Dist.CLIENT)
+public final class ColorfulTooltips {
 
-    // 流动
-    public static MutableComponent flow(String text, int... colors) {
-        return flow(text, GradientText.DEFAULT_SPEED, colors);
-    }
-
-    public static MutableComponent flow(String text, float speed, int[] colors) {
-        return MutableComponent.create(GradientText.flow(text, speed, colors));
-    }
+    private ColorfulTooltips() {}
 
     public static void animateTitle(List<Either<FormattedText, TooltipComponent>> elements, String descriptionId) {
         Voltage voltage = Voltage.of(descriptionId);
@@ -70,7 +64,7 @@ public final class TooltipRenderer {
     // 元素列表中是否包含特效文本
     public static boolean containsEffect(List<Either<FormattedText, TooltipComponent>> elements) {
         for (var element : elements) {
-            if (element.left().filter(ColorEffectComponent::containsEffect).isPresent()) {
+            if (element.left().filter(ColorfulComponent::containsEffect).isPresent()) {
                 return true;
             }
         }
@@ -94,16 +88,16 @@ public final class TooltipRenderer {
 
     private static void prepareText(
             FormattedText text, List<Either<FormattedText, TooltipComponent>> result, Font font, int maxWidth) {
-        if (ColorEffectComponent.containsEffect(text)) {
-            List<Segment> segments = ColorEffectComponent.collect(text);
+        if (ColorfulComponent.containsEffect(text)) {
+            List<Segment> segments = ColorfulComponent.collect(text);
             List<List<Segment>> lines = font == null
-                    ? ColorEffectComponent.split(segments)
-                    : ColorEffectComponent.wrap(segments, font, maxWidth);
+                    ? ColorfulComponent.split(segments)
+                    : ColorfulComponent.wrap(segments, font, maxWidth);
             for (List<Segment> line : lines) {
-                if (ColorEffectComponent.hasEffect(line)) {
-                    result.add(Either.right(new ColorEffectComponent(line)));
+                if (ColorfulComponent.hasEffect(line)) {
+                    result.add(Either.right(new ColorfulComponent(line)));
                 } else {
-                    result.add(Either.left(ColorEffectComponent.toComponent(line)));
+                    result.add(Either.left(ColorfulComponent.toComponent(line)));
                 }
             }
             return;

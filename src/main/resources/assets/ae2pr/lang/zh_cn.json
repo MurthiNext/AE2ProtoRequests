@@ -329,6 +329,7 @@
     "tooltip.ae2pr.crystal_assembly_line_module.parallel": "§9提供：§r并行上限 +%s",
     "tooltip.ae2pr.crystal_assembly_line_module.speed": "§9提供：§r速度 +%s",
     "tooltip.ae2pr.circuit.suffix": "级电路",
+    "tooltip.ae2pr.circuit.past": "PAST Ex.%s",
     "tooltip.ae2pr.crystal_assembly_line.desc": "§7§o设计产线的益智才是王道，\n你那电动轮椅根本没技巧。",
     "tooltip.ae2pr.crystal_reaction_chamber.desc": "超临界移相器？超维度等离子锻炉？\n唯一相同点是非常耗电。",
     "tooltip.ae2pr.crystaline.desc": "自生长的奥秘。",

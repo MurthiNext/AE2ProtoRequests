@@ -2,8 +2,8 @@ package com.murthinext.ae2pr.client;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
-import com.murthinext.ae2pr.api.tooltip.TooltipRenderer;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderState;
@@ -34,11 +34,11 @@ public final class ClientEvents {
         // 本模组物品沿用折行处理，其余仅在有特效时接管
         boolean ours = ae2pr.MODID.equals(
                 BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace());
-        if (!ours && !TooltipRenderer.containsEffect(elements)) {
+        if (!ours && !ColorfulTooltips.containsEffect(elements)) {
             return;
         }
         if (ours && !stack.hasCustomHoverName()) {
-            TooltipRenderer.animateTitle(elements, stack.getDescriptionId());
+            ColorfulTooltips.animateTitle(elements, stack.getDescriptionId());
         }
         // 特效行由自定义组件渲染，需在此处自行折行
         int maxWidth = event.getMaxWidth() > 0 ? event.getMaxWidth() : event.getScreenWidth() - 32;
@@ -51,7 +51,7 @@ public final class ClientEvents {
                     ? Either.right(new FormulaComponent(card.definition().formula(), maxWidth))
                     : element);
         }
-        var prepared = TooltipRenderer.prepareElements(elements, Minecraft.getInstance().font, maxWidth);
+        var prepared = ColorfulTooltips.prepareElements(elements, Minecraft.getInstance().font, maxWidth);
         elements.clear();
         elements.addAll(prepared);
     }

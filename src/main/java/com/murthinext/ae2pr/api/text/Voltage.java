@@ -13,12 +13,15 @@ import org.jetbrains.annotations.Nullable;
  * 语言键最后一段以电压名开头即可自动注入，如 {@code block.ae2pr.aev_input_bus}。
  */
 public enum Voltage {
+    PAST(0xE6E6E6, 0xCCCCCC, 0xF5F5F5, 0xB0B0B0),
     AEV(0x00FFFF),
     XPV(0xB8E4FF, 0x6FA2F2, 0x22409E);
 
     private static final float SPEED = 0.5F;
-    private static final int DOWNGRADE_COLOR = 0x8A8A8A;
     private static final int XPV_ACCENT = 0x8FC4FF;
+    private static final String SUFFIX = "tooltip.ae2pr.circuit.suffix";
+    private static final String PAST_LABEL = "tooltip.ae2pr.circuit.past";
+    private static final String PAST_PREFIX = "past_ex";
 
     private final int[] colors;
 
@@ -40,25 +43,21 @@ public enum Voltage {
         String name = name();
         int count = Math.max(name.length() - 1, 1);
         for (int i = 0; i < name.length(); i++) {
-            int color = GradientText.mix(colors, (float) i / count);
+            int color = ColorfulText.mix(colors, (float) i / count);
             label.append(Component.literal(String.valueOf(name.charAt(i))).withStyle(style -> style.withColor(color)));
         }
         return label;
     }
 
     public MutableComponent gradientLabel() {
-        return MutableComponent.create(GradientText.gradient(name(), SPEED, colors));
+        return ColorfulText.component(name(), ColorfulText.Mode.GRADIENT, SPEED, colors);
     }
 
     // 电路 Tooltip 行
-    public MutableComponent circuit(int downgrade) {
-        MutableComponent label = Component.empty().append(gradientLabel());
-        if (downgrade > 0) {
-            label.append(Component.literal("-" + downgrade).withStyle(style -> style.withColor(DOWNGRADE_COLOR)));
-        }
-        int accent = accent();
-        return label.append(
-                Component.translatable("tooltip.ae2pr.circuit.suffix").withStyle(style -> style.withColor(accent)));
+    private MutableComponent circuitLabel() {
+        return Component.empty()
+                .append(gradientLabel())
+                .append(Component.translatable(SUFFIX).withStyle(style -> style.withColor(accent())));
     }
 
     public static MutableComponent name(String descriptionId) {
@@ -69,12 +68,22 @@ public enum Voltage {
     }
 
     public static MutableComponent circuit(String tier) {
-        Voltage voltage = of(tier);
-        if (voltage == null) {
-            return Component.translatable("tooltip.ae2pr.circuit.suffix");
+        if (tier.startsWith(PAST_PREFIX)) {
+            return pastCircuit(Integer.parseInt(tier.substring(PAST_PREFIX.length())));
         }
-        int separator = tier.indexOf('_');
-        return voltage.circuit(separator < 0 ? 0 : Integer.parseInt(tier.substring(separator + 2)));
+        Voltage voltage = of(tier);
+        return voltage == null ? Component.translatable(SUFFIX) : voltage.circuitLabel();
+    }
+
+    // PAST 的额外等级，0 为最低档
+    public static String pastTier(int extra) {
+        return PAST_PREFIX + extra;
+    }
+
+    private static MutableComponent pastCircuit(int extra) {
+        String label = Component.translatable(PAST_LABEL, extra).getString();
+        return ColorfulText.component(label, ColorfulText.Mode.SNOW, ColorfulText.DEFAULT_SPEED, PAST.colors())
+                .append(Component.translatable(SUFFIX).withStyle(style -> style.withColor(PAST.accent())));
     }
 
     @Nullable

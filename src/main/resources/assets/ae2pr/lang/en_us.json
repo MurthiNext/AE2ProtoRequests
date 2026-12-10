@@ -329,6 +329,7 @@
     "tooltip.ae2pr.crystal_assembly_line_module.parallel": "§9Provides: §rMax parallel +%s",
     "tooltip.ae2pr.crystal_assembly_line_module.speed": "§9Provides: §rSpeed +%s",
     "tooltip.ae2pr.circuit.suffix": "-Tier Circuit",
+    "tooltip.ae2pr.circuit.past": "PAST Ex.%s",
     "tooltip.ae2pr.crystal_assembly_line.desc": "§7§oThe key to success is to design a production line that is beneficial to the brain,\nYour electric wheelchair doesn't have any skill at all.",
     "tooltip.ae2pr.crystal_reaction_chamber.desc": "Supercritical Phase Shifter? Dimensionally Transcendent Plasma Forge?\nThe only thing they have in common is high power consumption.",
     "tooltip.ae2pr.crystaline.desc": "The secret of self-growth.",

@@ -19,13 +19,15 @@ public final class ModTags {
 
     public static final TagKey<Item> CIRCUIT_AEV = ItemTags.create(Ids.of("circuits/aev"));
 
-    public static final TagKey<Item> CIRCUIT_AEV_D1 = ItemTags.create(Ids.of("circuits/aev_d1"));
+    public static final TagKey<Item> CIRCUIT_PAST = ItemTags.create(Ids.of("circuits/past"));
 
-    public static final TagKey<Item> CIRCUIT_AEV_D2 = ItemTags.create(Ids.of("circuits/aev_d2"));
+    public static final TagKey<Item> CIRCUIT_PAST_EX0 = ItemTags.create(Ids.of("circuits/past/ex0"));
 
-    public static final TagKey<Item> CIRCUIT_AEV_D3 = ItemTags.create(Ids.of("circuits/aev_d3"));
+    public static final TagKey<Item> CIRCUIT_PAST_EX1 = ItemTags.create(Ids.of("circuits/past/ex1"));
 
-    public static final TagKey<Item> CIRCUIT_AEV_D4 = ItemTags.create(Ids.of("circuits/aev_d4"));
+    public static final TagKey<Item> CIRCUIT_PAST_EX2 = ItemTags.create(Ids.of("circuits/past/ex2"));
+
+    public static final TagKey<Item> CIRCUIT_PAST_EX3 = ItemTags.create(Ids.of("circuits/past/ex3"));
 
     public static final TagKey<Item> CIRCUIT_XPV = ItemTags.create(Ids.of("circuits/xpv"));
 }

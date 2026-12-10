@@ -12,23 +12,21 @@ import org.jetbrains.annotations.Nullable;
 
 public class ComputationCellComponentItem extends Item {
 
-    public static final int AEV_TIER = 0;
+    public static final String AEV = "aev";
 
     private static final String DESC = "tooltip.ae2pr.computation_cell_component.desc";
     private static final String LIMIT_DESC = "tooltip.ae2pr.computation_cell_component_256tops.desc";
 
-    private final int tier;
     private final String circuit;
 
-    public ComputationCellComponentItem(Properties properties, int tier) {
+    public ComputationCellComponentItem(Properties properties, String circuit) {
         super(properties);
-        this.tier = tier;
-        this.circuit = tier == AEV_TIER ? "aev" : "aev_d" + tier;
+        this.circuit = circuit;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable(tier == AEV_TIER ? LIMIT_DESC : DESC)
+        tooltip.add(Component.translatable(AEV.equals(circuit) ? LIMIT_DESC : DESC)
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Voltage.circuit(circuit));
     }

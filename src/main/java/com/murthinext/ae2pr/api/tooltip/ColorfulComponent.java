@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.tooltip;
 
-import com.murthinext.ae2pr.api.text.GradientText;
+import com.murthinext.ae2pr.api.text.ColorfulText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,27 +11,27 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
-public record ColorEffectComponent(List<Segment> segments) implements TooltipComponent {
+public record ColorfulComponent(List<Segment> segments) implements TooltipComponent {
 
-    private static final GradientText.StyledEffectConsumer<Boolean> EFFECT_FINDER =
-            new GradientText.StyledEffectConsumer<>() {
+    private static final ColorfulText.StyledEffectConsumer<Boolean> EFFECT_FINDER =
+            new ColorfulText.StyledEffectConsumer<>() {
                 @Override
                 public Optional<Boolean> accept(Style style, String text) {
                     return Optional.empty();
                 }
 
                 @Override
-                public Optional<Boolean> acceptEffect(Style style, GradientText effect) {
+                public Optional<Boolean> acceptEffect(Style style, ColorfulText effect) {
                     return Optional.of(true);
                 }
             };
 
-    public ColorEffectComponent(List<Segment> segments) {
+    public ColorfulComponent(List<Segment> segments) {
         this.segments = List.copyOf(segments);
     }
 
     // 行内片段
-    public record Segment(String text, Style style, GradientText effect) {
+    public record Segment(String text, Style style, ColorfulText effect) {
 
         Segment slice(int from, int to) {
             return new Segment(text.substring(from, to), style, effect);
@@ -57,7 +57,7 @@ public record ColorEffectComponent(List<Segment> segments) implements TooltipCom
         return segments;
     }
 
-    private record SegmentCollector(List<Segment> segments) implements GradientText.StyledEffectConsumer<Void> {
+    private record SegmentCollector(List<Segment> segments) implements ColorfulText.StyledEffectConsumer<Void> {
         @Override
         public Optional<Void> accept(Style style, String text) {
             segments.add(new Segment(text, style, null));
@@ -65,7 +65,7 @@ public record ColorEffectComponent(List<Segment> segments) implements TooltipCom
         }
 
         @Override
-        public Optional<Void> acceptEffect(Style style, GradientText effect) {
+        public Optional<Void> acceptEffect(Style style, ColorfulText effect) {
             segments.add(new Segment(effect.text(), style, effect));
             return Optional.empty();
         }
