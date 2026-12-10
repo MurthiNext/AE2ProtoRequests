@@ -26,6 +26,7 @@ import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
+import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -246,6 +247,15 @@ public final class ModBlocks {
 
     public static final BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE =
             block("molecular_assembly_core", BlockGroup.FEATURE, MolecularAssemblyCoreBlock::new);
+
+    public static final BlockSet<Block> HIGH_ENERGY_CORE =
+            block("high_energy_core", BlockGroup.FEATURE, CrystalReactor::createCoreBlock);
+
+    public static final BlockSet<Block> HYPER_ENERGY_CORE =
+            block("hyper_energy_core", BlockGroup.FEATURE, () -> new DisassemblableBlock(BlockProperties.metal()));
+
+    public static final BlockSet<Block> STELLAR_ENERGY_CORE =
+            block("stellar_energy_core", BlockGroup.FEATURE, () -> new DisassemblableBlock(BlockProperties.metal()));
 
     public static final BlockSet<Block> ZIRCONIA_CORUNDUM_BRICKS = block(
             "zirconia_corundum_bricks", BlockGroup.CASING, () -> new DisassemblableBlock(BlockProperties.stone()));

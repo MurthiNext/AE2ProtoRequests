@@ -61,6 +61,9 @@
         "ae2pr:dense_sky_stone_block",
         "ae2pr:filter_press_plate",
         "ae2pr:molecular_assembly_core",
+        "ae2pr:high_energy_core",
+        "ae2pr:hyper_energy_core",
+        "ae2pr:stellar_energy_core",
         "ae2pr:zirconia_corundum_bricks",
         "ae2pr:filter_press",
         "ae2pr:jig",
@@ -72,7 +75,6 @@
         "ae2pr:multi_factory",
         "ae2pr:integrated_mass_fabricator",
         "ae2pr:naming_factory",
-        "ae2pr:high_energy_core",
         "ae2pr:redstone_requester"
     ]
 }

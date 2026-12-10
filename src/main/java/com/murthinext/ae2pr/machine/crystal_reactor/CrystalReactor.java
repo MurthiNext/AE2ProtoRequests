@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.CoreLight;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
+import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -32,14 +33,12 @@ public final class CrystalReactor {
 
     public static MachineDefinition<?> register() {
         definition = MachineDefinition.custom(
-                "high_energy_core",
-                "crystal_reactor_core",
-                Core.class,
-                () -> new CoreBlock(BlockProperties.metal()),
-                Core::new,
-                null,
-                0);
+                ModBlocks.HIGH_ENERGY_CORE, "crystal_reactor_core", Core.class, Core::new, null, 0);
         return definition;
+    }
+
+    public static Block createCoreBlock() {
+        return new CoreBlock(BlockProperties.metal());
     }
 
     public static MachineDefinition<?> definition() {

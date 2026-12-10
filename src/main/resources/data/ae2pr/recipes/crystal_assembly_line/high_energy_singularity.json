@@ -28,7 +28,7 @@
     ],
     "fluid_inputs": [
         {
-            "fluid": "minecraft:lava",
+            "fluid": "ae2pr:rebirth_catalyst",
             "amount": 32000
         }
     ],

@@ -139,6 +139,12 @@ public final class ModItems {
     public static final RegistryObject<Item> HIGH_ENERGY_SINGULARITY =
             ITEMS.register("high_energy_singularity", () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<Item> HYPER_ENERGY_SINGULARITY =
+            ITEMS.register("hyper_energy_singularity", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> STELLAR_ENERGY_SINGULARITY =
+            ITEMS.register("stellar_energy_singularity", () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<MatterConfinementFrameItem> MATTER_CONFINEMENT_FRAME =
             ITEMS.register("matter_confinement_frame", () -> new MatterConfinementFrameItem(new Item.Properties()));
 

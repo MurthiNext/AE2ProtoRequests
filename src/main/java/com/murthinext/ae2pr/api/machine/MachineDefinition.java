@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine;
 
+import com.murthinext.ae2pr.api.def.BlockSet;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -52,6 +53,31 @@ public abstract class MachineDefinition<E extends BlockEntity> {
         this.menu = menuFactory == null ? null : menuFactory.apply(this);
     }
 
+    // 方块与物品已由其它注册表登记时复用，避免重复注册
+    private MachineDefinition(
+            String id,
+            String entityId,
+            Class<E> entityClass,
+            RegistryObject<? extends Block> block,
+            @Nullable RegistryObject<BlockItem> item,
+            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
+            int speedUpgrades,
+            List<Mode> modes) {
+        this.id = id;
+        this.entityClass = entityClass;
+        this.speedUpgrades = speedUpgrades;
+        this.modes = modes;
+        this.block = block;
+        this.item = item == null
+                ? MachineRegistries.items().register(id, () -> new BlockItem(block(), new Item.Properties()))
+                : item;
+        this.blockEntityType = registerBlockEntity(
+                entityId,
+                () -> BlockEntityType.Builder.of(this::createBlockEntity, block())
+                        .build(null));
+        this.menu = menuFactory == null ? null : menuFactory.apply(this);
+    }
+
     // 注册表以 DeferredRegister<Block> 保存，具体方块类型由定义子类协变收窄
     private static RegistryObject<? extends Block> registerBlock(String id, Supplier<? extends Block> factory) {
         DeferredRegister<Block> registry = MachineRegistries.blocks();
@@ -71,17 +97,24 @@ public abstract class MachineDefinition<E extends BlockEntity> {
     }
 
     public static <E extends BlockEntity> MachineDefinition<E> custom(
-            String id,
+            BlockSet<? extends Block> block,
             String entityId,
             Class<E> entityClass,
-            Supplier<? extends Block> blockFactory,
             BiFunction<BlockPos, BlockState, E> entityFactory,
             @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
             int speedUpgrades) {
-        return new MachineDefinition<>(id, entityId, entityClass, menuFactory, speedUpgrades, List.of()) {
+        return new MachineDefinition<>(
+                block.id(),
+                entityId,
+                entityClass,
+                block.holder(),
+                block.itemHolder(),
+                menuFactory,
+                speedUpgrades,
+                List.of()) {
             @Override
             protected Block createBlock() {
-                return blockFactory.get();
+                return block.get();
             }
 
             @Override

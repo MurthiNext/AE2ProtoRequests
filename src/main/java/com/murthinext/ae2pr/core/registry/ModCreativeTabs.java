@@ -68,6 +68,8 @@ public final class ModCreativeTabs {
                         // 奇点
                         output.accept(ModItems.UNCHARGED_SINGULARITY.get());
                         output.accept(ModItems.HIGH_ENERGY_SINGULARITY.get());
+                        output.accept(ModItems.HYPER_ENERGY_SINGULARITY.get());
+                        output.accept(ModItems.STELLAR_ENERGY_SINGULARITY.get());
 
                         // 锭
                         acceptMaterials(output, Form.INGOT);
@@ -121,7 +123,6 @@ public final class ModCreativeTabs {
                         output.accept(ModMachines.filterPress().item());
                         output.accept(ModMachines.multiFactory().item());
                         output.accept(ModMachines.integratedMassFabricator().item());
-                        output.accept(ModMachines.crystalReactor().item());
 
                         // 多方块结构 - 机壳 / 玻璃 / 特色
                         acceptGroup(output, BlockGroup.CASING);

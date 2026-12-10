@@ -81,10 +81,6 @@ public final class ModMachines {
         return NamingFactory.definition();
     }
 
-    public static MachineDefinition<?> crystalReactor() {
-        return CrystalReactor.definition();
-    }
-
     public static List<MachineDefinition<?>> all() {
         if (machines == null) {
             throw new IllegalStateException("ModMachines not registered");
