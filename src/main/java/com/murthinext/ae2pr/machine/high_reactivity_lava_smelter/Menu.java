@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -53,6 +53,6 @@ final class Menu extends AbstractMultiblockControllerMenu<Controller> {
     }
 
     int getMaxDurability() {
-        return ServerConfig.highReactivityLavaSmelterMaxDurability();
+        return ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY;
     }
 }

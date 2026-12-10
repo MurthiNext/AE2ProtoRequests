@@ -4,7 +4,7 @@ import appeng.recipes.handlers.ChargerRecipe;
 import appeng.recipes.handlers.InscriberRecipe;
 import com.murthinext.ae2pr.api.machine.Mode;
 import com.murthinext.ae2pr.api.machine.RecipeSpec;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,13 +36,13 @@ enum OperatingMode implements Mode {
 
     int durationTicks() {
         return this == INSCRIBING
-                ? ServerConfig.multiFactoryInscribingDuration()
-                : ServerConfig.multiFactoryChargingDuration();
+                ? ExtraConfig.MULTI_FACTORY_INSCRIBING_DURATION
+                : ExtraConfig.MULTI_FACTORY_CHARGING_DURATION;
     }
 
     double energyPerParallel() {
         return this == INSCRIBING
-                ? ServerConfig.multiFactoryInscribingEnergyPerParallel()
-                : ServerConfig.multiFactoryChargingEnergyPerParallel();
+                ? ExtraConfig.MULTI_FACTORY_INSCRIBING_ENERGY_PER_PARALLEL
+                : ExtraConfig.MULTI_FACTORY_CHARGING_ENERGY_PER_PARALLEL;
     }
 }

@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 
 public final class IntegratedMassFabricator {
@@ -17,7 +18,7 @@ public final class IntegratedMassFabricator {
                 .controller(Controller::new)
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
-                .parallel(() -> 1)
+                .parallel(() -> ExtraConfig.INTEGRATED_MASS_FABRICATOR_BASE_PARALLEL)
                 .recipe(RecipeSpec.simple(
                         200,
                         RecipeConstraints.builder()

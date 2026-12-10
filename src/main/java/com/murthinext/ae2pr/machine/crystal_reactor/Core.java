@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.crystal_reactor;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,11 +43,11 @@ final class Core extends BlockEntity {
         }
         // 外壳立刻置换为随机母岩，核心自身暂时保留以驱动扩散
         RandomSource random = level.getRandom();
-        soundBudget = ServerConfig.crystalReactorBreakSoundsPerTick();
+        soundBudget = ExtraConfig.CRYSTAL_REACTOR_SOUNDS_PER_TICK;
         for (BlockPos offset : Structure.shellOffsets()) {
             replace(level, worldPosition.offset(offset), random);
         }
-        duration = Math.max(1, ServerConfig.crystalReactorDurationTicks());
+        duration = Math.max(1, ExtraConfig.CRYSTAL_REACTOR_DURATION_TICKS);
         progress = 0;
         elapsed = 0;
         active = true;
@@ -69,7 +69,7 @@ final class Core extends BlockEntity {
         List<BlockPos> offsets = Structure.expansionOffsets();
         int target = (int) Math.min(offsets.size(), (long) offsets.size() * ++elapsed / duration);
         RandomSource random = level.getRandom();
-        soundBudget = ServerConfig.crystalReactorBreakSoundsPerTick();
+        soundBudget = ExtraConfig.CRYSTAL_REACTOR_SOUNDS_PER_TICK;
         while (progress < target) {
             BlockPos pos = offsets.get(progress).offset(worldPosition);
             // 未加载的区块留待后续 tick 处理，避免静默跳过

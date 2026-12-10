@@ -4,7 +4,7 @@ import appeng.core.definitions.AEBlocks;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -45,8 +45,8 @@ final class Structure {
     }
 
     static List<BlockPos> expansionOffsets() {
-        int radius = ServerConfig.crystalReactorRadius();
-        int depth = ServerConfig.crystalReactorDepth();
+        int radius = ExtraConfig.CRYSTAL_REACTOR_RADIUS;
+        int depth = ExtraConfig.CRYSTAL_REACTOR_DEPTH;
         long key = ((long) radius << 32) | (depth & 0xFFFFFFFFL);
         return EXPANSION_CACHE.computeIfAbsent(key, ignored -> buildExpansion(radius, depth));
     }

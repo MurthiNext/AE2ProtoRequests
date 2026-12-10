@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import com.murthinext.ae2pr.api.recipe.AbstractMultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.RecipeDraft;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 public final class CrystalAssemblyLine {
 
     public static final int MIN_REPEAT_SLICES = 3;
-    public static final int MAX_REPEAT_SLICES = 32;
+    public static final int MAX_REPEAT_SLICES = ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MAX_REPEAT_SLICES;
     public static final BooleanProperty UNIT_ACTIVE = UnitBlock.ACTIVE;
 
     private static MultiblockMachineDefinition<Controller> definition;
@@ -31,8 +31,8 @@ public final class CrystalAssemblyLine {
                 .controller(Controller::new)
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
-                .parallel(ServerConfig::assemblyBaseParallel)
-                .parallelPerRepeatSlice(ServerConfig::assemblyParallelPerRepeatSlice)
+                .parallel(() -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_BASE_PARALLEL)
+                .parallelPerRepeatSlice(() -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_PARALLEL_PER_REPEAT_SLICE)
                 .recipe(RecipeSpec.custom("crystal_assembly_line", Serializer::new))
                 .register();
         return definition;

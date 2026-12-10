@@ -5,7 +5,7 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -52,12 +52,12 @@ class UnitBlock extends Block implements Wrenchable {
         if (type == ModModules.PARALLEL) {
             return Component.translatable(
                     "tooltip.ae2pr.crystal_assembly_line_module.parallel",
-                    AmountText.exact(ServerConfig.assemblyModuleParallelPerUnit()));
+                    AmountText.exact(ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT));
         }
         if (type == ModModules.SPEED) {
             return Component.translatable(
                     "tooltip.ae2pr.crystal_assembly_line_module.speed",
-                    AmountText.percent(ServerConfig.assemblyModuleSpeedPerUnit(), 3));
+                    AmountText.percent(ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT, 3));
         }
         return Component.translatable(
                 "tooltip.ae2pr.crystal_assembly_line_module",

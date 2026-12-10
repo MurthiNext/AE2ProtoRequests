@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.effect.echo;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.registry.ModEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,7 +23,7 @@ public final class EchoAudio {
         if (!STEPPING.get() || !(entity instanceof LivingEntity living) || !living.hasEffect(ModEffects.ECHO.get())) {
             return volume;
         }
-        float amplified = volume * (float) ServerConfig.echoStepVolumeMultiplier();
+        float amplified = volume * (float) ClientConfig.echoStepVolumeMultiplier();
         return Math.min(amplified, Math.max(volume, MAX_ECHO_STEP_VOLUME));
     }
 }

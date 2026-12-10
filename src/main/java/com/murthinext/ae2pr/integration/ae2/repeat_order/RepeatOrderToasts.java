@@ -8,7 +8,7 @@ import appeng.api.stacks.AmountFormat;
 import appeng.core.localization.GuiText;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.toast.ToastNotifier;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
@@ -47,7 +47,7 @@ public final class RepeatOrderToasts {
             return;
         }
         ToastNotifier.notify(
-                ServerConfig.notifyOnFailure(),
+                ClientConfig.notifyWhenRepeatOrderFailed(),
                 what,
                 Component.translatable("gui.ae2pr.repeat_order.failed.title"),
                 FAILED_TITLE_COLOR,

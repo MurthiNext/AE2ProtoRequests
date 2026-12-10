@@ -20,6 +20,7 @@ import com.murthinext.ae2pr.block.ore.MeteoriteOres;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPart;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPart;
 import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePart;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
@@ -69,6 +70,8 @@ public class ae2pr {
 
         context.registerConfig(
                 net.minecraftforge.fml.config.ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
+        context.registerConfig(
+                net.minecraftforge.fml.config.ModConfig.Type.CLIENT, ClientConfig.SPEC, ClientConfig.FILE_NAME);
 
         // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期
         ClientHooks.run(() -> () -> {

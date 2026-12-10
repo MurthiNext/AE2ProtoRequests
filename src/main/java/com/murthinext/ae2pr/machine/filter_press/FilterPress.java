@@ -5,7 +5,7 @@ import com.murthinext.ae2pr.api.machine.MachineControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.RecipeSpec;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 
 public final class FilterPress {
@@ -19,8 +19,8 @@ public final class FilterPress {
                 .controller(MachineControllerBlockEntity::new)
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
-                .parallel(ServerConfig::filterPressBaseParallel)
-                .parallelPerRepeatSlice(ServerConfig::filterPressParallelPerRepeatSlice)
+                .parallel(() -> ExtraConfig.FILTER_PRESS_BASE_PARALLEL)
+                .parallelPerRepeatSlice(() -> ExtraConfig.FILTER_PRESS_PARALLEL_PER_REPEAT_SLICE)
                 .recipe(RecipeSpec.simple(200, RecipeConstraints.ENERGY_ONLY))
                 .register();
         return definition;

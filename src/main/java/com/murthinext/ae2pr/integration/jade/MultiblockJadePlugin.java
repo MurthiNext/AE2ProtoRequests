@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.machine.ModeMachineBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.port.ChannelStatus;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
 import java.util.Map;
@@ -105,7 +105,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
             tooltip.add(Component.translatable(
                     "gui.ae2pr.high_reactivity_lava_smelter.durability",
                     AmountText.exact(data.getInt(KEY_DURABILITY)),
-                    AmountText.exact(ServerConfig.highReactivityLavaSmelterMaxDurability())));
+                    AmountText.exact(ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY)));
         }
         String mode = data.getString(KEY_MODE);
         if (!mode.isEmpty()) {

@@ -5,7 +5,6 @@ import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
@@ -68,7 +67,7 @@ final class Structure extends AbstractStructureFacade {
 
     @Override
     public int maxRepeatSlices() {
-        return ServerConfig.crystalAssemblyLineMaxRepeatSlices();
+        return CrystalAssemblyLine.MAX_REPEAT_SLICES;
     }
 
     @Override

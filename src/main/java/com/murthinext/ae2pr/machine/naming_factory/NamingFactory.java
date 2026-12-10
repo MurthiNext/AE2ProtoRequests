@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.machine.naming_factory;
 import appeng.blockentity.AEBaseBlockEntity;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -25,7 +25,7 @@ public final class NamingFactory {
                 Menu::new,
                 4,
                 Controller.SLOT_COUNT,
-                ServerConfig::namingFactoryMaxPower);
+                () -> ExtraConfig.NAMING_FACTORY_MAX_POWER);
         return definition;
     }
 

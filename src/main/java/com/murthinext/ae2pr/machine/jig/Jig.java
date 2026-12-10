@@ -4,7 +4,7 @@ import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.RecipeSpec;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 import net.minecraft.world.level.material.MapColor;
 
@@ -19,7 +19,7 @@ public final class Jig {
                 .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_LIGHT_BLUE))
                 .structure(() -> Structure.INSTANCE)
-                .parallel(ServerConfig::jigBaseParallel)
+                .parallel(() -> ExtraConfig.JIG_BASE_PARALLEL)
                 .recipe(RecipeSpec.simple(200, RecipeConstraints.ENERGY_ONLY))
                 .register();
         return definition;

@@ -12,6 +12,7 @@ import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine.Recipe;
@@ -41,12 +42,13 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Override
     protected long parallelBonus() {
         return repeatSliceParallelBonus()
-                + (long) modules.count(ModModules.PARALLEL) * ServerConfig.assemblyModuleParallelPerUnit();
+                + (long) modules.count(ModModules.PARALLEL)
+                        * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT;
     }
 
     @Override
     protected double baseSpeedMultiplier() {
-        return (1.0 + modules.count(ModModules.SPEED) * ServerConfig.assemblyModuleSpeedPerUnit())
+        return (1.0 + modules.count(ModModules.SPEED) * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT)
                 * super.baseSpeedMultiplier();
     }
 
@@ -71,7 +73,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
             int count = modules.count(ModModules.PARALLEL);
             if (count > 0) {
                 double total = Math.min(
-                        Integer.MAX_VALUE, extended + (long) count * ServerConfig.assemblyModuleParallelPerUnit());
+                        Integer.MAX_VALUE,
+                        extended + (long) count * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT);
                 sources.add(new MachineStat.Source(
                         Component.translatable(
                                 "gui.ae2pr.multiblock.data.modules",

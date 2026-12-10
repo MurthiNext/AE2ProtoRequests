@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_reactor;
 
 import appeng.core.definitions.AEBlocks;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -14,19 +14,33 @@ import org.jetbrains.annotations.Nullable;
 // 水晶母岩候选表：按档位与材质解析实际方块，可选模组未安装时自动剔除
 final class BuddingBlocks {
 
-    // 档位索引，与 crystalReactorTierWeights 顺序一致
+    // 档位索引，与 TIER_WEIGHTS 顺序一致
     public static final int TIER_FLAWLESS = 0;
     public static final int TIER_FLAWED = 1;
     public static final int TIER_CHIPPED = 2;
     public static final int TIER_DAMAGED = 3;
 
-    // 材质索引，与 crystalReactorMaterialWeights 顺序一致
+    // 材质索引，与 MATERIAL_WEIGHTS 顺序一致
     private static final int MATERIAL_AMETHYST = 0;
     private static final int MATERIAL_CERTUS = 1;
     private static final int MATERIAL_ENERGIZED = 2;
     private static final int MATERIAL_OVERLOAD = 3;
     private static final int MATERIAL_COUNT = 4;
     private static final int TIER_COUNT = 4;
+
+    private static final int[] TIER_WEIGHTS = {
+        ExtraConfig.CRYSTAL_REACTOR_FLAWLESS_WEIGHT,
+        ExtraConfig.CRYSTAL_REACTOR_FLAWED_WEIGHT,
+        ExtraConfig.CRYSTAL_REACTOR_CHIPPED_WEIGHT,
+        ExtraConfig.CRYSTAL_REACTOR_DAMAGED_WEIGHT
+    };
+
+    private static final int[] MATERIAL_WEIGHTS = {
+        ExtraConfig.CRYSTAL_REACTOR_AMETHYST_WEIGHT,
+        ExtraConfig.CRYSTAL_REACTOR_CERTUS_WEIGHT,
+        ExtraConfig.CRYSTAL_REACTOR_ENERGIZED_WEIGHT,
+        ExtraConfig.CRYSTAL_REACTOR_OVERLOAD_WEIGHT
+    };
 
     private static final String NEOECOAE = "neoecoae";
     private static final String AE2LT = "ae2lt";
@@ -36,10 +50,10 @@ final class BuddingBlocks {
 
     private BuddingBlocks() {}
 
-    // 按配置权重掷出一次母岩：先定档位，再在该档位可用材质间挑选
+    // 按权重掷出一次母岩：先定档位，再在该档位可用材质间挑选
     static BlockState roll(RandomSource random) {
         Block[][] materials = resolve();
-        int[] materialWeights = ServerConfig.crystalReactorMaterialWeights();
+        int[] materialWeights = MATERIAL_WEIGHTS;
         int tier = pickTier(random);
         int total = 0;
         for (int material = 0; material < MATERIAL_COUNT; material++) {
@@ -66,7 +80,7 @@ final class BuddingBlocks {
     }
 
     private static int pickTier(RandomSource random) {
-        int[] weights = ServerConfig.crystalReactorTierWeights();
+        int[] weights = TIER_WEIGHTS;
         int total = 0;
         for (int weight : weights) {
             total += weight;

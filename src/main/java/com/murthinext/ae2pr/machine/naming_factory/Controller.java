@@ -4,7 +4,7 @@ import appeng.core.definitions.AEItems;
 import appeng.items.materials.NamePressItem;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -181,7 +181,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     }
 
     private static double cost(int parallel) {
-        return ServerConfig.namingFactoryEnergyPerItem() * parallel;
+        return ExtraConfig.NAMING_FACTORY_ENERGY_PER_ITEM * parallel;
     }
 
     private boolean canWork() {

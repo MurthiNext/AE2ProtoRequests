@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -97,8 +97,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     // 陨石粉转耐久：仅当一批耐久能完整存入时才消耗
     private void absorbDust() {
-        int max = ServerConfig.highReactivityLavaSmelterMaxDurability();
-        int perDust = Math.min(ServerConfig.highReactivityLavaSmelterDurabilityPerDust(), max);
+        int max = ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY;
+        int perDust = Math.min(ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_PER_DUST, max);
         if (durability > max - perDust) {
             return;
         }
@@ -139,7 +139,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
             powerShortageTicks = 0;
             return;
         }
-        double drain = ServerConfig.highReactivityLavaSmelterPassiveEnergy();
+        double drain = ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_PASSIVE_ENERGY;
         if (drain <= 0 || extractNetworkEnergy(drain, false) >= drain) {
             powerShortageTicks = 0;
             return;
@@ -149,7 +149,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         }
         powerShortageTicks = 0;
         if (durability > 0
-                && level.random.nextDouble() < ServerConfig.highReactivityLavaSmelterDurabilityLossChance()) {
+                && level.random.nextDouble() < ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_LOSS_CHANCE) {
             durability--;
             markStateChanged();
         }
