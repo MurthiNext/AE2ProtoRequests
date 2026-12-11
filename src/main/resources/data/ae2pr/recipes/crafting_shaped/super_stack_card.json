@@ -10,10 +10,10 @@
             "item": "ae2:advanced_card"
         },
         "B": {
-            "tag": "ae2:all_fluix"
+            "item": "ae2:spatial_cell_component_128"
         },
         "C": {
-            "item": "ae2:calculation_processor"
+            "item": "ae2:cell_component_256k"
         }
     },
     "result": {

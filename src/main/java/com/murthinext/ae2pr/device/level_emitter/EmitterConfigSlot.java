@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.cable_part.level_emitter;
+package com.murthinext.ae2pr.device.level_emitter;
 
 import appeng.api.inventories.InternalInventory;
 import appeng.menu.slot.FakeSlot;

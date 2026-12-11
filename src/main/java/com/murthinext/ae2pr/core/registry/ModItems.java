@@ -2,9 +2,10 @@ package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPartItem;
-import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPartItem;
-import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePartItem;
+import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
+import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePartItem;
+import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePartItem;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.item.AngelHaloItem;
 import com.murthinext.ae2pr.item.ComputationCellComponentItem;
@@ -82,6 +83,11 @@ public final class ModItems {
 
     public static final RegistryObject<SkyDomeAnnihilationPlanePartItem> SKY_DOME_ANNIHILATION_PLANE = ITEMS.register(
             "sky_dome_annihilation_plane", () -> new SkyDomeAnnihilationPlanePartItem(new Item.Properties()));
+
+    public static final RegistryObject<QuantumEntanglementInterfacePartItem> QUANTUM_ENTANGLEMENT_INTERFACE_PART =
+            ITEMS.register(
+                    "quantum_entanglement_interface_part",
+                    () -> new QuantumEntanglementInterfacePartItem(new Item.Properties()));
 
     public static final RegistryObject<MultiThresholdLevelEmitterPartItem> MULTI_THRESHOLD_LEVEL_EMITTER =
             ITEMS.register(

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.cable_part.sky_dome;
+package com.murthinext.ae2pr.device.sky_dome;
 
 import appeng.api.parts.IPartHost;
 import com.murthinext.ae2pr.core.config.ServerConfig;

@@ -44,6 +44,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "maybe_singularity",
             "multi_level_emitter",
             "multi_threshold_level_emitter",
+            "quantum_entanglement_interface_part",
             "sky_dome_annihilation_plane");
 
     public ModItemModelProvider(PackOutput output, String modId, ExistingFileHelper existingFileHelper) {

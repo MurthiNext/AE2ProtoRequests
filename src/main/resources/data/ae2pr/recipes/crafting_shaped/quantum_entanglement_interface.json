@@ -1,0 +1,25 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "DBA",
+        "BCB",
+        "ABD"
+    ],
+    "key": {
+        "A": {
+            "item": "ae2pr:super_stack_card"
+        },
+        "B": {
+            "item": "ae2:quantum_entangled_singularity"
+        },
+        "C": {
+            "item": "ae2:interface"
+        },
+        "D": {
+            "tag": "ae2pr:circuits/aev"
+        }
+    },
+    "result": {
+        "item": "ae2pr:quantum_entanglement_interface"
+    }
+}

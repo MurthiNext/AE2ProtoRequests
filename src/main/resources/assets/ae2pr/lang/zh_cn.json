@@ -158,6 +158,8 @@
     "block.ae2pr.matter_glue": "物质胶水",
     "block.ae2pr.me_network_access_hatch": "ME 网络接入仓",
     "block.ae2pr.me_pattern_buffer": "ME 样板总成仓",
+    "block.ae2pr.quantum_entanglement_interface": "量子纠缠 ME 接口",
+    "item.ae2pr.quantum_entanglement_interface_part": "量子纠缠 ME 接口",
     "tooltip.ae2pr.me_pattern_buffer": "§9提供：§r\n- 36张样板槽位\n- 产物自动返回网络\n§9需求：§r\n- 占用1频道",
     "gui.ae2pr.me_pattern_buffer.online": "在线",
     "gui.ae2pr.me_pattern_buffer.offline": "离线",

@@ -25,6 +25,7 @@ import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Storage;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Tier;
 import com.murthinext.ae2pr.block.ore.MeteoriteOreBlock;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
@@ -78,6 +79,7 @@ public final class ModBlocks {
     public static BlockSet<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING;
     public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
     public static BlockSet<MEPatternBufferBlock> ME_PATTERN_BUFFER;
+    public static BlockSet<QuantumEntanglementInterfaceBlock> QUANTUM_ENTANGLEMENT_INTERFACE;
     public static BlockSet<Block> LOGISTICS_CONTROL_CASING;
     public static BlockSet<AlienLavaBlock> ALIEN_LAVA;
     public static BlockSet<MeteoriteOreBlock> METEORITE_IRON_ORE;
@@ -265,6 +267,12 @@ public final class ModBlocks {
                 .model(BlockModel.FORMED6)
                 .modelPath("block/me_pattern_buffer")
                 .loot(LootSpec.custom())
+                .register();
+
+        QUANTUM_ENTANGLEMENT_INTERFACE = REGISTRY.define("quantum_entanglement_interface")
+                .group(BlockGroup.NONE)
+                .block(QuantumEntanglementInterfaceBlock::new)
+                .toolTier(ToolTier.IRON)
                 .register();
 
         LOGISTICS_CONTROL_CASING = REGISTRY.define("logistics_control_casing")

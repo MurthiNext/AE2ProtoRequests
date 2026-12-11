@@ -1,0 +1,11 @@
+{
+    "type": "minecraft:crafting_shapeless",
+    "ingredients": [
+        {
+            "item": "ae2pr:quantum_entanglement_interface"
+        }
+    ],
+    "result": {
+        "item": "ae2pr:quantum_entanglement_interface_part"
+    }
+}

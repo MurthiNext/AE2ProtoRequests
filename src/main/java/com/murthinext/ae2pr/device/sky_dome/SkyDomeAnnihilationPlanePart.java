@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.cable_part.sky_dome;
+package com.murthinext.ae2pr.device.sky_dome;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.GridFlags;

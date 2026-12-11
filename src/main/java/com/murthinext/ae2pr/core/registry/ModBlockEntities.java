@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssem
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -38,6 +39,14 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register(
                     "me_pattern_buffer",
                     () -> BlockEntityType.Builder.of(MEPatternBufferBlockEntity::new, ModBlocks.ME_PATTERN_BUFFER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<QuantumEntanglementInterfaceBlockEntity>>
+            QUANTUM_ENTANGLEMENT_INTERFACE = BLOCK_ENTITIES.register(
+                    "quantum_entanglement_interface",
+                    () -> BlockEntityType.Builder.of(
+                                    QuantumEntanglementInterfaceBlockEntity::new,
+                                    ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.get())
                             .build(null));
 
     public static final RegistryObject<BlockEntityType<MolecularAssemblyCoreBlockEntity>> MOLECULAR_ASSEMBLY_CORE =

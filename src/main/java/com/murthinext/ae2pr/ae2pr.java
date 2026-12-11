@@ -17,9 +17,11 @@ import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
-import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPart;
-import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPart;
-import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlanePart;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
+import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
+import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePart;
+import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
@@ -80,6 +82,7 @@ public class ae2pr {
             PartModels.registerModels(PartModelsHelper.createModels(MultiLevelEmitterPart.class));
             PartModels.registerModels(PartModelsHelper.createModels(MultiThresholdLevelEmitterPart.class));
             PartModels.registerModels(PartModelsHelper.createModels(SkyDomeAnnihilationPlanePart.class));
+            PartModels.registerModels(PartModelsHelper.createModels(QuantumEntanglementInterfacePart.class));
         });
         ModNetwork.register();
 
@@ -136,6 +139,15 @@ public class ae2pr {
                             null);
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     networkAccessHatchType, ModBlocks.ME_NETWORK_ACCESS_HATCH.item());
+
+            var quantumInterfaceType = ModBlockEntities.QUANTUM_ENTANGLEMENT_INTERFACE.get();
+            ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE
+                    .get()
+                    .setBlockEntity(
+                            QuantumEntanglementInterfaceBlockEntity.class, quantumInterfaceType, null, null);
+            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
+                    quantumInterfaceType, ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.item());
+
             NamingFactory.bindBlockEntity();
 
             ModSelfCheck.run();

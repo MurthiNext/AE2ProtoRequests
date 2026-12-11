@@ -13,9 +13,9 @@ import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssem
 import com.murthinext.ae2pr.block.machine_part.FluidHatchScreen;
 import com.murthinext.ae2pr.block.machine_part.ItemBusScreen;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferScreen;
-import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterScreen;
-import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterScreen;
-import com.murthinext.ae2pr.cable_part.sky_dome.SkyDomeAnnihilationPlaneModel;
+import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterScreen;
+import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterScreen;
+import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;

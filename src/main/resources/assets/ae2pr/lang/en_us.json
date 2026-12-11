@@ -158,6 +158,8 @@
     "block.ae2pr.matter_glue": "Matter Glue",
     "block.ae2pr.me_network_access_hatch": "ME Network Access Hatch",
     "block.ae2pr.me_pattern_buffer": "ME Pattern Buffer",
+    "block.ae2pr.quantum_entanglement_interface": "Quantum Entanglement ME Interface",
+    "item.ae2pr.quantum_entanglement_interface_part": "Quantum Entanglement ME Interface",
     "tooltip.ae2pr.me_pattern_buffer": "§9 Provides:\n§r- 36 pattern slots\n- Outputs are returned to the network automatically\n§9Requires:\n§r- 1 channel",
     "gui.ae2pr.me_pattern_buffer.online": "Online",
     "gui.ae2pr.me_pattern_buffer.offline": "Offline",

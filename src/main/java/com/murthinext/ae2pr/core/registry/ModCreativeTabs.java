@@ -106,10 +106,12 @@ public final class ModCreativeTabs {
                         // 矿石
                         acceptGroup(output, BlockGroup.ORE);
 
-                        // 线缆部件
+                        // AE 设备
                         output.accept(ModItems.MULTI_LEVEL_EMITTER.get());
                         output.accept(ModItems.MULTI_THRESHOLD_LEVEL_EMITTER.get());
                         output.accept(ModItems.SKY_DOME_ANNIHILATION_PLANE.get());
+                        output.accept(ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.item());
+                        output.accept(ModItems.QUANTUM_ENTANGLEMENT_INTERFACE_PART.get());
 
                         // 单方块机器
                         output.accept(ModMachines.namingFactory().item());

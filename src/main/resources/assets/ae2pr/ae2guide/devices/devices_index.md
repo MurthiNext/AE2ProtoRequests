@@ -18,3 +18,4 @@ navigation:
 - [ME 通式阈值发信器](multi_threshold_level_emitter.md)
 - [ME 穹顶破坏面板](sky_dome_annihilation_plane.md)
 - [名称压印工厂](naming_factory.md)
+- [量子纠缠 ME 接口](quantum_entanglement_interface.md)
