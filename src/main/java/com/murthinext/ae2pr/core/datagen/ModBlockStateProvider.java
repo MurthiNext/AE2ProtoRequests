@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.core.datagen;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
@@ -25,7 +26,7 @@ import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 方块状态：只做“状态属性 → 现有模型文件”的映射，不生成任何模型。
+ * 方块状态：优先读取注册时声明的模型元数据，机器等未接入的方块走旧分支。
  * filter_press_plate 的连接变体仍由手写文件负责。
  */
 public final class ModBlockStateProvider extends BlockStateProvider {
@@ -43,35 +44,63 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
             Block block = entry.get();
             String path = entry.getId().getPath();
-            if (block instanceof FilterPressPlateBlock) {
+            BlockSet<?> def = ModBlocks.byId(path);
+            if (def != null) {
+                registerState(block, path, def);
                 continue;
             }
-            if (block instanceof MachineBlock<?>) {
-                machine(block, path);
-            } else if (block instanceof MachinePartBlock) {
-                facing6(block, existing("block/" + path));
-            } else if (block instanceof MENetworkAccessHatchBlock) {
-                formed6(
-                        block,
-                        existing("block/" + path + "/" + path),
-                        existing("block/" + path + "/" + path + "_formed"));
-            } else if (block instanceof MEPatternBufferBlock) {
-                formed6(block, existing("block/" + path), existing("block/" + path + "_formed"));
-            } else if (block instanceof ComputerCasingBlock) {
-                horizontal4(block, existing("block/" + path), true);
-            } else if (block == NamingFactory.definition().block()) {
-                horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
-            } else if (block instanceof MeteorSteelPipeBlock) {
-                pipe(block, path);
-            } else if (CrystalAssemblyLine.isUnit(block)) {
-                active(block, path);
-            } else if (block == CrystalReactor.definition().block()) {
-                lit(block, existing("block/" + path));
-            } else if (block instanceof SculkCrystalClusterBlock) {
-                crossFacing(block, existing("block/" + path));
-            } else {
-                simpleBlock(block, existing(modelPath(path)));
+            registerLegacyState(block, path);
+        }
+    }
+
+    private void registerState(Block block, String path, BlockSet<?> def) {
+        switch (def.assets().model()) {
+            case SIMPLE -> simpleBlock(block, existing(resolveModelPath(path, def)));
+            case FACING6 -> facing6(block, existing(resolveModelPath(path, def)));
+            case FORMED6 -> {
+                String base = resolveModelPath(path, def);
+                formed6(block, existing(base), existing(base + "_formed"));
             }
+            case HORIZONTAL4 ->
+                horizontal4(
+                        block,
+                        existing(resolveModelPath(path, def)),
+                        def.assets().uvLock());
+            case PIPE -> pipe(block, path);
+            case MACHINE -> machine(block, path);
+            case ASSEMBLY_UNIT -> active(block, path);
+            case LIT -> lit(block, existing(resolveModelPath(path, def)));
+            case CROSS_FACING -> crossFacing(block, existing(resolveModelPath(path, def)));
+            case NONE -> {}
+        }
+    }
+
+    private void registerLegacyState(Block block, String path) {
+        if (block instanceof FilterPressPlateBlock) {
+            return;
+        }
+        if (block instanceof MachineBlock<?>) {
+            machine(block, path);
+        } else if (block instanceof MachinePartBlock) {
+            facing6(block, existing("block/" + path));
+        } else if (block instanceof MENetworkAccessHatchBlock) {
+            formed6(block, existing("block/" + path + "/" + path), existing("block/" + path + "/" + path + "_formed"));
+        } else if (block instanceof MEPatternBufferBlock) {
+            formed6(block, existing("block/" + path), existing("block/" + path + "_formed"));
+        } else if (block instanceof ComputerCasingBlock) {
+            horizontal4(block, existing("block/" + path), true);
+        } else if (block == NamingFactory.definition().block()) {
+            horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
+        } else if (block instanceof MeteorSteelPipeBlock) {
+            pipe(block, path);
+        } else if (CrystalAssemblyLine.isUnit(block)) {
+            active(block, path);
+        } else if (block == CrystalReactor.definition().block()) {
+            lit(block, existing("block/" + path));
+        } else if (block instanceof SculkCrystalClusterBlock) {
+            crossFacing(block, existing("block/" + path));
+        } else {
+            simpleBlock(block, existing(modelPath(path)));
         }
     }
 
@@ -189,6 +218,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             }
             builder.partialState().with(BlockStateProperties.FACING, facing).setModels(entry.build());
         }
+    }
+
+    private String resolveModelPath(String path, BlockSet<?> def) {
+        String declared = def.assets().modelPath();
+        return declared != null ? declared : modelPath(path);
     }
 
     private ModelFile existing(String path) {

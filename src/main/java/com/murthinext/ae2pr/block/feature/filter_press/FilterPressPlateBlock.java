@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.feature.filter_press;
 
-import com.murthinext.ae2pr.api.def.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;

@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.datagen;
 
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.material.MaterialForm;
 import com.murthinext.ae2pr.api.material.MaterialItem;
@@ -7,7 +8,6 @@ import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.BlockItem;
@@ -19,33 +19,23 @@ import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 物品模型：方块物品指向现有方块模型，普通物品指向 item/&lt;id&gt; 贴图。
- * 自定义模型、桶与材料形态由手写文件或 MaterialModelProvider 负责。
+ * 物品模型：优先读取 BlockSet 元数据，机器等未接入的方块走旧集合。
+ * 自定义模型与桶由手写文件或 MaterialModelProvider 负责。
  */
 public final class ModItemModelProvider extends ItemModelProvider {
 
-    // 方块模型放在 block/<id>/<id>.json 的条目
     private static final Set<String> NESTED = Set.of(
             "crystal_assembly_line",
             "crystal_reaction_chamber",
             "crystal_workstation",
             "filter_press",
-            "filter_press_plate",
             "high_reactivity_lava_smelter",
             "jig",
             "matter_phase_transformer",
-            "me_network_access_hatch",
             "multi_factory",
             "naming_factory");
 
-    private static final Map<String, String> PARENT_OVERRIDES =
-            Map.of("meteor_steel_pipe_block", "meteor_steel_pipe_block/meteor_steel_pipe_block_axis_y");
-
-    private static final Set<String> CROSS_ITEMS = Set.of(
-            "small_sculk_crystal_bud", "medium_sculk_crystal_bud", "large_sculk_crystal_bud", "sculk_crystal_cluster");
-
     private static final Set<String> BESPOKE = Set.of(
-            "entangled_casing",
             "alien_lava_bucket",
             "coarse_meteorite_slurry_bucket",
             "coarse_meteorite_solution_bucket",
@@ -64,14 +54,15 @@ public final class ModItemModelProvider extends ItemModelProvider {
     protected void registerModels() {
         for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
             String path = entry.getId().getPath();
-            if (entry.get().asItem() == Items.AIR || BESPOKE.contains(path)) {
+            if (entry.get().asItem() == Items.AIR) {
                 continue;
             }
-            if (CROSS_ITEMS.contains(path)) {
-                withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc("block/" + path));
+            BlockSet<?> def = ModBlocks.byId(path);
+            if (def != null) {
+                registerTrackedModel(path, def);
                 continue;
             }
-            withExistingParent(path, modLoc("block/" + blockParent(path)));
+            registerLegacyModel(path);
         }
 
         Set<String> materialModelPaths = materialModelPaths();
@@ -86,11 +77,30 @@ public final class ModItemModelProvider extends ItemModelProvider {
         }
     }
 
-    private static String blockParent(String path) {
-        String override = PARENT_OVERRIDES.get(path);
-        if (override != null) {
-            return override;
+    private void registerTrackedModel(String path, BlockSet<?> def) {
+        switch (def.assets().itemModel()) {
+            case NONE -> {}
+            case DEFAULT -> withExistingParent(path, modLoc("block/" + blockParent(path)));
+            case NESTED -> withExistingParent(path, modLoc("block/" + path + "/" + path));
+            case CROSS -> withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc("block/" + path));
+            case PARENT -> {
+                String parent = def.assets().itemParent();
+                if (parent == null) {
+                    throw new IllegalStateException("Missing item parent for " + path);
+                }
+                withExistingParent(path, modLoc(parent));
+            }
         }
+    }
+
+    private void registerLegacyModel(String path) {
+        if (BESPOKE.contains(path)) {
+            return;
+        }
+        withExistingParent(path, modLoc("block/" + blockParent(path)));
+    }
+
+    private static String blockParent(String path) {
         if (path.startsWith("crystal_assembly_line_")) {
             return "crystal_assembly_line/" + path;
         }

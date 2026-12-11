@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.def;
+package com.murthinext.ae2pr.api.def.type;
 
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -14,9 +14,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
-public class NoBlockFluidBucketItem extends FluidBucketItem {
+public class FluidBucketItemWithNoBlock extends FluidBucketItem {
 
-    public NoBlockFluidBucketItem(Supplier<? extends Fluid> fluid, Properties properties) {
+    public FluidBucketItemWithNoBlock(Supplier<? extends Fluid> fluid, Properties properties) {
         super(fluid, properties, false);
     }
 

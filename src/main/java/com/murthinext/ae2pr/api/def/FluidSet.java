@@ -1,10 +1,13 @@
 package com.murthinext.ae2pr.api.def;
 
+import java.util.function.Function;
 import java.util.function.Supplier;
+
+import com.murthinext.ae2pr.api.def.type.FluidBucketItem;
+import com.murthinext.ae2pr.api.def.type.FluidBucketItemWithNoBlock;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidType;
@@ -21,6 +24,7 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
 
     private final String id;
     private final FluidFlow flow;
+    private final float explosionResistance;
     private final RegistryObject<FluidType> type;
     private final RegistryObject<ForgeFlowingFluid> source;
     private final RegistryObject<ForgeFlowingFluid> flowing;
@@ -29,52 +33,38 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
     @Nullable
     private RegistryObject<? extends LiquidBlock> block;
 
-    private FluidSet(
+    FluidSet(
             String id,
             DeferredRegister<FluidType> types,
             DeferredRegister<Fluid> fluids,
             DeferredRegister<Item> items,
             Supplier<? extends FluidType> typeFactory,
-            FluidFlow flow) {
+            FluidFlow flow,
+            boolean placeable,
+            Function<ForgeFlowingFluid.Properties, ForgeFlowingFluid> sourceFactory,
+            Function<ForgeFlowingFluid.Properties, ForgeFlowingFluid> flowingFactory,
+            float explosionResistance) {
         this.id = id;
         this.flow = flow;
+        this.explosionResistance = explosionResistance;
         this.type = types.register(id, typeFactory);
-        this.source = fluids.register(id, () -> new ForgeFlowingFluid.Source(properties()));
-        this.flowing = fluids.register("flowing_" + id, () -> new ForgeFlowingFluid.Flowing(properties()));
+        this.source = fluids.register(id, () -> sourceFactory.apply(properties()));
+        this.flowing = fluids.register("flowing_" + id, () -> flowingFactory.apply(properties()));
         this.bucket = items.register(
                 id + "_bucket",
-                () -> block == null
-                        ? new NoBlockFluidBucketItem(this, bucketProperties())
-                        : new FluidBucketItem(this, bucketProperties(), true));
-    }
-
-    public static FluidSet of(
-            String id,
-            DeferredRegister<FluidType> types,
-            DeferredRegister<Fluid> fluids,
-            DeferredRegister<Item> items,
-            Supplier<? extends FluidType> typeFactory) {
-        return of(id, types, fluids, items, typeFactory, FluidFlow.DEFAULT);
-    }
-
-    public static FluidSet of(
-            String id,
-            DeferredRegister<FluidType> types,
-            DeferredRegister<Fluid> fluids,
-            DeferredRegister<Item> items,
-            Supplier<? extends FluidType> typeFactory,
-            FluidFlow flow) {
-        return new FluidSet(id, types, fluids, items, typeFactory, flow);
+                () -> placeable
+                        ? new FluidBucketItem(this, bucketProperties(), true)
+                        : new FluidBucketItemWithNoBlock(this, bucketProperties()));
     }
 
     /**
-     * 以流体 ID 注册方块态；必须在注册事件之前调用，桶的可放置性在注册时才确定。
+     * 绑定已注册的方块态；必须在注册事件之前调用，桶类型由构建器在 register 时决定。
      */
-    public void attachBlock(DeferredRegister<Block> blocks, Supplier<? extends LiquidBlock> blockFactory) {
-        if (block != null) {
+    void attachBlock(RegistryObject<? extends LiquidBlock> block) {
+        if (this.block != null) {
             throw new IllegalStateException("Fluid block already attached: " + id);
         }
-        block = blocks.register(id, blockFactory);
+        this.block = block;
     }
 
     private static Item.Properties bucketProperties() {
@@ -87,6 +77,9 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
                 .tickRate(flow.tickRate())
                 .slopeFindDistance(flow.slopeFindDistance())
                 .levelDecreasePerBlock(flow.levelDecreasePerBlock());
+        if (explosionResistance > 0) {
+            properties.explosionResistance(explosionResistance);
+        }
         if (block != null) {
             properties.block(block);
         }

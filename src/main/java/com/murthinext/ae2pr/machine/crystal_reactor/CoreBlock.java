@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.crystal_reactor;
 
-import com.murthinext.ae2pr.api.def.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.def;
+package com.murthinext.ae2pr.api.def.type;
 
 import com.murthinext.ae2pr.api.text.Voltage;
 import net.minecraft.network.chat.Component;

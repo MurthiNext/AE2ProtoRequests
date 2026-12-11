@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.def.FluidRegistry;
 import com.murthinext.ae2pr.api.def.FluidSet;
-import com.murthinext.ae2pr.api.def.SimpleFluidType;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaFluid;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaFluidType;
 import net.minecraft.world.level.material.Fluid;
@@ -21,36 +21,39 @@ public final class ModFluids {
 
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(ForgeRegistries.FLUIDS, ae2pr.MODID);
 
-    public static final RegistryObject<FluidType> ALIEN_LAVA_TYPE =
-            FLUID_TYPES.register("alien_lava", AlienLavaFluidType::new);
+    static final FluidRegistry FLUID_REGISTRY =
+            new FluidRegistry(FLUID_TYPES, FLUIDS, ModItems.ITEMS, ModBlocks.REGISTRY);
 
-    public static final RegistryObject<ForgeFlowingFluid> ALIEN_LAVA =
-            FLUIDS.register("alien_lava", () -> new AlienLavaFluid.Source(alienLavaProperties()));
+    public static RegistryObject<FluidType> ALIEN_LAVA_TYPE;
+    public static RegistryObject<ForgeFlowingFluid> ALIEN_LAVA;
+    public static RegistryObject<ForgeFlowingFluid> FLOWING_ALIEN_LAVA;
+    public static FluidSet ALIEN_LAVA_SET;
+    public static FluidSet COARSE_METEORITE_SLURRY;
+    public static FluidSet COARSE_METEORITE_SOLUTION;
 
-    public static final RegistryObject<ForgeFlowingFluid> FLOWING_ALIEN_LAVA =
-            FLUIDS.register("flowing_alien_lava", () -> new AlienLavaFluid.Flowing(alienLavaProperties()));
+    public static void register() {
+        ALIEN_LAVA_SET = FLUID_REGISTRY
+                .define("alien_lava")
+                .type(AlienLavaFluidType::new)
+                .flow(30, 2, 2)
+                .explosionResistance(100.0F)
+                .source(AlienLavaFluid.Source::new)
+                .flowing(AlienLavaFluid.Flowing::new)
+                .existingBlock(() -> ModBlocks.ALIEN_LAVA.holder())
+                .register();
+        ALIEN_LAVA_TYPE = ALIEN_LAVA_SET.type();
+        ALIEN_LAVA = ALIEN_LAVA_SET.source();
+        FLOWING_ALIEN_LAVA = ALIEN_LAVA_SET.flowing();
+        ModItems.ALIEN_LAVA_BUCKET = ALIEN_LAVA_SET.bucket();
 
-    private static ForgeFlowingFluid.Properties alienLavaProperties() {
-        return new ForgeFlowingFluid.Properties(ALIEN_LAVA_TYPE, ALIEN_LAVA, FLOWING_ALIEN_LAVA)
-                .bucket(ModItems.ALIEN_LAVA_BUCKET)
-                .block(ModBlocks.ALIEN_LAVA.holder())
-                .slopeFindDistance(2)
-                .levelDecreasePerBlock(2)
-                .tickRate(30)
-                .explosionResistance(100.0F);
+        COARSE_METEORITE_SLURRY = FLUID_REGISTRY
+                .define("coarse_meteorite_slurry")
+                .waterLike(0, 3000, 8000, 350)
+                .register();
+
+        COARSE_METEORITE_SOLUTION = FLUID_REGISTRY
+                .define("coarse_meteorite_solution")
+                .waterLike(0, 1600, 2200, 310)
+                .register();
     }
-
-    public static final FluidSet COARSE_METEORITE_SLURRY = FluidSet.of(
-            "coarse_meteorite_slurry",
-            FLUID_TYPES,
-            FLUIDS,
-            ModItems.ITEMS,
-            () -> SimpleFluidType.waterLike("coarse_meteorite_slurry", 0, 3000, 8000, 350));
-
-    public static final FluidSet COARSE_METEORITE_SOLUTION = FluidSet.of(
-            "coarse_meteorite_solution",
-            FLUID_TYPES,
-            FLUIDS,
-            ModItems.ITEMS,
-            () -> SimpleFluidType.waterLike("coarse_meteorite_solution", 0, 1600, 2200, 310));
 }

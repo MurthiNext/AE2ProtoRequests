@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.casing;
 
-import com.murthinext.ae2pr.api.def.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;

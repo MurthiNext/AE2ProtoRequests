@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.def.FluidBucketItem;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.cable_part.level_emitter.MultiThresholdLevelEmitterPartItem;
@@ -18,8 +17,8 @@ import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrame
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -76,8 +75,7 @@ public final class ModItems {
     public static final RegistryObject<ComputationCellComponentItem> COMPUTATION_CELL_COMPONENT_256TOPS =
             ITEMS.register(
                     "computation_cell_component_256tops",
-                    () -> new ComputationCellComponentItem(
-                            new Item.Properties(), ComputationCellComponentItem.AEV));
+                    () -> new ComputationCellComponentItem(new Item.Properties(), ComputationCellComponentItem.AEV));
 
     public static final RegistryObject<MultiLevelEmitterPartItem> MULTI_LEVEL_EMITTER =
             ITEMS.register("multi_level_emitter", () -> new MultiLevelEmitterPartItem(new Item.Properties()));
@@ -156,12 +154,7 @@ public final class ModItems {
     public static final RegistryObject<MatterConfinementFrameItem> MATTER_CONFINEMENT_FRAME =
             ITEMS.register("matter_confinement_frame", () -> new MatterConfinementFrameItem(new Item.Properties()));
 
-    public static final RegistryObject<FluidBucketItem> ALIEN_LAVA_BUCKET = ITEMS.register(
-            "alien_lava_bucket",
-            () -> new FluidBucketItem(
-                    ModFluids.ALIEN_LAVA,
-                    new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1),
-                    true));
+    public static RegistryObject<BucketItem> ALIEN_LAVA_BUCKET;
 
     public static final RegistryObject<Item> ZIRCON = ITEMS.register("zircon", () -> new Item(new Item.Properties()));
 

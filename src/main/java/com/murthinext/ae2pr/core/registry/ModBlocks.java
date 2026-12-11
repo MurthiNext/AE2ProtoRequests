@@ -3,10 +3,13 @@ package com.murthinext.ae2pr.core.registry;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
+import com.murthinext.ae2pr.api.def.BlockModel;
+import com.murthinext.ae2pr.api.def.BlockRegistry;
 import com.murthinext.ae2pr.api.def.BlockSet;
-import com.murthinext.ae2pr.api.def.DisassemblableBlock;
-import com.murthinext.ae2pr.api.def.DisassemblableGlassBlock;
-import com.murthinext.ae2pr.api.def.VoltageBlockItem;
+import com.murthinext.ae2pr.api.def.ItemModel;
+import com.murthinext.ae2pr.api.def.LootSpec;
+import com.murthinext.ae2pr.api.def.ToolTier;
+import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
@@ -27,12 +30,11 @@ import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlassBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -40,6 +42,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 public final class ModBlocks {
 
@@ -47,252 +50,413 @@ public final class ModBlocks {
 
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ae2pr.MODID);
 
-    // 静态初始化按文本顺序执行，收集器必须在第一个 block(...) 之前
-    private static final List<BlockSet<?>> ALL = new ArrayList<>();
+    static final BlockRegistry REGISTRY = new BlockRegistry(BLOCKS, ModItems.ITEMS);
 
-    public static final BlockSet<Block> CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING = block(
-            "crystal_reinforced_composite_machine_casing",
-            BlockGroup.CASING,
-            () -> new DisassemblableBlock(casingProperties()));
+    public static BlockSet<Block> CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_CASING;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_UNIT;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_CHARGING_UNIT;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_ADVANCED_CHARGING_UNIT;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_PARALLEL_UNIT;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_SPEED_UNIT;
+    public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_GRATING;
+    public static BlockSet<GlassBlock> CRYSTAL_GLASS;
+    public static BlockSet<GlassBlock> FIREPROOF_CRYSTAL_GLASS;
+    public static MachinePartSet QUARTZ_PARTS;
+    public static MachinePartSet AEV_PARTS;
+    public static MachinePartSet XPV_PARTS;
+    private static List<MachinePartSet> TIERS;
+    public static BlockSet<Block> AEV_MACHINE_CASING;
+    public static BlockSet<Block> XPV_MACHINE_CASING;
+    public static BlockSet<CarbonFiberMachineFrameBlock> CARBON_FIBER_MACHINE_FRAME;
+    public static BlockSet<Block> CRYSTAL_ENERGY_CASING;
+    public static BlockSet<Block> CRYSTAL_ENERGY_INJECTION_CASING;
+    public static BlockSet<Block> STABILITY_CASING;
+    public static BlockSet<Block> ENTANGLED_CASING;
+    public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
+    public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
+    public static BlockSet<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING;
+    public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
+    public static BlockSet<MEPatternBufferBlock> ME_PATTERN_BUFFER;
+    public static BlockSet<Block> LOGISTICS_CONTROL_CASING;
+    public static BlockSet<AlienLavaBlock> ALIEN_LAVA;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_IRON_ORE;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_COPPER_ORE;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_GOLD_ORE;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_LAPIS_ORE;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_DIAMOND_ORE;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_EMERALD_ORE;
+    public static BlockSet<MeteoriteOreBlock> METEORITE_ZIRCON_ORE;
+    public static BlockSet<BuddingSculkCrystalBlock> FLAWLESS_BUDDING_SCULK_CRYSTAL;
+    public static BlockSet<BuddingSculkCrystalBlock> FLAWED_BUDDING_SCULK_CRYSTAL;
+    public static BlockSet<BuddingSculkCrystalBlock> CHIPPED_BUDDING_SCULK_CRYSTAL;
+    public static BlockSet<BuddingSculkCrystalBlock> DAMAGED_BUDDING_SCULK_CRYSTAL;
+    public static BlockSet<SculkCrystalClusterBlock> SMALL_SCULK_CRYSTAL_BUD;
+    public static BlockSet<SculkCrystalClusterBlock> MEDIUM_SCULK_CRYSTAL_BUD;
+    public static BlockSet<SculkCrystalClusterBlock> LARGE_SCULK_CRYSTAL_BUD;
+    public static BlockSet<SculkCrystalClusterBlock> SCULK_CRYSTAL_CLUSTER;
+    public static BlockSet<Block> SCULK_CRYSTAL_BLOCK;
+    public static BlockSet<Block> METEOR_STEEL_BLOCK;
+    public static BlockSet<MeteorSteelPipeBlock> METEOR_STEEL_PIPE_BLOCK;
+    public static BlockSet<Block> ZIRCON_BLOCK;
+    public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
+    public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
+    public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
+    public static BlockSet<Block> HIGH_ENERGY_CORE;
+    public static BlockSet<Block> HYPER_ENERGY_CORE;
+    public static BlockSet<Block> STELLAR_ENERGY_CORE;
+    public static BlockSet<Block> ZIRCONIA_CORUNDUM_BRICKS;
 
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_CASING = block(
-            "crystal_assembly_line_casing", BlockGroup.FEATURE, () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_UNIT =
-            block("crystal_assembly_line_unit", BlockGroup.FEATURE, CrystalAssemblyLine::createUnit);
-
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_CHARGING_UNIT = block(
-            "crystal_assembly_line_charging_unit",
-            BlockGroup.FEATURE,
-            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.CHARGING, 1)));
-
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_ADVANCED_CHARGING_UNIT = block(
-            "crystal_assembly_line_advanced_charging_unit",
-            BlockGroup.FEATURE,
-            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.CHARGING, 2)));
-
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_PARALLEL_UNIT = block(
-            "crystal_assembly_line_parallel_unit",
-            BlockGroup.FEATURE,
-            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.PARALLEL, 1)));
-
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_SPEED_UNIT = block(
-            "crystal_assembly_line_speed_unit",
-            BlockGroup.FEATURE,
-            () -> CrystalAssemblyLine.createModule(ModuleDefinition.of(ModModules.SPEED, 1)));
-
-    public static final BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_GRATING = block(
-            "crystal_assembly_line_grating", BlockGroup.FEATURE, () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<GlassBlock> CRYSTAL_GLASS = block(
-            "crystal_glass",
-            BlockGroup.GLASS,
-            () -> new DisassemblableGlassBlock(BlockProperties.glass(MapColor.COLOR_LIGHT_BLUE)));
-
-    public static final BlockSet<GlassBlock> FIREPROOF_CRYSTAL_GLASS = block(
-            "fireproof_crystal_glass",
-            BlockGroup.GLASS,
-            () -> new DisassemblableGlassBlock(BlockProperties.glass(MapColor.COLOR_ORANGE)));
-
-    public static final MachinePartSet QUARTZ_PARTS = registerTier(Tier.QUARTZ);
-
-    public static final MachinePartSet AEV_PARTS = registerTier(Tier.AEV);
-
-    public static final MachinePartSet XPV_PARTS = registerTier(Tier.XPV);
-
-    private static final List<MachinePartSet> TIERS = List.of(QUARTZ_PARTS, AEV_PARTS, XPV_PARTS);
-
-    public static final BlockSet<Block> AEV_MACHINE_CASING =
-            block("aev_machine_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<Block> XPV_MACHINE_CASING =
-            block("xpv_machine_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<CarbonFiberMachineFrameBlock> CARBON_FIBER_MACHINE_FRAME =
-            block("carbon_fiber_machine_frame", BlockGroup.CASING, CarbonFiberMachineFrameBlock::new);
-
-    public static final BlockSet<Block> CRYSTAL_ENERGY_CASING =
-            block("crystal_energy_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<Block> CRYSTAL_ENERGY_INJECTION_CASING = block(
-            "crystal_energy_injection_casing", BlockGroup.CASING, () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<Block> STABILITY_CASING =
-            block("stability_casing", BlockGroup.CASING, () -> new StabilityCasingBlock(casingProperties()));
-
-    public static final BlockSet<Block> ENTANGLED_CASING =
-            block("entangled_casing", BlockGroup.CASING, () -> new EntangledCasingBlock(casingProperties()));
-
-    public static final BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING = block(
-            "zirconium_iron_alloy_machine_casing",
-            BlockGroup.CASING,
-            () -> new DisassemblableBlock(casingProperties()));
-
-    public static final BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING =
-            block("me_computer_casing", BlockGroup.CASING, () -> new ComputerCasingBlock(casingProperties()));
-
-    public static final BlockSet<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING =
-            block("me_advanced_computer_casing", BlockGroup.CASING, () -> new ComputerCasingBlock(casingProperties()));
-
-    public static final BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH =
-            block("me_network_access_hatch", BlockGroup.MACHINE_PART, MENetworkAccessHatchBlock::new);
-
-    public static final BlockSet<MEPatternBufferBlock> ME_PATTERN_BUFFER =
-            block("me_pattern_buffer", BlockGroup.MACHINE_PART, MEPatternBufferBlock::new);
-
-    public static final BlockSet<Block> LOGISTICS_CONTROL_CASING = block(
-            "logistics_control_casing",
-            BlockGroup.FEATURE,
-            () -> new DisassemblableBlock(BlockProperties.metal(MapColor.COLOR_PURPLE)));
-
-    public static final BlockSet<AlienLavaBlock> ALIEN_LAVA = blockWithoutItem(
-            "alien_lava",
-            BlockGroup.NONE,
-            () -> new AlienLavaBlock(
-                    ModFluids.ALIEN_LAVA,
-                    Block.Properties.of()
-                            .mapColor(MapColor.FIRE)
-                            .replaceable()
-                            .noCollission()
-                            .randomTicks()
-                            .strength(100.0F)
-                            .pushReaction(PushReaction.DESTROY)
-                            .lightLevel(state -> 15)
-                            .noLootTable()));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_IRON_ORE = block(
-            "meteorite_iron_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), ConstantInt.of(0)));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_COPPER_ORE = block(
-            "meteorite_copper_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), ConstantInt.of(0)));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_GOLD_ORE = block(
-            "meteorite_gold_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), ConstantInt.of(0)));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_LAPIS_ORE = block(
-            "meteorite_lapis_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), UniformInt.of(2, 5)));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_DIAMOND_ORE = block(
-            "meteorite_diamond_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), UniformInt.of(3, 7)));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_EMERALD_ORE = block(
-            "meteorite_emerald_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), UniformInt.of(3, 7)));
-
-    public static final BlockSet<MeteoriteOreBlock> METEORITE_ZIRCON_ORE = block(
-            "meteorite_zircon_ore",
-            BlockGroup.ORE,
-            () -> new MeteoriteOreBlock(meteoriteOreProperties(), UniformInt.of(3, 7)));
-
-    public static final BlockSet<BuddingSculkCrystalBlock> FLAWLESS_BUDDING_SCULK_CRYSTAL =
-            buddingSculkCrystal("flawless_budding_sculk_crystal", Quality.FLAWLESS);
-
-    public static final BlockSet<BuddingSculkCrystalBlock> FLAWED_BUDDING_SCULK_CRYSTAL =
-            buddingSculkCrystal("flawed_budding_sculk_crystal", Quality.FLAWED);
-
-    public static final BlockSet<BuddingSculkCrystalBlock> CHIPPED_BUDDING_SCULK_CRYSTAL =
-            buddingSculkCrystal("chipped_budding_sculk_crystal", Quality.CHIPPED);
-
-    public static final BlockSet<BuddingSculkCrystalBlock> DAMAGED_BUDDING_SCULK_CRYSTAL =
-            buddingSculkCrystal("damaged_budding_sculk_crystal", Quality.DAMAGED);
-
-    public static final BlockSet<SculkCrystalClusterBlock> SMALL_SCULK_CRYSTAL_BUD =
-            sculkCrystalCluster("small_sculk_crystal_bud", 3, 4, SoundType.SMALL_AMETHYST_BUD, 1);
-
-    public static final BlockSet<SculkCrystalClusterBlock> MEDIUM_SCULK_CRYSTAL_BUD =
-            sculkCrystalCluster("medium_sculk_crystal_bud", 4, 3, SoundType.MEDIUM_AMETHYST_BUD, 2);
-
-    public static final BlockSet<SculkCrystalClusterBlock> LARGE_SCULK_CRYSTAL_BUD =
-            sculkCrystalCluster("large_sculk_crystal_bud", 5, 3, SoundType.LARGE_AMETHYST_BUD, 4);
-
-    public static final BlockSet<SculkCrystalClusterBlock> SCULK_CRYSTAL_CLUSTER =
-            sculkCrystalCluster("sculk_crystal_cluster", 7, 3, SoundType.AMETHYST_CLUSTER, 5);
-
-    public static final BlockSet<Block> SCULK_CRYSTAL_BLOCK =
-            block("sculk_crystal_block", BlockGroup.STORAGE_BLOCK, () -> new Block(sculkCrystalBlockProperties()));
-
-    public static final BlockSet<Block> METEOR_STEEL_BLOCK = block(
-            "meteor_steel_block", BlockGroup.STORAGE_BLOCK, () -> new Block(storageBlockProperties(MapColor.METAL)));
-
-    public static final BlockSet<MeteorSteelPipeBlock> METEOR_STEEL_PIPE_BLOCK =
-            block("meteor_steel_pipe_block", BlockGroup.FEATURE, MeteorSteelPipeBlock::new);
-
-    public static final BlockSet<Block> ZIRCON_BLOCK = block(
-            "zircon_block",
-            BlockGroup.STORAGE_BLOCK,
-            () -> new Block(storageBlockProperties(MapColor.COLOR_LIGHT_GRAY)));
-
-    public static final BlockSet<Block> DENSE_SKY_STONE_BLOCK = block(
-            "dense_sky_stone_block",
-            BlockGroup.STORAGE_BLOCK,
-            () -> new Block(Block.Properties.of()
-                    .mapColor(MapColor.STONE)
-                    .strength(5.0F, 150.0F)
-                    .sound(SoundType.STONE)
-                    .requiresCorrectToolForDrops()));
-
-    public static final BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE =
-            block("filter_press_plate", BlockGroup.FEATURE, () -> new FilterPressPlateBlock(casingProperties()));
-
-    public static final BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE =
-            block("molecular_assembly_core", BlockGroup.FEATURE, MolecularAssemblyCoreBlock::new);
-
-    public static final BlockSet<Block> HIGH_ENERGY_CORE =
-            block("high_energy_core", BlockGroup.FEATURE, CrystalReactor::createCoreBlock);
-
-    public static final BlockSet<Block> HYPER_ENERGY_CORE =
-            block("hyper_energy_core", BlockGroup.FEATURE, () -> new DisassemblableBlock(BlockProperties.metal()));
-
-    public static final BlockSet<Block> STELLAR_ENERGY_CORE =
-            block("stellar_energy_core", BlockGroup.FEATURE, () -> new DisassemblableBlock(BlockProperties.metal()));
-
-    public static final BlockSet<Block> ZIRCONIA_CORUNDUM_BRICKS = block(
-            "zirconia_corundum_bricks", BlockGroup.CASING, () -> new DisassemblableBlock(BlockProperties.stone()));
-
-    // 结构模板无法静态引用具体仓室，初始化时注入
-    public static void installStructureHooks() {
-        MachinePartAppearance.install();
+    public static void register() {
+        registerAssemblyLine();
+        registerMachineParts();
+        registerCasings();
+        registerOres();
+        registerSculk();
+        registerStorage();
     }
 
-    public static List<BlockSet<?>> all() {
-        return List.copyOf(ALL);
+    private static void registerAssemblyLine() {
+        CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING = REGISTRY.define("crystal_reinforced_composite_machine_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        CRYSTAL_ASSEMBLY_LINE_CASING = REGISTRY.define("crystal_assembly_line_casing")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .modelPath("block/crystal_assembly_line/crystal_assembly_line_casing")
+                .itemModel(ItemModel.PARENT)
+                .itemParent("block/crystal_assembly_line/crystal_assembly_line_casing")
+                .register();
+
+        CRYSTAL_ASSEMBLY_LINE_UNIT = REGISTRY.define("crystal_assembly_line_unit")
+                .group(BlockGroup.FEATURE)
+                .block(CrystalAssemblyLine::createUnit)
+                .model(BlockModel.ASSEMBLY_UNIT)
+                .itemModel(ItemModel.PARENT)
+                .itemParent("block/crystal_assembly_line/crystal_assembly_line_unit")
+                .register();
+
+        CRYSTAL_ASSEMBLY_LINE_CHARGING_UNIT =
+                assemblyLineModule("crystal_assembly_line_charging_unit", ModuleDefinition.of(ModModules.CHARGING, 1));
+        CRYSTAL_ASSEMBLY_LINE_ADVANCED_CHARGING_UNIT = assemblyLineModule(
+                "crystal_assembly_line_advanced_charging_unit", ModuleDefinition.of(ModModules.CHARGING, 2));
+        CRYSTAL_ASSEMBLY_LINE_PARALLEL_UNIT =
+                assemblyLineModule("crystal_assembly_line_parallel_unit", ModuleDefinition.of(ModModules.PARALLEL, 1));
+        CRYSTAL_ASSEMBLY_LINE_SPEED_UNIT =
+                assemblyLineModule("crystal_assembly_line_speed_unit", ModuleDefinition.of(ModModules.SPEED, 1));
+
+        CRYSTAL_ASSEMBLY_LINE_GRATING = REGISTRY.define("crystal_assembly_line_grating")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .modelPath("block/crystal_assembly_line/crystal_assembly_line_grating")
+                .itemModel(ItemModel.PARENT)
+                .itemParent("block/crystal_assembly_line/crystal_assembly_line_grating")
+                .register();
+
+        CRYSTAL_GLASS = REGISTRY.define("crystal_glass")
+                .group(BlockGroup.GLASS)
+                .properties(() -> BlockProperties.glass(MapColor.COLOR_LIGHT_BLUE))
+                .disassemblableGlass()
+                .register();
+
+        FIREPROOF_CRYSTAL_GLASS = REGISTRY.define("fireproof_crystal_glass")
+                .group(BlockGroup.GLASS)
+                .properties(() -> BlockProperties.glass(MapColor.COLOR_ORANGE))
+                .disassemblableGlass()
+                .register();
     }
 
-    public static List<BlockSet<?>> group(BlockGroup group) {
-        return ALL.stream().filter(def -> def.group() == group).toList();
+    private static BlockSet<Block> assemblyLineModule(String path, ModuleDefinition module) {
+        return REGISTRY.define(path)
+                .group(BlockGroup.FEATURE)
+                .block(() -> CrystalAssemblyLine.createModule(module))
+                .model(BlockModel.ASSEMBLY_UNIT)
+                .itemModel(ItemModel.PARENT)
+                .itemParent("block/crystal_assembly_line/" + path)
+                .register();
     }
 
-    public static List<BlockSet<MachinePartBlock>> machineParts() {
-        return TIERS.stream().flatMap(set -> set.all().stream()).toList();
+    private static void registerMachineParts() {
+        QUARTZ_PARTS = registerTier(Tier.QUARTZ);
+        AEV_PARTS = registerTier(Tier.AEV);
+        XPV_PARTS = registerTier(Tier.XPV);
+        TIERS = List.of(QUARTZ_PARTS, AEV_PARTS, XPV_PARTS);
     }
 
-    static <T extends Block> BlockSet<T> block(String path, BlockGroup group, Supplier<T> factory) {
-        BlockSet<T> def = BlockSet.of(
-                path,
-                group,
-                BLOCKS,
-                ModItems.ITEMS,
-                block -> new VoltageBlockItem(block, new Item.Properties()),
-                factory);
-        ALL.add(def);
-        return def;
+    private static void registerCasings() {
+        AEV_MACHINE_CASING = REGISTRY.define("aev_machine_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        XPV_MACHINE_CASING = REGISTRY.define("xpv_machine_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        CARBON_FIBER_MACHINE_FRAME = REGISTRY.define("carbon_fiber_machine_frame")
+                .group(BlockGroup.CASING)
+                .block(CarbonFiberMachineFrameBlock::new)
+                .register();
+
+        CRYSTAL_ENERGY_CASING = REGISTRY.define("crystal_energy_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        CRYSTAL_ENERGY_INJECTION_CASING = REGISTRY.define("crystal_energy_injection_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        STABILITY_CASING = REGISTRY.define("stability_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .block(StabilityCasingBlock::new)
+                .register();
+
+        ENTANGLED_CASING = REGISTRY.define("entangled_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .block(EntangledCasingBlock::new)
+                .itemModel(ItemModel.NONE)
+                .register();
+
+        ZIRCONIUM_IRON_ALLOY_MACHINE_CASING = REGISTRY.define("zirconium_iron_alloy_machine_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        ME_COMPUTER_CASING = REGISTRY.define("me_computer_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .block(ComputerCasingBlock::new)
+                .model(BlockModel.HORIZONTAL4)
+                .register();
+
+        ME_ADVANCED_COMPUTER_CASING = REGISTRY.define("me_advanced_computer_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .block(ComputerCasingBlock::new)
+                .model(BlockModel.HORIZONTAL4)
+                .register();
+
+        ME_NETWORK_ACCESS_HATCH = REGISTRY.define("me_network_access_hatch")
+                .group(BlockGroup.MACHINE_PART)
+                .block(MENetworkAccessHatchBlock::new)
+                .model(BlockModel.FORMED6)
+                .modelPath("block/me_network_access_hatch/me_network_access_hatch")
+                .itemModel(ItemModel.NESTED)
+                .register();
+
+        ME_PATTERN_BUFFER = REGISTRY.define("me_pattern_buffer")
+                .group(BlockGroup.MACHINE_PART)
+                .block(MEPatternBufferBlock::new)
+                .model(BlockModel.FORMED6)
+                .modelPath("block/me_pattern_buffer")
+                .loot(LootSpec.custom())
+                .register();
+
+        LOGISTICS_CONTROL_CASING = REGISTRY.define("logistics_control_casing")
+                .group(BlockGroup.FEATURE)
+                .properties(() -> BlockProperties.metal(MapColor.COLOR_PURPLE))
+                .disassemblable()
+                .register();
     }
 
-    static <T extends Block> BlockSet<T> blockWithoutItem(String path, BlockGroup group, Supplier<T> factory) {
-        BlockSet<T> def = BlockSet.withoutItem(path, group, BLOCKS, factory);
-        ALL.add(def);
-        return def;
+    private static void registerOres() {
+        ALIEN_LAVA = REGISTRY.define("alien_lava")
+                .group(BlockGroup.NONE)
+                .block(() -> new AlienLavaBlock(
+                        ModFluids.ALIEN_LAVA,
+                        Block.Properties.of()
+                                .mapColor(MapColor.FIRE)
+                                .replaceable()
+                                .noCollission()
+                                .randomTicks()
+                                .strength(100.0F)
+                                .pushReaction(PushReaction.DESTROY)
+                                .lightLevel(state -> 15)
+                                .noLootTable()))
+                .noItem()
+                .model(BlockModel.SIMPLE)
+                .loot(LootSpec.none())
+                .automaticToolTags(false)
+                .register();
+
+        METEORITE_IRON_ORE = meteoriteOre("meteorite_iron_ore", ConstantInt.of(0), LootSpec.ore(() -> Items.RAW_IRON));
+        METEORITE_COPPER_ORE = meteoriteOre("meteorite_copper_ore", ConstantInt.of(0), LootSpec.copperOre());
+        METEORITE_GOLD_ORE = meteoriteOre("meteorite_gold_ore", ConstantInt.of(0), LootSpec.ore(() -> Items.RAW_GOLD));
+        METEORITE_LAPIS_ORE = meteoriteOre("meteorite_lapis_ore", UniformInt.of(2, 5), LootSpec.lapisOre());
+        METEORITE_DIAMOND_ORE =
+                meteoriteOre("meteorite_diamond_ore", UniformInt.of(3, 7), LootSpec.ore(() -> Items.DIAMOND));
+        METEORITE_EMERALD_ORE =
+                meteoriteOre("meteorite_emerald_ore", UniformInt.of(3, 7), LootSpec.ore(() -> Items.EMERALD));
+        METEORITE_ZIRCON_ORE =
+                meteoriteOre("meteorite_zircon_ore", UniformInt.of(3, 7), LootSpec.ore(() -> ModItems.ZIRCON.get()));
+    }
+
+    private static BlockSet<MeteoriteOreBlock> meteoriteOre(String path, IntProvider xpRange, LootSpec loot) {
+        return REGISTRY.define(path)
+                .group(BlockGroup.ORE)
+                .properties(ModBlocks::meteoriteOreProperties)
+                .block(properties -> new MeteoriteOreBlock(properties, xpRange))
+                .toolTier(ToolTier.IRON)
+                .loot(loot)
+                .register();
+    }
+
+    private static void registerSculk() {
+        FLAWLESS_BUDDING_SCULK_CRYSTAL = buddingSculkCrystal(
+                "flawless_budding_sculk_crystal",
+                Quality.FLAWLESS,
+                LootSpec.single(() -> FLAWED_BUDDING_SCULK_CRYSTAL.get()));
+        FLAWED_BUDDING_SCULK_CRYSTAL = buddingSculkCrystal(
+                "flawed_budding_sculk_crystal",
+                Quality.FLAWED,
+                LootSpec.budding(() -> CHIPPED_BUDDING_SCULK_CRYSTAL.get()));
+        CHIPPED_BUDDING_SCULK_CRYSTAL = buddingSculkCrystal(
+                "chipped_budding_sculk_crystal",
+                Quality.CHIPPED,
+                LootSpec.budding(() -> DAMAGED_BUDDING_SCULK_CRYSTAL.get()));
+        DAMAGED_BUDDING_SCULK_CRYSTAL = buddingSculkCrystal(
+                "damaged_budding_sculk_crystal", Quality.DAMAGED, LootSpec.budding(() -> SCULK_CRYSTAL_BLOCK.get()));
+
+        SMALL_SCULK_CRYSTAL_BUD = sculkCrystalCluster("small_sculk_crystal_bud", 3, 4, SoundType.SMALL_AMETHYST_BUD, 1);
+        MEDIUM_SCULK_CRYSTAL_BUD =
+                sculkCrystalCluster("medium_sculk_crystal_bud", 4, 3, SoundType.MEDIUM_AMETHYST_BUD, 2);
+        LARGE_SCULK_CRYSTAL_BUD = sculkCrystalCluster("large_sculk_crystal_bud", 5, 3, SoundType.LARGE_AMETHYST_BUD, 4);
+        SCULK_CRYSTAL_CLUSTER = sculkCrystalCluster("sculk_crystal_cluster", 7, 3, SoundType.AMETHYST_CLUSTER, 5);
+    }
+
+    private static void registerStorage() {
+        SCULK_CRYSTAL_BLOCK = REGISTRY.define("sculk_crystal_block")
+                .group(BlockGroup.STORAGE_BLOCK)
+                .properties(ModBlocks::sculkCrystalBlockProperties)
+                .block(Block::new)
+                .register();
+
+        METEOR_STEEL_BLOCK = REGISTRY.define("meteor_steel_block")
+                .group(BlockGroup.STORAGE_BLOCK)
+                .properties(() -> BlockProperties.storageBlock(MapColor.METAL))
+                .block(Block::new)
+                .toolTier(ToolTier.STONE)
+                .register();
+
+        METEOR_STEEL_PIPE_BLOCK = REGISTRY.define("meteor_steel_pipe_block")
+                .group(BlockGroup.FEATURE)
+                .block(MeteorSteelPipeBlock::new)
+                .model(BlockModel.PIPE)
+                .itemModel(ItemModel.PARENT)
+                .itemParent("block/meteor_steel_pipe_block/meteor_steel_pipe_block_axis_y")
+                .toolTier(ToolTier.STONE)
+                .register();
+
+        ZIRCON_BLOCK = REGISTRY.define("zircon_block")
+                .group(BlockGroup.STORAGE_BLOCK)
+                .properties(() -> BlockProperties.storageBlock(MapColor.COLOR_LIGHT_GRAY))
+                .block(Block::new)
+                .toolTier(ToolTier.STONE)
+                .register();
+
+        DENSE_SKY_STONE_BLOCK = REGISTRY.define("dense_sky_stone_block")
+                .group(BlockGroup.STORAGE_BLOCK)
+                .properties(() -> Block.Properties.of()
+                        .mapColor(MapColor.STONE)
+                        .strength(5.0F, 150.0F)
+                        .sound(SoundType.STONE)
+                        .requiresCorrectToolForDrops())
+                .block(Block::new)
+                .toolTier(ToolTier.IRON)
+                .register();
+
+        FILTER_PRESS_PLATE = REGISTRY.define("filter_press_plate")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .block(FilterPressPlateBlock::new)
+                .model(BlockModel.NONE)
+                .itemModel(ItemModel.NESTED)
+                .toolTier(ToolTier.STONE)
+                .register();
+
+        MOLECULAR_ASSEMBLY_CORE = REGISTRY.define("molecular_assembly_core")
+                .group(BlockGroup.FEATURE)
+                .block(MolecularAssemblyCoreBlock::new)
+                .toolTier(ToolTier.STONE)
+                .register();
+
+        HIGH_ENERGY_CORE = REGISTRY.define("high_energy_core")
+                .group(BlockGroup.FEATURE)
+                .block(CrystalReactor::createCoreBlock)
+                .model(BlockModel.LIT)
+                .register();
+
+        HYPER_ENERGY_CORE = REGISTRY.define("hyper_energy_core")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        STELLAR_ENERGY_CORE = REGISTRY.define("stellar_energy_core")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        ZIRCONIA_CORUNDUM_BRICKS = REGISTRY.define("zirconia_corundum_bricks")
+                .group(BlockGroup.CASING)
+                .properties(BlockProperties::stone)
+                .disassemblable()
+                .toolTier(ToolTier.STONE)
+                .register();
+    }
+
+    private static BlockSet<BuddingSculkCrystalBlock> buddingSculkCrystal(String path, Quality quality, LootSpec loot) {
+        return REGISTRY.define(path)
+                .group(BlockGroup.ORE)
+                .properties(() -> Block.Properties.of()
+                        .mapColor(MapColor.COLOR_CYAN)
+                        .strength(3.0F, 5.0F)
+                        .sound(SoundType.STONE)
+                        .randomTicks()
+                        .pushReaction(PushReaction.DESTROY)
+                        .requiresCorrectToolForDrops())
+                .block(properties -> new BuddingSculkCrystalBlock(quality, properties))
+                .loot(loot)
+                .register();
+    }
+
+    private static BlockSet<SculkCrystalClusterBlock> sculkCrystalCluster(
+            String path, int height, int inset, SoundType sound, int light) {
+        LootSpec loot = path.equals("sculk_crystal_cluster")
+                ? LootSpec.silkTouchFortune(
+                        () -> ModItems.SCULK_CRYSTAL.get(), SculkCrystalClusterBlock.CLUSTER_DROP_COUNT)
+                : LootSpec.silkTouch(() ->
+                        ModMaterials.SCULK_CRYSTAL.item(Form.DUST).orElseThrow().get());
+        return REGISTRY.define(path)
+                .group(BlockGroup.ORE)
+                .properties(() -> Block.Properties.of()
+                        .mapColor(MapColor.COLOR_CYAN)
+                        .strength(1.5F)
+                        .sound(sound)
+                        .lightLevel(state -> light)
+                        .forceSolidOn()
+                        .requiresCorrectToolForDrops())
+                .block(properties -> new SculkCrystalClusterBlock(height, inset, properties))
+                .model(BlockModel.CROSS_FACING)
+                .itemModel(ItemModel.CROSS)
+                .loot(loot)
+                .register();
     }
 
     private static MachinePartSet registerTier(Tier tier) {
@@ -308,11 +472,11 @@ public final class ModBlocks {
     }
 
     private static BlockSet<MachinePartBlock> part(String path, Tier tier, Storage storage, boolean output) {
-        return block(path, BlockGroup.MACHINE_PART, () -> new MachinePartBlock(tier, storage, output));
-    }
-
-    private static Block.Properties storageBlockProperties(MapColor mapColor) {
-        return BlockProperties.storageBlock(mapColor);
+        return REGISTRY.define(path)
+                .group(BlockGroup.MACHINE_PART)
+                .block(() -> new MachinePartBlock(tier, storage, output))
+                .model(BlockModel.FACING6)
+                .register();
     }
 
     private static Block.Properties meteoriteOreProperties() {
@@ -322,38 +486,6 @@ public final class ModBlocks {
                 .strength(50.0F, 150.0F)
                 .requiresCorrectToolForDrops()
                 .forceSolidOn();
-    }
-
-    private static BlockSet<BuddingSculkCrystalBlock> buddingSculkCrystal(String path, Quality quality) {
-        return block(
-                path,
-                BlockGroup.ORE,
-                () -> new BuddingSculkCrystalBlock(
-                        quality,
-                        Block.Properties.of()
-                                .mapColor(MapColor.COLOR_CYAN)
-                                .strength(3.0F, 5.0F)
-                                .sound(SoundType.STONE)
-                                .randomTicks()
-                                .pushReaction(PushReaction.DESTROY)
-                                .requiresCorrectToolForDrops()));
-    }
-
-    private static BlockSet<SculkCrystalClusterBlock> sculkCrystalCluster(
-            String path, int height, int inset, SoundType sound, int light) {
-        return block(
-                path,
-                BlockGroup.ORE,
-                () -> new SculkCrystalClusterBlock(
-                        height,
-                        inset,
-                        Block.Properties.of()
-                                .mapColor(MapColor.COLOR_CYAN)
-                                .strength(1.5F)
-                                .sound(sound)
-                                .lightLevel(state -> light)
-                                .forceSolidOn()
-                                .requiresCorrectToolForDrops()));
     }
 
     private static Block.Properties sculkCrystalBlockProperties() {
@@ -366,5 +498,27 @@ public final class ModBlocks {
 
     private static Block.Properties casingProperties() {
         return BlockProperties.metal();
+    }
+
+    // 结构模板无法静态引用具体仓室，初始化时注入
+    public static void installStructureHooks() {
+        MachinePartAppearance.install();
+    }
+
+    public static List<BlockSet<?>> all() {
+        return REGISTRY.all();
+    }
+
+    public static List<BlockSet<?>> group(BlockGroup group) {
+        return REGISTRY.group(group);
+    }
+
+    @Nullable
+    public static BlockSet<?> byId(String id) {
+        return REGISTRY.byId(id);
+    }
+
+    public static List<BlockSet<MachinePartBlock>> machineParts() {
+        return TIERS.stream().flatMap(set -> set.all().stream()).toList();
     }
 }

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.block.casing;
 
 import com.murthinext.ae2pr.api.ClientHooks;
-import com.murthinext.ae2pr.api.def.DisassemblableBlock;
+import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;

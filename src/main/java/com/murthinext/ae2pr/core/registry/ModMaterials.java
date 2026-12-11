@@ -12,8 +12,7 @@ import net.minecraft.world.level.material.MapColor;
 
 public final class ModMaterials {
 
-    private static final MaterialRegistry MATERIALS =
-            new MaterialRegistry(ModItems.ITEMS, ModBlocks.BLOCKS, ModFluids.FLUID_TYPES, ModFluids.FLUIDS);
+    private static final MaterialRegistry MATERIALS = new MaterialRegistry(ModItems.ITEMS, ModFluids.FLUID_REGISTRY);
 
     public static final int LIQUID_SCULK_LIGHT = 2;
     public static final int LIQUID_ECHO_LIGHT = 4;

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.def;
+package com.murthinext.ae2pr.api.def.type;
 
 import java.util.List;
 import java.util.function.Supplier;

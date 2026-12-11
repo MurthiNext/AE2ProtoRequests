@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.api.material;
 
-import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.FluidBlockFactory;
+import com.murthinext.ae2pr.api.def.FluidBuilder;
 import com.murthinext.ae2pr.api.def.FluidSet;
-import com.murthinext.ae2pr.api.def.SimpleFluidType;
+import com.murthinext.ae2pr.api.def.type.SimpleFluidType;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -196,16 +196,12 @@ public final class MaterialBuilder {
                     Ids.of(still),
                     Ids.of(flowing),
                     tint);
-            FluidSet fluidSet = FluidSet.of(
-                    fluidId, registry.fluidTypes(), registry.fluids(), registry.items(), typeFactory, fluidSpec.flow());
+            FluidBuilder fluidBuilder =
+                    registry.fluids().define(fluidId).type(typeFactory).flow(fluidSpec.flow());
             if (fluidBlockSpec != null) {
-                BlockSpec blockSpec = fluidBlockSpec;
-                fluidSet.attachBlock(
-                        registry.blocks(),
-                        () -> fluidBlockFactory.create(
-                                fluidSet.source(),
-                                BlockProperties.fluid(blockSpec.mapColor(), blockSpec.lightLevel())));
+                fluidBuilder.block(fluidBlockSpec.mapColor(), fluidBlockSpec.lightLevel(), fluidBlockFactory);
             }
+            FluidSet fluidSet = fluidBuilder.register();
             material.attachFluid(fluidSet);
         }
         return registry.add(material);

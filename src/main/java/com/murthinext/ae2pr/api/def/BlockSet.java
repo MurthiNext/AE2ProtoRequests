@@ -1,11 +1,8 @@
 package com.murthinext.ae2pr.api.def;
 
-import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,28 +19,19 @@ public final class BlockSet<T extends Block> implements Supplier<T> {
     @Nullable
     private final RegistryObject<BlockItem> item;
 
-    private BlockSet(String id, BlockGroup group, RegistryObject<T> block, @Nullable RegistryObject<BlockItem> item) {
+    private final BlockAssets assets;
+
+    BlockSet(
+            String id,
+            BlockGroup group,
+            RegistryObject<T> block,
+            @Nullable RegistryObject<BlockItem> item,
+            BlockAssets assets) {
         this.id = id;
         this.group = group;
         this.block = block;
         this.item = item;
-    }
-
-    public static <T extends Block> BlockSet<T> of(
-            String id,
-            BlockGroup group,
-            DeferredRegister<Block> blocks,
-            DeferredRegister<Item> items,
-            Function<T, BlockItem> itemFactory,
-            Supplier<T> blockFactory) {
-        RegistryObject<T> block = blocks.register(id, blockFactory);
-        RegistryObject<BlockItem> item = items.register(id, () -> itemFactory.apply(block.get()));
-        return new BlockSet<>(id, group, block, item);
-    }
-
-    public static <T extends Block> BlockSet<T> withoutItem(
-            String id, BlockGroup group, DeferredRegister<Block> blocks, Supplier<T> blockFactory) {
-        return new BlockSet<>(id, group, blocks.register(id, blockFactory), null);
+        this.assets = assets;
     }
 
     @Override
@@ -77,5 +65,9 @@ public final class BlockSet<T extends Block> implements Supplier<T> {
 
     public BlockGroup group() {
         return group;
+    }
+
+    public BlockAssets assets() {
+        return assets;
     }
 }

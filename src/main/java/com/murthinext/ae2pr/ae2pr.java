@@ -61,6 +61,8 @@ public class ae2pr {
                 ModRecipes.RECIPE_TYPES, ModRecipes.SERIALIZERS);
         MachineTuning.install(ServerConfig::lossySpeedPerCard, ServerConfig::lossyEnergyMultiplierPerCard);
 
+        ModBlocks.register();
+        ModFluids.register();
         ModMaterials.register();
         ModMachines.register();
         CollapseSink.install(CollapseHandler::dropBufferedContents);
