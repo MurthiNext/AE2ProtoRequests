@@ -14,8 +14,8 @@
     ],
     "fluid_inputs": [
         {
-            "fluid": "minecraft:water",
-            "amount": 1000
+            "fluid": "ae2pr:rebirth_catalyst",
+            "amount": 100
         }
     ],
     "item_outputs": [

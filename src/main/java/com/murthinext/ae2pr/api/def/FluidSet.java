@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 public final class FluidSet implements Supplier<ForgeFlowingFluid> {
 
     private final String id;
+    private final FluidFlow flow;
     private final RegistryObject<FluidType> type;
     private final RegistryObject<ForgeFlowingFluid> source;
     private final RegistryObject<ForgeFlowingFluid> flowing;
@@ -33,8 +34,10 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
             DeferredRegister<FluidType> types,
             DeferredRegister<Fluid> fluids,
             DeferredRegister<Item> items,
-            Supplier<? extends FluidType> typeFactory) {
+            Supplier<? extends FluidType> typeFactory,
+            FluidFlow flow) {
         this.id = id;
+        this.flow = flow;
         this.type = types.register(id, typeFactory);
         this.source = fluids.register(id, () -> new ForgeFlowingFluid.Source(properties()));
         this.flowing = fluids.register("flowing_" + id, () -> new ForgeFlowingFluid.Flowing(properties()));
@@ -51,7 +54,17 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
             DeferredRegister<Fluid> fluids,
             DeferredRegister<Item> items,
             Supplier<? extends FluidType> typeFactory) {
-        return new FluidSet(id, types, fluids, items, typeFactory);
+        return of(id, types, fluids, items, typeFactory, FluidFlow.DEFAULT);
+    }
+
+    public static FluidSet of(
+            String id,
+            DeferredRegister<FluidType> types,
+            DeferredRegister<Fluid> fluids,
+            DeferredRegister<Item> items,
+            Supplier<? extends FluidType> typeFactory,
+            FluidFlow flow) {
+        return new FluidSet(id, types, fluids, items, typeFactory, flow);
     }
 
     /**
@@ -69,8 +82,11 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
     }
 
     private ForgeFlowingFluid.Properties properties() {
-        ForgeFlowingFluid.Properties properties =
-                new ForgeFlowingFluid.Properties(type, source, flowing).bucket(bucket);
+        ForgeFlowingFluid.Properties properties = new ForgeFlowingFluid.Properties(type, source, flowing)
+                .bucket(bucket)
+                .tickRate(flow.tickRate())
+                .slopeFindDistance(flow.slopeFindDistance())
+                .levelDecreasePerBlock(flow.levelDecreasePerBlock());
         if (block != null) {
             properties.block(block);
         }
@@ -79,6 +95,10 @@ public final class FluidSet implements Supplier<ForgeFlowingFluid> {
 
     public String id() {
         return id;
+    }
+
+    public FluidFlow flow() {
+        return flow;
     }
 
     public RegistryObject<FluidType> type() {

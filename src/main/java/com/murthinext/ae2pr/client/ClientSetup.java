@@ -5,8 +5,8 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.material.MaterialItem;
-import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
+import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaTooltip;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreRenderer;
@@ -75,6 +75,9 @@ public final class ClientSetup {
             FluidSet solution = ModMaterials.CERTUS_SOLUTION.fluid().orElseThrow();
             ItemBlockRenderTypes.setRenderLayer(solution.source().get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(solution.flowing().get(), RenderType.translucent());
+            FluidSet glue = ModMaterials.MATTER_GLUE.fluid().orElseThrow();
+            ItemBlockRenderTypes.setRenderLayer(glue.source().get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(glue.flowing().get(), RenderType.translucent());
         });
     }
 

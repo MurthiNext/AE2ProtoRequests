@@ -5,6 +5,8 @@ import com.murthinext.ae2pr.api.material.FluidSpec;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.material.MaterialRegistry;
+import com.murthinext.ae2pr.block.fluid.EchoLiquidBlock;
+import com.murthinext.ae2pr.block.fluid.MatterGlueBlock;
 import java.util.List;
 import net.minecraft.world.level.material.MapColor;
 
@@ -42,6 +44,7 @@ public final class ModMaterials {
     public static Material CRYSTALINE;
     public static Material CRYSTAL_ADHESIVE;
     public static Material CERTUS_SOLUTION;
+    public static Material MATTER_GLUE;
     public static Material REBIRTH_CATALYST;
 
     // 声明顺序即标签页与配方生成顺序
@@ -172,16 +175,18 @@ public final class ModMaterials {
         LIQUID_SCULK = MATERIALS
                 .define("liquid_sculk")
                 .color(0x2A7A68)
-                .fluid(FluidSpec.water("liquid_sculk", LIQUID_SCULK_LIGHT, 2000, 3000, 300))
+                .fluid(FluidSpec.water("liquid_sculk", LIQUID_SCULK_LIGHT, 2000, 3000, 300)
+                        .flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_sculk_still", "block/fluid/liquid_sculk_flow")
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_CYAN, LIQUID_SCULK_LIGHT))
+                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_CYAN, LIQUID_SCULK_LIGHT), EchoLiquidBlock::new)
                 .register();
         LIQUID_ECHO = MATERIALS
                 .define("liquid_echo")
                 .color(0x24466E)
-                .fluid(FluidSpec.water("liquid_echo", LIQUID_ECHO_LIGHT, 2200, 3500, 300))
+                .fluid(FluidSpec.water("liquid_echo", LIQUID_ECHO_LIGHT, 2200, 3500, 300)
+                        .flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_BLUE, LIQUID_ECHO_LIGHT))
+                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_BLUE, LIQUID_ECHO_LIGHT), EchoLiquidBlock::new)
                 .register();
         CRYSTALINE = MATERIALS
                 .define("crystaline")
@@ -196,8 +201,14 @@ public final class ModMaterials {
         CERTUS_SOLUTION = MATERIALS
                 .define("certus_solution")
                 .color(0xA9C4FF)
-                .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 400))
+                .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 400).flow(1, 6, 1))
                 .fluidBlock(BlockSpec.fluid(MapColor.COLOR_LIGHT_BLUE, 0))
+                .register();
+        MATTER_GLUE = MATERIALS
+                .define("matter_glue")
+                .color(0xFFFFFF)
+                .fluid(FluidSpec.water("matter_glue", 0, 2400, 12000, 300).flow(60, 1, 3))
+                .fluidBlock(BlockSpec.fluid(MapColor.SNOW, 0), MatterGlueBlock::new)
                 .register();
         REBIRTH_CATALYST = MATERIALS
                 .define("rebirth_catalyst")

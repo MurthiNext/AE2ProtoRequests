@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.material;
 
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.def.FluidBlockFactory;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.def.SimpleFluidType;
 import java.util.LinkedHashMap;
@@ -30,6 +31,7 @@ public final class MaterialBuilder {
     private String dustOverlay;
     private FluidSpec fluidSpec;
     private BlockSpec fluidBlockSpec;
+    private FluidBlockFactory fluidBlockFactory = LiquidBlock::new;
     private String stillTexture;
     private String flowingTexture;
 
@@ -161,6 +163,12 @@ public final class MaterialBuilder {
         return this;
     }
 
+    public MaterialBuilder fluidBlock(BlockSpec blockSpec, FluidBlockFactory blockFactory) {
+        this.fluidBlockSpec = blockSpec;
+        this.fluidBlockFactory = blockFactory;
+        return this;
+    }
+
     public Material register() {
         ensureNotRegistered();
         registered = true;
@@ -188,13 +196,13 @@ public final class MaterialBuilder {
                     Ids.of(still),
                     Ids.of(flowing),
                     tint);
-            FluidSet fluidSet =
-                    FluidSet.of(fluidId, registry.fluidTypes(), registry.fluids(), registry.items(), typeFactory);
+            FluidSet fluidSet = FluidSet.of(
+                    fluidId, registry.fluidTypes(), registry.fluids(), registry.items(), typeFactory, fluidSpec.flow());
             if (fluidBlockSpec != null) {
                 BlockSpec blockSpec = fluidBlockSpec;
                 fluidSet.attachBlock(
                         registry.blocks(),
-                        () -> new LiquidBlock(
+                        () -> fluidBlockFactory.create(
                                 fluidSet.source(),
                                 BlockProperties.fluid(blockSpec.mapColor(), blockSpec.lightLevel())));
             }

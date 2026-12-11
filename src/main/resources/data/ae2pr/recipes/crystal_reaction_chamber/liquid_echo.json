@@ -1,0 +1,32 @@
+{
+    "type": "ae2pr:crystal_reaction_chamber",
+    "duration": 100,
+    "energy": 160000,
+    "item_inputs": [
+        {
+            "item": "minecraft:sculk_sensor",
+            "count": 16
+        },
+        {
+            "tag": "forge:gems/echo_shard",
+            "count": 4
+        },
+        {
+            "item": "minecraft:sculk_catalyst",
+            "catalyst": true,
+            "count": 1
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:liquid_sculk",
+            "amount": 576
+        }
+    ],
+    "fluid_outputs": [
+        {
+            "fluid": "ae2pr:liquid_echo",
+            "amount": 144
+        }
+    ]
+}
