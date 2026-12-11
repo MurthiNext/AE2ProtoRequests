@@ -1,0 +1,15 @@
+{
+    "type": "ae2:inscriber",
+    "ingredients": {
+        "middle": {
+            "tag": "forge:ingots/dense_alloy"
+        },
+        "top": {
+            "item": "ae2pr:single_plate_press"
+        }
+    },
+    "mode": "inscribe",
+    "result": {
+        "item": "ae2pr:dense_alloy_plate"
+    }
+}

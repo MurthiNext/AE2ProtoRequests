@@ -22,7 +22,7 @@
     ],
     "fluid_inputs": [
         {
-            "fluid": "ae2pr:crystal_adhesive",
+            "fluid": "ae2pr:matter_glue",
             "amount": 144
         }
     ],

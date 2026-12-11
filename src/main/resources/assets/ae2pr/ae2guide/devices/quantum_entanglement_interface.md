@@ -6,6 +6,7 @@ navigation:
   position: 50
 item_ids:
   - ae2pr:quantum_entanglement_interface
+  - ae2pr:quantum_entanglement_interface_part
 ---
 
 # 量子纠缠 ME 接口

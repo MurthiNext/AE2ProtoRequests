@@ -45,6 +45,11 @@ public final class ModMaterials {
     public static Material CERTUS_SOLUTION;
     public static Material MATTER_GLUE;
     public static Material REBIRTH_CATALYST;
+    public static Material DENSE_ALLOY;
+    public static Material ENTANGLED_ALLOY;
+    public static Material MATTER;
+    public static Material KNT_19_ANTIRESONANCE_ALLOY;
+    public static Material KNT_1202_UNSTABLE_RESONANCE_ALLOY;
 
     // 声明顺序即标签页与配方生成顺序
     public static List<Material> ALL;
@@ -60,7 +65,9 @@ public final class ModMaterials {
                 .dust()
                 .storageBlock(ModBlocks.METEOR_STEEL_BLOCK.itemHolder())
                 .color(0xE1EBF8)
-                .modelSet("meteor")
+                .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/meteor_ingot")
+                .extraLayer(Form.PLATE, "ae2pr:item/material_overlays/meteor_plate")
+                .extraLayer(Form.DUST, "ae2pr:item/material_overlays/meteor_dust")
                 .register();
         ZIRCONIUM = MATERIALS
                 .define("zirconium")
@@ -90,7 +97,7 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
-                .color(0xB7C8D8)
+                .color(0xADD4FF)
                 .register();
         STRONTIUM = MATERIALS
                 .define("strontium")
@@ -200,6 +207,7 @@ public final class ModMaterials {
         CERTUS_SOLUTION = MATERIALS
                 .define("certus_solution")
                 .color(0xA9C4FF)
+                .modelSet("fluid")
                 .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 400).flow(1, 6, 1))
                 .fluidBlock(BlockSpec.fluid(MapColor.COLOR_LIGHT_BLUE, 0))
                 .register();
@@ -214,6 +222,48 @@ public final class ModMaterials {
                 .color(0xD6F7FF)
                 .fluid(FluidSpec.water("rebirth_catalyst", 6, 2000, 3000, 400))
                 .fluidTextures("block/fluid/rebirth_catalyst_still", "block/fluid/rebirth_catalyst_flow")
+                .register();
+
+        DENSE_ALLOY = MATERIALS
+                .define("dense_alloy")
+                .ingot()
+                .plate()
+                .dust()
+                .color(0x4A4F8C)
+                .modelSet(Form.INGOT, "dark_metal")
+                .register();
+        ENTANGLED_ALLOY = MATERIALS
+                .define("entangled_alloy")
+                .ingot()
+                .plate()
+                .dust()
+                .color(0x4A4F8C)
+                .modelSet(Form.INGOT, "dark_metal")
+                .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/entangle")
+                .register();
+        MATTER = MATERIALS
+                .define("matter")
+                .ingot()
+                .color(0xEDEFF7)
+                .modelSet("dark_metal")
+                .register();
+        KNT_19_ANTIRESONANCE_ALLOY = MATERIALS
+                .define("knt_19_antiresonance_alloy")
+                .ingot()
+                .plate()
+                .dust()
+                .color(0x4CB0B5)
+                .modelSet(Form.INGOT, "dark_metal")
+                .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/flash")
+                .register();
+        KNT_1202_UNSTABLE_RESONANCE_ALLOY = MATERIALS
+                .define("knt_1202_unstable_resonance_alloy")
+                .ingot()
+                .plate()
+                .dust()
+                .color(0x80C7C9)
+                .modelSet(Form.INGOT, "dark_metal")
+                .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/flash")
                 .register();
 
         ALL = MATERIALS.all();

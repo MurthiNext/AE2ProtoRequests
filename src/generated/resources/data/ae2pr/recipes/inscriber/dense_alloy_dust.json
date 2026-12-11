@@ -1,0 +1,12 @@
+{
+    "type": "ae2:inscriber",
+    "ingredients": {
+        "middle": {
+            "tag": "forge:ingots/dense_alloy"
+        }
+    },
+    "mode": "inscribe",
+    "result": {
+        "item": "ae2pr:dense_alloy_dust"
+    }
+}

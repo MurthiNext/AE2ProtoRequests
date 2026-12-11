@@ -16,6 +16,20 @@
         {
             "item": "ae2pr:high_energy_singularity",
             "count": 1
+        },
+        {
+            "tag": "forge:plates/zirconium_iron_alloy",
+            "count": 16
+        },
+        {
+            "tag": "forge:plates/amethyst_steel",
+            "count": 16
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:matter_glue",
+            "amount": 288
         }
     ],
     "item_outputs": [

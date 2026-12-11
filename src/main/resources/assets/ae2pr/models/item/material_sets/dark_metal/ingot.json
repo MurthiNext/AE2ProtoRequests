@@ -1,0 +1,8 @@
+{
+    "parent": "minecraft:item/generated",
+    "textures": {
+        "layer0": "ae2pr:item/material_sets/dark_metal/ingot",
+        "layer1": "ae2pr:item/material_sets/dark_metal/ingot_secondary",
+        "layer2": "ae2pr:item/material_sets/dark_metal/ingot_overlay"
+    }
+}

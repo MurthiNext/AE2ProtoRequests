@@ -5,7 +5,9 @@ import com.murthinext.ae2pr.api.def.FluidBlockFactory;
 import com.murthinext.ae2pr.api.def.FluidBuilder;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.def.type.SimpleFluidType;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -26,9 +28,10 @@ public final class MaterialBuilder {
     private final MaterialRegistry registry;
     private final String id;
     private final Map<Form, MaterialForm> forms = new LinkedHashMap<>();
+    private final Map<Form, List<ResourceLocation>> extraLayers = new LinkedHashMap<>();
+    private final Map<Form, String> formModelSets = new LinkedHashMap<>();
     private int color = 0xFFFFFF;
     private String modelSet = "metallic";
-    private String dustOverlay;
     private FluidSpec fluidSpec;
     private BlockSpec fluidBlockSpec;
     private FluidBlockFactory fluidBlockFactory = LiquidBlock::new;
@@ -142,8 +145,18 @@ public final class MaterialBuilder {
         return this;
     }
 
-    public MaterialBuilder dustOverlay(String texture) {
-        this.dustOverlay = texture;
+    public MaterialBuilder modelSet(Form form, String modelSet) {
+        ensureNotRegistered();
+        formModelSets.put(form, modelSet);
+        return this;
+    }
+
+    public MaterialBuilder extraLayer(Form form, String... textures) {
+        ensureNotRegistered();
+        List<ResourceLocation> layers = extraLayers.computeIfAbsent(form, key -> new ArrayList<>());
+        for (String texture : textures) {
+            layers.add(ResourceLocation.parse(texture));
+        }
         return this;
     }
 
@@ -179,7 +192,7 @@ public final class MaterialBuilder {
             throw new IllegalStateException("Fluid block requires a fluid: " + id);
         }
 
-        material = new Material(id, forms, color, modelSet, dustOverlay);
+        material = new Material(id, forms, color, modelSet, extraLayers, formModelSets);
         if (fluidSpec != null) {
             String defaultTexture = TEXTURE_ROOT + modelSet + "/liquid";
             String still = stillTexture != null ? stillTexture : defaultTexture;

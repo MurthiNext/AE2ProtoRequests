@@ -7,6 +7,10 @@
         "#forge:plates/crystal_steel",
         "#forge:plates/strontium",
         "#forge:plates/barium",
+        "#forge:plates/dense_alloy",
+        "#forge:plates/entangled_alloy",
+        "#forge:plates/knt_19_antiresonance_alloy",
+        "#forge:plates/knt_1202_unstable_resonance_alloy",
         "ae2pr:carbon_fiber_plate"
     ]
 }

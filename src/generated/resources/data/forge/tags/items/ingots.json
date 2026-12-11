@@ -6,6 +6,11 @@
         "#forge:ingots/amethyst_steel",
         "#forge:ingots/crystal_steel",
         "#forge:ingots/strontium",
-        "#forge:ingots/barium"
+        "#forge:ingots/barium",
+        "#forge:ingots/dense_alloy",
+        "#forge:ingots/entangled_alloy",
+        "#forge:ingots/matter",
+        "#forge:ingots/knt_19_antiresonance_alloy",
+        "#forge:ingots/knt_1202_unstable_resonance_alloy"
     ]
 }

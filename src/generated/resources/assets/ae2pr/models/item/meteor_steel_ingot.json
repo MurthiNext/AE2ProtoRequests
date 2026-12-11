@@ -1,3 +1,6 @@
 {
-    "parent": "ae2pr:item/material_sets/meteor/ingot"
+    "parent": "ae2pr:item/material_sets/metallic/ingot",
+    "textures": {
+        "layer3": "ae2pr:item/material_overlays/meteor_ingot"
+    }
 }

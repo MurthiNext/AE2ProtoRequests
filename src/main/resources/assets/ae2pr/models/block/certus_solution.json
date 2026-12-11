@@ -1,5 +1,5 @@
 {
     "textures": {
-        "particle": "ae2pr:block/material_sets/metallic/liquid"
+        "particle": "ae2pr:block/material_sets/fluid/liquid"
     }
 }

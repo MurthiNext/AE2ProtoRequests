@@ -8,14 +8,18 @@
             "count": 64
         },
         {
-            "tag": "forge:dusts/certus_quartz",
-            "count": 1
+            "tag": "forge:dusts/fluix",
+            "count": 16
         }
     ],
     "fluid_inputs": [
         {
             "fluid": "ae2pr:liquid_crystaline",
-            "amount": 10
+            "amount": 16
+        },
+        {
+            "fluid": "ae2pr:matter_glue",
+            "amount": 288
         }
     ],
     "fluid_outputs": [

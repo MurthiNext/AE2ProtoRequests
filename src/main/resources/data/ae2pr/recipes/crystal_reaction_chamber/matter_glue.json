@@ -1,0 +1,27 @@
+{
+    "type": "ae2pr:crystal_reaction_chamber",
+    "duration": 100,
+    "energy": 50000,
+    "item_inputs": [
+        {
+            "item": "ae2:matter_ball",
+            "count": 16
+        },
+        {
+            "tag": "forge:dusts/certus_quartz",
+            "count": 1
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "minecraft:water",
+            "amount": 1000
+        }
+    ],
+    "fluid_outputs": [
+        {
+            "fluid": "ae2pr:matter_glue",
+            "amount": 1000
+        }
+    ]
+}

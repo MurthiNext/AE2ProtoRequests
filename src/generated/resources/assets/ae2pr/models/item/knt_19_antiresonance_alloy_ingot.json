@@ -1,0 +1,6 @@
+{
+    "parent": "ae2pr:item/material_sets/dark_metal/ingot",
+    "textures": {
+        "layer3": "ae2pr:item/material_overlays/flash"
+    }
+}

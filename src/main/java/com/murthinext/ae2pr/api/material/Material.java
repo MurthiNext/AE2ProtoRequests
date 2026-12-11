@@ -4,11 +4,12 @@ import com.murthinext.ae2pr.api.def.FluidSet;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.RegistryObject;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 材质数据：描述“这个材质存在哪些形态”以及运行时着色。
@@ -18,20 +19,32 @@ public final class Material {
 
     private final String id;
     private final Map<Form, MaterialForm> forms;
+    private final Map<Form, List<ResourceLocation>> extraLayers;
+    private final Map<Form, String> formModelSets;
     private final int color;
     private final String modelSet;
 
-    @Nullable
-    private final String dustOverlay;
-
     private FluidSet fluidSet;
 
-    Material(String id, Map<Form, MaterialForm> forms, int color, String modelSet, @Nullable String dustOverlay) {
+    Material(
+            String id,
+            Map<Form, MaterialForm> forms,
+            int color,
+            String modelSet,
+            Map<Form, List<ResourceLocation>> extraLayers,
+            Map<Form, String> formModelSets) {
         this.id = id;
         this.forms = Collections.unmodifiableMap(new LinkedHashMap<>(forms));
         this.color = color;
         this.modelSet = modelSet;
-        this.dustOverlay = dustOverlay;
+        this.extraLayers = copyLayers(extraLayers);
+        this.formModelSets = Collections.unmodifiableMap(new LinkedHashMap<>(formModelSets));
+    }
+
+    private static Map<Form, List<ResourceLocation>> copyLayers(Map<Form, List<ResourceLocation>> source) {
+        Map<Form, List<ResourceLocation>> copy = new LinkedHashMap<>();
+        source.forEach((form, layers) -> copy.put(form, List.copyOf(layers)));
+        return Collections.unmodifiableMap(copy);
     }
 
     public String id() {
@@ -62,8 +75,12 @@ public final class Material {
         return modelSet;
     }
 
-    public Optional<String> dustOverlay() {
-        return Optional.ofNullable(dustOverlay);
+    public String modelSet(Form form) {
+        return formModelSets.getOrDefault(form, modelSet);
+    }
+
+    public List<ResourceLocation> extraLayers(Form form) {
+        return extraLayers.getOrDefault(form, List.of());
     }
 
     public int color() {

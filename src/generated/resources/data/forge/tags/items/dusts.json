@@ -18,6 +18,10 @@
         "#forge:dusts/pseudo_strontianite",
         "#forge:dusts/strontium_carbonate",
         "#forge:dusts/barium_sulfate",
-        "#forge:dusts/sculk_crystal"
+        "#forge:dusts/sculk_crystal",
+        "#forge:dusts/dense_alloy",
+        "#forge:dusts/entangled_alloy",
+        "#forge:dusts/knt_19_antiresonance_alloy",
+        "#forge:dusts/knt_1202_unstable_resonance_alloy"
     ]
 }
