@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.api.material;
 
-import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.FluidBlockFactory;
 import com.murthinext.ae2pr.api.def.FluidBuilder;
 import com.murthinext.ae2pr.api.def.FluidSet;
@@ -30,6 +29,7 @@ public final class MaterialBuilder {
     private final Map<Form, MaterialForm> forms = new LinkedHashMap<>();
     private final Map<Form, List<ResourceLocation>> extraLayers = new LinkedHashMap<>();
     private final Map<Form, String> formModelSets = new LinkedHashMap<>();
+    private final List<ResourceLocation> fluidExtraLayers = new ArrayList<>();
     private int color = 0xFFFFFF;
     private String modelSet = "metallic";
     private FluidSpec fluidSpec;
@@ -160,6 +160,14 @@ public final class MaterialBuilder {
         return this;
     }
 
+    public MaterialBuilder fluidExtraLayer(String... textures) {
+        ensureNotRegistered();
+        for (String texture : textures) {
+            fluidExtraLayers.add(ResourceLocation.parse(texture));
+        }
+        return this;
+    }
+
     public MaterialBuilder fluid(FluidSpec fluidSpec) {
         this.fluidSpec = fluidSpec;
         return this;
@@ -191,13 +199,23 @@ public final class MaterialBuilder {
         if (fluidBlockSpec != null && fluidSpec == null) {
             throw new IllegalStateException("Fluid block requires a fluid: " + id);
         }
+        if (!fluidExtraLayers.isEmpty() && fluidSpec == null) {
+            throw new IllegalStateException("Fluid extra layers require a fluid: " + id);
+        }
 
-        material = new Material(id, forms, color, modelSet, extraLayers, formModelSets);
+        FluidTextures fluidTextures = null;
         if (fluidSpec != null) {
             String defaultTexture = TEXTURE_ROOT + modelSet + "/liquid";
-            String still = stillTexture != null ? stillTexture : defaultTexture;
-            String flowing = flowingTexture != null ? flowingTexture : defaultTexture;
-            int tint = stillTexture != null ? SimpleFluidType.NO_TINT : material.argb(0);
+            fluidTextures = new FluidTextures(
+                    fluidSpec.id(),
+                    stillTexture != null ? stillTexture : defaultTexture,
+                    flowingTexture != null ? flowingTexture : defaultTexture,
+                    fluidExtraLayers);
+        }
+        material = new Material(id, forms, color, modelSet, extraLayers, formModelSets, fluidTextures);
+        if (fluidTextures != null) {
+            FluidTextures textures = fluidTextures;
+            int tint = textures.layered() || stillTexture != null ? SimpleFluidType.NO_TINT : material.argb(0);
             String fluidId = fluidSpec.id();
             Supplier<FluidType> typeFactory = () -> SimpleFluidType.of(
                     SimpleFluidType.fluidProperties(
@@ -206,8 +224,8 @@ public final class MaterialBuilder {
                             fluidSpec.density(),
                             fluidSpec.viscosity(),
                             fluidSpec.temperature()),
-                    Ids.of(still),
-                    Ids.of(flowing),
+                    textures.still(),
+                    textures.flowing(),
                     tint);
             FluidBuilder fluidBuilder =
                     registry.fluids().define(fluidId).type(typeFactory).flow(fluidSpec.flow());

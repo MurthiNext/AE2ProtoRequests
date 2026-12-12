@@ -14,9 +14,6 @@ public final class ModMaterials {
 
     private static final MaterialRegistry MATERIALS = new MaterialRegistry(ModItems.ITEMS, ModFluids.FLUID_REGISTRY);
 
-    public static final int LIQUID_SCULK_LIGHT = 2;
-    public static final int LIQUID_ECHO_LIGHT = 4;
-
     public static Material METEOR_STEEL;
     public static Material ZIRCONIUM;
     public static Material ZIRCONIUM_IRON_ALLOY;
@@ -76,7 +73,7 @@ public final class ModMaterials {
                 .dust()
                 .optionalStorageBlockTag("forge:storage_blocks/zirconium")
                 .color(0xDDEDF4)
-                .fluid(FluidSpec.lava("liquid_zirconium", 8, 2600, 5000, 400))
+                .fluid(FluidSpec.lava("liquid_zirconium", 8, 2600, 5000, 293))
                 .register();
         ZIRCONIUM_IRON_ALLOY = MATERIALS
                 .define("zirconium_iron_alloy")
@@ -105,6 +102,7 @@ public final class ModMaterials {
                 .plate()
                 .dust()
                 .color(0xFDFAE0)
+                .fluid(FluidSpec.lava("liquid_strontium", 8, 2600, 5000, 293))
                 .register();
         BARIUM = MATERIALS
                 .define("barium")
@@ -112,6 +110,7 @@ public final class ModMaterials {
                 .plate()
                 .dust()
                 .color(0xF5FCFF)
+                .fluid(FluidSpec.lava("liquid_barium", 8, 2600, 5000, 293))
                 .register();
         AMETHYST = MATERIALS
                 .define("amethyst")
@@ -119,7 +118,7 @@ public final class ModMaterials {
                 .tag(Form.GEM, "forge:gems/amethyst")
                 .storageBlock("minecraft:amethyst_block")
                 .color(0xC78DF3)
-                .fluid(FluidSpec.water("liquid_amethyst", 8, 2000, 3000, 400))
+                .fluid(FluidSpec.water("liquid_amethyst", 8, 2000, 3000, 293))
                 .register();
         COAL = MATERIALS.define("coal").dust().color(0x8D7867).register();
         CARBON = MATERIALS.define("carbon").dust().color(0x222528).register();
@@ -151,7 +150,7 @@ public final class ModMaterials {
                 .tag(Form.DUST, "forge:dusts/certus_quartz")
                 .storageBlockTag("forge:storage_blocks/certus_quartz")
                 .color(0x94B7FF)
-                .fluid(FluidSpec.water("liquid_certus_quartz", 8, 2000, 3000, 400))
+                .fluid(FluidSpec.water("liquid_certus_quartz", 8, 2000, 3000, 293))
                 .register();
         FLUIX_CRYSTAL = MATERIALS
                 .define("fluix_crystal")
@@ -159,7 +158,7 @@ public final class ModMaterials {
                 .tag(Form.DUST, "forge:dusts/fluix")
                 .storageBlock("ae2:fluix_block")
                 .color(0xAD94FF)
-                .fluid(FluidSpec.water("liquid_fluix_crystal", 8, 2000, 3000, 400))
+                .fluid(FluidSpec.water("liquid_fluix_crystal", 8, 2000, 3000, 293))
                 .register();
         SCULK_CRYSTAL = MATERIALS
                 .define("sculk_crystal")
@@ -167,7 +166,7 @@ public final class ModMaterials {
                 .storageBlock(ModBlocks.SCULK_CRYSTAL_BLOCK.itemHolder())
                 .dust()
                 .color(0x3FB39E)
-                .fluid(FluidSpec.water("liquid_sculk_crystal", 8, 2000, 3000, 400))
+                .fluid(FluidSpec.water("liquid_sculk_crystal", 8, 2000, 3000, 293))
                 .register();
         MATERIALS
                 .define("deep_dark_sculk_crystal")
@@ -181,47 +180,47 @@ public final class ModMaterials {
         LIQUID_SCULK = MATERIALS
                 .define("liquid_sculk")
                 .color(0x2A7A68)
-                .fluid(FluidSpec.water("liquid_sculk", LIQUID_SCULK_LIGHT, 2000, 3000, 300)
+                .fluid(FluidSpec.water("liquid_sculk", 2, 2000, 3000, 293)
                         .flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_sculk_still", "block/fluid/liquid_sculk_flow")
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_CYAN, LIQUID_SCULK_LIGHT), EchoLiquidBlock::new)
+                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_CYAN, 2), EchoLiquidBlock::new)
                 .register();
         LIQUID_ECHO = MATERIALS
                 .define("liquid_echo")
                 .color(0x24466E)
-                .fluid(FluidSpec.water("liquid_echo", LIQUID_ECHO_LIGHT, 2200, 3500, 300)
+                .fluid(FluidSpec.water("liquid_echo", 4, 2200, 3500, 293)
                         .flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_BLUE, LIQUID_ECHO_LIGHT), EchoLiquidBlock::new)
+                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_BLUE, 4), EchoLiquidBlock::new)
                 .register();
         CRYSTALINE = MATERIALS
                 .define("crystaline")
                 .color(0x94CDFF)
-                .fluid(FluidSpec.water("liquid_crystaline", 8, 2000, 3000, 400))
+                .fluid(FluidSpec.water("liquid_crystaline", 8, 2000, 3000, 293))
                 .register();
         CRYSTAL_ADHESIVE = MATERIALS
                 .define("crystal_adhesive")
                 .color(0xFACD8E)
-                .fluid(FluidSpec.water("crystal_adhesive", 6, 2400, 6000, 360))
+                .fluid(FluidSpec.water("crystal_adhesive", 6, 2400, 20000, 293))
                 .register();
         CERTUS_SOLUTION = MATERIALS
                 .define("certus_solution")
                 .color(0xA9C4FF)
                 .modelSet("fluid")
-                .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 400).flow(1, 6, 1))
+                .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 293).flow(1, 6, 1))
                 .fluidBlock(BlockSpec.fluid(MapColor.COLOR_LIGHT_BLUE, 0))
                 .register();
         MATTER_GLUE = MATERIALS
                 .define("matter_glue")
                 .color(0xFFFFFF)
-                .fluid(FluidSpec.water("matter_glue", 0, 2400, 12000, 300).flow(60, 1, 3))
+                .fluid(FluidSpec.water("matter_glue", 0, 2400, 12000, 293).flow(60, 1, 3))
                 .fluidBlock(BlockSpec.fluid(MapColor.SNOW, 0), MatterGlueBlock::new)
                 .register();
         REBIRTH_CATALYST = MATERIALS
                 .define("rebirth_catalyst")
                 .color(0xD6F7FF)
-                .fluid(FluidSpec.water("rebirth_catalyst", 6, 2000, 3000, 400))
-                .fluidTextures("block/fluid/rebirth_catalyst_still", "block/fluid/rebirth_catalyst_flow")
+                .fluid(FluidSpec.water("rebirth_catalyst", 6, 2000, 3000, 293))
+                .fluidExtraLayer("ae2pr:block/material_overlays/rebirth_glint")
                 .register();
 
         DENSE_ALLOY = MATERIALS
@@ -239,7 +238,9 @@ public final class ModMaterials {
                 .dust()
                 .color(0x4A4F8C)
                 .modelSet(Form.INGOT, "dark_metal")
-                .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/entangle")
+                .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/entangle_ingot")
+                .extraLayer(Form.PLATE, "ae2pr:item/material_overlays/entangle_plate")
+                .extraLayer(Form.DUST, "ae2pr:item/material_overlays/entangle_dust")
                 .register();
         MATTER = MATERIALS
                 .define("matter")

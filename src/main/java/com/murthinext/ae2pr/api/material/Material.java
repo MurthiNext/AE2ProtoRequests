@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.RegistryObject;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 材质数据：描述“这个材质存在哪些形态”以及运行时着色。
@@ -24,6 +25,9 @@ public final class Material {
     private final int color;
     private final String modelSet;
 
+    @Nullable
+    private final FluidTextures fluidTextures;
+
     private FluidSet fluidSet;
 
     Material(
@@ -32,13 +36,15 @@ public final class Material {
             int color,
             String modelSet,
             Map<Form, List<ResourceLocation>> extraLayers,
-            Map<Form, String> formModelSets) {
+            Map<Form, String> formModelSets,
+            @Nullable FluidTextures fluidTextures) {
         this.id = id;
         this.forms = Collections.unmodifiableMap(new LinkedHashMap<>(forms));
         this.color = color;
         this.modelSet = modelSet;
         this.extraLayers = copyLayers(extraLayers);
         this.formModelSets = Collections.unmodifiableMap(new LinkedHashMap<>(formModelSets));
+        this.fluidTextures = fluidTextures;
     }
 
     private static Map<Form, List<ResourceLocation>> copyLayers(Map<Form, List<ResourceLocation>> source) {
@@ -93,6 +99,10 @@ public final class Material {
 
     public Optional<FluidSet> fluid() {
         return Optional.ofNullable(fluidSet);
+    }
+
+    public Optional<FluidTextures> fluidTextures() {
+        return Optional.ofNullable(fluidTextures);
     }
 
     void attachFluid(FluidSet fluidSet) {

@@ -1,3 +1,6 @@
 {
-    "parent": "ae2pr:item/material_sets/metallic/plate"
+    "parent": "ae2pr:item/material_sets/metallic/plate",
+    "textures": {
+        "layer3": "ae2pr:item/material_overlays/entangle_plate"
+    }
 }
