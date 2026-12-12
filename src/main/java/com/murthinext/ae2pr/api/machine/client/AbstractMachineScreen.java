@@ -152,8 +152,24 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         GuiSidebar panel = upgradePanel();
         panel.draw(graphics);
         for (int i = 0; i < UPGRADE_SLOTS; i++) {
-            drawSlot(graphics, panel.cellX() + 1, panel.cellY(i) + 1);
+            int x = panel.cellX() + 1;
+            int y = panel.cellY(i) + 1;
+            drawSlot(graphics, x, y);
+            Slot slot = slotAt(x - leftPos, y - topPos);
+            if (slot == null || slot.getItem().isEmpty()) {
+                GuiTextures.watermark(graphics, GuiTextures.UPGRADE_WATERMARK, x, y);
+            }
         }
+    }
+
+    @Nullable
+    private Slot slotAt(int localX, int localY) {
+        for (Slot slot : menu.slots) {
+            if (slot.x == localX && slot.y == localY) {
+                return slot;
+            }
+        }
+        return null;
     }
 
     protected boolean renderToolbarTooltip(GuiGraphics graphics, int mouseX, int mouseY) {

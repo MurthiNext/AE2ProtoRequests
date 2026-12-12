@@ -118,6 +118,9 @@ public final class MEPatternBufferScreen extends AbstractMachineScreen<MEPattern
         for (int i = 0; i < SIZE; i++) {
             var slot = menu.getSlot(i);
             drawSlot(graphics, leftPos + slot.x, topPos + slot.y);
+            if (slot.getItem().isEmpty()) {
+                GuiTextures.watermark(graphics, GuiTextures.PATTERN_WATERMARK, leftPos + slot.x, topPos + slot.y);
+            }
         }
         if (menu.activePanel() != PANEL_CLOSED) {
             renderSharedPanel(graphics, mouseX, mouseY);

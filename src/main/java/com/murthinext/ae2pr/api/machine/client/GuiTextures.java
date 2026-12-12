@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.nextui.client.IconButton;
 import net.minecraft.client.gui.GuiGraphics;
@@ -25,6 +26,10 @@ public final class GuiTextures {
 
     public static final ResourceLocation TAB_HOME = Ids.of("textures/gui/tab_home.png");
     public static final ResourceLocation TAB_DATA = Ids.of("textures/gui/tab_data.png");
+
+    public static final ResourceLocation UPGRADE_WATERMARK = Ids.of("textures/gui/watermark/upgrade.png");
+    public static final ResourceLocation PATTERN_WATERMARK = Ids.of("textures/gui/watermark/pattern.png");
+    public static final int WATERMARK_SIZE = 16;
 
     // 纯色块的描边，取 AE2 的深钢色
     public static final int COLOR_SOLID_BORDER = 0xFF413F54;
@@ -62,5 +67,13 @@ public final class GuiTextures {
         int g = (int) (((color >> 8) & 0xFF) * k);
         int b = (int) ((color & 0xFF) * k);
         return (color & 0xFF000000) | (r << 16) | (g << 8) | b;
+    }
+
+    // 空槽位的水印图标，绘制于槽底之上、物品之下
+    public static void watermark(GuiGraphics graphics, ResourceLocation texture, int x, int y) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        graphics.blit(texture, x, y, 0, 0.0F, 0.0F, WATERMARK_SIZE, WATERMARK_SIZE, WATERMARK_SIZE, WATERMARK_SIZE);
+        RenderSystem.disableBlend();
     }
 }
