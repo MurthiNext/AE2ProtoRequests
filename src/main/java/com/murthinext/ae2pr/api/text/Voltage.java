@@ -13,28 +13,25 @@ import org.jetbrains.annotations.Nullable;
  * 语言键最后一段以电压名开头即可自动注入，如 {@code block.ae2pr.aev_input_bus}。
  */
 public enum Voltage {
-    PAST(0xE6E6E6, 0xCCCCCC, 0xF5F5F5, 0xB0B0B0),
-    AEV(0x00FFFF),
-    XPV(0xB8E4FF, 0x6FA2F2, 0x22409E);
+    PAST(ColorfulText.Mode.SNOW, 0xE6E6E6, 0xCCCCCC, 0xF5F5F5, 0xB0B0B0),
+    AEV(ColorfulText.Mode.GRADIENT, 0x00FFFF),
+    XPV(ColorfulText.Mode.GRADIENT, 0xB8E4FF, 0x6FA2F2, 0x22409E);
 
     private static final float SPEED = 0.5F;
-    private static final int XPV_ACCENT = 0x8FC4FF;
     private static final String SUFFIX = "tooltip.ae2pr.circuit.suffix";
     private static final String PAST_LABEL = "tooltip.ae2pr.circuit.past";
     private static final String PAST_PREFIX = "past_ex";
 
+    private final ColorfulText.Mode circuitMode;
     private final int[] colors;
 
-    Voltage(int... colors) {
+    Voltage(ColorfulText.Mode circuitMode, int... colors) {
+        this.circuitMode = circuitMode;
         this.colors = colors;
     }
 
     public int[] colors() {
         return colors.clone();
-    }
-
-    public int accent() {
-        return this == XPV ? XPV_ACCENT : colors[0];
     }
 
     // 逐字符写入颜色，可安全序列化
@@ -53,11 +50,28 @@ public enum Voltage {
         return ColorfulText.component(name(), ColorfulText.Mode.GRADIENT, SPEED, colors);
     }
 
-    // 电路 Tooltip 行
-    private MutableComponent circuitLabel() {
-        return Component.empty()
-                .append(gradientLabel())
-                .append(Component.translatable(SUFFIX).withStyle(style -> style.withColor(accent())));
+    // 电路 Tooltip 行：档位文字与配色特效分开给定，整行（含后缀）套用特效
+    public static MutableComponent circuit(String tier, Voltage effect) {
+        String name = circuitName(tier);
+        if (name.isEmpty()) {
+            return Component.translatable(SUFFIX);
+        }
+        return effect.circuitLine(name + Component.translatable(SUFFIX).getString());
+    }
+
+    private MutableComponent circuitLine(String text) {
+        float speed = circuitMode == ColorfulText.Mode.SNOW ? ColorfulText.DEFAULT_SPEED : SPEED;
+        return ColorfulText.component(text, circuitMode, speed, colors);
+    }
+
+    private static String circuitName(String tier) {
+        String path = path(tier);
+        if (path.startsWith(PAST_PREFIX)) {
+            return Component.translatable(PAST_LABEL, path.substring(PAST_PREFIX.length()))
+                    .getString();
+        }
+        Voltage voltage = of(path);
+        return voltage == null ? "" : voltage.name();
     }
 
     public static MutableComponent name(String descriptionId) {
@@ -67,28 +81,14 @@ public enum Voltage {
                 : Component.translatable(descriptionId, voltage.label());
     }
 
-    public static MutableComponent circuit(String tier) {
-        if (tier.startsWith(PAST_PREFIX)) {
-            return pastCircuit(Integer.parseInt(tier.substring(PAST_PREFIX.length())));
-        }
-        Voltage voltage = of(tier);
-        return voltage == null ? Component.translatable(SUFFIX) : voltage.circuitLabel();
-    }
-
     // PAST 的额外等级，0 为最低档
     public static String pastTier(int extra) {
         return PAST_PREFIX + extra;
     }
 
-    private static MutableComponent pastCircuit(int extra) {
-        String label = Component.translatable(PAST_LABEL, extra).getString();
-        return ColorfulText.component(label, ColorfulText.Mode.SNOW, ColorfulText.DEFAULT_SPEED, PAST.colors())
-                .append(Component.translatable(SUFFIX).withStyle(style -> style.withColor(PAST.accent())));
-    }
-
     @Nullable
     public static Voltage of(String key) {
-        String path = key.substring(key.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        String path = path(key);
         for (Voltage voltage : values()) {
             String name = voltage.name().toLowerCase(Locale.ROOT);
             if (path.equals(name) || path.startsWith(name + "_")) {
@@ -96,5 +96,9 @@ public enum Voltage {
             }
         }
         return null;
+    }
+
+    private static String path(String key) {
+        return key.substring(key.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
     }
 }

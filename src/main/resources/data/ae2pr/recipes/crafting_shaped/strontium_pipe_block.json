@@ -1,0 +1,19 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "ABA",
+        "A A",
+        "ABA"
+    ],
+    "key": {
+        "A": {
+            "tag": "forge:ingots/strontium"
+        },
+        "B": {
+            "tag": "forge:plates/strontium"
+        }
+    },
+    "result": {
+        "item": "ae2pr:strontium_pipe_block"
+    }
+}

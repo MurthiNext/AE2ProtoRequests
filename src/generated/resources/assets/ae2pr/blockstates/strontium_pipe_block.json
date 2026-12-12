@@ -1,0 +1,22 @@
+{
+    "variants": {
+        "facing=down": {
+            "model": "ae2pr:block/pipe/strontium/pipe_axis_y"
+        },
+        "facing=east": {
+            "model": "ae2pr:block/pipe/strontium/pipe_axis_x"
+        },
+        "facing=north": {
+            "model": "ae2pr:block/pipe/strontium/pipe_axis_z"
+        },
+        "facing=south": {
+            "model": "ae2pr:block/pipe/strontium/pipe_axis_z"
+        },
+        "facing=up": {
+            "model": "ae2pr:block/pipe/strontium/pipe_axis_y"
+        },
+        "facing=west": {
+            "model": "ae2pr:block/pipe/strontium/pipe_axis_x"
+        }
+    }
+}

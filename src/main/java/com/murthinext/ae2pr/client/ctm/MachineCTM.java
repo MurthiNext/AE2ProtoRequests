@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
 import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
-import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
+import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 public final class MachineCTM implements CTMBinding {
@@ -70,7 +71,14 @@ public final class MachineCTM implements CTMBinding {
                 CTMTextures.registerQuadrant("block/" + casing + "/" + face);
             }
         }
-        CTMTextures.registerTile47("block/meteor_steel_pipe_block/side");
+        // 管道：每个材质一套侧面/端面 47-tile 图集，端面图集按是否有垂直相连在开口/盲板间切换
+        for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
+            if (entry.get() instanceof PipeBlock pipe) {
+                for (String face : List.of("side", "end")) {
+                    CTMTextures.registerTile47("block/pipe/" + pipe.material().id() + "/" + face);
+                }
+            }
+        }
         // 仅换装用的底图，不参与连接
         for (ResourceLocation base : List.of(
                 HIGH_REACTIVITY_LAVA_SMELTER_CONTROLLER_CASING,
@@ -143,13 +151,16 @@ public final class MachineCTM implements CTMBinding {
         return key != 0 && key == familyKey(neighbor);
     }
 
-    // 邻居是否可沿 {@code dir} 方向连接，管道还需轴向一致
+    /**
+     * 邻居是否可沿 {@code dir} 方向连接，管道还需满足直连或折角条件。
+     */
     public static boolean connects(BlockState neighbor, BlockState self, Direction dir) {
         if (!connects(neighbor, self)) {
             return false;
         }
-        if (self.getBlock() == ModBlocks.METEOR_STEEL_PIPE_BLOCK.get()) {
-            return dir.getAxis() == self.getValue(MeteorSteelPipeBlock.FACING).getAxis();
+        if (self.getBlock() instanceof PipeBlock && neighbor.getBlock() instanceof PipeBlock) {
+            // 直连看自身轴，折角看邻居轴；并排的两根平行管各自保留包边
+            return dir.getAxis() == PipeBlock.axis(self) || dir.getAxis() == PipeBlock.axis(neighbor);
         }
         return true;
     }
@@ -210,9 +221,9 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.ENTANGLED_CASING.get()) {
             return 16;
         }
-        if (block == ModBlocks.METEOR_STEEL_PIPE_BLOCK.get()) {
-            // 管道按轴向分族
-            return 5 + state.getValue(MeteorSteelPipeBlock.FACING).getAxis().ordinal();
+        if (block instanceof PipeBlock pipe) {
+            // 管道按材质分族，同族之间才相连
+            return pipe.ctmFamily();
         }
         return 0;
     }

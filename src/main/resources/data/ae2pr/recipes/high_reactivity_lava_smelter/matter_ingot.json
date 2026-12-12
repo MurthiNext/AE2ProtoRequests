@@ -1,0 +1,23 @@
+{
+    "type": "ae2pr:high_reactivity_lava_smelter",
+    "duration": 200,
+    "durability_cost": 1,
+    "item_inputs": [
+        {
+            "item": "ae2:matter_ball",
+            "count": 64
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:liquid_strontium",
+            "amount": 144
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:matter_ingot",
+            "count": 1
+        }
+    ]
+}

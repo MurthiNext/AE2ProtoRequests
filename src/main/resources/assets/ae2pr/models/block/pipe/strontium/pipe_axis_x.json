@@ -1,0 +1,54 @@
+{
+    "parent": "block/block",
+    "textures": {
+        "particle": "ae2pr:block/pipe/particle/strontium",
+        "l0_side": "ae2pr:block/pipe/strontium/side",
+        "l0_end": "ae2pr:block/pipe/strontium/end"
+    },
+    "elements": [
+        {
+            "from": [
+                0,
+                0,
+                0
+            ],
+            "to": [
+                16,
+                16,
+                16
+            ],
+            "faces": {
+                "down": {
+                    "texture": "#l0_side",
+                    "tintindex": 0,
+                    "cullface": "down"
+                },
+                "up": {
+                    "texture": "#l0_side",
+                    "tintindex": 0,
+                    "cullface": "up"
+                },
+                "north": {
+                    "texture": "#l0_side",
+                    "tintindex": 0,
+                    "cullface": "north"
+                },
+                "south": {
+                    "texture": "#l0_side",
+                    "tintindex": 0,
+                    "cullface": "south"
+                },
+                "west": {
+                    "texture": "#l0_end",
+                    "tintindex": 0,
+                    "cullface": "west"
+                },
+                "east": {
+                    "texture": "#l0_end",
+                    "tintindex": 0,
+                    "cullface": "east"
+                }
+            }
+        }
+    ]
+}

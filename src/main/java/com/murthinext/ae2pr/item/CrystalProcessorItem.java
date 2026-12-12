@@ -15,15 +15,17 @@ public class CrystalProcessorItem extends Item {
     private static final String DESC = "tooltip.ae2pr.crystal_processor.desc";
 
     private final String tier;
+    private final Voltage effect;
 
-    public CrystalProcessorItem(Properties properties, String tier) {
+    public CrystalProcessorItem(Properties properties, String tier, Voltage effect) {
         super(properties);
         this.tier = tier;
+        this.effect = effect;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(DESC).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Voltage.circuit(tier));
+        tooltip.add(Voltage.circuit(tier, effect));
     }
 }

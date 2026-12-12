@@ -1,0 +1,35 @@
+{
+    "type": "ae2pr:high_reactivity_lava_smelter",
+    "duration": 200,
+    "durability_cost": 4,
+    "item_inputs": [
+        {
+            "tag": "forge:ingots/matter",
+            "count": 16
+        },
+        {
+            "item": "ae2:singularity",
+            "count": 256
+        },
+        {
+            "item": "minecraft:netherite_scrap",
+            "count": 2
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:liquid_barium",
+            "amount": 72
+        },
+        {
+            "fluid": "ae2pr:liquid_crystaline",
+            "amount": 144
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:dense_alloy_ingot",
+            "count": 1
+        }
+    ]
+}

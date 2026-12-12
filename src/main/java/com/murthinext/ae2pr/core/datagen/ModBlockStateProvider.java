@@ -4,7 +4,7 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
-import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
+import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
@@ -66,7 +66,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                         block,
                         existing(resolveModelPath(path, def)),
                         def.assets().uvLock());
-            case PIPE -> pipe(block, path);
+            case PIPE -> pipe(block, resolveModelPath(path, def));
             case MACHINE -> machine(block, path);
             case ASSEMBLY_UNIT -> active(block, path);
             case LIT -> lit(block, existing(resolveModelPath(path, def)));
@@ -91,8 +91,6 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             horizontal4(block, existing("block/" + path), true);
         } else if (block == NamingFactory.definition().block()) {
             horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
-        } else if (block instanceof MeteorSteelPipeBlock) {
-            pipe(block, path);
         } else if (CrystalAssemblyLine.isUnit(block)) {
             active(block, path);
         } else if (block == CrystalReactor.definition().block()) {
@@ -169,8 +167,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         }
     }
 
-    private void pipe(Block block, String path) {
-        String base = "block/" + path + "/" + path + "_axis_";
+    private void pipe(Block block, String modelPath) {
+        String base = modelPath + "_axis_";
         ModelFile x = existing(base + "x");
         ModelFile y = existing(base + "y");
         ModelFile z = existing(base + "z");
@@ -181,7 +179,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 case Y -> y;
                 case Z -> z;
             };
-            builder.partialState().with(MeteorSteelPipeBlock.FACING, facing).setModels(new ConfiguredModel(model));
+            builder.partialState().with(PipeBlock.FACING, facing).setModels(new ConfiguredModel(model));
         }
     }
 

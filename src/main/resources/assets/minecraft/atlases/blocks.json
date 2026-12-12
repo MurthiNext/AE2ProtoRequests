@@ -226,7 +226,19 @@
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/meteor_steel_pipe_block/side_ctm"
+            "resource": "ae2pr:ctm/pipe/meteor_steel/side_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/pipe/meteor_steel/end_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/pipe/strontium/side_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/pipe/strontium/end_ctm"
         },
         {
             "type": "single",

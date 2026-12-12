@@ -18,16 +18,18 @@ public class ComputationCellComponentItem extends Item {
     private static final String LIMIT_DESC = "tooltip.ae2pr.computation_cell_component_256tops.desc";
 
     private final String circuit;
+    private final Voltage effect;
 
-    public ComputationCellComponentItem(Properties properties, String circuit) {
+    public ComputationCellComponentItem(Properties properties, String circuit, Voltage effect) {
         super(properties);
         this.circuit = circuit;
+        this.effect = effect;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable(AEV.equals(circuit) ? LIMIT_DESC : DESC)
-                .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Voltage.circuit(circuit));
+        tooltip.add(
+                Component.translatable(AEV.equals(circuit) ? LIMIT_DESC : DESC).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Voltage.circuit(circuit, effect));
     }
 }

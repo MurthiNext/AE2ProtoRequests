@@ -10,13 +10,14 @@ import com.murthinext.ae2pr.api.def.ItemModel;
 import com.murthinext.ae2pr.api.def.LootSpec;
 import com.murthinext.ae2pr.api.def.ToolTier;
 import com.murthinext.ae2pr.api.material.Form;
+import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
 import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
-import com.murthinext.ae2pr.block.feature.MeteorSteelPipeBlock;
+import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
@@ -25,13 +26,14 @@ import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Storage;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Tier;
 import com.murthinext.ae2pr.block.ore.MeteoriteOreBlock;
-import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -99,7 +101,8 @@ public final class ModBlocks {
     public static BlockSet<SculkCrystalClusterBlock> SCULK_CRYSTAL_CLUSTER;
     public static BlockSet<Block> SCULK_CRYSTAL_BLOCK;
     public static BlockSet<Block> METEOR_STEEL_BLOCK;
-    public static BlockSet<MeteorSteelPipeBlock> METEOR_STEEL_PIPE_BLOCK;
+    public static BlockSet<PipeBlock> METEOR_STEEL_PIPE_BLOCK;
+    public static BlockSet<PipeBlock> STRONTIUM_PIPE_BLOCK;
     public static BlockSet<Block> ZIRCON_BLOCK;
     public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
@@ -361,14 +364,10 @@ public final class ModBlocks {
                 .toolTier(ToolTier.STONE)
                 .register();
 
-        METEOR_STEEL_PIPE_BLOCK = REGISTRY.define("meteor_steel_pipe_block")
-                .group(BlockGroup.FEATURE)
-                .block(MeteorSteelPipeBlock::new)
-                .model(BlockModel.PIPE)
-                .itemModel(ItemModel.PARENT)
-                .itemParent("block/meteor_steel_pipe_block/meteor_steel_pipe_block_axis_y")
-                .toolTier(ToolTier.STONE)
-                .register();
+        METEOR_STEEL_PIPE_BLOCK =
+                pipe("meteor_steel_pipe_block", "meteor_steel", () -> ModMaterials.METEOR_STEEL, 5, MapColor.METAL);
+        STRONTIUM_PIPE_BLOCK =
+                pipe("strontium_pipe_block", "strontium", () -> ModMaterials.STRONTIUM, 17, MapColor.QUARTZ);
 
         ZIRCON_BLOCK = REGISTRY.define("zircon_block")
                 .group(BlockGroup.STORAGE_BLOCK)
@@ -484,6 +483,22 @@ public final class ModBlocks {
                 .group(BlockGroup.MACHINE_PART)
                 .block(() -> new MachinePartBlock(tier, storage, output))
                 .model(BlockModel.FACING6)
+                .register();
+    }
+
+    // 管道：模型按材质分目录，颜色由材质 tint 决定
+    private static BlockSet<PipeBlock> pipe(
+            String path, String material, Supplier<Material> supplier, int ctmFamily, MapColor mapColor) {
+        String model = "block/pipe/" + material + "/pipe";
+        return REGISTRY.define(path)
+                .group(BlockGroup.FEATURE)
+                .properties(() -> BlockProperties.metal(mapColor))
+                .block(properties -> new PipeBlock(properties, supplier, ctmFamily))
+                .model(BlockModel.PIPE)
+                .modelPath(model)
+                .itemModel(ItemModel.PARENT)
+                .itemParent(model + "_axis_y")
+                .toolTier(ToolTier.STONE)
                 .register();
     }
 
