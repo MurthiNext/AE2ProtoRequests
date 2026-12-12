@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssem
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
+import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -54,5 +55,12 @@ public final class ModBlockEntities {
                     "molecular_assembly_core",
                     () -> BlockEntityType.Builder.of(
                                     MolecularAssemblyCoreBlockEntity::new, ModBlocks.MOLECULAR_ASSEMBLY_CORE.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<BuddingAcceleratorBlockEntity>> BUDDING_ACCELERATOR =
+            BLOCK_ENTITIES.register(
+                    "budding_accelerator",
+                    () -> BlockEntityType.Builder.of(
+                                    BuddingAcceleratorBlockEntity::new, ModBlocks.BUDDING_ACCELERATOR.get())
                             .build(null));
 }

@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_reactor;
 
 import com.murthinext.ae2pr.core.config.ExtraConfig;
+import com.murthinext.ae2pr.core.registry.BuddingTable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -120,7 +121,7 @@ final class Core extends BlockEntity {
                     0.6F,
                     0.8F + random.nextFloat() * 0.4F);
         }
-        level.setBlock(pos, BuddingBlocks.roll(random), Block.UPDATE_ALL);
+        level.setBlock(pos, BuddingTable.roll(random), Block.UPDATE_ALL);
     }
 
     private void finish(Level level, RandomSource random) {
@@ -130,7 +131,7 @@ final class Core extends BlockEntity {
         setChanged();
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
         // 反应结束：核心自身也转为母岩
-        level.setBlock(worldPosition, BuddingBlocks.roll(random), Block.UPDATE_ALL);
+        level.setBlock(worldPosition, BuddingTable.roll(random), Block.UPDATE_ALL);
     }
 
     @Override

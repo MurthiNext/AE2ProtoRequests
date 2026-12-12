@@ -57,6 +57,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         switch (def.assets().model()) {
             case SIMPLE -> simpleBlock(block, existing(resolveModelPath(path, def)));
             case FACING6 -> facing6(block, existing(resolveModelPath(path, def)));
+            case TOP_FACING -> topFacing(block, existing(resolveModelPath(path, def)));
             case FORMED6 -> {
                 String base = resolveModelPath(path, def);
                 formed6(block, existing(base), existing(base + "_formed"));
@@ -135,6 +136,23 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         VariantBlockStateBuilder builder = getVariantBuilder(block);
         for (Direction facing : Direction.values()) {
             builder.partialState().with(MachinePartBlock.FACING, facing).setModels(rotated(model, facing));
+        }
+    }
+
+    // 正面位于模型顶面，按 AE2 催生器的角度映射旋转
+    private void topFacing(Block block, ModelFile model) {
+        VariantBlockStateBuilder builder = getVariantBuilder(block);
+        for (Direction facing : Direction.values()) {
+            ConfiguredModel.Builder<?> entry = ConfiguredModel.builder().modelFile(model);
+            switch (facing) {
+                case DOWN -> entry.rotationX(180);
+                case NORTH -> entry.rotationX(90);
+                case SOUTH -> entry.rotationX(90).rotationY(180);
+                case EAST -> entry.rotationX(90).rotationY(90);
+                case WEST -> entry.rotationX(90).rotationY(270);
+                default -> {}
+            }
+            builder.partialState().with(BlockStateProperties.FACING, facing).setModels(entry.build());
         }
     }
 

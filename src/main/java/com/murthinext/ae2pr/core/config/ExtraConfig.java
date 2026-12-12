@@ -14,6 +14,11 @@ public final class ExtraConfig {
     public static final double NAMING_FACTORY_MAX_POWER = 16000.0;
     public static final double NAMING_FACTORY_ENERGY_PER_ITEM = 250.0;
 
+    // 母岩催生器
+    public static final double BUDDING_ACCELERATOR_POWER_PER_TICK = 8.0;
+    public static final int BUDDING_ACCELERATOR_INTERVAL_TICKS = 20;
+    public static final int BUDDING_ACCELERATOR_CHANCE_DENOMINATOR = 3;
+
     // 熔岩冶炼炉
     public static final int HIGH_REACTIVITY_LAVA_SMELTER_BASE_PARALLEL = 64;
     public static final double HIGH_REACTIVITY_LAVA_SMELTER_PASSIVE_ENERGY = 1000.0;

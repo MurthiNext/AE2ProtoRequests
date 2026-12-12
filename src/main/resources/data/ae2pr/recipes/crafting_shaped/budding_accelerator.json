@@ -1,0 +1,25 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "ABA",
+        "DCD",
+        "ABA"
+    ],
+    "key": {
+        "A": {
+            "tag": "forge:ingots/amethyst_steel"
+        },
+        "B": {
+            "item": "ae2:fluix_glass_cable"
+        },
+        "C": {
+            "item": "ae2:growth_accelerator"
+        },
+        "D": {
+            "tag": "ae2pr:circuits/past/ex0"
+        }
+    },
+    "result": {
+        "item": "ae2pr:budding_accelerator"
+    }
+}

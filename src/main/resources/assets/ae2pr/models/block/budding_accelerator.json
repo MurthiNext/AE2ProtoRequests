@@ -1,0 +1,9 @@
+{
+    "parent": "block/cube_bottom_top",
+    "textures": {
+        "top": "ae2pr:block/budding_accelerator/front",
+        "bottom": "ae2pr:block/budding_accelerator/back",
+        "side": "ae2pr:block/budding_accelerator/side",
+        "particle": "ae2pr:block/budding_accelerator/side"
+    }
+}

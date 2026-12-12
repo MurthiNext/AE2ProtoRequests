@@ -6,6 +6,7 @@ package com.murthinext.ae2pr.api.def;
 public enum BlockModel {
     SIMPLE,
     FACING6,
+    TOP_FACING,
     FORMED6,
     HORIZONTAL4,
     PIPE,

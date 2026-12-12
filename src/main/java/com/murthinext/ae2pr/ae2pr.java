@@ -17,15 +17,16 @@ import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
-import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
-import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
-import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
-import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePart;
-import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
+import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
+import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
+import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
+import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePart;
+import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.effect.ItemEffect;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
@@ -143,10 +144,16 @@ public class ae2pr {
             var quantumInterfaceType = ModBlockEntities.QUANTUM_ENTANGLEMENT_INTERFACE.get();
             ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE
                     .get()
-                    .setBlockEntity(
-                            QuantumEntanglementInterfaceBlockEntity.class, quantumInterfaceType, null, null);
+                    .setBlockEntity(QuantumEntanglementInterfaceBlockEntity.class, quantumInterfaceType, null, null);
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     quantumInterfaceType, ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.item());
+
+            var buddingAcceleratorType = ModBlockEntities.BUDDING_ACCELERATOR.get();
+            ModBlocks.BUDDING_ACCELERATOR
+                    .get()
+                    .setBlockEntity(BuddingAcceleratorBlockEntity.class, buddingAcceleratorType, null, null);
+            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
+                    buddingAcceleratorType, ModBlocks.BUDDING_ACCELERATOR.item());
 
             NamingFactory.bindBlockEntity();
 

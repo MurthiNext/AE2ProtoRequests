@@ -29,6 +29,7 @@ import com.murthinext.ae2pr.block.ore.MeteoriteOreBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
+import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlock;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
@@ -106,6 +107,7 @@ public final class ModBlocks {
     public static BlockSet<Block> ZIRCON_BLOCK;
     public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
+    public static BlockSet<BuddingAcceleratorBlock> BUDDING_ACCELERATOR;
     public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
     public static BlockSet<Block> HIGH_ENERGY_CORE;
     public static BlockSet<Block> HYPER_ENERGY_CORE;
@@ -119,6 +121,7 @@ public final class ModBlocks {
         registerOres();
         registerSculk();
         registerStorage();
+        registerDevices();
     }
 
     private static void registerAssemblyLine() {
@@ -424,6 +427,16 @@ public final class ModBlocks {
                 .group(BlockGroup.CASING)
                 .properties(BlockProperties::stone)
                 .disassemblable()
+                .toolTier(ToolTier.STONE)
+                .register();
+    }
+
+    private static void registerDevices() {
+        BUDDING_ACCELERATOR = REGISTRY.define("budding_accelerator")
+                .group(BlockGroup.NONE)
+                .properties(() -> BlockProperties.metal(MapColor.COLOR_BLUE))
+                .block(BuddingAcceleratorBlock::new)
+                .model(BlockModel.TOP_FACING)
                 .toolTier(ToolTier.STONE)
                 .register();
     }

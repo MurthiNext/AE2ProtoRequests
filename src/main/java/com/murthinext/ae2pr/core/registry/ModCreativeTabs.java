@@ -112,6 +112,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SKY_DOME_ANNIHILATION_PLANE.get());
                         output.accept(ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.item());
                         output.accept(ModItems.QUANTUM_ENTANGLEMENT_INTERFACE_PART.get());
+                        output.accept(ModBlocks.BUDDING_ACCELERATOR.item());
 
                         // 单方块机器
                         output.accept(ModMachines.namingFactory().item());
