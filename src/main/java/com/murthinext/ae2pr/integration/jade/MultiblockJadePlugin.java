@@ -66,7 +66,9 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
             ModMachines.matterPhaseTransformer().id(),
             0xFF62D0DA,
             ModMachines.multiFactory().id(),
-            0xFFA47BD6);
+            0xFFA47BD6,
+            ModMachines.matterRefiningPool().id(),
+            0xFF62D0DA);
 
     private final ServerData serverData = new ServerData();
     private final ComponentProvider componentProvider = new ComponentProvider();

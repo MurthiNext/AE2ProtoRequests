@@ -52,6 +52,8 @@ public final class MachineCTM implements CTMBinding {
             Ids.of("block/controller_casing/filter_press");
     private static final ResourceLocation INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING =
             Ids.of("block/controller_casing/integrated_mass_fabricator");
+    private static final ResourceLocation MATTER_REFINING_POOL_CONTROLLER_CASING =
+            Ids.of("block/controller_casing/matter_refining_pool");
     public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("block/crystal_workstation/panel_face");
 
     private MachineCTM() {}
@@ -93,6 +95,7 @@ public final class MachineCTM implements CTMBinding {
                 MULTI_FACTORY_CONTROLLER_CASING,
                 FILTER_PRESS_CONTROLLER_CASING,
                 INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING,
+                MATTER_REFINING_POOL_CONTROLLER_CASING,
                 WORKSTATION_PANEL_INNER)) {
             CTMTextures.registerSprite(base);
         }
@@ -253,6 +256,9 @@ public final class MachineCTM implements CTMBinding {
         if (state.is(ModMachines.filterPress().block()) && state.getValue(MachineBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIUM_IRON;
         }
+        if (state.is(ModMachines.matterRefiningPool().block()) && state.getValue(MachineBlock.FORMED)) {
+            return MachinePartFacade.ZIRCONIA;
+        }
         if (state.is(ModMachines.integratedMassFabricator().block()) && state.getValue(MachineBlock.FORMED)) {
             return MachinePartFacade.STABILITY;
         }
@@ -305,6 +311,9 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModMachines.integratedMassFabricator().block()) {
             return CTMTextures.baseSprite(INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING);
+        }
+        if (block == ModMachines.matterRefiningPool().block()) {
+            return CTMTextures.baseSprite(MATTER_REFINING_POOL_CONTROLLER_CASING);
         }
         if (block == ModMachines.crystalWorkstation().block()) {
             return CTMTextures.baseSprite(CRYSTAL_WORKSTATION_CONTROLLER_CASING);

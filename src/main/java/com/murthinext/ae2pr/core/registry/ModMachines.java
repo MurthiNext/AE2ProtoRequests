@@ -12,6 +12,7 @@ import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityL
 import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricator;
 import com.murthinext.ae2pr.machine.jig.Jig;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
+import com.murthinext.ae2pr.machine.matter_refining_pool.MatterRefiningPool;
 import com.murthinext.ae2pr.machine.multi_factory.MultiFactory;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import java.util.List;
@@ -37,6 +38,7 @@ public final class ModMachines {
                 CrystalWorkstation.register(),
                 MultiFactory.register(),
                 IntegratedMassFabricator.register(),
+                MatterRefiningPool.register(),
                 NamingFactory.register(),
                 CrystalReactor.register());
     }
@@ -79,6 +81,10 @@ public final class ModMachines {
 
     public static SingleblockMachineDefinition<?> namingFactory() {
         return NamingFactory.definition();
+    }
+
+    public static MultiblockMachineDefinition<?> matterRefiningPool() {
+        return MatterRefiningPool.definition();
     }
 
     public static List<MachineDefinition<?>> all() {

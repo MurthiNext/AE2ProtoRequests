@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.multiblock;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
+import com.murthinext.ae2pr.block.feature.PipeBlock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -217,7 +218,12 @@ public abstract class StructurePredicate {
 
     // 机壳格：接受机壳或任意仓室，ME 接入仓最多 1 个
     public static StructurePredicate casingWithParts(Block casing) {
-        StructurePredicate predicate = blocks(casing);
+        return casingWithParts(casing, 0);
+    }
+
+    // 机壳格：可额外要求结构内保留的最少机壳本体数量
+    public static StructurePredicate casingWithParts(Block casing, int minCasingCount) {
+        StructurePredicate predicate = blocks(casing).minCount(minCasingCount);
         for (Block part : StructureHooks.parts()) {
             predicate = predicate.or(blocks(part));
         }
@@ -225,6 +231,11 @@ public abstract class StructurePredicate {
         return networkAccessHatch == null
                 ? predicate
                 : predicate.or(blocks(networkAccessHatch).maxCount(1));
+    }
+
+    // 管道格：按实际连接纹理判定相邻管段是否连通，朝向提示仅用于搭建与预览摆姿
+    public static StructurePredicate pipe(Block pipe, RelativeDirection... orientAxes) {
+        return new Pipe(pipe, orientAxes);
     }
 
     // 模块插槽：接受基础方块或提供允许功能的模块方块
@@ -267,6 +278,50 @@ public abstract class StructurePredicate {
         @Override
         public List<Block> previewBlocks() {
             return List.copyOf(blocks);
+        }
+    }
+
+    // 管道谓词：与连接纹理共用判定，相邻管段只要任一方轴向匹配即视为已连接
+    private static final class Pipe extends StructurePredicate {
+
+        private final Block pipe;
+
+        private Pipe(Block pipe, RelativeDirection... orientAxes) {
+            this.pipe = pipe;
+            if (orientAxes.length > 0) {
+                axis(orientAxes);
+            }
+        }
+
+        @Nullable
+        @Override
+        public StructurePredicate testBlock(Level level, BlockPos pos, BlockState state) {
+            if (!state.is(pipe)) {
+                return null;
+            }
+            for (Direction dir : Direction.values()) {
+                BlockState neighbor = level.getBlockState(pos.relative(dir));
+                if (neighbor.getBlock() == pipe && !connects(state, neighbor, dir)) {
+                    return null;
+                }
+            }
+            return this;
+        }
+
+        @Override
+        public StructurePredicate test(Level level, BlockPos pos, BlockState state, StructureOrientation orientation) {
+            return testBlock(level, pos, state);
+        }
+
+        @Override
+        public List<Block> previewBlocks() {
+            return List.of(pipe);
+        }
+
+        private static boolean connects(BlockState self, BlockState neighbor, Direction dir) {
+            Direction.Axis axis = dir.getAxis();
+            return axis == self.getValue(PipeBlock.FACING).getAxis()
+                    || axis == neighbor.getValue(PipeBlock.FACING).getAxis();
         }
     }
 

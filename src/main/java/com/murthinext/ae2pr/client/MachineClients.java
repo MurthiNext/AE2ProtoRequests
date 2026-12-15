@@ -20,6 +20,7 @@ import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityL
 import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricatorClient;
 import com.murthinext.ae2pr.machine.jig.JigClient;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerClient;
+import com.murthinext.ae2pr.machine.matter_refining_pool.MatterRefiningPoolClient;
 import com.murthinext.ae2pr.machine.multi_factory.MultiFactoryClient;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import com.murthinext.nextui.client.GuiTheme;
@@ -52,6 +53,7 @@ public final class MachineClients {
         CrystalWorkstationClient.registerScreen();
         MultiFactoryClient.registerScreen();
         IntegratedMassFabricatorClient.registerScreen();
+        MatterRefiningPoolClient.registerScreen();
         NamingFactoryClient.registerScreen();
     }
 

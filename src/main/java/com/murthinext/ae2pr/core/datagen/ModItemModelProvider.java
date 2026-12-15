@@ -32,6 +32,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "high_reactivity_lava_smelter",
             "jig",
             "matter_phase_transformer",
+            "matter_refining_pool",
             "multi_factory",
             "naming_factory");
 

@@ -77,6 +77,7 @@
         "ae2pr:crystal_workstation",
         "ae2pr:multi_factory",
         "ae2pr:integrated_mass_fabricator",
+        "ae2pr:matter_refining_pool",
         "ae2pr:naming_factory",
         "ae2pr:redstone_requester"
     ]

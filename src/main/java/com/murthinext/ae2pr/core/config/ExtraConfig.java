@@ -52,6 +52,9 @@ public final class ExtraConfig {
     // 集成式质量发生器
     public static final int INTEGRATED_MASS_FABRICATOR_BASE_PARALLEL = 64;
 
+    // 物质精炼池
+    public static final int MATTER_REFINING_POOL_BASE_PARALLEL = 64;
+
     // 水晶反应器
     public static final int CRYSTAL_REACTOR_SOUNDS_PER_TICK = 2;
     public static final int CRYSTAL_REACTOR_RADIUS = 8;

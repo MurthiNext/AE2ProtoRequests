@@ -40,6 +40,8 @@ navigation:
 
 [压滤机](filter_press.md)，第二步。
 
+[物质精炼池](matter_refining_pool.md)，在池中完成物质的精炼。
+
 [集成式质量发生器](integrated_mass_fabricator.md)，跨步有点大，但确实实用。
 
 ## 支线内容
