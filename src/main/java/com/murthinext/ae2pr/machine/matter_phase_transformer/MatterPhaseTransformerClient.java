@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.client.MachineModeButton;
+import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.client.MachineClients;
 import com.murthinext.ae2pr.client.MachineClients.Style;
 import com.murthinext.ae2pr.client.MachineProcessingSounds;
@@ -19,9 +19,9 @@ public final class MatterPhaseTransformerClient {
                 Style.ember(ModGuide.MATTER_PHASE_TRANSFORMER_PAGE, 0xFFC46B)
                         .withModeIcons(Map.of(
                                 OperatingMode.MELTING,
-                                        new MachineModeButton.TextureIcon(Ids.of("textures/gui/melting.png")),
+                                        new MultiblockModeButton.TextureIcon(Ids.of("textures/gui/melting.png")),
                                 OperatingMode.MIXING,
-                                        new MachineModeButton.TextureIcon(Ids.of("textures/gui/mixing.png")))),
+                                        new MultiblockModeButton.TextureIcon(Ids.of("textures/gui/mixing.png")))),
                 controller -> {
                     controller.clientTick();
                     MachineProcessingSounds.tick(controller, MachineProcessingSounds.Type.MATTER_PHASE_TRANSFORMER);

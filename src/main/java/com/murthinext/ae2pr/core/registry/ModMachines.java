@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamber;

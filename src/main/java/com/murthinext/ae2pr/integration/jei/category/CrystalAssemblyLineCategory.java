@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
 import mezz.jei.api.helpers.IGuiHelper;
@@ -14,10 +14,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-public class CrystalAssemblyLineCategory extends AbstractMachineCategory<MachineRecipe> {
+public class CrystalAssemblyLineCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
 
-    public static final RecipeType<MachineRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "crystal_assembly_line", MachineRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "crystal_assembly_line", SimpleMultiblockRecipe.class);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PADDING = 4;
@@ -48,7 +48,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Machine
     }
 
     @Override
-    public RecipeType<MachineRecipe> getRecipeType() {
+    public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
         return RECIPE_TYPE;
     }
 
@@ -104,7 +104,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Machine
 
     // 装配线只展示一个产物，超出部分单独提示
     @Override
-    protected void drawInfo(GuiGraphics graphics, MachineRecipe recipe) {
+    protected void drawInfo(GuiGraphics graphics, SimpleMultiblockRecipe recipe) {
         var font = Minecraft.getInstance().font;
         graphics.drawString(font, JeiRecipeInfo.duration(recipe.getDuration()), PADDING, INFO_Y, COLOR_TEXT, false);
         graphics.drawString(

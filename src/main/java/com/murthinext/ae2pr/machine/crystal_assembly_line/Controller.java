@@ -1,13 +1,13 @@
 package com.murthinext.ae2pr.machine.crystal_assembly_line;
 
 import com.murthinext.ae2pr.api.machine.MachineStat;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
-import com.murthinext.ae2pr.api.machine.port.InputGroup;
-import com.murthinext.ae2pr.api.machine.port.MachinePart;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.port.InputGroup;
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
-import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.core.config.ExtraConfig;

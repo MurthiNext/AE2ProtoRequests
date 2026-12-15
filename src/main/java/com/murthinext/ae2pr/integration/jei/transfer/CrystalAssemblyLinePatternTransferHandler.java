@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.integration.jei.transfer;
 import appeng.api.stacks.GenericStack;
 import appeng.integration.modules.jeirei.EncodingHelper;
 import appeng.menu.me.items.PatternEncodingTermMenu;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("removal")
 public class CrystalAssemblyLinePatternTransferHandler
-        implements IRecipeTransferHandler<PatternEncodingTermMenu, MachineRecipe> {
+        implements IRecipeTransferHandler<PatternEncodingTermMenu, SimpleMultiblockRecipe> {
 
     @Override
     public Class<? extends PatternEncodingTermMenu> getContainerClass() {
@@ -35,7 +35,7 @@ public class CrystalAssemblyLinePatternTransferHandler
     }
 
     @Override
-    public RecipeType<MachineRecipe> getRecipeType() {
+    public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
         return CrystalAssemblyLineCategory.RECIPE_TYPE;
     }
 
@@ -43,7 +43,7 @@ public class CrystalAssemblyLinePatternTransferHandler
     @Override
     public IRecipeTransferError transferRecipe(
             PatternEncodingTermMenu menu,
-            MachineRecipe recipe,
+            SimpleMultiblockRecipe recipe,
             IRecipeSlotsView slotsView,
             Player player,
             boolean maxTransfer,
@@ -55,7 +55,7 @@ public class CrystalAssemblyLinePatternTransferHandler
         return null;
     }
 
-    private static List<List<GenericStack>> inputs(MachineRecipe recipe) {
+    private static List<List<GenericStack>> inputs(SimpleMultiblockRecipe recipe) {
         List<List<GenericStack>> inputs = new ArrayList<>();
         for (ItemInput input : recipe.getItemInputs()) {
             if (input.catalyst()) {
@@ -78,7 +78,7 @@ public class CrystalAssemblyLinePatternTransferHandler
         return inputs;
     }
 
-    private static List<GenericStack> outputs(MachineRecipe recipe) {
+    private static List<GenericStack> outputs(SimpleMultiblockRecipe recipe) {
         return recipe.getItemOutputs().stream()
                 .map(ItemOutput::stack)
                 .map(GenericStack::fromItemStack)

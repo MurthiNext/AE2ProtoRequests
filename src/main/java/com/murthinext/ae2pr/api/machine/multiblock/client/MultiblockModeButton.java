@@ -1,6 +1,7 @@
-package com.murthinext.ae2pr.api.machine.client;
+package com.murthinext.ae2pr.api.machine.multiblock.client;
 
-import com.murthinext.ae2pr.api.machine.Mode;
+import com.murthinext.ae2pr.api.machine.client.GuiTextures;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.nextui.client.GuiTooltips;
 import com.murthinext.nextui.client.IconButton;
 import java.util.Map;
@@ -12,20 +13,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-public final class MachineModeButton extends AbstractButton {
+public final class MultiblockModeButton extends AbstractButton {
 
-    private final Map<Mode, Icon> icons;
+    private final Map<MultiblockMode, Icon> icons;
     private final Runnable onPress;
     private Icon icon;
 
-    public MachineModeButton(int x, int y, Mode mode, Map<Mode, Icon> icons, Runnable onPress) {
+    public MultiblockModeButton(int x, int y, MultiblockMode mode, Map<MultiblockMode, Icon> icons, Runnable onPress) {
         super(x, y, IconButton.SIZE, IconButton.SIZE, Component.empty());
         this.icons = icons;
         this.onPress = onPress;
         setMode(mode);
     }
 
-    public void setMode(Mode mode) {
+    public void setMode(MultiblockMode mode) {
         icon = Objects.requireNonNull(icons.get(mode), "Missing machine mode icon: " + mode.id());
         setMessage(Component.translatable("gui.ae2pr.multiblock.mode", mode.displayName()));
     }

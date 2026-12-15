@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.api.machine;
 
 import com.murthinext.ae2pr.api.def.BlockSet;
-import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -31,19 +30,16 @@ public abstract class MachineDefinition<E extends BlockEntity> {
     private final MenuHandle<E, ?> menu;
 
     private final int speedUpgrades;
-    private final List<Mode> modes;
 
     protected MachineDefinition(
             String id,
             String entityId,
             Class<E> entityClass,
             @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            int speedUpgrades,
-            List<Mode> modes) {
+            int speedUpgrades) {
         this.id = id;
         this.entityClass = entityClass;
         this.speedUpgrades = speedUpgrades;
-        this.modes = modes;
         this.block = registerBlock(id, this::createBlock);
         this.item = MachineRegistries.items().register(id, () -> new BlockItem(block(), new Item.Properties()));
         this.blockEntityType = registerBlockEntity(
@@ -61,12 +57,10 @@ public abstract class MachineDefinition<E extends BlockEntity> {
             RegistryObject<? extends Block> block,
             @Nullable RegistryObject<BlockItem> item,
             @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            int speedUpgrades,
-            List<Mode> modes) {
+            int speedUpgrades) {
         this.id = id;
         this.entityClass = entityClass;
         this.speedUpgrades = speedUpgrades;
-        this.modes = modes;
         this.block = block;
         this.item = item == null
                 ? MachineRegistries.items().register(id, () -> new BlockItem(block(), new Item.Properties()))
@@ -104,14 +98,7 @@ public abstract class MachineDefinition<E extends BlockEntity> {
             @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
             int speedUpgrades) {
         return new MachineDefinition<>(
-                block.id(),
-                entityId,
-                entityClass,
-                block.holder(),
-                block.itemHolder(),
-                menuFactory,
-                speedUpgrades,
-                List.of()) {
+                block.id(), entityId, entityClass, block.holder(), block.itemHolder(), menuFactory, speedUpgrades) {
             @Override
             protected Block createBlock() {
                 return block.get();
@@ -162,10 +149,6 @@ public abstract class MachineDefinition<E extends BlockEntity> {
 
     public final int speedUpgrades() {
         return speedUpgrades;
-    }
-
-    public final List<Mode> modes() {
-        return modes;
     }
 
     @Nullable

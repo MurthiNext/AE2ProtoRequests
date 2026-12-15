@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.client.MachineModeButton;
+import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.client.MachineClients;
 import com.murthinext.ae2pr.client.MachineClients.Style;
 import com.murthinext.ae2pr.client.MachineProcessingSounds;
@@ -31,9 +31,9 @@ public final class CrystalWorkstationClient {
                 Style.crystal(ModGuide.CRYSTAL_WORKSTATION_PAGE, 0x8EE6E0)
                         .withModeIcons(Map.of(
                                 OperatingMode.ETCHING,
-                                        new MachineModeButton.TextureIcon(Ids.of("textures/gui/etching.png")),
+                                        new MultiblockModeButton.TextureIcon(Ids.of("textures/gui/etching.png")),
                                 OperatingMode.CUTTING,
-                                        new MachineModeButton.TextureIcon(Ids.of("textures/gui/cutting.png")))),
+                                        new MultiblockModeButton.TextureIcon(Ids.of("textures/gui/cutting.png")))),
                 controller -> {
                     controller.tickTide();
                     Shell.update(controller);

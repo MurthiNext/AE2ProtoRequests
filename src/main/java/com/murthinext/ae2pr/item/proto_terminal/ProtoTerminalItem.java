@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal;
 
 import com.murthinext.ae2pr.api.ClientHooks;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.item.proto_terminal.multiblock.Assembler;
 import com.murthinext.ae2pr.item.proto_terminal.screen.TerminalScreen;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +34,9 @@ public class ProtoTerminalItem extends Item {
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Player player = context.getPlayer();
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
-        if (player == null || !player.isShiftKeyDown() || !(state.getBlock() instanceof MachineBlock<?> machine)) {
+        if (player == null
+                || !player.isShiftKeyDown()
+                || !(state.getBlock() instanceof MultiblockControllerBlock<?> machine)) {
             return InteractionResult.PASS;
         }
         if (context.getLevel().isClientSide) {

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
@@ -54,7 +54,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
         BlockState state = controller.getBlockState();
         BlockPos core = controller.getCorePos();
-        Direction front = state.getValue(MachineBlock.FACING);
+        Direction front = state.getValue(MultiblockControllerBlock.FACING);
         if (controller.isMirrorFront()) {
             front = front.getOpposite();
         }
@@ -62,8 +62,10 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         for (Direction normal : Direction.values()) {
             Surface surface = surface(front, normal);
             TextureAtlasSprite base = atlas.apply(surface.panel().base);
-            ResourceLocation glowTexture =
-                    surface.panel().glow(state.getValue(MachineBlock.RUNNING), state.getValue(MachineBlock.PAUSED));
+            ResourceLocation glowTexture = surface.panel()
+                    .glow(
+                            state.getValue(MultiblockControllerBlock.RUNNING),
+                            state.getValue(MultiblockControllerBlock.PAUSED));
             TextureAtlasSprite glow = glowTexture == null ? null : atlas.apply(glowTexture);
             renderSurface(
                     level, controller.getBlockPos(), core, surface, base, glow, poseStack, buffer, combinedOverlay);
@@ -113,7 +115,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                             -0.5 + normal.getStepX() * LIGHT_OFFSET,
                             -0.5 + normal.getStepY() * LIGHT_OFFSET,
                             -0.5 + normal.getStepZ() * LIGHT_OFFSET);
-                    BlockState overlayState = host ? state.setValue(MachineBlock.FACING, normal) : state;
+                    BlockState overlayState = host ? state.setValue(MultiblockControllerBlock.FACING, normal) : state;
                     var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(overlayState);
                     random.setSeed(overlayState.getSeed(cell));
                     int light = LevelRenderer.getLightColor(level, cell.relative(normal));

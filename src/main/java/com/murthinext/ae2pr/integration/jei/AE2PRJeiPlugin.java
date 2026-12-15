@@ -3,8 +3,8 @@ package com.murthinext.ae2pr.integration.jei;
 import appeng.recipes.handlers.ChargerRecipe;
 import appeng.recipes.handlers.InscriberRecipe;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.Mode;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import com.murthinext.ae2pr.integration.jei.category.*;
@@ -51,39 +51,39 @@ public class AE2PRJeiPlugin implements IModPlugin {
         return List.of(
                 new MachineCategory(
                         JigCategory.RECIPE_TYPE,
-                        ModMachines.jig().recipe().type(),
+                        ModMachines.jig().recipeType(),
                         JigCategory::new,
                         ModMachines.jig().item().getDefaultInstance()),
                 new MachineCategory(
                         FilterPressCategory.RECIPE_TYPE,
-                        ModMachines.filterPress().recipe().type(),
+                        ModMachines.filterPress().recipeType(),
                         FilterPressCategory::new,
                         ModMachines.filterPress().item().getDefaultInstance()),
                 new MachineCategory(
                         CrystalReactionChamberCategory.RECIPE_TYPE,
-                        ModMachines.crystalReactionChamber().recipe().type(),
+                        ModMachines.crystalReactionChamber().recipeType(),
                         CrystalReactionChamberCategory::new,
                         ModMachines.crystalReactionChamber().item().getDefaultInstance()),
                 new MachineCategory(
                         HighReactivityLavaSmelterCategory.RECIPE_TYPE,
-                        ModMachines.highReactivityLavaSmelter().recipe().type(),
+                        ModMachines.highReactivityLavaSmelter().recipeType(),
                         HighReactivityLavaSmelterCategory::new,
                         ModMachines.highReactivityLavaSmelter().item().getDefaultInstance()),
                 phaseTransformerCategory(MatterPhaseTransformer.MELTING),
                 phaseTransformerCategory(MatterPhaseTransformer.MIXING),
                 new MachineCategory(
                         IntegratedMassFabricatorCategory.RECIPE_TYPE,
-                        ModMachines.integratedMassFabricator().recipe().type(),
+                        ModMachines.integratedMassFabricator().recipeType(),
                         IntegratedMassFabricatorCategory::new,
                         ModMachines.integratedMassFabricator().item().getDefaultInstance()),
                 new MachineCategory(
                         CrystalAssemblyLineCategory.RECIPE_TYPE,
-                        ModMachines.crystalAssemblyLine().recipe().type(),
+                        ModMachines.crystalAssemblyLine().recipeType(),
                         CrystalAssemblyLineCategory::new,
                         ModMachines.crystalAssemblyLine().block().asItem().getDefaultInstance()));
     }
 
-    private static MachineCategory phaseTransformerCategory(Mode mode) {
+    private static MachineCategory phaseTransformerCategory(MultiblockMode mode) {
         return new MachineCategory(
                 MatterPhaseTransformerCategory.recipeType(mode),
                 mode.recipeType(),
@@ -91,7 +91,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
                 ModMachines.matterPhaseTransformer().item().getDefaultInstance());
     }
 
-    private static List<Mode> workstationModes() {
+    private static List<MultiblockMode> workstationModes() {
         return ModMachines.crystalWorkstation().modes();
     }
 
@@ -106,7 +106,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         for (MachineCategory machine : machines()) {
             registration.addRecipeCategories(machine.factory().apply(guiHelper));
         }
-        for (Mode mode : workstationModes()) {
+        for (MultiblockMode mode : workstationModes()) {
             registration.addRecipeCategories(new CrystalWorkstationCategory(guiHelper, mode));
         }
         registration.addRecipeCategories(new MultiblockPreviewCategory(guiHelper));
@@ -119,7 +119,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         for (MachineCategory machine : machines()) {
             addRecipes(registration, machine.jeiType(), machine.vanillaType());
         }
-        for (Mode mode : workstationModes()) {
+        for (MultiblockMode mode : workstationModes()) {
             addRecipes(registration, CrystalWorkstationCategory.recipeType(mode), mode.recipeType());
         }
         registration.addRecipes(MultiblockPreviewCategory.RECIPE_TYPE, MultiblockPreviewRecipe.recipes());
@@ -173,7 +173,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         for (MachineCategory machine : machines()) {
             types.put(machine.vanillaType(), machine.jeiType());
         }
-        for (Mode mode : workstationModes()) {
+        for (MultiblockMode mode : workstationModes()) {
             types.put(mode.recipeType(), CrystalWorkstationCategory.recipeType(mode));
         }
         types.put(InscriberRecipe.TYPE, AE2_INSCRIBER);

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;

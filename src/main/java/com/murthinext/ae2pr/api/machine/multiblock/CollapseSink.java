@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
 import appeng.api.stacks.AEKey;
 import java.math.BigInteger;

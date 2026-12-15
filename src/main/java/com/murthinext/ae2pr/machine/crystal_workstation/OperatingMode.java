@@ -1,17 +1,17 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.RecipeConstraints;
-import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 
-enum OperatingMode implements Mode {
+enum OperatingMode implements MultiblockMode {
     ETCHING(RecipeSpec.simple(200, workstationConstraints())),
     CUTTING(RecipeSpec.simple(200, workstationConstraints()));
 
-    private final RecipeSpec<MachineRecipe> recipe;
+    private final RecipeSpec<SimpleMultiblockRecipe> recipe;
 
-    OperatingMode(RecipeSpec<MachineRecipe> recipe) {
+    OperatingMode(RecipeSpec<SimpleMultiblockRecipe> recipe) {
         this.recipe = recipe;
     }
 
@@ -21,7 +21,7 @@ enum OperatingMode implements Mode {
     }
 
     @Override
-    public RecipeSpec<MachineRecipe> recipe() {
+    public RecipeSpec<SimpleMultiblockRecipe> recipe() {
         return recipe;
     }
 

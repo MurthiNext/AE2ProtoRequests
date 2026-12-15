@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
 
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;

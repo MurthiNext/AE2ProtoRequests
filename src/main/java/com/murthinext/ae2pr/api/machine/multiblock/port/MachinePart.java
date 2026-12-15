@@ -1,8 +1,7 @@
-package com.murthinext.ae2pr.api.machine.port;
+package com.murthinext.ae2pr.api.machine.multiblock.port;
 
 import appeng.api.stacks.AEKey;
-import com.murthinext.ae2pr.api.machine.ControllerHost;
-import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraftforge.fluids.capability.templates.FluidTank;

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 
-import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
@@ -21,7 +21,7 @@ final class Menu extends AbstractMultiblockControllerMenu<Controller> {
 
     private static final int DATA_DURABILITY = DATA_COUNT;
 
-    Menu(MachineDefinition<Controller> definition, int id, Inventory playerInventory, Controller controller) {
+    Menu(MultiblockMachineDefinition<Controller> definition, int id, Inventory playerInventory, Controller controller) {
         super(definition, id, playerInventory, controller, 1);
     }
 

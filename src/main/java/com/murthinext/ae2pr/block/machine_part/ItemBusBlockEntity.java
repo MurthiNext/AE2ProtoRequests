@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.machine_part;
 
-import com.murthinext.ae2pr.api.machine.port.MachinePart;
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.List;

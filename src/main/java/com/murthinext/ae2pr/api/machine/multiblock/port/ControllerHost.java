@@ -1,6 +1,5 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock.port;
 
-import com.murthinext.ae2pr.api.machine.port.ChannelRequest;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 

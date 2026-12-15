@@ -2,8 +2,8 @@ package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
-import com.murthinext.ae2pr.api.machine.Mode;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
 import com.murthinext.ae2pr.integration.jei.render.AnimatedTextureDrawable;
@@ -17,14 +17,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-public class CrystalWorkstationCategory extends AbstractMachineCategory<MachineRecipe> {
+public class CrystalWorkstationCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
 
-    public static final RecipeType<MachineRecipe> ETCHING =
-            RecipeType.create(ae2pr.MODID, "crystal_workstation_etching", MachineRecipe.class);
-    public static final RecipeType<MachineRecipe> CUTTING =
-            RecipeType.create(ae2pr.MODID, "crystal_workstation_cutting", MachineRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> ETCHING =
+            RecipeType.create(ae2pr.MODID, "crystal_workstation_etching", SimpleMultiblockRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> CUTTING =
+            RecipeType.create(ae2pr.MODID, "crystal_workstation_cutting", SimpleMultiblockRecipe.class);
 
-    private static final Map<Mode, RecipeType<MachineRecipe>> TYPES =
+    private static final Map<MultiblockMode, RecipeType<SimpleMultiblockRecipe>> TYPES =
             Map.of(CrystalWorkstation.ETCHING, ETCHING, CrystalWorkstation.CUTTING, CUTTING);
 
     private static final int SLOT = SlotArea.SIZE;
@@ -44,10 +44,10 @@ public class CrystalWorkstationCategory extends AbstractMachineCategory<MachineR
     private static final int WIDTH = FLUID_OUTPUT_X + SLOT + PADDING;
     private static final int HEIGHT = 96;
 
-    private final Mode mode;
+    private final MultiblockMode mode;
     private final IDrawable process;
 
-    public CrystalWorkstationCategory(IGuiHelper guiHelper, Mode mode) {
+    public CrystalWorkstationCategory(IGuiHelper guiHelper, MultiblockMode mode) {
         super(guiHelper, new ItemStack(ModMachines.crystalWorkstation().item()), WIDTH, HEIGHT);
         this.mode = mode;
         this.process = new AnimatedTextureDrawable(
@@ -58,12 +58,12 @@ public class CrystalWorkstationCategory extends AbstractMachineCategory<MachineR
                 80);
     }
 
-    public static RecipeType<MachineRecipe> recipeType(Mode mode) {
+    public static RecipeType<SimpleMultiblockRecipe> recipeType(MultiblockMode mode) {
         return Objects.requireNonNull(TYPES.get(mode), "Unknown crystal workstation mode");
     }
 
     @Override
-    public RecipeType<MachineRecipe> getRecipeType() {
+    public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
         return recipeType(mode);
     }
 

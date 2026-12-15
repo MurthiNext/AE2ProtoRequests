@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
@@ -9,8 +9,8 @@ import net.minecraft.world.item.ItemStack;
 
 public class FilterPressCategory extends AbstractSimpleMachineCategory {
 
-    public static final RecipeType<MachineRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "filter_press", MachineRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "filter_press", SimpleMultiblockRecipe.class);
 
     public FilterPressCategory(IGuiHelper guiHelper) {
         super(

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
@@ -13,10 +13,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-public class HighReactivityLavaSmelterCategory extends AbstractMachineCategory<MachineRecipe> {
+public class HighReactivityLavaSmelterCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
 
-    public static final RecipeType<MachineRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "high_reactivity_lava_smelter", MachineRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "high_reactivity_lava_smelter", SimpleMultiblockRecipe.class);
 
     private static final int WIDTH = 142;
     private static final int HEIGHT = 98;
@@ -31,7 +31,7 @@ public class HighReactivityLavaSmelterCategory extends AbstractMachineCategory<M
     }
 
     @Override
-    public RecipeType<MachineRecipe> getRecipeType() {
+    public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
         return RECIPE_TYPE;
     }
 
@@ -82,7 +82,7 @@ public class HighReactivityLavaSmelterCategory extends AbstractMachineCategory<M
     }
 
     @Override
-    protected void drawInfo(GuiGraphics graphics, MachineRecipe recipe) {
+    protected void drawInfo(GuiGraphics graphics, SimpleMultiblockRecipe recipe) {
         var font = Minecraft.getInstance().font;
         graphics.drawString(
                 font,

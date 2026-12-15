@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -42,7 +42,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             return;
         }
         BlockPos pos = controller.getBlockPos();
-        Direction facing = controller.getBlockState().getValue(MachineBlock.FACING);
+        Direction facing = controller.getBlockState().getValue(MultiblockControllerBlock.FACING);
         List<BlockPos> cells = Structure.poolCells(pos, facing, controller.isMirrorSide(), controller.isMirrorFront());
 
         int minX = Integer.MAX_VALUE;

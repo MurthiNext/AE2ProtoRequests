@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.render.AnimatedTextureDrawable;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -12,10 +12,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-public class CrystalReactionChamberCategory extends AbstractMachineCategory<MachineRecipe> {
+public class CrystalReactionChamberCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
 
-    public static final RecipeType<MachineRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "crystal_reaction_chamber", MachineRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "crystal_reaction_chamber", SimpleMultiblockRecipe.class);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PADDING = 4;
@@ -43,7 +43,7 @@ public class CrystalReactionChamberCategory extends AbstractMachineCategory<Mach
     }
 
     @Override
-    public RecipeType<MachineRecipe> getRecipeType() {
+    public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
         return RECIPE_TYPE;
     }
 

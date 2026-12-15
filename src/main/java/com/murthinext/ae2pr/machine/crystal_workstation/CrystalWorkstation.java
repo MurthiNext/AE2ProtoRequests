@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.BlockProperties;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
@@ -10,8 +10,8 @@ import net.minecraft.world.level.material.MapColor;
 
 public final class CrystalWorkstation {
 
-    public static final Mode ETCHING = OperatingMode.ETCHING;
-    public static final Mode CUTTING = OperatingMode.CUTTING;
+    public static final MultiblockMode ETCHING = OperatingMode.ETCHING;
+    public static final MultiblockMode CUTTING = OperatingMode.CUTTING;
 
     private static MultiblockMachineDefinition<Controller> definition;
 

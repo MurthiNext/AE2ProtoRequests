@@ -1,7 +1,6 @@
-package com.murthinext.ae2pr.api.machine.port;
+package com.murthinext.ae2pr.api.machine.multiblock.port;
 
 import appeng.api.networking.IManagedGridNode;
-import com.murthinext.ae2pr.api.machine.ControllerHost;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 

@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 
 import com.murthinext.ae2pr.api.BlockProperties;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
-import com.murthinext.ae2pr.api.machine.RecipeConstraints;
-import com.murthinext.ae2pr.api.machine.RecipeSpec;
-import com.murthinext.ae2pr.api.recipe.ExtraRequirement;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.ExtraRequirement;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 import java.util.OptionalInt;

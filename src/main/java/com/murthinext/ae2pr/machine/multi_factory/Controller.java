@@ -1,9 +1,9 @@
 package com.murthinext.ae2pr.machine.multi_factory;
 
-import com.murthinext.ae2pr.api.machine.ModeMachineBlockEntity;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractModeMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
-import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
-final class Controller extends ModeMachineBlockEntity<OperatingMode> {
+final class Controller extends AbstractModeMultiblockControllerBlockEntity<OperatingMode> {
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);

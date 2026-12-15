@@ -1,44 +1,15 @@
 package com.murthinext.ae2pr.api.recipe;
 
-import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.fluids.FluidStack;
-import org.jetbrains.annotations.Nullable;
 
 public final class RecipeNetwork {
 
     private RecipeNetwork() {}
-
-    public static void writeDraft(FriendlyByteBuf buffer, RecipeDraft draft) {
-        writeItemInputs(buffer, draft.itemInputs());
-        writeFluidInputs(buffer, draft.fluidInputs());
-        writeItemOutputs(buffer, draft.itemOutputs());
-        writeFluidOutputs(buffer, draft.fluidOutputs());
-        buffer.writeVarInt(draft.duration());
-        writeEnergy(buffer, draft.energy());
-        writeModuleRequirements(buffer, draft.moduleRequirements());
-        writeExtraRequirements(buffer, draft.extraRequirements());
-    }
-
-    public static RecipeDraft readDraft(FriendlyByteBuf buffer) {
-        return new RecipeDraft(
-                readItemInputs(buffer),
-                readFluidInputs(buffer),
-                readItemOutputs(buffer),
-                readFluidOutputs(buffer),
-                buffer.readVarInt(),
-                readEnergy(buffer),
-                readModuleRequirements(buffer),
-                readExtraRequirements(buffer));
-    }
 
     public static void writeItemInputs(FriendlyByteBuf buffer, List<ItemInput> inputs) {
         buffer.writeVarInt(inputs.size());
@@ -114,56 +85,5 @@ public final class RecipeNetwork {
             outputs.add(new FluidOutput(stack, buffer.readFloat()));
         }
         return outputs;
-    }
-
-    public static void writeEnergy(FriendlyByteBuf buffer, @Nullable Double energy) {
-        buffer.writeBoolean(energy != null);
-        if (energy != null) {
-            buffer.writeDouble(energy);
-        }
-    }
-
-    @Nullable
-    public static Double readEnergy(FriendlyByteBuf buffer) {
-        return buffer.readBoolean() ? buffer.readDouble() : null;
-    }
-
-    public static void writeModuleRequirements(FriendlyByteBuf buffer, List<ModuleRequirement> requirements) {
-        buffer.writeVarInt(requirements.size());
-        for (ModuleRequirement requirement : requirements) {
-            buffer.writeResourceLocation(requirement.type().id());
-            buffer.writeVarInt(requirement.minLevel());
-        }
-    }
-
-    public static List<ModuleRequirement> readModuleRequirements(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
-        List<ModuleRequirement> requirements = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            ResourceLocation moduleId = buffer.readResourceLocation();
-            ModuleType type = ModuleType.byId(moduleId);
-            if (type == null) {
-                throw new IllegalArgumentException("Unknown module: " + moduleId);
-            }
-            requirements.add(new ModuleRequirement(type, buffer.readVarInt()));
-        }
-        return requirements;
-    }
-
-    public static void writeExtraRequirements(FriendlyByteBuf buffer, Map<String, Integer> requirements) {
-        buffer.writeVarInt(requirements.size());
-        for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
-            buffer.writeUtf(entry.getKey());
-            buffer.writeVarInt(entry.getValue());
-        }
-    }
-
-    public static Map<String, Integer> readExtraRequirements(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
-        Map<String, Integer> requirements = new LinkedHashMap<>(size);
-        for (int i = 0; i < size; i++) {
-            requirements.put(buffer.readUtf(), buffer.readVarInt());
-        }
-        return requirements;
     }
 }

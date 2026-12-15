@@ -176,9 +176,7 @@ public class MaterialRecipeProvider extends RecipeProvider {
 
         @Override
         public RecipeSerializer<?> getType() {
-            return ModMachines.matterPhaseTransformer()
-                    .recipe(MatterPhaseTransformer.MELTING)
-                    .serializer();
+            return ModMachines.matterPhaseTransformer().recipeSerializer(MatterPhaseTransformer.MELTING);
         }
 
         @Override

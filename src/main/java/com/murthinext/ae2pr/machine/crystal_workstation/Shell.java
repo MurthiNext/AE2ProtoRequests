@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -109,11 +109,15 @@ final class Shell {
             signature |= 4;
         }
         return signature
-                | controller.getBlockState().getValue(MachineBlock.FACING).ordinal() << 3;
+                | controller
+                                .getBlockState()
+                                .getValue(MultiblockControllerBlock.FACING)
+                                .ordinal()
+                        << 3;
     }
 
     private static Map<BlockPos, Look> collect(Controller controller) {
-        Direction facing = controller.getBlockState().getValue(MachineBlock.FACING);
+        Direction facing = controller.getBlockState().getValue(MultiblockControllerBlock.FACING);
         Map<BlockPos, Look> looks = new HashMap<>();
         for (Structure.Part part : Structure.effectParts(
                 controller.getBlockPos(), facing, controller.isMirrorSide(), controller.isMirrorFront())) {

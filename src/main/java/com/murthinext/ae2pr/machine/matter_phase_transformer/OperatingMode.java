@@ -1,17 +1,17 @@
 package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.RecipeConstraints;
-import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 
-enum OperatingMode implements Mode {
+enum OperatingMode implements MultiblockMode {
     MELTING(RecipeSpec.simple(200, phaseTransformerConstraints(1, 1))),
     MIXING(RecipeSpec.simple(200, phaseTransformerConstraints(2, -1)));
 
-    private final RecipeSpec<MachineRecipe> recipe;
+    private final RecipeSpec<SimpleMultiblockRecipe> recipe;
 
-    OperatingMode(RecipeSpec<MachineRecipe> recipe) {
+    OperatingMode(RecipeSpec<SimpleMultiblockRecipe> recipe) {
         this.recipe = recipe;
     }
 
@@ -21,7 +21,7 @@ enum OperatingMode implements Mode {
     }
 
     @Override
-    public RecipeSpec<MachineRecipe> recipe() {
+    public RecipeSpec<SimpleMultiblockRecipe> recipe() {
         return recipe;
     }
 

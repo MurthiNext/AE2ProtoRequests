@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.multiblock;
 
-import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
@@ -79,13 +79,13 @@ public final class Assembler {
     }
 
     public static void assemble(
-            ServerPlayer player, BlockPos controllerPos, MachineBlock<?> machine, InteractionHand hand) {
+            ServerPlayer player, BlockPos controllerPos, MultiblockControllerBlock<?> machine, InteractionHand hand) {
         Level level = player.level();
         if (!level.mayInteract(player, controllerPos)) {
             return;
         }
         MultiblockPattern pattern = machine.definition().structure().pattern();
-        Direction facing = level.getBlockState(controllerPos).getValue(MachineBlock.FACING);
+        Direction facing = level.getBlockState(controllerPos).getValue(MultiblockControllerBlock.FACING);
         Layout layout = bestLayout(level, pattern, controllerPos, facing);
         Plan plan = plan(player, level, layout);
 
@@ -289,7 +289,7 @@ public final class Assembler {
         return dz > 0 ? Direction.SOUTH : Direction.NORTH;
     }
 
-    private static void report(ServerPlayer player, MachineBlock<?> machine, Plan plan, int placed) {
+    private static void report(ServerPlayer player, MultiblockControllerBlock<?> machine, Plan plan, int placed) {
         MutableComponent name = machine.definition().block().getName().copy();
         if (placed == 0 && plan.missing.isEmpty() && plan.blocked == 0 && plan.misoriented == 0) {
             player.displayClientMessage(

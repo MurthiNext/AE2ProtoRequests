@@ -1,16 +1,16 @@
 package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
 import com.murthinext.ae2pr.api.BlockProperties;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 
 public final class MatterPhaseTransformer {
 
-    public static final Mode MELTING = OperatingMode.MELTING;
-    public static final Mode MIXING = OperatingMode.MIXING;
+    public static final MultiblockMode MELTING = OperatingMode.MELTING;
+    public static final MultiblockMode MIXING = OperatingMode.MIXING;
 
     private static MultiblockMachineDefinition<Controller> definition;
 

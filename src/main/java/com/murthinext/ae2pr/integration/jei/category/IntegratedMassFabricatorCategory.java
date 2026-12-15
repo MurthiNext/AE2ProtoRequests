@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineRecipe;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.render.AnimatedTextureDrawable;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -11,10 +11,10 @@ import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-public final class IntegratedMassFabricatorCategory extends AbstractMachineCategory<MachineRecipe> {
+public final class IntegratedMassFabricatorCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
 
-    public static final RecipeType<MachineRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "integrated_mass_fabricator", MachineRecipe.class);
+    public static final RecipeType<SimpleMultiblockRecipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "integrated_mass_fabricator", SimpleMultiblockRecipe.class);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PADDING = 4;
@@ -41,7 +41,7 @@ public final class IntegratedMassFabricatorCategory extends AbstractMachineCateg
     }
 
     @Override
-    public RecipeType<MachineRecipe> getRecipeType() {
+    public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
         return RECIPE_TYPE;
     }
 

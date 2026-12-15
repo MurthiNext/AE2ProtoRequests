@@ -1,6 +1,10 @@
-package com.murthinext.ae2pr.api.recipe;
+package com.murthinext.ae2pr.api.machine.multiblock.recipe;
 
 import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
+import com.murthinext.ae2pr.api.recipe.FluidInput;
+import com.murthinext.ae2pr.api.recipe.FluidOutput;
+import com.murthinext.ae2pr.api.recipe.ItemInput;
+import com.murthinext.ae2pr.api.recipe.ItemOutput;
 import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;

@@ -1,13 +1,14 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
-public interface Mode {
+public interface MultiblockMode {
 
     String machineId();
 
@@ -23,7 +24,7 @@ public interface Mode {
     RecipeSpec<?> recipe();
 
     default RecipeType<?> recipeType() {
-        return MachineRecipeTypes.require(this);
+        return ModeRecipes.require(this);
     }
 
     default ResourceLocation recipeTypeId() {

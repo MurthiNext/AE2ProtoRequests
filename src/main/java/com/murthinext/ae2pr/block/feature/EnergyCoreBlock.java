@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.block.feature;
 
 import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
-import com.murthinext.ae2pr.api.machine.CoreLight;
+import com.murthinext.ae2pr.api.machine.multiblock.CoreLight;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.text.AmountText;

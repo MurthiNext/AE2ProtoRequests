@@ -1,13 +1,13 @@
-package com.murthinext.ae2pr.api.machine.port;
+package com.murthinext.ae2pr.api.machine.multiblock.port;
 
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
-import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;

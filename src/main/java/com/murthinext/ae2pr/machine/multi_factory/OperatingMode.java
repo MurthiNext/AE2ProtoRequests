@@ -2,13 +2,13 @@ package com.murthinext.ae2pr.machine.multi_factory;
 
 import appeng.recipes.handlers.ChargerRecipe;
 import appeng.recipes.handlers.InscriberRecipe;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
-enum OperatingMode implements Mode {
+enum OperatingMode implements MultiblockMode {
     INSCRIBING(InscriberRecipe.TYPE),
     CHARGING(ChargerRecipe.TYPE);
 

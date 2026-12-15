@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -56,7 +56,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         if (!Shell.isCore(core)) {
             return;
         }
-        Direction facing = controller.getBlockState().getValue(MachineBlock.FACING);
+        Direction facing = controller.getBlockState().getValue(MultiblockControllerBlock.FACING);
         Direction sideAxis = Structure.sideAxis(facing, controller.isMirrorSide(), controller.isMirrorFront());
         Direction depthAxis = Structure.depthAxis(facing, controller.isMirrorSide(), controller.isMirrorFront());
         BlockPos origin = controller.getBlockPos();

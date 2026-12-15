@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.client;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.core.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,10 +62,10 @@ public final class MachineProcessingSounds {
 
         private boolean isRunning(BlockEntity controller) {
             BlockState state = controller.getBlockState();
-            return state.hasProperty(MachineBlock.FORMED)
-                    && state.hasProperty(MachineBlock.RUNNING)
-                    && state.getValue(MachineBlock.FORMED)
-                    && state.getValue(MachineBlock.RUNNING);
+            return state.hasProperty(MultiblockControllerBlock.FORMED)
+                    && state.hasProperty(MultiblockControllerBlock.RUNNING)
+                    && state.getValue(MultiblockControllerBlock.FORMED)
+                    && state.getValue(MultiblockControllerBlock.RUNNING);
         }
     }
 

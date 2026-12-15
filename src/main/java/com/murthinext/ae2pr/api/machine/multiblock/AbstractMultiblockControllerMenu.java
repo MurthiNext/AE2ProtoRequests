@@ -1,10 +1,9 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
 import appeng.api.upgrades.Upgrades;
-import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineStatsSender;
-import com.murthinext.ae2pr.api.machine.port.ChannelStatus;
+import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +13,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.SlotItemHandler;
@@ -22,8 +22,8 @@ import org.jetbrains.annotations.Nullable;
 public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultiblockControllerBlockEntity>
         extends AbstractContainerMenu {
 
-    static final int EXTRA_CONTENT_HEIGHT = 12;
-    protected static final PlayerInventoryLayout INVENTORY_LAYOUT = new PlayerInventoryLayout(
+    public static final int EXTRA_CONTENT_HEIGHT = 12;
+    public static final PlayerInventoryLayout INVENTORY_LAYOUT = new PlayerInventoryLayout(
             PlayerInventoryLayout.STANDARD.x(),
             PlayerInventoryLayout.STANDARD.y() + EXTRA_CONTENT_HEIGHT,
             PlayerInventoryLayout.STANDARD.hotbarY() + EXTRA_CONTENT_HEIGHT);
@@ -56,7 +56,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     private static final int FLAG_BUSY = 8;
 
     protected final T controller;
-    private final MachineDefinition<T> definition;
+    private final MultiblockMachineDefinition<T> definition;
     protected final boolean clientSide;
     private final SimpleContainerData data;
     private final int playerSlotFirst;
@@ -66,7 +66,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     private MachineStats machineStats;
 
     protected AbstractMultiblockControllerMenu(
-            MachineDefinition<T> definition,
+            MultiblockMachineDefinition<T> definition,
             int id,
             Inventory playerInventory,
             @Nullable T controller,
@@ -125,7 +125,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
             setIntData(data, DATA_ELAPSED_LO, controller.getJobElapsed());
             setIntData(data, DATA_DURATION_LO, controller.getJobDuration());
             data.set(DATA_NETWORK_CONNECTED, controller.isNetworkConnected() ? 1 : 0);
-            var channels = controller.getChannelStatus();
+            ChannelStatus channels = controller.getChannelStatus();
             data.set(DATA_ALLOCATED_CHANNELS, channels.allocated());
             setIntData(data, DATA_REQUIRED_CHANNELS_LO, channels.required());
             data.set(DATA_CHANNEL_CAPACITY, channels.capacity());
@@ -164,7 +164,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
 
     // 客户端侧的错误状态，越界值统一视为 NONE
     public AbstractMultiblockControllerBlockEntity.Error getError() {
-        var values = AbstractMultiblockControllerBlockEntity.Error.values();
+        AbstractMultiblockControllerBlockEntity.Error[] values = AbstractMultiblockControllerBlockEntity.Error.values();
         int ordinal = data.get(DATA_ERROR);
         return ordinal >= 0 && ordinal < values.length
                 ? values[ordinal]
@@ -218,8 +218,21 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
         }
     }
 
-    public MachineDefinition<T> definition() {
+    public MultiblockMachineDefinition<T> definition() {
         return definition;
+    }
+
+    public boolean hasModeSwitch() {
+        return false;
+    }
+
+    public int modeSwitchButtonId() {
+        return -1;
+    }
+
+    @Nullable
+    public MultiblockMode getMode() {
+        return null;
     }
 
     public ItemStack getJobItem() {
@@ -266,8 +279,8 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
 
     @Nullable
     protected static <C extends AbstractMultiblockControllerBlockEntity> C readController(
-            Player player, FriendlyByteBuf buffer, MachineDefinition<C> definition) {
-        var blockEntity = player.level().getBlockEntity(buffer.readBlockPos());
+            Player player, FriendlyByteBuf buffer, MultiblockMachineDefinition<C> definition) {
+        BlockEntity blockEntity = player.level().getBlockEntity(buffer.readBlockPos());
         return definition.controller(blockEntity);
     }
 }

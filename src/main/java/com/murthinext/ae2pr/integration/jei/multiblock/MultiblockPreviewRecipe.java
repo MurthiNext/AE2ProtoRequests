@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.core.registry.ModMachines;

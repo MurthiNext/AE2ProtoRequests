@@ -1,11 +1,9 @@
 package com.murthinext.ae2pr.integration.jei.gui;
 
-import com.murthinext.ae2pr.api.machine.MachineMenu;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerScreen;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.client.AbstractMultiblockControllerScreen;
 import com.murthinext.ae2pr.integration.jei.AE2PRJeiPlugin;
 import com.murthinext.nextui.client.GuiExtraAreas;
 import java.util.Collection;
@@ -40,11 +38,9 @@ public class MachineGuiHandler implements IGuiContainerHandler<AbstractContainer
     }
 
     private static RecipeType<?> recipeType(AbstractMultiblockControllerMenu<?> menu) {
-        if (!(menu.definition() instanceof MultiblockMachineDefinition<?> definition)) {
-            return null;
-        }
-        Mode mode = menu instanceof MachineMenu<?> machineMenu ? machineMenu.getMode() : null;
-        return AE2PRJeiPlugin.recipeTypeFor(mode != null ? mode.recipeType() : definition.recipeType());
+        MultiblockMode mode = menu.getMode();
+        return AE2PRJeiPlugin.recipeTypeFor(
+                mode != null ? mode.recipeType() : menu.definition().recipeType());
     }
 
     @Override

@@ -2,10 +2,10 @@ package com.murthinext.ae2pr.integration.jade;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
-import com.murthinext.ae2pr.api.machine.ModeMachineBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractModeMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
-import com.murthinext.ae2pr.api.machine.port.ChannelStatus;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.registry.ModMachines;
@@ -80,7 +80,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
-        registration.registerBlockComponent(componentProvider, MachineBlock.class);
+        registration.registerBlockComponent(componentProvider, MultiblockControllerBlock.class);
     }
 
     // 作业状态，默认从控制器基类读取
@@ -97,7 +97,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
 
     private void appendExtraServerData(CompoundTag data, BlockEntity controller) {
         HighReactivityLavaSmelter.durability(controller).ifPresent(value -> data.putInt(KEY_DURABILITY, value));
-        if (controller instanceof ModeMachineBlockEntity<?> machine) {
+        if (controller instanceof AbstractModeMultiblockControllerBlockEntity<?> machine) {
             data.putString(KEY_MODE, machine.getMode().translationKey());
         }
     }
@@ -124,7 +124,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
             BlockEntity controller = accessor.getBlockEntity();
             if (!(controller instanceof AbstractMultiblockControllerBlockEntity base)
-                    || !(controller.getBlockState().getBlock() instanceof MachineBlock<?> block)
+                    || !(controller.getBlockState().getBlock() instanceof MultiblockControllerBlock<?> block)
                     || block.definition().controller(controller) == null) {
                 return;
             }

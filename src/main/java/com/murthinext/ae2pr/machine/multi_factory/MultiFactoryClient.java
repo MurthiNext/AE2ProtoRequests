@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.multi_factory;
 
 import appeng.core.definitions.AEBlocks;
-import com.murthinext.ae2pr.api.machine.client.MachineModeButton;
+import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.client.MachineClients;
 import com.murthinext.ae2pr.client.MachineClients.Style;
 import com.murthinext.ae2pr.client.MachineProcessingSounds;
@@ -20,9 +20,9 @@ public final class MultiFactoryClient {
                 Style.crystal(ModGuide.MULTI_FACTORY_PAGE, 0xCDA6F0)
                         .withModeIcons(Map.of(
                                 OperatingMode.INSCRIBING,
-                                        new MachineModeButton.ItemIcon(new ItemStack(AEBlocks.INSCRIBER.block())),
+                                        new MultiblockModeButton.ItemIcon(new ItemStack(AEBlocks.INSCRIBER.block())),
                                 OperatingMode.CHARGING,
-                                        new MachineModeButton.ItemIcon(new ItemStack(AEBlocks.CHARGER.block())))),
+                                        new MultiblockModeButton.ItemIcon(new ItemStack(AEBlocks.CHARGER.block())))),
                 controller -> MachineProcessingSounds.tick(
                         controller,
                         controller.getMode() == OperatingMode.INSCRIBING

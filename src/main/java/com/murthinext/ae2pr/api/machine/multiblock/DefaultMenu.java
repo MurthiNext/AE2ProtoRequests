@@ -1,7 +1,5 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,30 +7,35 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SimpleContainerData;
 import org.jetbrains.annotations.Nullable;
 
-public final class MachineMenu<E extends AbstractMultiblockControllerBlockEntity>
-        extends AbstractMultiblockControllerMenu<E> {
+final class DefaultMenu<E extends AbstractMultiblockControllerBlockEntity> extends AbstractMultiblockControllerMenu<E> {
 
-    public static final int SWITCH_MODE = 0;
-
+    private static final int SWITCH_MODE = 0;
     private static final int DATA_MODE = DATA_COUNT;
 
-    private final List<Mode> modes;
+    private final List<MultiblockMode> modes;
 
-    public MachineMenu(MachineDefinition<E> definition, int id, Inventory inventory, @Nullable E controller) {
+    DefaultMenu(MultiblockMachineDefinition<E> definition, int id, Inventory inventory, @Nullable E controller) {
         super(definition, id, inventory, controller, definition.modes().isEmpty() ? 0 : 1);
         this.modes = definition.modes();
     }
 
-    public MachineMenu(MachineDefinition<E> definition, int id, Inventory inventory, FriendlyByteBuf buffer) {
+    DefaultMenu(MultiblockMachineDefinition<E> definition, int id, Inventory inventory, FriendlyByteBuf buffer) {
         this(definition, id, inventory, readController(inventory.player, buffer, definition));
     }
 
+    @Override
     public boolean hasModeSwitch() {
         return !modes.isEmpty();
     }
 
+    @Override
+    public int modeSwitchButtonId() {
+        return modes.isEmpty() ? -1 : SWITCH_MODE;
+    }
+
     @Nullable
-    public Mode getMode() {
+    @Override
+    public MultiblockMode getMode() {
         if (modes.isEmpty()) {
             return null;
         }
@@ -43,7 +46,7 @@ public final class MachineMenu<E extends AbstractMultiblockControllerBlockEntity
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id != SWITCH_MODE
-                || !(controller instanceof ModeMachineBlockEntity<?> machine)
+                || !(controller instanceof AbstractModeMultiblockControllerBlockEntity<?> machine)
                 || !stillValid(player)
                 || !machine.switchMode()) {
             return false;
@@ -54,7 +57,7 @@ public final class MachineMenu<E extends AbstractMultiblockControllerBlockEntity
 
     @Override
     protected void writeExtraData(SimpleContainerData data) {
-        if (!modes.isEmpty() && controller instanceof ModeMachineBlockEntity<?> machine) {
+        if (!modes.isEmpty() && controller instanceof AbstractModeMultiblockControllerBlockEntity<?> machine) {
             data.set(DATA_MODE, machine.getMode().ordinal());
         }
     }

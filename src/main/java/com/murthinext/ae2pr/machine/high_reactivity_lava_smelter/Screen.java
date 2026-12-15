@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerScreen;
+import com.murthinext.ae2pr.api.machine.multiblock.client.AbstractMultiblockControllerScreen;
 import com.murthinext.ae2pr.api.text.AmountText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;

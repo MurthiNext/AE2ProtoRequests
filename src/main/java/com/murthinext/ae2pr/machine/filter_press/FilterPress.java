@@ -1,22 +1,20 @@
 package com.murthinext.ae2pr.machine.filter_press;
 
 import com.murthinext.ae2pr.api.BlockProperties;
-import com.murthinext.ae2pr.api.machine.MachineControllerBlockEntity;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
-import com.murthinext.ae2pr.api.machine.RecipeConstraints;
-import com.murthinext.ae2pr.api.machine.RecipeSpec;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 
 public final class FilterPress {
 
-    private static MultiblockMachineDefinition<MachineControllerBlockEntity> definition;
+    private static MultiblockMachineDefinition<?> definition;
 
     private FilterPress() {}
 
     public static MultiblockMachineDefinition<?> register() {
-        definition = MultiblockMachineDefinition.builder("filter_press", MachineControllerBlockEntity.class)
-                .controller(MachineControllerBlockEntity::new)
+        definition = MultiblockMachineDefinition.builder("filter_press")
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
                 .parallel(() -> ExtraConfig.FILTER_PRESS_BASE_PARALLEL)

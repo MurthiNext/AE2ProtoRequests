@@ -1,14 +1,14 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
-import com.murthinext.ae2pr.api.machine.MachineBlock;
-import com.murthinext.ae2pr.api.machine.ModeMachineBlockEntity;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractModeMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-final class Controller extends ModeMachineBlockEntity<OperatingMode> {
+final class Controller extends AbstractModeMultiblockControllerBlockEntity<OperatingMode> {
 
     private static final float IDLE_TIDE = 0.6F;
     private float previousTide = IDLE_TIDE;
@@ -25,7 +25,7 @@ final class Controller extends ModeMachineBlockEntity<OperatingMode> {
 
     void tickTide() {
         previousTide = tide;
-        float target = getBlockState().getValue(MachineBlock.RUNNING) ? 1 : IDLE_TIDE;
+        float target = getBlockState().getValue(MultiblockControllerBlock.RUNNING) ? 1 : IDLE_TIDE;
         tide = Mth.approach(tide, target, target > tide ? 0.05F : 0.028F);
     }
 

@@ -1,7 +1,8 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
+import com.murthinext.ae2pr.api.machine.MachineDefinition;
+import com.murthinext.ae2pr.api.machine.MenuHandle;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import java.util.HashMap;
 import java.util.List;
@@ -12,7 +13,9 @@ import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,10 +34,12 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     @Nullable
     private final Class<? extends Enum<?>> modeType;
 
-    @Nullable
-    private final RecipeDefinition<?> recipe;
+    private final List<MultiblockMode> modes;
 
-    private final Map<Mode, RecipeDefinition<?>> modeRecipes;
+    @Nullable
+    private final RecipeSpec.Binding<?> recipe;
+
+    private final Map<MultiblockMode, RecipeSpec.Binding<?>> modeRecipes;
 
     @Nullable
     private final CoreLight coreLight;
@@ -51,29 +56,34 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             IntSupplier parallelPerRepeatSlice,
             @Nullable Class<? extends Enum<?>> modeType,
             @Nullable RecipeSpec<?> recipeSpec,
-            List<Mode> modes,
-            Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
+            List<MultiblockMode> modes,
+            Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
             @Nullable CoreLight coreLight) {
-        super(id, id, entityClass, menuFactory, 4, modes);
+        super(id, id, entityClass, definition -> menuFactory.apply((MultiblockMachineDefinition<E>) definition), 4);
         this.controllerFactory = controllerFactory;
         this.properties = properties;
         this.structure = structure;
         this.parallel = parallel;
         this.parallelPerRepeatSlice = parallelPerRepeatSlice;
         this.modeType = modeType;
+        this.modes = modes;
         this.coreLight = coreLight;
-        this.recipe = recipeSpec == null ? null : recipeSpec.declare(id);
-        Map<Mode, RecipeDefinition<?>> modeRecipes = new HashMap<>();
-        for (Mode mode : modes) {
+        this.recipe = recipeSpec == null ? null : recipeSpec.register(id);
+        Map<MultiblockMode, RecipeSpec.Binding<?>> registeredModeRecipes = new HashMap<>();
+        for (MultiblockMode mode : modes) {
             RecipeSpec<?> modeRecipe = mode.recipe();
             if (modeRecipe == null) {
                 continue;
             }
-            RecipeDefinition<?> definition = modeRecipe.declare(id + "_" + mode.id());
-            modeRecipes.put(mode, definition);
-            MachineRecipeTypes.bind(mode, definition);
+            RecipeSpec.Binding<?> registered = modeRecipe.register(id + "_" + mode.id());
+            registeredModeRecipes.put(mode, registered);
+            ModeRecipes.bind(mode, registered::type);
         }
-        this.modeRecipes = Map.copyOf(modeRecipes);
+        this.modeRecipes = Map.copyOf(registeredModeRecipes);
+    }
+
+    public static Builder<AbstractMultiblockControllerBlockEntity> builder(String id) {
+        return new Builder<>(id, AbstractMultiblockControllerBlockEntity.class).controller(DefaultController::new);
     }
 
     public static <E extends AbstractMultiblockControllerBlockEntity> Builder<E> builder(
@@ -81,18 +91,25 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return new Builder<>(id, entityClass);
     }
 
-    private static <E extends AbstractMultiblockControllerBlockEntity> MenuHandle<E, MachineMenu<E>> defaultMenu(
-            MachineDefinition<E> definition) {
+    private static <E extends AbstractMultiblockControllerBlockEntity> MenuHandle<E, DefaultMenu<E>> defaultMenu(
+            MultiblockMachineDefinition<E> definition) {
         return MenuHandle.register(
                 definition,
                 () -> IForgeMenuType.create(
-                        (menuId, inventory, buffer) -> new MachineMenu<>(definition, menuId, inventory, buffer)),
-                MachineMenu::new);
+                        (menuId, inventory, buffer) -> new DefaultMenu<>(definition, menuId, inventory, buffer)),
+                (def, menuId, inventory, controller) ->
+                        new DefaultMenu<>((MultiblockMachineDefinition<E>) def, menuId, inventory, controller));
     }
 
     @Override
-    protected MachineBlock<E> createBlock() {
-        return new MachineBlock<>(this, properties.get());
+    protected MultiblockControllerBlock<E> createBlock() {
+        return new MultiblockControllerBlock<>(this, properties.get());
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public MultiblockControllerBlock<E> block() {
+        return (MultiblockControllerBlock<E>) super.block();
     }
 
     @Override
@@ -108,8 +125,12 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return parallel.getAsInt();
     }
 
+    public List<MultiblockMode> modes() {
+        return modes;
+    }
+
     @SuppressWarnings("unchecked") // modeType 由 Builder.modes 约束
-    <T extends Enum<T> & Mode> Class<T> modeType() {
+    <T extends Enum<T> & MultiblockMode> Class<T> modeType() {
         if (modeType == null) {
             throw new IllegalStateException("Machine has no modes: " + id());
         }
@@ -120,27 +141,37 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return parallelPerRepeatSlice.getAsInt();
     }
 
-    @Nullable
-    public RecipeDefinition<?> recipe() {
-        return recipe;
-    }
-
-    public RecipeDefinition<?> recipe(Mode mode) {
-        RecipeDefinition<?> modeRecipe = modeRecipes.get(mode);
-        if (modeRecipe == null) {
-            throw new IllegalStateException("Mode has no recipe: " + id() + "/" + mode.id());
-        }
-        return modeRecipe;
-    }
-
     public RecipeType<?> recipeType() {
         if (recipe != null) {
             return recipe.type();
         }
-        if (!modes().isEmpty()) {
-            return modes().get(0).recipeType();
+        if (!modes.isEmpty()) {
+            return modes.get(0).recipeType();
         }
         throw new IllegalStateException("Machine has no recipe: " + id());
+    }
+
+    public RecipeType<?> recipeType(MultiblockMode mode) {
+        return requireModeRecipe(mode).type();
+    }
+
+    public RecipeSerializer<?> recipeSerializer() {
+        if (recipe == null) {
+            throw new IllegalStateException("Machine has no recipe: " + id());
+        }
+        return recipe.serializer();
+    }
+
+    public RecipeSerializer<?> recipeSerializer(MultiblockMode mode) {
+        return requireModeRecipe(mode).serializer();
+    }
+
+    private RecipeSpec.Binding<?> requireModeRecipe(MultiblockMode mode) {
+        RecipeSpec.Binding<?> registered = modeRecipes.get(mode);
+        if (registered == null) {
+            throw new IllegalStateException("Mode has no recipe: " + id() + "/" + mode.id());
+        }
+        return registered;
     }
 
     public void clientTicker(Consumer<E> ticker) {
@@ -161,6 +192,12 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         E create(MultiblockMachineDefinition<E> definition, BlockPos pos, BlockState state);
     }
 
+    @FunctionalInterface
+    public interface MenuFactory<
+            E extends AbstractMultiblockControllerBlockEntity, M extends AbstractMultiblockControllerMenu<E>> {
+        M create(MultiblockMachineDefinition<E> definition, int id, Inventory inventory, @Nullable E controller);
+    }
+
     public static final class Builder<E extends AbstractMultiblockControllerBlockEntity> {
 
         private final String id;
@@ -171,9 +208,10 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         private IntSupplier parallel;
         private IntSupplier parallelPerRepeatSlice = () -> 0;
         private Class<? extends Enum<?>> modeType;
-        private List<Mode> modes = List.of();
+        private List<MultiblockMode> modes = List.of();
         private RecipeSpec<?> recipe;
-        private Function<MachineDefinition<E>, MenuHandle<E, ?>> menu = MultiblockMachineDefinition::defaultMenu;
+        private Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menu =
+                MultiblockMachineDefinition::defaultMenu;
         private CoreLight coreLight;
 
         private Builder(String id, Class<E> entityClass) {
@@ -206,8 +244,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             return this;
         }
 
-        public <T extends Enum<T> & Mode> Builder<E> modes(Class<T> modeType) {
-            List<Mode> values = List.of(modeType.getEnumConstants());
+        public <T extends Enum<T> & MultiblockMode> Builder<E> modes(Class<T> modeType) {
+            List<MultiblockMode> values = List.of(modeType.getEnumConstants());
             if (values.isEmpty()) {
                 throw new IllegalArgumentException("Machine must have at least one mode: " + id);
             }
@@ -222,8 +260,12 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         }
 
         public <M extends AbstractMultiblockControllerMenu<E>> Builder<E> menu(
-                Supplier<MenuType<M>> type, MenuHandle.MenuFactory<E, M> factory) {
-            this.menu = definition -> MenuHandle.register(definition, type, factory);
+                Supplier<MenuType<M>> type, MenuFactory<E, M> factory) {
+            this.menu = definition -> MenuHandle.register(
+                    definition,
+                    type,
+                    (def, menuId, inventory, controller) ->
+                            factory.create((MultiblockMachineDefinition<E>) def, menuId, inventory, controller));
             return this;
         }
 

@@ -1,16 +1,15 @@
 package com.murthinext.ae2pr.client;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
-import com.murthinext.ae2pr.api.machine.MachineMenu;
-import com.murthinext.ae2pr.api.machine.Mode;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.client.GuideOpener;
-import com.murthinext.ae2pr.api.machine.client.MachineModeButton;
-import com.murthinext.ae2pr.api.machine.client.MachineScreen;
-import com.murthinext.ae2pr.api.machine.client.MachineStyle;
 import com.murthinext.ae2pr.api.machine.client.MachineStyles;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockControllerScreen;
+import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockMachineStyle;
+import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.core.registry.ModGuide;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineClient;
 import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamberClient;
@@ -59,7 +58,7 @@ public final class MachineClients {
 
     public static <E extends AbstractMultiblockControllerBlockEntity> void registerDefaultScreen(
             MultiblockMachineDefinition<E> definition, Style style, Consumer<E> clientTicker) {
-        registerScreen(definition, style, definition.<MachineMenu<E>>menuType(), MachineScreen::new, clientTicker);
+        registerScreen(definition, style, definition.menuType(), MultiblockControllerScreen::new, clientTicker);
     }
 
     public static <E extends AbstractMultiblockControllerBlockEntity, M extends AbstractMultiblockControllerMenu<E>>
@@ -89,8 +88,9 @@ public final class MachineClients {
         IntegratedMassFabricatorClient.registerRenderer(event);
     }
 
-    public record Style(ResourceLocation guidePage, GuiTheme theme, Map<Mode, MachineModeButton.Icon> modeIcons)
-            implements MachineStyle {
+    public record Style(
+            ResourceLocation guidePage, GuiTheme theme, Map<MultiblockMode, MultiblockModeButton.Icon> modeIcons)
+            implements MultiblockMachineStyle {
         private static final int EMBER_ACCENT = 0xFFE6AF50;
         private static final int EMBER_ACCENT_SHADE = 0x808A5A20;
 
@@ -106,7 +106,7 @@ public final class MachineClients {
             return new Style(guidePage, new GuiTheme(titleColor, EMBER_ACCENT, EMBER_ACCENT_SHADE), Map.of());
         }
 
-        public Style withModeIcons(Map<Mode, MachineModeButton.Icon> icons) {
+        public Style withModeIcons(Map<MultiblockMode, MultiblockModeButton.Icon> icons) {
             return new Style(guidePage, theme, icons);
         }
     }

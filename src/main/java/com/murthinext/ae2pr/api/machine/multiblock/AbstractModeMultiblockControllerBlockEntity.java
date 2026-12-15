@@ -1,13 +1,12 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockState;
 
-// 带工作模式的控制器，模式列表由机器定义提供
-public abstract class ModeMachineBlockEntity<T extends Enum<T> & Mode> extends AbstractMultiblockControllerBlockEntity {
+public abstract class AbstractModeMultiblockControllerBlockEntity<T extends Enum<T> & MultiblockMode>
+        extends AbstractMultiblockControllerBlockEntity {
 
     private static final String MODE_ID = "mode";
 
@@ -15,7 +14,8 @@ public abstract class ModeMachineBlockEntity<T extends Enum<T> & Mode> extends A
     private T mode;
 
     @SuppressWarnings("unchecked")
-    protected ModeMachineBlockEntity(MultiblockMachineDefinition<?> definition, BlockPos pos, BlockState state) {
+    protected AbstractModeMultiblockControllerBlockEntity(
+            MultiblockMachineDefinition<?> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
         this.modes = (T[]) definition.modeType().getEnumConstants();
         this.mode = modes[0];

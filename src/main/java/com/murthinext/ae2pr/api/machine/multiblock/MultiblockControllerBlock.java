@@ -1,6 +1,5 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock;
 
-import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import java.util.List;
@@ -34,7 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
-public final class MachineBlock<E extends AbstractMultiblockControllerBlockEntity> extends Block
+public final class MultiblockControllerBlock<E extends AbstractMultiblockControllerBlockEntity> extends Block
         implements EntityBlock, Wrenchable {
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -44,7 +43,7 @@ public final class MachineBlock<E extends AbstractMultiblockControllerBlockEntit
 
     private final MultiblockMachineDefinition<E> definition;
 
-    MachineBlock(MultiblockMachineDefinition<E> definition, Properties properties) {
+    MultiblockControllerBlock(MultiblockMachineDefinition<E> definition, Properties properties) {
         super(properties);
         this.definition = definition;
         registerDefaultState(stateDefinition

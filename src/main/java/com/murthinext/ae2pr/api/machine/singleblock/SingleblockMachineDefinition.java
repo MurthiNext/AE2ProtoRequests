@@ -2,7 +2,6 @@ package com.murthinext.ae2pr.api.machine.singleblock;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.MenuHandle;
-import java.util.List;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -30,7 +29,7 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
             int speedUpgrades,
             int slots,
             DoubleSupplier powerCapacity) {
-        super(id, id, entityClass, menuFactory, speedUpgrades, List.of());
+        super(id, id, entityClass, menuFactory, speedUpgrades);
         this.blockProperties = blockProperties;
         this.blockFactory = blockFactory;
         this.entityFactory = entityFactory;

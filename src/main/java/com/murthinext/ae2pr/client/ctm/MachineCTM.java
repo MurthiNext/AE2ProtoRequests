@@ -4,7 +4,7 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.ctm.CTMBinding;
 import com.murthinext.ae2pr.api.ctm.CTMMask;
 import com.murthinext.ae2pr.api.ctm.CTMTextures;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
 import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
@@ -205,7 +205,7 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.FIREPROOF_CRYSTAL_GLASS.get()) {
             return 8;
         }
-        if (block instanceof MachineBlock<?>) {
+        if (block instanceof MultiblockControllerBlock<?>) {
             MachinePartFacade facade = facade(state);
             return facade != null ? facade.ctmFamily() : 0;
         }
@@ -250,33 +250,37 @@ public final class MachineCTM implements CTMBinding {
 
     @Nullable
     public static MachinePartFacade facade(BlockState state) {
-        if (state.is(ModMachines.jig().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.jig().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIUM_IRON;
         }
-        if (state.is(ModMachines.filterPress().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.filterPress().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIUM_IRON;
         }
-        if (state.is(ModMachines.matterRefiningPool().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.matterRefiningPool().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIA;
         }
-        if (state.is(ModMachines.integratedMassFabricator().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.integratedMassFabricator().block())
+                && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.STABILITY;
         }
         if ((state.is(ModMachines.crystalWorkstation().block())
                         || state.is(ModMachines.multiFactory().block()))
-                && state.getValue(MachineBlock.FORMED)) {
+                && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.CRYSTAL_ENERGY;
         }
-        if (state.is(ModMachines.crystalAssemblyLine().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.crystalAssemblyLine().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.CRYSTAL;
         }
-        if (state.is(ModMachines.highReactivityLavaSmelter().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.highReactivityLavaSmelter().block())
+                && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIA;
         }
-        if (state.is(ModMachines.matterPhaseTransformer().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.matterPhaseTransformer().block())
+                && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIA;
         }
-        if (state.is(ModMachines.crystalReactionChamber().block()) && state.getValue(MachineBlock.FORMED)) {
+        if (state.is(ModMachines.crystalReactionChamber().block())
+                && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.CRYSTAL;
         }
         if (state.getBlock() instanceof MachinePartBlock && state.getValue(MachinePartBlock.FORMED)) {

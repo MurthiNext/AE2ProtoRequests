@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.recipe;
+package com.murthinext.ae2pr.api.machine.multiblock.recipe;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;

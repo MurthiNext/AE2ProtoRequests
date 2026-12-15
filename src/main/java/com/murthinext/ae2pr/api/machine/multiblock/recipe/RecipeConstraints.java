@@ -1,7 +1,6 @@
-package com.murthinext.ae2pr.api.machine;
+package com.murthinext.ae2pr.api.machine.multiblock.recipe;
 
 import com.google.gson.JsonSyntaxException;
-import com.murthinext.ae2pr.api.recipe.RecipeDraft;
 
 public record RecipeConstraints(
         int maxItemInputs,

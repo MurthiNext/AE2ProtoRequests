@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.recipe;
+package com.murthinext.ae2pr.api.machine.multiblock.recipe;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
@@ -18,19 +18,19 @@ public abstract class AbstractMultiblockRecipeSerializer<T extends AbstractMulti
 
     @Override
     public final T fromJson(ResourceLocation id, JsonObject json) {
-        RecipeDraft draft = RecipeJson.readDraft(json, defaultDuration, extraRequirements());
+        RecipeDraft draft = DraftCodec.readJson(json, defaultDuration, extraRequirements());
         validate(draft, json);
         return create(id, draft, json);
     }
 
     @Override
     public final T fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-        return createFromNetwork(id, RecipeNetwork.readDraft(buffer), buffer);
+        return createFromNetwork(id, DraftCodec.readNetwork(buffer), buffer);
     }
 
     @Override
     public final void toNetwork(FriendlyByteBuf buffer, T recipe) {
-        RecipeNetwork.writeDraft(buffer, recipe.toDraft());
+        DraftCodec.writeNetwork(buffer, recipe.toDraft());
         writeExtra(buffer, recipe);
     }
 

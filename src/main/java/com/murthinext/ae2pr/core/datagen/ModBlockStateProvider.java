@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.core.datagen;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
@@ -80,7 +80,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         if (block instanceof FilterPressPlateBlock) {
             return;
         }
-        if (block instanceof MachineBlock<?>) {
+        if (block instanceof MultiblockControllerBlock<?>) {
             machine(block, path);
         } else if (block instanceof MachinePartBlock) {
             facing6(block, existing("block/" + path));
@@ -115,17 +115,17 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 // 运行中不区分 paused，键里不写 paused 属性
                 if (flat && running) {
                     builder.partialState()
-                            .with(MachineBlock.FACING, facing)
-                            .with(MachineBlock.RUNNING, true)
+                            .with(MultiblockControllerBlock.FACING, facing)
+                            .with(MultiblockControllerBlock.RUNNING, true)
                             .setModels(rotated(active, facing));
                     continue;
                 }
                 for (boolean isPaused : BOOLEANS) {
                     ModelFile model = running ? active : isPaused ? paused : idle;
                     builder.partialState()
-                            .with(MachineBlock.FACING, facing)
-                            .with(MachineBlock.RUNNING, running)
-                            .with(MachineBlock.PAUSED, isPaused)
+                            .with(MultiblockControllerBlock.FACING, facing)
+                            .with(MultiblockControllerBlock.RUNNING, running)
+                            .with(MultiblockControllerBlock.PAUSED, isPaused)
                             .setModels(rotated(model, facing));
                 }
             }

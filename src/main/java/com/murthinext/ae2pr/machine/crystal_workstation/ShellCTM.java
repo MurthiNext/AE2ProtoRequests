@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.ctm.CTMMeshBuilder;
 import com.murthinext.ae2pr.api.ctm.CTMTextures;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
 import com.murthinext.ae2pr.client.ctm.MachineCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
@@ -33,7 +33,7 @@ final class ShellCTM {
             List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.is(CrystalWorkstation.definition().block())) {
-            return state.getValue(MachineBlock.FORMED) ? controller(quads, level, pos) : null;
+            return state.getValue(MultiblockControllerBlock.FORMED) ? controller(quads, level, pos) : null;
         }
         Shell.Look look = Shell.look(pos);
         // 与面板或成型主机相邻的机壳并入工作站外观
@@ -154,7 +154,8 @@ final class ShellCTM {
     private static boolean bordersController(BlockAndTintGetter level, BlockPos pos) {
         for (Direction direction : Direction.values()) {
             BlockState neighbor = level.getBlockState(pos.relative(direction));
-            if (neighbor.is(CrystalWorkstation.definition().block()) && neighbor.getValue(MachineBlock.FORMED)) {
+            if (neighbor.is(CrystalWorkstation.definition().block())
+                    && neighbor.getValue(MultiblockControllerBlock.FORMED)) {
                 return true;
             }
         }
@@ -166,7 +167,7 @@ final class ShellCTM {
             return true;
         }
         if (neighborState.is(CrystalWorkstation.definition().block())) {
-            return neighborState.getValue(MachineBlock.FORMED);
+            return neighborState.getValue(MultiblockControllerBlock.FORMED);
         }
         return MachineCTM.connects(
                 neighborState, ModBlocks.CRYSTAL_ENERGY_CASING.get().defaultBlockState());

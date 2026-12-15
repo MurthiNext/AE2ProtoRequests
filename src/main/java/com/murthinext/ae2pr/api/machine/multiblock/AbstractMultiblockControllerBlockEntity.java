@@ -9,19 +9,16 @@ import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
 import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.Log;
-import com.murthinext.ae2pr.api.machine.CollapseSink;
-import com.murthinext.ae2pr.api.machine.ControllerHost;
-import com.murthinext.ae2pr.api.machine.CoreLight;
-import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineTuning;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
-import com.murthinext.ae2pr.api.machine.port.ChannelRequest;
-import com.murthinext.ae2pr.api.machine.port.ChannelStatus;
-import com.murthinext.ae2pr.api.machine.port.InputGroup;
-import com.murthinext.ae2pr.api.machine.port.MachinePart;
-import com.murthinext.ae2pr.api.machine.port.PartInventory;
+import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
+import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
+import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
+import com.murthinext.ae2pr.api.machine.multiblock.port.InputGroup;
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.machine.multiblock.port.PartInventory;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.multiblock.StructureValidator;
@@ -31,7 +28,6 @@ import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
-import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import java.math.BigInteger;
@@ -931,7 +927,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected void onPartsCleared() {}
 
     protected Direction getFacing() {
-        return getBlockState().getValue(MachineBlock.FACING);
+        return getBlockState().getValue(MultiblockControllerBlock.FACING);
     }
 
     // 核心方块位置，没有核心的机器返回 null
@@ -951,9 +947,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         boolean showRunning = formed && jobTicksLeft > 0 && !paused;
         boolean showPaused = formed && paused;
         BlockState state = getBlockState();
-        BlockState updated = state.setValue(MachineBlock.FORMED, formed)
-                .setValue(MachineBlock.RUNNING, showRunning)
-                .setValue(MachineBlock.PAUSED, showPaused);
+        BlockState updated = state.setValue(MultiblockControllerBlock.FORMED, formed)
+                .setValue(MultiblockControllerBlock.RUNNING, showRunning)
+                .setValue(MultiblockControllerBlock.PAUSED, showPaused);
         if (updated != state) {
             level.setBlock(worldPosition, updated, Block.UPDATE_ALL);
         }
@@ -1110,7 +1106,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     // 状态查询
 
     public boolean isFormed() {
-        return getBlockState().getValue(MachineBlock.FORMED);
+        return getBlockState().getValue(MultiblockControllerBlock.FORMED);
     }
 
     public ModuleSnapshot getModules() {

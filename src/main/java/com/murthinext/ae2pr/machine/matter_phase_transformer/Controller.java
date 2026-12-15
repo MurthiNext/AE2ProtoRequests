@@ -1,15 +1,15 @@
 package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
-import com.murthinext.ae2pr.api.machine.MachineBlock;
-import com.murthinext.ae2pr.api.machine.ModeMachineBlockEntity;
-import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractModeMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.fluids.FluidStack;
 
-final class Controller extends ModeMachineBlockEntity<OperatingMode> {
+final class Controller extends AbstractModeMultiblockControllerBlockEntity<OperatingMode> {
 
     private final Animation animation = new Animation();
     private FluidStack melt = FluidStack.EMPTY;
@@ -38,7 +38,7 @@ final class Controller extends ModeMachineBlockEntity<OperatingMode> {
 
     void clientTick() {
         boolean formed = isFormed();
-        animation.tick(formed, getBlockState().getValue(MachineBlock.RUNNING));
+        animation.tick(formed, getBlockState().getValue(MultiblockControllerBlock.RUNNING));
         if (!formed) {
             melt = FluidStack.EMPTY;
             refreshMelt = true;

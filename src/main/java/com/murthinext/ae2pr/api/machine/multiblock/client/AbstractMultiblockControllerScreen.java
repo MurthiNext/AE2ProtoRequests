@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.machine.multiblock;
+package com.murthinext.ae2pr.api.machine.multiblock.client;
 
 import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStat;
@@ -7,6 +7,8 @@ import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
 import com.murthinext.ae2pr.api.machine.client.GuiTextures;
 import com.murthinext.ae2pr.api.machine.client.MachineStyles;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.nextui.client.GuiFluids;
 import com.murthinext.nextui.client.GuiTheme;
