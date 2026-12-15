@@ -1,10 +1,6 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
-import java.util.HashMap;
-import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
 
 public final class ModModules {
 
@@ -16,20 +12,7 @@ public final class ModModules {
 
     public static final ModuleType SPEED = ModuleType.of("speed", -1);
 
-    private static final Map<ResourceLocation, ModuleType> BY_ID = new HashMap<>();
+    public static final ModuleType ENERGY_CORE = ModuleType.uniform("energy_core");
 
-    static {
-        register(CHARGING);
-        register(PARALLEL);
-        register(SPEED);
-    }
-
-    private static void register(ModuleType type) {
-        BY_ID.put(type.id(), type);
-    }
-
-    @Nullable
-    public static ModuleType byId(@Nullable ResourceLocation id) {
-        return id == null ? null : BY_ID.get(id);
-    }
+    public static void register() {}
 }

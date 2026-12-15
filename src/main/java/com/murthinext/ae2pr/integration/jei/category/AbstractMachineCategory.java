@@ -1,5 +1,8 @@
 package com.murthinext.ae2pr.integration.jei.category;
 
+import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import com.murthinext.ae2pr.api.recipe.ChancedOutput;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
@@ -13,6 +16,8 @@ import com.murthinext.ae2pr.integration.jei.render.ChancedRenderer;
 import com.murthinext.ae2pr.integration.jei.render.FluidSlotBackground;
 import com.murthinext.ae2pr.integration.jei.render.FluidStackAmountRenderer;
 import com.murthinext.ae2pr.integration.jei.render.ItemStackAmountRenderer;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.forge.ForgeTypes;
@@ -31,7 +36,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * 按槽位区域声明布局的机器配方分类：子类只给出区域与贴图，槽位填充与信息行统一处理。
@@ -92,8 +100,13 @@ public abstract class AbstractMachineCategory<T extends MultiblockRecipe> implem
 
     protected void configureFluidInputSlot(IRecipeSlotBuilder slot, int index, T recipe) {}
 
-    // 布局之外的附加槽位，例如装配线的模块要求栏
+    // 布局之外的附加槽位
     protected void addExtraSlots(IRecipeLayoutBuilder builder, T recipe) {}
+
+    // 模块要求槽位区域；默认在底部信息栏右侧
+    protected SlotArea moduleRequirements() {
+        return new SlotArea(1, 1, width - SlotArea.SIZE - 4, infoY());
+    }
 
     @Override
     public int getWidth() {
@@ -209,7 +222,57 @@ public abstract class AbstractMachineCategory<T extends MultiblockRecipe> implem
             }
         }
 
+        addModuleSlots(builder, recipe);
         addExtraSlots(builder, recipe);
+    }
+
+    private void addModuleSlots(IRecipeLayoutBuilder builder, T recipe) {
+        List<ModuleRequirement> requirements = recipe.getModuleRequirements();
+        SlotArea area = moduleRequirements();
+        int limit = Math.min(requirements.size(), area.count());
+        for (int index = 0; index < limit; index++) {
+            ModuleRequirement requirement = requirements.get(index);
+            List<ItemStack> candidates = moduleCandidates(requirement);
+            if (candidates.isEmpty()) {
+                continue;
+            }
+            IRecipeSlotBuilder slot =
+                    builder.addSlot(RecipeIngredientRole.CATALYST, area.slotX(index), area.slotY(index));
+            if (area.background()) {
+                slot.setStandardSlotBackground();
+            }
+            slot.addItemStacks(candidates)
+                    .addRichTooltipCallback((view, tooltip) -> tooltip.add(moduleRequirementHint(requirement)));
+        }
+    }
+
+    // 满足要求的模块方块，按等级升序轮播
+    private static List<ItemStack> moduleCandidates(ModuleRequirement requirement) {
+        List<Block> blocks = new ArrayList<>();
+        for (Block block : ForgeRegistries.BLOCKS.getValues()) {
+            if (block instanceof ModuleProvider provider) {
+                ModuleDefinition definition = provider.moduleDefinition();
+                if (definition.type().equals(requirement.type()) && definition.level() >= requirement.minLevel()) {
+                    blocks.add(block);
+                }
+            }
+        }
+        blocks.sort(Comparator.comparingInt(
+                block -> ((ModuleProvider) block).moduleDefinition().level()));
+        List<ItemStack> stacks = new ArrayList<>(blocks.size());
+        for (Block block : blocks) {
+            if (block.asItem() != Items.AIR) {
+                stacks.add(new ItemStack(block));
+            }
+        }
+        return stacks;
+    }
+
+    private static Component moduleRequirementHint(ModuleRequirement requirement) {
+        return Component.translatable(
+                "jei.ae2pr.recipe.module_requirement.hint",
+                AmountText.exact(requirement.minLevel()),
+                Component.translatable(requirement.type().translationKey()));
     }
 
     private static float chanceOf(List<? extends ChancedOutput> outputs, int index) {

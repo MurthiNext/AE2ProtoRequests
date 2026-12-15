@@ -5,12 +5,14 @@ import static com.murthinext.ae2pr.machine.integrated_mass_fabricator.Controller
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 final class Renderer implements BlockEntityRenderer<Controller> {
 
@@ -22,6 +24,8 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     private static final int FRAMES_PER_PART = 10;
     private static final float HALF = Structure.FIELD_WIDTH / 2.0F;
     private static final float OFFSET = 0.003F;
+
+    private final MatterSingularity singularity = new MatterSingularity();
 
     Renderer(BlockEntityRendererProvider.Context context) {}
 
@@ -36,8 +40,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         if (!controller.isFormed()) {
             return;
         }
+        var level = controller.getLevel();
         double age = controller.fieldAnimationAge(partialTick);
-        if (age < 0) {
+        if (age < 0 || level == null) {
             return;
         }
         var floorCenter = controller.floorCenter();
@@ -49,6 +54,21 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             DataFlow.render(pose.last(), buffers, age - FIELD_REVEAL_TICKS, floorCenter.asLong());
         } else {
             renderReveal(pose.last(), buffers.getBuffer(FIELD_REVEAL), (float) (age / FIELD_REVEAL_TICKS));
+        }
+        float presence = Mth.clamp((float) (age / FIELD_REVEAL_TICKS), 0, 1);
+        presence = presence * presence * (3 - 2 * presence);
+        if (presence > 0) {
+            double time = (double) level.getGameTime() + partialTick;
+            Vec3 center = new Vec3(
+                    floorCenter.getX() + 0.5,
+                    floorCenter.getY() + MatterSingularity.CENTER_Y,
+                    floorCenter.getZ() + 0.5);
+            Vec3 eye = Minecraft.getInstance()
+                    .gameRenderer
+                    .getMainCamera()
+                    .getPosition()
+                    .subtract(center);
+            singularity.render(pose, buffers, eye, time, presence);
         }
         pose.popPose();
     }

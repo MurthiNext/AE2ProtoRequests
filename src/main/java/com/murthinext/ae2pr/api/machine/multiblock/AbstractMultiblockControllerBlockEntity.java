@@ -25,6 +25,7 @@ import com.murthinext.ae2pr.api.machine.port.PartInventory;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.multiblock.StructureValidator;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.recipe.ChancedOutput;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
@@ -124,6 +125,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     // 上一次成型时覆盖的方块
     private List<BlockPos> formedCells = List.of();
     private int repeatSlices;
+    protected ModuleSnapshot modules = ModuleSnapshot.EMPTY;
 
     private int tickCounter;
     private int retryTicks;
@@ -184,6 +186,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     @Nullable
     protected Match findMatch() {
         for (MultiblockRecipe recipe : recipes()) {
+            if (!isRecipeApplicable(recipe)) {
+                continue;
+            }
             Match match = matchGroups(recipe);
             if (match != null) {
                 return match;
@@ -531,7 +536,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected boolean isRecipeApplicable(MultiblockRecipe recipe) {
-        return true;
+        return modules.satisfies(recipe.getModuleRequirements());
     }
 
     // 逐个过滤为多方块配方，避免对非本模组配方类型做强转
@@ -847,6 +852,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             return;
         }
         repeatSlices = result.repeatSlices();
+        modules = result.formed() ? result.modules() : ModuleSnapshot.EMPTY;
+        if (jobTicksLeft > 0 && currentRecipe() == null) {
+            cancelJob();
+        }
         onStructureChanged(result);
         boolean mirrorChanged = mirrorSide != result.mirrorSide() || mirrorFront != result.mirrorFront();
         if (result.formed()) {
@@ -1102,6 +1111,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     public boolean isFormed() {
         return getBlockState().getValue(MachineBlock.FORMED);
+    }
+
+    public ModuleSnapshot getModules() {
+        return modules;
     }
 
     @Override

@@ -4,8 +4,8 @@ import appeng.core.definitions.AEBlocks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.render.EmissiveCubeRenderer;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -55,10 +55,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 .getPosition()
                 .subtract(Vec3.atCenterOf(quartz));
         renderArcs(pose.last(), buffers.getBuffer(RenderType.lightning()), view, time, quartz.asLong());
-        if (controller
-                .getLevel()
-                .getBlockState(controller.getCorePos())
-                .is(CrystalReactor.definition().block())) {
+        if (EnergyCoreBlock.isCore(controller.getLevel().getBlockState(controller.getCorePos()))) {
             pose.translate(0, 2, 0);
             renderCore(pose, buffers.getBuffer(CORE));
         }

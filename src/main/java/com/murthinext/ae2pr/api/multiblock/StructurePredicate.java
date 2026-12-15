@@ -87,6 +87,10 @@ public abstract class StructurePredicate {
 
     public void collectModules(BlockPos pos, BlockState state, List<ModuleInstance> modules) {}
 
+    public boolean acceptsModule(ModuleType type) {
+        return false;
+    }
+
     // 匹配任意方块，不参与计数与诊断
     public boolean isAny() {
         return false;
@@ -225,7 +229,20 @@ public abstract class StructurePredicate {
 
     // 模块插槽：接受基础方块或提供允许功能的模块方块
     public static StructurePredicate moduleSlot(Block base, ModuleType... allowed) {
-        return new ModuleSlot(base, Set.of(allowed));
+        return new ModuleSlot(base, Set.of(allowed), 1);
+    }
+
+    // 必填模块插槽：只接受允许功能的模块方块
+    public static StructurePredicate moduleSlot(ModuleType... allowed) {
+        return new ModuleSlot(null, Set.of(allowed), 1);
+    }
+
+    // 带最低等级要求的必填模块插槽
+    public static StructurePredicate moduleSlot(ModuleType type, int minLevel) {
+        if (minLevel < 1) {
+            throw new IllegalArgumentException("Module minimum level must be >= 1: " + minLevel);
+        }
+        return new ModuleSlot(null, Set.of(type), minLevel);
     }
 
     public static StructurePredicate any() {
@@ -253,25 +270,30 @@ public abstract class StructurePredicate {
         }
     }
 
-    // 模块插槽谓词：基础方块不计模块，模块方块计入并收集
+    // 模块插槽谓词：基础方块（如有）不计模块，模块方块计入并收集
     private static final class ModuleSlot extends StructurePredicate {
 
+        @Nullable
         private final Block base;
-        private final Set<ModuleType> allowed;
 
-        private ModuleSlot(Block base, Set<ModuleType> allowed) {
+        private final Set<ModuleType> allowed;
+        private final int minLevel;
+
+        private ModuleSlot(@Nullable Block base, Set<ModuleType> allowed, int minLevel) {
             this.base = base;
             this.allowed = allowed;
+            this.minLevel = minLevel;
         }
 
         @Nullable
         @Override
         public StructurePredicate testBlock(Level level, BlockPos pos, BlockState state) {
-            if (state.is(base)) {
+            if (base != null && state.is(base)) {
                 return this;
             }
             return state.getBlock() instanceof ModuleProvider provider
                             && allowed.contains(provider.moduleDefinition().type())
+                            && provider.moduleDefinition().level() >= minLevel
                     ? this
                     : null;
         }
@@ -279,17 +301,25 @@ public abstract class StructurePredicate {
         @Override
         public void collectModules(BlockPos pos, BlockState state, List<ModuleInstance> modules) {
             if (state.getBlock() instanceof ModuleProvider provider) {
-                modules.add(new ModuleInstance(pos, provider.moduleDefinition()));
+                modules.add(new ModuleInstance(pos, state.getBlock(), provider.moduleDefinition()));
             }
+        }
+
+        @Override
+        public boolean acceptsModule(ModuleType type) {
+            return allowed.contains(type);
         }
 
         @Override
         public List<Block> previewBlocks() {
             List<Block> result = new ArrayList<>();
-            result.add(base);
+            if (base != null) {
+                result.add(base);
+            }
             BuiltInRegistries.BLOCK.stream()
                     .filter(block -> block instanceof ModuleProvider provider
-                            && allowed.contains(provider.moduleDefinition().type()))
+                            && allowed.contains(provider.moduleDefinition().type())
+                            && provider.moduleDefinition().level() >= minLevel)
                     .sorted(Comparator.comparingInt((Block block) ->
                                     ((ModuleProvider) block).moduleDefinition().level())
                             .thenComparing(block ->
@@ -351,6 +381,11 @@ public abstract class StructurePredicate {
                     .flatMap(part -> part.previewBlocks().stream())
                     .distinct()
                     .toList();
+        }
+
+        @Override
+        public boolean acceptsModule(ModuleType type) {
+            return parts.stream().anyMatch(part -> part.acceptsModule(type));
         }
 
         @Override

@@ -64,6 +64,7 @@ public class ae2pr {
                 ModRecipes.RECIPE_TYPES, ModRecipes.SERIALIZERS);
         MachineTuning.install(ServerConfig::lossySpeedPerCard, ServerConfig::lossyEnergyMultiplierPerCard);
 
+        ModModules.register();
         ModBlocks.register();
         ModFluids.register();
         ModMaterials.register();

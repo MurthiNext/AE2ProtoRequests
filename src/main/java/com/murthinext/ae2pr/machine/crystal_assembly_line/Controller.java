@@ -5,8 +5,6 @@ import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.port.InputGroup;
 import com.murthinext.ae2pr.api.machine.port.MachinePart;
-import com.murthinext.ae2pr.api.multiblock.StructureResult;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.MultiblockRecipe;
@@ -15,7 +13,6 @@ import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModModules;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine.Recipe;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -32,7 +29,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     private static final BooleanProperty ACTIVE = UnitBlock.ACTIVE;
 
-    private ModuleSnapshot modules = ModuleSnapshot.EMPTY;
     private final List<UnitCell> unitCells = new ArrayList<>();
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
@@ -88,44 +84,36 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     // 配方匹配
 
-    @Override
-    protected boolean isRecipeApplicable(MultiblockRecipe recipe) {
-        return recipe instanceof Recipe lineRecipe && modules.satisfies(lineRecipe.getModuleRequirements());
-    }
-
     @Nullable
     @Override
     protected Match findMatch() {
         for (MultiblockRecipe recipe : recipes()) {
-            if (!(recipe instanceof Recipe lineRecipe)) {
-                continue;
-            }
-            if (!modules.satisfies(lineRecipe.getModuleRequirements())) {
+            if (!isRecipeApplicable(recipe)) {
                 continue;
             }
             InputGroup best = null;
             int bestParallel = 0;
             // 隔离件各自成组，同一配方只能取自完全匹配的单个组
             for (InputGroup group : inputGroups()) {
-                List<MachinePart.ItemPart> buses = matchItems(lineRecipe, group);
+                List<MachinePart.ItemPart> buses = matchItems(recipe, group);
                 if (buses == null) {
                     continue;
                 }
-                List<MachinePart.FluidPart> hatches = matchFluids(lineRecipe, group);
+                List<MachinePart.FluidPart> hatches = matchFluids(recipe, group);
                 if (hatches == null) {
                     continue;
                 }
                 InputGroup selected = new InputGroup();
                 buses.forEach(selected::addBus);
                 hatches.forEach(selected::addHatch);
-                int parallel = minSlotParallel(lineRecipe, selected);
+                int parallel = minSlotParallel(recipe, selected);
                 if (parallel > bestParallel) {
                     best = selected;
                     bestParallel = parallel;
                 }
             }
             if (best != null) {
-                return new Match(lineRecipe, bestParallel, best);
+                return new Match(recipe, bestParallel, best);
             }
         }
         return null;
@@ -133,7 +121,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     // 物品输入匹配，一仓一种原料，返回选中的总线
     @Nullable
-    private List<MachinePart.ItemPart> matchItems(Recipe recipe, InputGroup group) {
+    private List<MachinePart.ItemPart> matchItems(MultiblockRecipe recipe, InputGroup group) {
         List<ItemInput> inputs = recipe.getItemInputs();
         List<MachinePart.ItemPart> buses = group.buses();
         List<MachinePart.ItemPart> matched = new ArrayList<>(inputs.size());
@@ -178,7 +166,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     // 流体输入匹配，一仓一种原料，返回选中的仓
     @Nullable
-    private List<MachinePart.FluidPart> matchFluids(Recipe recipe, InputGroup group) {
+    private List<MachinePart.FluidPart> matchFluids(MultiblockRecipe recipe, InputGroup group) {
         List<FluidInput> inputs = recipe.getFluidInputs();
         List<MachinePart.FluidPart> hatches = group.hatches();
         List<MachinePart.FluidPart> matched = new ArrayList<>(inputs.size());
@@ -222,7 +210,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     // 组内可执行的份数，产物容量交给基类统一检查
-    private int minSlotParallel(Recipe recipe, InputGroup group) {
+    private int minSlotParallel(MultiblockRecipe recipe, InputGroup group) {
         int low = 0;
         int high = maxParallel();
         while (low < high) {
@@ -237,16 +225,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     // 结构联动
-
-    @Override
-    protected void onStructureChanged(StructureResult result) {
-        ModuleSnapshot snapshot = result.formed() ? result.modules() : ModuleSnapshot.EMPTY;
-        MultiblockRecipe recipe = currentRecipe();
-        if (recipe instanceof Recipe lineRecipe && !snapshot.satisfies(lineRecipe.getModuleRequirements())) {
-            cancelJob();
-        }
-        modules = snapshot;
-    }
 
     @Override
     protected void onPartsCleared() {

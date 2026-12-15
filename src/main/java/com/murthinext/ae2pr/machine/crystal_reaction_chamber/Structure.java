@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -31,7 +31,7 @@ final class Structure extends AbstractStructureFacade {
             .where('D', StructurePredicate.blocks(ModBlocks.METEOR_STEEL_BLOCK.get()))
             .where('E', StructurePredicate.blocks(ModBlocks.LOGISTICS_CONTROL_CASING.get()))
             .where('F', StructurePredicate.blocks(AEBlocks.FLAWLESS_BUDDING_QUARTZ.block()))
-            .where('G', StructurePredicate.blocks(CrystalReactor.definition().block()))
+            .where('G', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .where('#', StructurePredicate.any())
             .build();
 

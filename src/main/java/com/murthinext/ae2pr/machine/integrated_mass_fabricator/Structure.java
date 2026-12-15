@@ -7,7 +7,9 @@ import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
+import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,23 +102,9 @@ final class Structure extends AbstractStructureFacade {
                     "....G...G....",
                     "....G...G....",
                     "....G...G....",
-                    "....G...G....",
-                    "....E...E....",
-                    "....G...G....",
-                    "....G...G....",
-                    "....G...G....",
-                    "....G...G....",
-                    ".....SSS.....",
-                    "SSSSSSSSSSSSS")
-            .slice(
-                    "SSSSSSSSSSSSS",
-                    ".....SSS.....",
-                    "....G...G....",
-                    "....G...G....",
-                    "....G...G....",
-                    "....G...G....",
-                    "....E...E....",
-                    "....G...G....",
+                    "....G.H.G....",
+                    "....E.H.E....",
+                    "....G.H.G....",
                     "....G...G....",
                     "....G...G....",
                     "....G...G....",
@@ -127,10 +115,24 @@ final class Structure extends AbstractStructureFacade {
                     ".....SSS.....",
                     "....G...G....",
                     "....G...G....",
+                    "....G.H.G....",
+                    "....GHHHG....",
+                    "....EHHHE....",
+                    "....GHHHG....",
+                    "....G.H.G....",
                     "....G...G....",
                     "....G...G....",
-                    "....E...E....",
+                    ".....SSS.....",
+                    "SSSSSSSSSSSSS")
+            .slice(
+                    "SSSSSSSSSSSSS",
+                    ".....SSS.....",
                     "....G...G....",
+                    "....G...G....",
+                    "....G...G....",
+                    "....G.H.G....",
+                    "....E.H.E....",
+                    "....G.H.G....",
                     "....G...G....",
                     "....G...G....",
                     "....G...G....",
@@ -214,6 +216,7 @@ final class Structure extends AbstractStructureFacade {
             .where('S', StructurePredicate.casingWithParts(ModBlocks.STABILITY_CASING.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))
             .where('E', StructurePredicate.blocks(ModBlocks.ENTANGLED_CASING.get()))
+            .where('H', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .build();
 
     static final Structure INSTANCE = new Structure();
@@ -224,6 +227,11 @@ final class Structure extends AbstractStructureFacade {
 
     static BlockPos floorCenter(BlockPos controller, Direction front, boolean mirrorFront) {
         return controller.relative(mirrorFront ? front : front.getOpposite(), 2).below();
+    }
+
+    @Override
+    protected void onPartCell(Level level, BlockPos pos, boolean formed, boolean active) {
+        EnergyCoreBlock.setHidden(level, pos, formed);
     }
 
     @Override

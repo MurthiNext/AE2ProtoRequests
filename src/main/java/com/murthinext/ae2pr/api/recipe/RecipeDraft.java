@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.recipe;
 
+import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
@@ -11,6 +12,7 @@ public record RecipeDraft(
         List<FluidOutput> fluidOutputs,
         int duration,
         @Nullable Double energy,
+        List<ModuleRequirement> moduleRequirements,
         Map<String, Integer> extraRequirements) {
 
     public RecipeDraft {
@@ -18,6 +20,7 @@ public record RecipeDraft(
         fluidInputs = List.copyOf(fluidInputs);
         itemOutputs = List.copyOf(itemOutputs);
         fluidOutputs = List.copyOf(fluidOutputs);
+        moduleRequirements = List.copyOf(moduleRequirements);
         extraRequirements = Map.copyOf(extraRequirements);
     }
 }

@@ -50,7 +50,9 @@ final class Controller extends ModeMachineBlockEntity<OperatingMode> {
 
     @Override
     protected boolean isRecipeApplicable(MultiblockRecipe recipe) {
-        return recipe instanceof RecipeAdapter wrapped && wrapped.mode() == getMode();
+        return super.isRecipeApplicable(recipe)
+                && recipe instanceof RecipeAdapter wrapped
+                && wrapped.mode() == getMode();
     }
 
     @Override

@@ -6,7 +6,7 @@ import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -31,7 +31,7 @@ final class Structure extends AbstractStructureFacade {
             .where('B', StructurePredicate.blocks(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get()))
             .where('C', StructurePredicate.blocks(ModBlocks.CRYSTAL_ENERGY_INJECTION_CASING.get()))
             .where('D', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))
-            .where('G', StructurePredicate.blocks(CrystalReactor.definition().block()))
+            .where('G', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .where('#', StructurePredicate.any())
             .build();
 

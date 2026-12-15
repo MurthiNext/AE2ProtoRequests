@@ -3,11 +3,11 @@ package com.murthinext.ae2pr.integration.jei.transfer;
 import appeng.api.stacks.GenericStack;
 import appeng.integration.modules.jeirei.EncodingHelper;
 import appeng.menu.me.items.PatternEncodingTermMenu;
+import com.murthinext.ae2pr.api.machine.MachineRecipe;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
 import com.murthinext.ae2pr.integration.jei.category.CrystalAssemblyLineCategory;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine.Recipe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("removal")
 public class CrystalAssemblyLinePatternTransferHandler
-        implements IRecipeTransferHandler<PatternEncodingTermMenu, Recipe> {
+        implements IRecipeTransferHandler<PatternEncodingTermMenu, MachineRecipe> {
 
     @Override
     public Class<? extends PatternEncodingTermMenu> getContainerClass() {
@@ -35,7 +35,7 @@ public class CrystalAssemblyLinePatternTransferHandler
     }
 
     @Override
-    public RecipeType<Recipe> getRecipeType() {
+    public RecipeType<MachineRecipe> getRecipeType() {
         return CrystalAssemblyLineCategory.RECIPE_TYPE;
     }
 
@@ -43,7 +43,7 @@ public class CrystalAssemblyLinePatternTransferHandler
     @Override
     public IRecipeTransferError transferRecipe(
             PatternEncodingTermMenu menu,
-            Recipe recipe,
+            MachineRecipe recipe,
             IRecipeSlotsView slotsView,
             Player player,
             boolean maxTransfer,
@@ -55,7 +55,7 @@ public class CrystalAssemblyLinePatternTransferHandler
         return null;
     }
 
-    private static List<List<GenericStack>> inputs(Recipe recipe) {
+    private static List<List<GenericStack>> inputs(MachineRecipe recipe) {
         List<List<GenericStack>> inputs = new ArrayList<>();
         for (ItemInput input : recipe.getItemInputs()) {
             if (input.catalyst()) {
@@ -78,7 +78,7 @@ public class CrystalAssemblyLinePatternTransferHandler
         return inputs;
     }
 
-    private static List<GenericStack> outputs(Recipe recipe) {
+    private static List<GenericStack> outputs(MachineRecipe recipe) {
         return recipe.getItemOutputs().stream()
                 .map(ItemOutput::stack)
                 .map(GenericStack::fromItemStack)

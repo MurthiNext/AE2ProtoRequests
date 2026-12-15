@@ -3,8 +3,8 @@ package com.murthinext.ae2pr.machine.matter_phase_transformer;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.machine.Mode;
 import com.murthinext.ae2pr.api.machine.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import java.util.Objects;
 
 public final class MatterPhaseTransformer {
@@ -23,7 +23,7 @@ public final class MatterPhaseTransformer {
                 .structure(() -> Structure.INSTANCE)
                 .parallel(() -> ExtraConfig.MATTER_PHASE_TRANSFORMER_BASE_PARALLEL)
                 .modes(OperatingMode.class)
-                .coreLight(CrystalReactor.CORE_LIGHT)
+                .coreLight(EnergyCoreBlock.CORE_LIGHT)
                 .register();
         return definition;
     }

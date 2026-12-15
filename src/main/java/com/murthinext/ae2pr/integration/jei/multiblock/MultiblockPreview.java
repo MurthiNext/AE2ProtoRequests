@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -178,10 +179,20 @@ public final class MultiblockPreview implements BlockAndTintGetter {
         if (!selected.candidates().contains(block)) {
             return false;
         }
+        ModuleType uniformType = uniformModuleType(selected, block);
+        if (uniformType != null) {
+            for (Cell cell : cells) {
+                if (cell.predicate().acceptsModule(uniformType)
+                        && !cell.candidates().contains(block)) {
+                    return false;
+                }
+            }
+        }
         Map<StructurePredicate, Integer> counts = new HashMap<>();
         List<ModuleInstance> modules = new ArrayList<>();
         for (Cell cell : cells) {
             Block current = cell.pos().equals(selected.pos())
+                            || (uniformType != null && cell.predicate().acceptsModule(uniformType))
                     ? block
                     : states.get(cell.pos()).getBlock();
             for (StructurePredicate leaf : cell.predicate().leaves()) {
@@ -194,7 +205,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
                 }
             }
             if (current instanceof ModuleProvider provider) {
-                modules.add(new ModuleInstance(cell.pos(), provider.moduleDefinition()));
+                modules.add(new ModuleInstance(cell.pos(), current, provider.moduleDefinition()));
             }
         }
         for (Map.Entry<StructurePredicate, List<Block>> entry : candidates.entrySet()) {
@@ -209,9 +220,29 @@ public final class MultiblockPreview implements BlockAndTintGetter {
         if (!canReplace(selected, block)) {
             return;
         }
-        states.put(selected.pos(), stateFor(selected, block));
+        ModuleType uniformType = uniformModuleType(selected, block);
+        if (uniformType != null) {
+            for (Cell cell : cells) {
+                if (cell.predicate().acceptsModule(uniformType)) {
+                    states.put(cell.pos(), stateFor(cell, block));
+                }
+            }
+        } else {
+            states.put(selected.pos(), stateFor(selected, block));
+        }
         applyShapes();
         updateMaterials();
+    }
+
+    @Nullable
+    private static ModuleType uniformModuleType(Cell selected, Block block) {
+        if (block instanceof ModuleProvider provider) {
+            ModuleType type = provider.moduleDefinition().type();
+            if (type.uniform() && selected.predicate().acceptsModule(type)) {
+                return type;
+            }
+        }
+        return null;
     }
 
     // 把玩家替换过的方块恢复为默认方块

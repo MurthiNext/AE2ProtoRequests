@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
 import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
@@ -109,9 +110,9 @@ public final class ModBlocks {
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
     public static BlockSet<BuddingAcceleratorBlock> BUDDING_ACCELERATOR;
     public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
-    public static BlockSet<Block> HIGH_ENERGY_CORE;
-    public static BlockSet<Block> HYPER_ENERGY_CORE;
-    public static BlockSet<Block> STELLAR_ENERGY_CORE;
+    public static BlockSet<EnergyCoreBlock> HIGH_ENERGY_CORE;
+    public static BlockSet<EnergyCoreBlock> HYPER_ENERGY_CORE;
+    public static BlockSet<EnergyCoreBlock> STELLAR_ENERGY_CORE;
     public static BlockSet<Block> ZIRCONIA_CORUNDUM_BRICKS;
 
     public static void register() {
@@ -414,13 +415,15 @@ public final class ModBlocks {
         HYPER_ENERGY_CORE = REGISTRY.define("hyper_energy_core")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
-                .disassemblable()
+                .block(properties -> new EnergyCoreBlock(EnergyCoreBlock.Tier.HYPER, properties))
+                .model(BlockModel.LIT)
                 .register();
 
         STELLAR_ENERGY_CORE = REGISTRY.define("stellar_energy_core")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
-                .disassemblable()
+                .block(properties -> new EnergyCoreBlock(EnergyCoreBlock.Tier.STELLAR, properties))
+                .model(BlockModel.LIT)
                 .register();
 
         ZIRCONIA_CORUNDUM_BRICKS = REGISTRY.define("zirconia_corundum_bricks")

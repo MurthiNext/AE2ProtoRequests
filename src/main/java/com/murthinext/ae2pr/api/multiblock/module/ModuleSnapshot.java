@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.multiblock.module;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 public final class ModuleSnapshot {
@@ -50,11 +51,18 @@ public final class ModuleSnapshot {
     @Nullable
     public static ModuleInstance firstConflict(List<ModuleInstance> modules) {
         Map<ModuleType, Integer> seen = new HashMap<>();
+        Map<ModuleType, Block> uniformBlocks = new HashMap<>();
         for (ModuleInstance module : modules) {
             ModuleType type = module.definition().type();
             int count = seen.merge(type, 1, Integer::sum);
             if (type.maxCount() >= 0 && count > type.maxCount()) {
                 return module;
+            }
+            if (type.uniform()) {
+                Block first = uniformBlocks.putIfAbsent(type, module.block());
+                if (first != null && first != module.block()) {
+                    return module;
+                }
             }
         }
         return null;

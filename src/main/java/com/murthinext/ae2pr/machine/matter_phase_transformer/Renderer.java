@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -49,7 +49,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
         BlockPos core = controller.getCorePos();
         var coreState = level.getBlockState(core);
-        if (!CrystalReactor.isHidden(coreState)) {
+        if (!EnergyCoreBlock.isHidden(coreState)) {
             return;
         }
         BlockPos origin = controller.getBlockPos();

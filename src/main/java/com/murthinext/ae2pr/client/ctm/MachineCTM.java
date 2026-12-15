@@ -66,6 +66,9 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerTile47("block/zirconia_corundum_bricks");
         CTMTextures.registerQuadrant("block/zirconium_iron_alloy_machine_casing");
         CTMTextures.registerQuadrant(EntangledCasingPulseRenderer.BASE);
+        CTMTextures.registerQuadrant("block/high_energy_core");
+        CTMTextures.registerQuadrant("block/hyper_energy_core");
+        CTMTextures.registerQuadrant("block/stellar_energy_core");
         for (String casing : List.of("me_computer_casing", "me_advanced_computer_casing")) {
             for (String face : List.of("front", "back", "side", "top", "bottom")) {
                 CTMTextures.registerQuadrant("block/" + casing + "/" + face);
@@ -220,6 +223,15 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModBlocks.ENTANGLED_CASING.get()) {
             return 16;
+        }
+        if (block == ModBlocks.HIGH_ENERGY_CORE.get()) {
+            return 18;
+        }
+        if (block == ModBlocks.HYPER_ENERGY_CORE.get()) {
+            return 19;
+        }
+        if (block == ModBlocks.STELLAR_ENERGY_CORE.get()) {
+            return 20;
         }
         if (block instanceof PipeBlock pipe) {
             // 管道按材质分族，同族之间才相连

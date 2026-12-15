@@ -1,10 +1,13 @@
 package com.murthinext.ae2pr.api.recipe;
 
+import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.fluids.FluidStack;
@@ -21,6 +24,7 @@ public final class RecipeNetwork {
         writeFluidOutputs(buffer, draft.fluidOutputs());
         buffer.writeVarInt(draft.duration());
         writeEnergy(buffer, draft.energy());
+        writeModuleRequirements(buffer, draft.moduleRequirements());
         writeExtraRequirements(buffer, draft.extraRequirements());
     }
 
@@ -32,6 +36,7 @@ public final class RecipeNetwork {
                 readFluidOutputs(buffer),
                 buffer.readVarInt(),
                 readEnergy(buffer),
+                readModuleRequirements(buffer),
                 readExtraRequirements(buffer));
     }
 
@@ -121,6 +126,28 @@ public final class RecipeNetwork {
     @Nullable
     public static Double readEnergy(FriendlyByteBuf buffer) {
         return buffer.readBoolean() ? buffer.readDouble() : null;
+    }
+
+    public static void writeModuleRequirements(FriendlyByteBuf buffer, List<ModuleRequirement> requirements) {
+        buffer.writeVarInt(requirements.size());
+        for (ModuleRequirement requirement : requirements) {
+            buffer.writeResourceLocation(requirement.type().id());
+            buffer.writeVarInt(requirement.minLevel());
+        }
+    }
+
+    public static List<ModuleRequirement> readModuleRequirements(FriendlyByteBuf buffer) {
+        int size = buffer.readVarInt();
+        List<ModuleRequirement> requirements = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            ResourceLocation moduleId = buffer.readResourceLocation();
+            ModuleType type = ModuleType.byId(moduleId);
+            if (type == null) {
+                throw new IllegalArgumentException("Unknown module: " + moduleId);
+            }
+            requirements.add(new ModuleRequirement(type, buffer.readVarInt()));
+        }
+        return requirements;
     }
 
     public static void writeExtraRequirements(FriendlyByteBuf buffer, Map<String, Integer> requirements) {

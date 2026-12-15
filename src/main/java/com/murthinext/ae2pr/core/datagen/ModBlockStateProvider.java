@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.MachineBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
@@ -12,7 +13,6 @@ import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
@@ -94,7 +94,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
         } else if (CrystalAssemblyLine.isUnit(block)) {
             active(block, path);
-        } else if (block == CrystalReactor.definition().block()) {
+        } else if (block instanceof EnergyCoreBlock) {
             lit(block, existing("block/" + path));
         } else if (block instanceof SculkCrystalClusterBlock) {
             crossFacing(block, existing("block/" + path));

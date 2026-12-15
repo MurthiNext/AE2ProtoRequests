@@ -2,19 +2,10 @@ package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
-import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.machine.MachineRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
-import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine.Recipe;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -22,14 +13,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.ForgeRegistries;
 
-public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Recipe> {
+public class CrystalAssemblyLineCategory extends AbstractMachineCategory<MachineRecipe> {
 
-    public static final RecipeType<Recipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "crystal_assembly_line", Recipe.class);
+    public static final RecipeType<MachineRecipe> RECIPE_TYPE =
+            RecipeType.create(ae2pr.MODID, "crystal_assembly_line", MachineRecipe.class);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PADDING = 4;
@@ -60,7 +48,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Recipe>
     }
 
     @Override
-    public RecipeType<Recipe> getRecipeType() {
+    public RecipeType<MachineRecipe> getRecipeType() {
         return RECIPE_TYPE;
     }
 
@@ -85,23 +73,13 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Recipe>
     }
 
     @Override
-    protected int infoY() {
-        return INFO_Y;
+    protected SlotArea moduleRequirements() {
+        return new SlotArea(MODULE_SLOT_COUNT, 1, OUTPUT_X, MODULE_Y, false);
     }
 
     @Override
-    protected void addExtraSlots(IRecipeLayoutBuilder builder, Recipe recipe) {
-        List<ModuleRequirement> requirements = recipe.getModuleRequirements();
-        for (int index = 0; index < requirements.size() && index < MODULE_SLOT_COUNT; index++) {
-            ModuleRequirement requirement = requirements.get(index);
-            List<ItemStack> candidates = moduleCandidates(requirement);
-            if (candidates.isEmpty()) {
-                continue;
-            }
-            builder.addSlot(RecipeIngredientRole.INPUT, OUTPUT_X, MODULE_Y + index * SLOT)
-                    .addItemStacks(candidates)
-                    .addRichTooltipCallback((view, tooltip) -> tooltip.add(requirementHint(requirement)));
-        }
+    protected int infoY() {
+        return INFO_Y;
     }
 
     @Override
@@ -126,7 +104,7 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Recipe>
 
     // 装配线只展示一个产物，超出部分单独提示
     @Override
-    protected void drawInfo(GuiGraphics graphics, Recipe recipe) {
+    protected void drawInfo(GuiGraphics graphics, MachineRecipe recipe) {
         var font = Minecraft.getInstance().font;
         graphics.drawString(font, JeiRecipeInfo.duration(recipe.getDuration()), PADDING, INFO_Y, COLOR_TEXT, false);
         graphics.drawString(
@@ -143,34 +121,5 @@ public class CrystalAssemblyLineCategory extends AbstractMachineCategory<Recipe>
                     COLOR_HINT,
                     false);
         }
-    }
-
-    // 满足要求的模块物品，按等级升序排列
-    private static List<ItemStack> moduleCandidates(ModuleRequirement requirement) {
-        List<Block> blocks = new ArrayList<>();
-        for (Block block : ForgeRegistries.BLOCKS.getValues()) {
-            if (block instanceof ModuleProvider provider) {
-                ModuleDefinition definition = provider.moduleDefinition();
-                if (definition.type().equals(requirement.type()) && definition.level() >= requirement.minLevel()) {
-                    blocks.add(block);
-                }
-            }
-        }
-        blocks.sort(Comparator.comparingInt(
-                block -> ((ModuleProvider) block).moduleDefinition().level()));
-        List<ItemStack> stacks = new ArrayList<>(blocks.size());
-        for (Block block : blocks) {
-            if (block.asItem() != Items.AIR) {
-                stacks.add(new ItemStack(block));
-            }
-        }
-        return stacks;
-    }
-
-    private static Component requirementHint(ModuleRequirement requirement) {
-        return Component.translatable(
-                "jei.ae2pr.crystal_assembly_line.module_requirement.hint",
-                AmountText.exact(requirement.minLevel()),
-                Component.translatable(requirement.type().translationKey()));
     }
 }

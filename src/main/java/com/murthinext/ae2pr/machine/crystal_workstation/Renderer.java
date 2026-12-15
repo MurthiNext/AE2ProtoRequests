@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.MachineBlock;
-import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -49,7 +49,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             return;
         }
         BlockPos core = controller.getCorePos();
-        if (!level.getBlockState(core).is(CrystalReactor.definition().block())) {
+        if (!EnergyCoreBlock.isCore(level.getBlockState(core))) {
             return;
         }
         // 核心方块被模型层隐藏后才接管其渲染，避免未同步时出现重影

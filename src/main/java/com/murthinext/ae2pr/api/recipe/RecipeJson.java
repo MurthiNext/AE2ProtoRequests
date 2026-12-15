@@ -5,10 +5,14 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import com.murthinext.ae2pr.api.EnergyAmount;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +36,7 @@ public final class RecipeJson {
                 readFluidOutputs(json, "fluid_outputs"),
                 readDuration(json, defaultDuration),
                 readEnergy(json),
+                readModuleRequirements(json),
                 readExtraRequirements(json, requirements));
     }
 
@@ -128,5 +133,27 @@ public final class RecipeJson {
             throw new JsonSyntaxException("energy must be a finite number in [0, Long.MAX_VALUE]");
         }
         return energy;
+    }
+
+    public static List<ModuleRequirement> readModuleRequirements(JsonObject json) {
+        List<ModuleRequirement> requirements = new ArrayList<>();
+        Set<ResourceLocation> seen = new HashSet<>();
+        for (JsonElement element : GsonHelper.getAsJsonArray(json, "module_requirements", new JsonArray())) {
+            JsonObject entry = element.getAsJsonObject();
+            ResourceLocation moduleId = ResourceLocation.parse(GsonHelper.getAsString(entry, "module"));
+            ModuleType type = ModuleType.byId(moduleId);
+            if (type == null) {
+                throw new JsonSyntaxException("Unknown module: " + moduleId);
+            }
+            if (!seen.add(moduleId)) {
+                throw new JsonSyntaxException("Duplicate module requirement: " + moduleId);
+            }
+            int minLevel = GsonHelper.getAsInt(entry, "min_level", 1);
+            if (minLevel < 1) {
+                throw new JsonSyntaxException("module_requirements min_level must be >= 1");
+            }
+            requirements.add(new ModuleRequirement(type, minLevel));
+        }
+        return requirements;
     }
 }

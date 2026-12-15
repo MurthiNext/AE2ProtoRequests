@@ -37,6 +37,18 @@
             "resource": "ae2pr:ctm/stability_casing_ctm"
         },
         {
+            "type": "single",
+            "resource": "ae2pr:ctm/high_energy_core_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/hyper_energy_core_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/stellar_energy_core_ctm"
+        },
+        {
             "type": "unstitch",
             "resource": "ae2pr:block/entangled_casing",
             "divisor_y": 8,
