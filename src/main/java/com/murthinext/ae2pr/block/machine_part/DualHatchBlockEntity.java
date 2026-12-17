@@ -13,19 +13,12 @@ import org.jetbrains.annotations.Nullable;
 public class DualHatchBlockEntity extends ItemBusBlockEntity {
 
     private final MachinePartFluidStorage fluidStorage;
+    private final FluidPart fluidPart;
 
     public DualHatchBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state);
         fluidStorage = new MachinePartFluidStorage(this);
-    }
-
-    public MachinePartFluidStorage getFluidStorage() {
-        return fluidStorage;
-    }
-
-    @Override
-    public FluidPart fluids() {
-        return new FluidPart() {
+        fluidPart = new FluidPart() {
             @Override
             public BlockPos getPartPos() {
                 return worldPosition;
@@ -53,9 +46,37 @@ public class DualHatchBlockEntity extends ItemBusBlockEntity {
 
             @Override
             public void markChanged() {
+                fluidStorage.bumpRevision();
                 DualHatchBlockEntity.this.setChanged();
             }
+
+            @Override
+            public long contentRevision() {
+                return fluidStorage.contentRevision();
+            }
+
+            @Override
+            public void flushAutoTransfer() {
+                if (isAutoTransfer() && fluidStorage.isOutputHatch()) {
+                    fluidStorage.serverTick();
+                }
+            }
         };
+    }
+
+    public MachinePartFluidStorage getFluidStorage() {
+        return fluidStorage;
+    }
+
+    @Override
+    public FluidPart fluids() {
+        return fluidPart;
+    }
+
+    @Override
+    public void setRecipeIsolated(boolean recipeIsolated) {
+        super.setRecipeIsolated(recipeIsolated);
+        fluidStorage.bumpRevision();
     }
 
     @Override

@@ -91,6 +91,7 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
         @Override
         protected void onContentsChanged(int slot) {
             buffers[slot].details = decode(getStackInSlot(slot));
+            contentRevision++;
             setChanged();
             channelRequest.refreshServices();
         }
@@ -98,12 +99,14 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
     private final ItemStackHandler sharedItems = new ItemStackHandler(SHARED_SIZE) {
         @Override
         protected void onContentsChanged(int slot) {
+            contentRevision++;
             setChanged();
         }
     };
     private final List<FluidTank> sharedFluids = new ArrayList<>(SHARED_SIZE);
 
     private int nextSlot;
+    private long contentRevision;
 
     public MEPatternBufferBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ME_PATTERN_BUFFER.get(), pos, state);
@@ -114,6 +117,7 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
             sharedFluids.add(new FluidTank(SHARED_TANK_CAPACITY) {
                 @Override
                 protected void onContentsChanged() {
+                    contentRevision++;
                     setChanged();
                 }
             });
@@ -173,6 +177,7 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
             }
         }
         if (changed) {
+            contentRevision++;
             setChanged();
         }
         return changed;
@@ -258,6 +263,7 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
             if (details.equals(slot.details)) {
                 details.pushInputsToExternalInventory(inputs, slot::add);
                 nextSlot = (index + 1) % SIZE;
+                contentRevision++;
                 setChanged();
                 return true;
             }
@@ -268,6 +274,11 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
     @Override
     public boolean isBusy() {
         return !isOnline();
+    }
+
+    @Override
+    public long contentRevision() {
+        return contentRevision;
     }
 
     @Override
@@ -487,9 +498,15 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
                         return remaining.signum() > 0 ? remaining : null;
                     }));
             if (matched && !simulate) {
+                contentRevision++;
                 setChanged();
             }
             return matched;
+        }
+
+        @Override
+        public int maxParallel(MultiblockRecipe recipe, int maximum) {
+            return PartInventory.maxBufferedParallel(recipe, maximum, keys, sharedItems, sharedFluids);
         }
     }
 }

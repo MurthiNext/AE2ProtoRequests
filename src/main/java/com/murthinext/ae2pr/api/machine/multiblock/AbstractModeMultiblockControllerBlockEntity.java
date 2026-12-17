@@ -38,6 +38,7 @@ public abstract class AbstractModeMultiblockControllerBlockEntity<T extends Enum
         int next = mode.ordinal() + 1;
         mode = modes[next >= modes.length ? 0 : next];
         clearPause();
+        wakeUpJobSearch();
         markStateChanged();
         return true;
     }

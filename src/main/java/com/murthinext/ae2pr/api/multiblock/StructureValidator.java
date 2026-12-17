@@ -43,8 +43,28 @@ public final class StructureValidator {
         }
 
         private boolean matches(BlockState state) {
-            Snapshot current = of(state);
-            return block == current.block && facing == current.facing && axis == current.axis;
+            if (block != state.getBlock()) {
+                return false;
+            }
+            if (facing != null) {
+                Direction currentFacing = state.hasProperty(BlockStateProperties.FACING)
+                        ? state.getValue(BlockStateProperties.FACING)
+                        : state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                                ? state.getValue(BlockStateProperties.HORIZONTAL_FACING)
+                                : null;
+                if (facing != currentFacing) {
+                    return false;
+                }
+            }
+            if (axis != null) {
+                Direction.Axis currentAxis = state.hasProperty(BlockStateProperties.AXIS)
+                        ? state.getValue(BlockStateProperties.AXIS)
+                        : state.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)
+                                ? state.getValue(BlockStateProperties.HORIZONTAL_AXIS)
+                                : null;
+                return axis == currentAxis;
+            }
+            return true;
         }
     }
 

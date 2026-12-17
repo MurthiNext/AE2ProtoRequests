@@ -29,8 +29,10 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
 
     private boolean autoTransfer = true;
     private boolean recipeIsolated;
+    private long contentRevision;
 
     private final ItemStackHandler storage;
+    private final ItemPart itemPart;
 
     private final IItemHandler exposedStorage;
     private LazyOptional<IItemHandler> storageCapability;
@@ -59,6 +61,7 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
 
             @Override
             protected void onContentsChanged(int slot) {
+                contentRevision++;
                 setChanged();
             }
 
@@ -125,16 +128,7 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
         };
         this.exposedStorage = isOutputBus() ? externalStorage : storage;
         this.storageCapability = LazyOptional.of(() -> exposedStorage);
-    }
-
-    @Override
-    public BlockPos getPartPos() {
-        return worldPosition;
-    }
-
-    @Override
-    public ItemPart items() {
-        return new ItemPart() {
+        this.itemPart = new ItemPart() {
             @Override
             public BlockPos getPartPos() {
                 return worldPosition;
@@ -159,7 +153,27 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
             public boolean isRecipeIsolated() {
                 return recipeIsolated;
             }
+
+            @Override
+            public long contentRevision() {
+                return contentRevision;
+            }
+
+            @Override
+            public void flushAutoTransfer() {
+                flushItemAutoTransfer();
+            }
         };
+    }
+
+    @Override
+    public BlockPos getPartPos() {
+        return worldPosition;
+    }
+
+    @Override
+    public ItemPart items() {
+        return itemPart;
     }
 
     @Nullable
@@ -233,12 +247,21 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
 
     public void setRecipeIsolated(boolean recipeIsolated) {
         this.recipeIsolated = recipeIsolated;
+        contentRevision++;
         setChanged();
     }
 
     // 与朝向面的外部容器搬运物品
     public void serverTick() {
+        flushItemAutoTransfer();
+    }
+
+    private void flushItemAutoTransfer() {
         if (!autoTransfer || level == null || level.isClientSide) {
+            return;
+        }
+        boolean output = isOutputBus();
+        if (output ? isStorageEmpty() : isStorageFull()) {
             return;
         }
         Direction facing = getBlockState().getValue(MachinePartBlock.FACING);
@@ -251,11 +274,30 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
         if (handler == null) {
             return;
         }
-        if (isOutputBus()) {
+        if (output) {
             pushItems(handler);
         } else {
             pullItems(handler);
         }
+    }
+
+    private boolean isStorageEmpty() {
+        for (int slot = 0; slot < storage.getSlots(); slot++) {
+            if (!storage.getStackInSlot(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isStorageFull() {
+        for (int slot = 0; slot < storage.getSlots(); slot++) {
+            ItemStack stack = storage.getStackInSlot(slot);
+            if (stack.isEmpty() || stack.getCount() < storage.getSlotLimit(slot)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void pullItems(IItemHandler source) {
@@ -281,15 +323,12 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
                 continue;
             }
             ItemStack remainder = ItemHandlerHelper.insertItemStacked(target, content.copy(), false);
-            // 单次抽取上限 64，按实际推入量分批移除
-            int remaining = content.getCount() - remainder.getCount();
-            while (remaining > 0) {
-                ItemStack taken = storage.extractItem(slot, remaining, false);
-                if (taken.isEmpty()) {
-                    break;
-                }
-                remaining -= taken.getCount();
+            int moved = content.getCount() - remainder.getCount();
+            if (moved <= 0) {
+                continue;
             }
+            int left = content.getCount() - moved;
+            storage.setStackInSlot(slot, left > 0 ? content.copyWithCount(left) : ItemStack.EMPTY);
         }
     }
 

@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -21,6 +22,7 @@ public final class MachinePartFluidStorage {
 
     private final BlockEntity owner;
     private final FluidTank[] tanks;
+    private long contentRevision;
 
     private final IFluidHandler tanksView;
     private LazyOptional<IFluidHandler> tankCapability;
@@ -34,6 +36,7 @@ public final class MachinePartFluidStorage {
             tanks[i] = new FluidTank(capacity) {
                 @Override
                 protected void onContentsChanged() {
+                    contentRevision++;
                     owner.setChanged();
                 }
             };
@@ -174,10 +177,22 @@ public final class MachinePartFluidStorage {
         owner.setChanged();
     }
 
+    public long contentRevision() {
+        return contentRevision;
+    }
+
+    public void bumpRevision() {
+        contentRevision++;
+    }
+
     // 与朝向面的外部流体容器搬运流体
     public void serverTick() {
-        var level = owner.getLevel();
+        Level level = owner.getLevel();
         if (level == null || level.isClientSide) {
+            return;
+        }
+        boolean output = isOutputHatch();
+        if (output ? isAllEmpty() : isAllFull()) {
             return;
         }
         Direction facing = owner.getBlockState().getValue(MachinePartBlock.FACING);
@@ -190,11 +205,29 @@ public final class MachinePartFluidStorage {
         if (handler == null) {
             return;
         }
-        if (isOutputHatch()) {
+        if (output) {
             pushFluid(handler);
         } else {
             pullFluid(handler);
         }
+    }
+
+    private boolean isAllEmpty() {
+        for (FluidTank tank : tanks) {
+            if (!tank.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isAllFull() {
+        for (FluidTank tank : tanks) {
+            if (tank.getSpace() > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void pullFluid(IFluidHandler source) {
@@ -246,6 +279,7 @@ public final class MachinePartFluidStorage {
             for (int i = 0; i < tanks.length && i < list.size(); i++) {
                 tanks[i].readFromNBT(list.getCompound(i));
             }
+            contentRevision++;
         }
     }
 }

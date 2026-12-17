@@ -21,32 +21,14 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
     private static final String RECIPE_ISOLATED_ID = "recipeIsolated";
 
     private final MachinePartFluidStorage fluidStorage;
+    private final FluidPart fluidPart;
     private boolean autoTransfer = true;
     private boolean recipeIsolated;
 
     public FluidHatchBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MACHINE_PART.get(), pos, state);
         fluidStorage = new MachinePartFluidStorage(this);
-    }
-
-    public MachinePartFluidStorage getFluidStorage() {
-        return fluidStorage;
-    }
-
-    @Override
-    public BlockPos getPartPos() {
-        return worldPosition;
-    }
-
-    @Nullable
-    @Override
-    public ItemPart items() {
-        return null;
-    }
-
-    @Override
-    public FluidPart fluids() {
-        return new FluidPart() {
+        fluidPart = new FluidPart() {
             @Override
             public BlockPos getPartPos() {
                 return worldPosition;
@@ -74,9 +56,42 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
 
             @Override
             public void markChanged() {
+                fluidStorage.bumpRevision();
                 FluidHatchBlockEntity.this.setChanged();
             }
+
+            @Override
+            public long contentRevision() {
+                return fluidStorage.contentRevision();
+            }
+
+            @Override
+            public void flushAutoTransfer() {
+                if (autoTransfer && isOutputHatch()) {
+                    fluidStorage.serverTick();
+                }
+            }
         };
+    }
+
+    public MachinePartFluidStorage getFluidStorage() {
+        return fluidStorage;
+    }
+
+    @Override
+    public BlockPos getPartPos() {
+        return worldPosition;
+    }
+
+    @Nullable
+    @Override
+    public ItemPart items() {
+        return null;
+    }
+
+    @Override
+    public FluidPart fluids() {
+        return fluidPart;
     }
 
     @Nullable
@@ -144,6 +159,7 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
 
     public void setRecipeIsolated(boolean recipeIsolated) {
         this.recipeIsolated = recipeIsolated;
+        fluidStorage.bumpRevision();
         setChanged();
     }
 

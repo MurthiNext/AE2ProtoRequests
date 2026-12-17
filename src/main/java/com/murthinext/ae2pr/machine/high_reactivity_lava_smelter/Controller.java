@@ -110,6 +110,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
             return;
         }
         durability += perDust;
+        wakeUpJobSearch();
         markStateChanged();
     }
 

@@ -44,6 +44,12 @@ public interface MachinePart {
         boolean isOutput();
 
         boolean isRecipeIsolated();
+
+        default long contentRevision() {
+            return 0L;
+        }
+
+        default void flushAutoTransfer() {}
     }
 
     interface FluidPart {
@@ -59,6 +65,12 @@ public interface MachinePart {
         boolean isRecipeIsolated();
 
         void markChanged();
+
+        default long contentRevision() {
+            return 0L;
+        }
+
+        default void flushAutoTransfer() {}
     }
 
     interface NetworkPart {
@@ -83,6 +95,10 @@ public interface MachinePart {
     interface PatternPart {
 
         List<BufferedPattern> bufferedPatterns(ControllerHost host);
+
+        default long contentRevision() {
+            return 0L;
+        }
     }
 
     interface BufferedPattern {
@@ -90,5 +106,19 @@ public interface MachinePart {
         boolean matchesOutputs(MultiblockRecipe recipe);
 
         boolean consume(MultiblockRecipe recipe, int parallel, boolean simulate);
+
+        default int maxParallel(MultiblockRecipe recipe, int maximum) {
+            int low = 0;
+            int high = Math.max(0, maximum);
+            while (low < high) {
+                int middle = low + (int) (((long) high - low + 1) / 2);
+                if (consume(recipe, middle, true)) {
+                    low = middle;
+                } else {
+                    high = middle - 1;
+                }
+            }
+            return low;
+        }
     }
 }

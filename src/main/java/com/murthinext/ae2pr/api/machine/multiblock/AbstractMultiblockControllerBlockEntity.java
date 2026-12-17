@@ -36,7 +36,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -55,8 +54,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntity
@@ -126,6 +123,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private int tickCounter;
     private int retryTicks;
     private boolean validating;
+    private boolean partsInitialized;
+    private boolean revisionsTracked;
+    private long lastCheckedInputRevision;
+    private long lastCheckedOutputRevision;
+
+    @Nullable
+    private RecipeManager cachedRecipeManager;
+
+    @Nullable
+    private RecipeType<?> cachedRecipeType;
+
+    private List<MultiblockRecipe> cachedRecipes = List.of();
 
     protected int jobTicksLeft;
     protected int jobTotalTicks;
@@ -145,7 +154,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         this.definition = definition;
         this.structureFacade = definition.structure();
         this.structure = new StructureValidator(structureFacade.pattern());
-        this.upgrades = UpgradeInventories.forMachine(definition.item(), UPGRADE_SLOTS, this::markStateChanged);
+        this.upgrades = UpgradeInventories.forMachine(definition.item(), UPGRADE_SLOTS, this::onUpgradesChanged);
         this.coreLight = definition.coreLight();
     }
 
@@ -181,11 +190,21 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     @Nullable
     protected Match findMatch() {
-        for (MultiblockRecipe recipe : recipes()) {
+        List<MultiblockRecipe> candidates = recipes();
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        List<InputGroup> groups = inputGroups();
+        PartInventory.InputView[] views = new PartInventory.InputView[groups.size()];
+        for (int i = 0; i < groups.size(); i++) {
+            views[i] = PartInventory.view(groups.get(i));
+        }
+        int maximum = maxParallel();
+        for (MultiblockRecipe recipe : candidates) {
             if (!isRecipeApplicable(recipe)) {
                 continue;
             }
-            Match match = matchGroups(recipe);
+            Match match = matchGroups(recipe, groups, views, maximum);
             if (match != null) {
                 return match;
             }
@@ -207,41 +226,19 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (level == null) {
             return;
         }
-        for (ItemStack output : rolledItemOutputs(recipe, parallel)) {
-            ItemStack remaining = output.copy();
-            for (MachinePart.ItemPart bus : outputBuses) {
-                if (remaining.isEmpty()) {
-                    break;
-                }
-                remaining = ItemHandlerHelper.insertItemStacked(bus.storage(), remaining, false);
-            }
-            if (!remaining.isEmpty()) {
-                // 启动前已检查，兜底掉落避免产物丢失
-                Log.LOGGER.warn(
-                        "{} output could not be inserted into output buses, dropped {}", machineKey(), remaining);
-                Block.popResource(level, worldPosition, remaining);
-            }
+        List<ItemStack> itemLeftovers = PartInventory.insertItemOutputs(outputBuses, rolledItemOutputs(recipe, parallel));
+        for (ItemStack remaining : itemLeftovers) {
+            // 启动前已检查，兜底掉落避免产物丢失
+            Log.LOGGER.warn(
+                    "{} output could not be inserted into output buses, dropped {}", machineKey(), remaining);
+            Block.popResource(level, worldPosition, remaining);
         }
-        for (FluidOutput output : recipe.getFluidOutputs()) {
-            int rolled = rollCount(output, parallel);
-            if (rolled <= 0) {
-                continue;
-            }
-            FluidStack remaining = output.stack().copy();
-            remaining.setAmount(clampCount((long) output.stack().getAmount() * rolled));
-            for (MachinePart.FluidPart hatch : outputHatches) {
-                for (int tank = 0; tank < hatch.tankCount() && !remaining.isEmpty(); tank++) {
-                    int filled = hatch.tank(tank).fill(remaining, IFluidHandler.FluidAction.EXECUTE);
-                    if (filled > 0) {
-                        remaining.shrink(filled);
-                    }
-                }
-            }
-            if (!remaining.isEmpty()) {
-                // 启动前已检查，兜底记录避免产物丢失
-                Log.LOGGER.warn(
-                        "{} output could not be stored in output hatches, discarded {}", machineKey(), remaining);
-            }
+        List<FluidStack> fluidLeftovers =
+                PartInventory.insertFluidOutputs(outputHatches, rolledFluidOutputs(recipe, parallel));
+        for (FluidStack remaining : fluidLeftovers) {
+            // 启动前已检查，兜底记录避免产物丢失
+            Log.LOGGER.warn(
+                    "{} output could not be stored in output hatches, discarded {}", machineKey(), remaining);
         }
     }
 
@@ -253,8 +250,12 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (level == null) {
             return List.of();
         }
-        List<ItemStack> produced = new ArrayList<>();
-        for (ItemOutput output : recipe.getItemOutputs()) {
+        List<ItemOutput> outputs = recipe.getItemOutputs();
+        if (outputs.isEmpty()) {
+            return List.of();
+        }
+        List<ItemStack> produced = new ArrayList<>(outputs.size());
+        for (ItemOutput output : outputs) {
             int rolled = rollCount(output, parallel);
             if (rolled > 0) {
                 produced.add(output.stack()
@@ -264,18 +265,58 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return produced;
     }
 
-    // 确定产物直接按并行取满，概率产物逐份判定
-    private int rollCount(ChancedOutput output, int parallel) {
-        if (output.certain() || level == null) {
-            return parallel;
+    private List<FluidStack> rolledFluidOutputs(MultiblockRecipe recipe, int parallel) {
+        if (level == null) {
+            return List.of();
         }
-        int rolled = 0;
-        for (int i = 0; i < parallel; i++) {
-            if (output.roll(level.random)) {
-                rolled++;
+        List<FluidOutput> outputs = recipe.getFluidOutputs();
+        if (outputs.isEmpty()) {
+            return List.of();
+        }
+        List<FluidStack> produced = new ArrayList<>(outputs.size());
+        for (FluidOutput output : outputs) {
+            int rolled = rollCount(output, parallel);
+            if (rolled > 0) {
+                FluidStack stack = output.stack().copy();
+                stack.setAmount(clampCount((long) output.stack().getAmount() * rolled));
+                produced.add(stack);
             }
         }
-        return rolled;
+        return produced;
+    }
+
+    // 确定产物直接按并行取满，小并行逐份判定，大并行按二项/泊松分布 O(1) 采样
+    private int rollCount(ChancedOutput output, int parallel) {
+        if (output.certain() || level == null || parallel <= 0) {
+            return Math.max(0, parallel);
+        }
+        if (parallel <= 256) {
+            int rolled = 0;
+            for (int i = 0; i < parallel; i++) {
+                if (output.roll(level.random)) {
+                    rolled++;
+                }
+            }
+            return rolled;
+        }
+        double probability = output.chance();
+        double mean = parallel * probability;
+        double complementMean = parallel * (1.0 - probability);
+        if (mean >= 20.0 && complementMean >= 20.0) {
+            double stdDev = Math.sqrt(mean * (1.0 - probability));
+            long sampled = Math.round(mean + level.random.nextGaussian() * stdDev);
+            return (int) Math.max(0L, Math.min(parallel, sampled));
+        }
+        double lambda = Math.min(mean, complementMean);
+        double limit = Math.exp(-lambda);
+        double product = 1.0;
+        int k = 0;
+        do {
+            k++;
+            product *= level.random.nextDouble();
+        } while (product > limit && k <= parallel);
+        int rareCount = Math.min(parallel, k - 1);
+        return mean <= complementMean ? rareCount : parallel - rareCount;
     }
 
     public void serverTick() {
@@ -311,6 +352,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         if (error == Error.NETWORK) {
             clearPause();
+            wakeUpJobSearch();
         }
         if (jobTicksLeft > 0) {
             // 配方被移除或不再适用时立即中止
@@ -323,12 +365,58 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             }
             return;
         }
-        if (retryTicks > 0) {
+        boolean woke = false;
+        if (revisionsTracked) {
+            if (error == Error.OUTPUT) {
+                woke = currentOutputRevision() != lastCheckedOutputRevision;
+            } else if (error == Error.NONE) {
+                woke = currentInputRevision() != lastCheckedInputRevision;
+            } else {
+                woke = currentInputRevision() != lastCheckedInputRevision
+                        || currentOutputRevision() != lastCheckedOutputRevision;
+            }
+        }
+        if (!woke && retryTicks > 0) {
             retryTicks--;
             return;
         }
         retryTicks = RETRY_INTERVAL;
         tryStartJob();
+    }
+
+    protected final void wakeUpJobSearch() {
+        retryTicks = 0;
+        revisionsTracked = false;
+    }
+
+    private void onUpgradesChanged() {
+        wakeUpJobSearch();
+        markStateChanged();
+    }
+
+    private long currentInputRevision() {
+        long revision = meOutput.isEmpty() ? 1L : 0L;
+        for (MachinePart.ItemPart bus : inputBuses) {
+            revision = revision * 31L + bus.contentRevision();
+        }
+        for (MachinePart.FluidPart hatch : inputHatches) {
+            revision = revision * 31L + hatch.contentRevision();
+        }
+        for (MachinePart.PatternPart buffer : patternBuffers) {
+            revision = revision * 31L + buffer.contentRevision();
+        }
+        return revision;
+    }
+
+    private long currentOutputRevision() {
+        long revision = 0L;
+        for (MachinePart.ItemPart bus : outputBuses) {
+            revision = revision * 31L + bus.contentRevision();
+        }
+        for (MachinePart.FluidPart hatch : outputHatches) {
+            revision = revision * 31L + hatch.contentRevision();
+        }
+        return revision;
     }
 
     private void tryStartJob() {
@@ -339,6 +427,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             pause(Error.NETWORK);
             return;
         }
+        lastCheckedInputRevision = currentInputRevision();
+        lastCheckedOutputRevision = currentOutputRevision();
+        revisionsTracked = true;
         Match match = findBufferedMatch();
         if (match == null) {
             match = findMatch();
@@ -382,6 +473,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         jobMeOutput = meJob;
         jobTotalTicks = scaledDuration(match.recipe().getDuration());
         jobTicksLeft = jobTotalTicks;
+        retryTicks = 0;
+        revisionsTracked = false;
         paused = false;
         error = Error.NONE;
         // 作业内容通过方块实体数据同步到客户端
@@ -390,16 +483,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected boolean consumeInputs(Match match) {
-        var pattern = match.group().pattern();
+        MachinePart.BufferedPattern pattern = match.group().pattern();
         if (pattern != null) {
             return pattern.consume(match.recipe(), match.parallel(), false);
         }
-        PartInventory inputs = match.group().inventory();
-        if (!inputs.consume(match.recipe(), match.parallel())) {
-            return false;
-        }
-        inputs.commit();
-        return true;
+        return PartInventory.consumeDirect(match.group(), match.recipe(), match.parallel());
     }
 
     protected double energyCost(Match match) {
@@ -421,11 +509,13 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 outputProducts(recipe, parallel);
             }
         }
-        // 先清空客户端的作业内容，再尝试开始下一个
-        markStateChanged();
-        applyControllerState();
         if (isFormed()) {
             tryStartJob();
+        }
+        // 仅在未立即续接下一次作业时同步空闲或暂停状态，避免连跑时状态闪烁与重复发包
+        if (jobTicksLeft <= 0) {
+            markStateChanged();
+            applyControllerState();
         }
     }
 
@@ -542,9 +632,13 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             return List.of();
         }
         RecipeManager manager = level.getRecipeManager();
+        RecipeType<?> type = recipeType();
+        if (manager == cachedRecipeManager && type == cachedRecipeType) {
+            return cachedRecipes;
+        }
         List<? extends Recipe<?>> found =
-                (List<? extends Recipe<?>>) (List<?>) manager.getAllRecipesFor((RecipeType) recipeType());
-        List<MultiblockRecipe> sorted = new ArrayList<>();
+                (List<? extends Recipe<?>>) (List<?>) manager.getAllRecipesFor((RecipeType) type);
+        List<MultiblockRecipe> sorted = new ArrayList<>(found.size());
         for (Recipe<?> recipe : found) {
             if (recipe instanceof MultiblockRecipe multiblock) {
                 sorted.add(multiblock);
@@ -552,7 +646,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         // 原料种类多的配方更具体，优先尝试可避免泛用配方在满仓时抢料
         sorted.sort(AbstractMultiblockControllerBlockEntity::compareRecipePriority);
-        return sorted;
+        cachedRecipeManager = manager;
+        cachedRecipeType = type;
+        cachedRecipes = List.copyOf(sorted);
+        return cachedRecipes;
     }
 
     protected static int compareRecipePriority(MultiblockRecipe left, MultiblockRecipe right) {
@@ -592,12 +689,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected int inputParallel(InputGroup group, MultiblockRecipe recipe, int maximum) {
-        return searchParallel(recipe, maximum, parallel -> group.inventory().consume(recipe, parallel));
+        return PartInventory.maxInputParallel(group, recipe, outputCountBound(recipe, maximum));
     }
 
     protected int outputParallel(MultiblockRecipe recipe, int maximum) {
-        return searchParallel(
-                recipe, maximum, parallel -> new PartInventory(outputBuses, outputHatches).insert(recipe, parallel));
+        return PartInventory.maxOutputParallel(outputBuses, outputHatches, recipe, outputCountBound(recipe, maximum));
     }
 
     @Nullable
@@ -605,8 +701,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (patternBuffers.isEmpty() || !meOutput.isEmpty()) {
             return null;
         }
-        var pending = new ArrayList<MachinePart.BufferedPattern>();
-        for (var buffer : patternBuffers) {
+        List<MachinePart.BufferedPattern> pending = new ArrayList<>();
+        for (MachinePart.PatternPart buffer : patternBuffers) {
             pending.addAll(buffer.bufferedPatterns(this));
         }
         if (pending.isEmpty()) {
@@ -617,9 +713,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             if (!isRecipeApplicable(recipe)) {
                 continue;
             }
-            for (var pattern : pending) {
+            int bound = outputCountBound(recipe, maximum);
+            for (MachinePart.BufferedPattern pattern : pending) {
                 if (pattern.matchesOutputs(recipe)) {
-                    int parallel = searchParallel(recipe, maximum, count -> pattern.consume(recipe, count, true));
+                    int parallel = pattern.maxParallel(recipe, bound);
                     if (parallel > 0) {
                         return new Match(recipe, parallel, new InputGroup(pattern));
                     }
@@ -629,30 +726,27 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return null;
     }
 
-    // 并行数单调可行，二分取最大
-    private static int searchParallel(MultiblockRecipe recipe, int maximum, IntPredicate feasible) {
-        int low = 0;
-        int high = outputCountBound(recipe, maximum);
-        while (low < high) {
-            int middle = low + (int) (((long) high - low + 1) / 2);
-            if (feasible.test(middle)) {
-                low = middle;
-            } else {
-                high = middle - 1;
-            }
-        }
-        return low;
-    }
-
     // 逐组试算，组间取最大并行而不相加
     @Nullable
     protected Match matchGroups(MultiblockRecipe recipe) {
+        List<InputGroup> groups = inputGroups();
+        PartInventory.InputView[] views = new PartInventory.InputView[groups.size()];
+        for (int i = 0; i < groups.size(); i++) {
+            views[i] = PartInventory.view(groups.get(i));
+        }
+        return matchGroups(recipe, groups, views, maxParallel());
+    }
+
+    @Nullable
+    private Match matchGroups(
+            MultiblockRecipe recipe, List<InputGroup> groups, PartInventory.InputView[] views, int maximum) {
+        int bound = outputCountBound(recipe, maximum);
         InputGroup best = null;
         int bestParallel = 0;
-        for (InputGroup group : inputGroups()) {
-            int parallel = inputParallel(group, recipe, maxParallel());
+        for (int i = 0; i < groups.size(); i++) {
+            int parallel = views[i].maxParallel(recipe, bound);
             if (parallel > bestParallel) {
-                best = group;
+                best = groups.get(i);
                 bestParallel = parallel;
             }
         }
@@ -844,7 +938,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             } else {
                 structureFacade.reapply(level, formedCells, isRunning());
             }
-            refreshParts(result);
+            if (!partsInitialized) {
+                refreshParts(result);
+            }
             return;
         }
         repeatSlices = result.repeatSlices();
@@ -878,6 +974,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         MachinePart.NetworkPart previousAccessHatch = networkAccessHatch;
         networkAccessHatch = null;
         onPartsCleared();
+        partsInitialized = false;
+        wakeUpJobSearch();
         if (!result.formed() || level == null) {
             if (previousAccessHatch != null) {
                 previousAccessHatch.detachController(this);
@@ -920,6 +1018,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (previousAccessHatch != null && previousAccessHatch != networkAccessHatch) {
             previousAccessHatch.detachController(this);
         }
+        partsInitialized = true;
     }
 
     protected void collectExtraPart(BlockPos pos, @Nullable BlockEntity blockEntity) {}

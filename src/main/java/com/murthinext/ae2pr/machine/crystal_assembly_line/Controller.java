@@ -87,14 +87,20 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Nullable
     @Override
     protected Match findMatch() {
-        for (MultiblockRecipe recipe : recipes()) {
+        List<MultiblockRecipe> candidates = recipes();
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        List<InputGroup> groups = inputGroups();
+        int maximum = maxParallel();
+        for (MultiblockRecipe recipe : candidates) {
             if (!isRecipeApplicable(recipe)) {
                 continue;
             }
             InputGroup best = null;
             int bestParallel = 0;
             // 隔离件各自成组，同一配方只能取自完全匹配的单个组
-            for (InputGroup group : inputGroups()) {
+            for (InputGroup group : groups) {
                 List<MachinePart.ItemPart> buses = matchItems(recipe, group);
                 if (buses == null) {
                     continue;
@@ -106,7 +112,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
                 InputGroup selected = new InputGroup();
                 buses.forEach(selected::addBus);
                 hatches.forEach(selected::addHatch);
-                int parallel = minSlotParallel(recipe, selected);
+                int parallel = inputParallel(selected, recipe, maximum);
                 if (parallel > bestParallel) {
                     best = selected;
                     bestParallel = parallel;
@@ -207,21 +213,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     private static boolean hasFluid(MachinePart.FluidPart hatch, FluidStack input) {
         FluidStack stored = hatch.tank(0).getFluid();
         return stored.isFluidEqual(input) && stored.getAmount() > 0;
-    }
-
-    // 组内可执行的份数，产物容量交给基类统一检查
-    private int minSlotParallel(MultiblockRecipe recipe, InputGroup group) {
-        int low = 0;
-        int high = maxParallel();
-        while (low < high) {
-            int middle = low + (int) (((long) high - low + 1) / 2);
-            if (group.inventory().consume(recipe, middle)) {
-                low = middle;
-            } else {
-                high = middle - 1;
-            }
-        }
-        return low;
     }
 
     // 结构联动

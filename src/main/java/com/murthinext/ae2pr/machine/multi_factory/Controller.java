@@ -9,12 +9,21 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 final class Controller extends AbstractModeMultiblockControllerBlockEntity<OperatingMode> {
+
+    @Nullable
+    private RecipeManager cachedManager;
+
+    @Nullable
+    private OperatingMode cachedMode;
+
+    private List<MultiblockRecipe> cachedWrapped = List.of();
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
@@ -26,17 +35,25 @@ final class Controller extends AbstractModeMultiblockControllerBlockEntity<Opera
         if (level == null) {
             return List.of();
         }
+        RecipeManager manager = level.getRecipeManager();
+        OperatingMode mode = getMode();
+        if (manager == cachedManager && mode == cachedMode) {
+            return cachedWrapped;
+        }
         List<MultiblockRecipe> wrapped = new ArrayList<>();
-        List<? extends Recipe<?>> all = (List<? extends Recipe<?>>) (List<?>)
-                level.getRecipeManager().getAllRecipesFor((RecipeType) getMode().recipeType());
+        List<? extends Recipe<?>> all =
+                (List<? extends Recipe<?>>) (List<?>) manager.getAllRecipesFor((RecipeType) mode.recipeType());
         for (Recipe<?> recipe : all) {
-            RecipeAdapter adapter = RecipeAdapter.wrap(recipe, getMode());
+            RecipeAdapter adapter = RecipeAdapter.wrap(recipe, mode);
             if (adapter != null) {
                 wrapped.add(adapter);
             }
         }
         wrapped.sort(AbstractMultiblockControllerBlockEntity::compareRecipePriority);
-        return wrapped;
+        cachedManager = manager;
+        cachedMode = mode;
+        cachedWrapped = List.copyOf(wrapped);
+        return cachedWrapped;
     }
 
     @Override
