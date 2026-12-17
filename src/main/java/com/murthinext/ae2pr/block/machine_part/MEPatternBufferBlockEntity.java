@@ -1,13 +1,18 @@
 package com.murthinext.ae2pr.block.machine_part;
 
+import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
+import appeng.api.networking.IGrid;
 import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.crafting.ICraftingProvider;
+import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
+import appeng.api.storage.MEStorage;
+import appeng.me.helpers.MachineSource;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
@@ -17,6 +22,7 @@ import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +60,7 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
     private static final String KEYS = "keys";
     private static final String KEY = "key";
     private static final String AMOUNT = "amount";
+    private static final BigInteger MAX_RETURN_AMOUNT = BigInteger.valueOf(Long.MAX_VALUE);
     private final ChannelRequest channelRequest = new ChannelRequest(this, 1, new ChannelRequest.Services() {
         @Override
         public void register(IManagedGridNode node) {
@@ -64,6 +71,10 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
         public void refresh(IManagedGridNode node) {
             ICraftingProvider.requestUpdate(node);
         }
+    });
+    private final IActionSource actionSource = new MachineSource(() -> {
+        IManagedGridNode node = channelRequest.serviceNode();
+        return node != null ? node.getNode() : null;
     });
     private final PatternSlot[] buffers = new PatternSlot[SIZE];
     private final ItemStackHandler patterns = new ItemStackHandler(SIZE) {
@@ -136,6 +147,74 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
 
     boolean isOnline() {
         return channelRequest.isOnline();
+    }
+
+    boolean hasBufferedContent() {
+        for (PatternSlot slot : buffers) {
+            if (!slot.keys.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean returnBufferedToNetwork() {
+        if (level == null || level.isClientSide) {
+            return false;
+        }
+        MEStorage storage = networkStorage();
+        if (storage == null) {
+            return false;
+        }
+        boolean changed = false;
+        for (PatternSlot slot : buffers) {
+            if (!slot.keys.isEmpty()) {
+                changed |= slot.returnAll(storage);
+            }
+        }
+        if (changed) {
+            setChanged();
+        }
+        return changed;
+    }
+
+    public Map<AEKey, BigInteger> storedContents() {
+        Map<AEKey, BigInteger> totals = new LinkedHashMap<>();
+        for (PatternSlot slot : buffers) {
+            slot.keys.forEach((key, amount) -> totals.merge(key, amount, BigInteger::add));
+        }
+        for (int i = 0; i < SHARED_SIZE; i++) {
+            ItemStack stack = sharedItems.getStackInSlot(i);
+            if (!stack.isEmpty()) {
+                AEKey key = AEItemKey.of(stack);
+                if (key != null) {
+                    totals.merge(key, BigInteger.valueOf(stack.getCount()), BigInteger::add);
+                }
+            }
+        }
+        for (FluidTank tank : sharedFluids) {
+            FluidStack fluid = tank.getFluid();
+            if (!fluid.isEmpty()) {
+                AEKey key = AEFluidKey.of(fluid);
+                if (key != null) {
+                    totals.merge(key, BigInteger.valueOf(fluid.getAmount()), BigInteger::add);
+                }
+            }
+        }
+        return Collections.unmodifiableMap(totals);
+    }
+
+    @Nullable
+    private MEStorage networkStorage() {
+        if (!isOnline()) {
+            return null;
+        }
+        IManagedGridNode node = channelRequest.serviceNode();
+        if (node == null || node.getNode() == null) {
+            return null;
+        }
+        IGrid grid = node.getGrid();
+        return grid == null ? null : grid.getStorageService().getInventory();
     }
 
     @Override
@@ -335,6 +414,47 @@ public final class MEPatternBufferBlockEntity extends BlockEntity
             if (amount.signum() > 0) {
                 keys.merge(key, amount, BigInteger::add);
             }
+        }
+
+        private boolean returnAll(MEStorage storage) {
+            Map<AEKey, Long> pending = new LinkedHashMap<>();
+            for (Map.Entry<AEKey, BigInteger> entry : keys.entrySet()) {
+                BigInteger amount = entry.getValue();
+                if (amount.signum() <= 0) {
+                    continue;
+                }
+                if (amount.compareTo(MAX_RETURN_AMOUNT) > 0) {
+                    return false;
+                }
+                pending.put(entry.getKey(), amount.longValueExact());
+            }
+            for (Map.Entry<AEKey, Long> entry : pending.entrySet()) {
+                long accepted =
+                        storage.insert(entry.getKey(), entry.getValue(), Actionable.SIMULATE, actionSource);
+                if (accepted < entry.getValue()) {
+                    return false;
+                }
+            }
+            boolean changed = false;
+            for (Map.Entry<AEKey, Long> entry : pending.entrySet()) {
+                long inserted =
+                        storage.insert(entry.getKey(), entry.getValue(), Actionable.MODULATE, actionSource);
+                if (inserted > 0) {
+                    subtract(entry.getKey(), inserted);
+                    changed = true;
+                }
+                if (inserted < entry.getValue()) {
+                    break;
+                }
+            }
+            return changed;
+        }
+
+        private void subtract(AEKey key, long amount) {
+            keys.computeIfPresent(key, (ignored, stock) -> {
+                BigInteger remaining = stock.subtract(BigInteger.valueOf(amount));
+                return remaining.signum() > 0 ? remaining : null;
+            });
         }
 
         @Override

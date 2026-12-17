@@ -41,6 +41,11 @@ public final class ChannelRequest {
         return services;
     }
 
+    @Nullable
+    public IManagedGridNode serviceNode() {
+        return allocation != null ? allocation.serviceNode() : null;
+    }
+
     public boolean isBound() {
         return allocation != null;
     }

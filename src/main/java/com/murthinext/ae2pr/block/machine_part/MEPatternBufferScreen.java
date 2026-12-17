@@ -7,6 +7,7 @@ import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.FLUID_
 import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.FLUID_PANEL;
 import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.ITEM_PANEL;
 import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.PANEL_CLOSED;
+import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.RETURN_TO_NETWORK;
 import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.SHARED_PANEL_HEIGHT;
 import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.SHARED_PANEL_WIDTH;
 import static com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu.SHARED_PANEL_X;
@@ -43,10 +44,14 @@ public final class MEPatternBufferScreen extends AbstractMachineScreen<MEPattern
     private static final int ONLINE = 0xFFCBABFF;
     private static final int OFFLINE = 0xFFAAA5B2;
     private static final int BUFFERED = 0xFFFFC46F;
-    private static final int SHARED_BUTTONS = 2;
+    private static final int SIDEBAR_ROWS = 3;
     private static final int SLOT_INNER_SIZE = GuiSlots.SIZE - 2;
+    private static final ResourceLocation RETURN_ICON = texture("return_network");
     private static final ResourceLocation SHARED_ITEMS_ICON = texture("shared_items");
     private static final ResourceLocation SHARED_FLUIDS_ICON = texture("shared_fluids");
+
+    @Nullable
+    private IconButton returnButton;
 
     @Nullable
     private IconButton itemsButton;
@@ -71,8 +76,29 @@ public final class MEPatternBufferScreen extends AbstractMachineScreen<MEPattern
     protected void init() {
         super.init();
         var sidebar = sharedToolbar();
-        itemsButton = addSharedButton(sidebar, 0, ITEM_PANEL, "shared_items", SHARED_ITEMS_ICON);
-        fluidsButton = addSharedButton(sidebar, 1, FLUID_PANEL, "shared_fluids", SHARED_FLUIDS_ICON);
+        returnButton = addRenderableWidget(new IconButton(
+                sidebar.cellX(),
+                sidebar.cellY(0),
+                Component.translatable(LANG + "return_to_network"),
+                GuiTextures.BUTTON_SKIN,
+                () -> RETURN_ICON,
+                () -> false,
+                () -> sendButton(RETURN_TO_NETWORK)));
+        itemsButton = addSharedButton(sidebar, 1, ITEM_PANEL, "shared_items", SHARED_ITEMS_ICON);
+        fluidsButton = addSharedButton(sidebar, 2, FLUID_PANEL, "shared_fluids", SHARED_FLUIDS_ICON);
+        refreshReturnButton();
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        refreshReturnButton();
+    }
+
+    private void refreshReturnButton() {
+        if (returnButton != null) {
+            returnButton.active = menu.isOnline() && menu.hasBufferedContent();
+        }
     }
 
     private IconButton addSharedButton(GuiSidebar sidebar, int row, int panel, String label, ResourceLocation icon) {
@@ -194,8 +220,22 @@ public final class MEPatternBufferScreen extends AbstractMachineScreen<MEPattern
     @Override
     protected boolean renderToolbarTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         return super.renderToolbarTooltip(graphics, mouseX, mouseY)
+                || renderReturnButtonTooltip(graphics, mouseX, mouseY)
                 || renderSharedButtonTooltip(itemsButton, graphics, mouseX, mouseY)
                 || renderSharedButtonTooltip(fluidsButton, graphics, mouseX, mouseY);
+    }
+
+    private boolean renderReturnButtonTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (returnButton == null || !GuiTooltips.isTooltipTarget(returnButton)) {
+            return false;
+        }
+        GuiTooltips.render(
+                graphics,
+                font,
+                List.of(returnButton.getMessage(), Component.translatable(LANG + "return_hint")),
+                mouseX,
+                mouseY);
+        return true;
     }
 
     private boolean renderSharedButtonTooltip(
@@ -236,8 +276,8 @@ public final class MEPatternBufferScreen extends AbstractMachineScreen<MEPattern
     }
 
     private GuiSidebar sharedToolbar() {
-        int height = SHARED_BUTTONS * (IconButton.SIZE + 2) + 2;
-        return new GuiSidebar(toolbar().x(), topPos + imageHeight - height, SHARED_BUTTONS);
+        int height = SIDEBAR_ROWS * (IconButton.SIZE + 2) + 2;
+        return new GuiSidebar(toolbar().x(), topPos + imageHeight - height, SIDEBAR_ROWS);
     }
 
     private Rect2i sharedPanel() {

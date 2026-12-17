@@ -40,6 +40,7 @@ public final class MEPatternBufferMenu extends AbstractContainerMenu {
     static final int ITEM_PANEL = 1;
     static final int FLUID_PANEL = 2;
     static final int FLUID_CLICK_START = FLUID_PANEL + 1;
+    static final int RETURN_TO_NETWORK = FLUID_CLICK_START + SHARED_SIZE * 2;
 
     private static final int SLOT_SIZE = PlayerInventoryLayout.SLOT_SIZE;
     private static final int FIRST_X = PlayerInventoryLayout.STANDARD.x();
@@ -90,6 +91,15 @@ public final class MEPatternBufferMenu extends AbstractContainerMenu {
 
     boolean isOnline() {
         return buffer == null ? state.get(ROWS) != 0 : buffer.isOnline();
+    }
+
+    boolean hasBufferedContent() {
+        for (int i = 0; i < SIZE; i++) {
+            if (isLocked(i)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     int activePanel() {
@@ -152,6 +162,9 @@ public final class MEPatternBufferMenu extends AbstractContainerMenu {
             resetQuickCraft();
             state.set(PANEL_DATA, id);
             return true;
+        }
+        if (id == RETURN_TO_NETWORK) {
+            return buffer.returnBufferedToNetwork();
         }
         int click = id - FLUID_CLICK_START;
         if (activePanel() != FLUID_PANEL

@@ -181,6 +181,8 @@
     "gui.ae2pr.me_pattern_buffer.shared_items": "共享物品库存",
     "gui.ae2pr.me_pattern_buffer.shared_fluids": "共享流体库存",
     "gui.ae2pr.me_pattern_buffer.shared_hint": "仅供催化剂匹配，须手动存取",
+    "gui.ae2pr.me_pattern_buffer.return_to_network": "返还内容到网络",
+    "gui.ae2pr.me_pattern_buffer.return_hint": "无法完整返还则保持占用",
     "tooltip.ae2pr.me_network_access_hatch": "§9提供：§r\n- 允许接入网络\n- 允许使用AE能量\n- 提供至多8频道",
     "block.ae2pr.high_energy_core": "高能核心",
     "block.ae2pr.hyper_energy_core": "超能核心",
