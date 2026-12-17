@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.ctm.CTMMeshBuilder;
 import com.murthinext.ae2pr.api.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.ctm.MachineCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;
@@ -35,11 +36,17 @@ final class ShellCTM {
         if (state.is(CrystalWorkstation.definition().block())) {
             return state.getValue(MultiblockControllerBlock.FORMED) ? controller(quads, level, pos) : null;
         }
-        Shell.Look look = Shell.look(pos);
+        if (!state.is(ModBlocks.CRYSTAL_ENERGY_CASING.get())
+                && !state.is(ModBlocks.CRYSTAL_ENERGY_INJECTION_CASING.get())
+                && !state.is(ModBlocks.CRYSTAL_GLASS.get())
+                && !(state.getBlock() instanceof EnergyCoreBlock)) {
+            return null;
+        }
+        Shell.Look look = Shell.look(level, pos);
         // 与面板或成型主机相邻的机壳并入工作站外观
         boolean shell = look == null
                 && state.is(ModBlocks.CRYSTAL_ENERGY_CASING.get())
-                && (Shell.bordersInjection(pos) || bordersController(level, pos));
+                && (Shell.bordersInjection(level, pos) || bordersController(level, pos));
         if (look == null && !shell) {
             return null;
         }
@@ -64,10 +71,12 @@ final class ShellCTM {
         if (panel) {
             // 外侧与机壳连成一片，内侧只在 3x3 面板内部相连
             worldMask = outer
-                    ? MachineCTM.mask(level, pos, ShellCTM::connectsShell)
-                    : MachineCTM.mask(level, pos, (neighbor, neighborState) -> Shell.isInjection(neighbor));
+                    ? MachineCTM.mask(
+                            level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState))
+                    : MachineCTM.mask(level, pos, (neighbor, neighborState) -> Shell.isInjection(level, neighbor));
         } else if (shell) {
-            worldMask = MachineCTM.mask(level, pos, ShellCTM::connectsShell);
+            worldMask = MachineCTM.mask(
+                    level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState));
         } else {
             worldMask = MachineCTM.INSTANCE.mask(level, pos, state);
         }
@@ -90,7 +99,10 @@ final class ShellCTM {
         if (base != null && facade != null && base != facade) {
             quads = CTMMeshBuilder.retarget(quads, base, facade);
         }
-        return CTMMeshBuilder.rewrite(quads, MachineCTM.mask(level, pos, ShellCTM::connectsShell), pos);
+        return CTMMeshBuilder.rewrite(
+                quads,
+                MachineCTM.mask(level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState)),
+                pos);
     }
 
     private static List<BakedQuad> retargetPanel(List<BakedQuad> quads, boolean outer, Shell.Look look) {
@@ -162,8 +174,8 @@ final class ShellCTM {
         return false;
     }
 
-    private static boolean connectsShell(BlockPos neighbor, BlockState neighborState) {
-        if (Shell.isInjection(neighbor)) {
+    private static boolean connectsShell(BlockAndTintGetter level, BlockPos neighbor, BlockState neighborState) {
+        if (Shell.isInjection(level, neighbor)) {
             return true;
         }
         if (neighborState.is(CrystalWorkstation.definition().block())) {

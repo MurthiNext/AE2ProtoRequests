@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -53,7 +54,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             return;
         }
         // 核心方块被模型层隐藏后才接管其渲染，避免未同步时出现重影
-        if (!Shell.isCore(core)) {
+        if (!Shell.isCore(level, core)) {
             return;
         }
         Direction facing = controller.getBlockState().getValue(MultiblockControllerBlock.FACING);
@@ -74,7 +75,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         var left = tide.render(pose.last(), water, sideAxis.getOpposite(), depthAxis, tideTime, activity);
         var right = tide.render(
                 pose.last(), water, sideAxis, depthAxis, tideTime + TideSurface.SIDE_OFFSET_TICKS, activity);
-        Infusion.render(pose.last(), buffers, core, left, right, contact, activity);
+        if (level instanceof ClientLevel) {
+            Infusion.render(pose.last(), buffers, core, left, right, contact, activity);
+        }
         pose.popPose();
     }
 

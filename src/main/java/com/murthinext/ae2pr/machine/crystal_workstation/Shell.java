@@ -2,12 +2,18 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,6 +34,14 @@ final class Shell {
     private static final Map<BlockPos, Snapshot> MACHINES = new HashMap<>();
     // 区块网格在后台线程构建，索引整体替换后以 volatile 发布
     private static volatile Map<BlockPos, Look> index = Map.of();
+    // 指南等非 ClientLevel 场景不会驱动客户端 ticker，按场景反向推导成型外观
+    private static final Map<Level, SceneCache> SCENES = new WeakHashMap<>();
+    private static final int SCENE_SCAN_RADIUS = 4;
+
+    private static final class SceneCache {
+        private final Map<BlockPos, Look> looks = new HashMap<>();
+        private final Set<BlockPos> absent = new HashSet<>();
+    }
 
     @Nullable
     private static ClientLevel level;
@@ -38,30 +52,83 @@ final class Shell {
 
     // 单元格的成型外观
     @Nullable
-    static Look look(BlockPos pos) {
-        return index.get(pos);
+    static Look look(BlockAndTintGetter level, BlockPos pos) {
+        Look look = index.get(pos);
+        if (look != null) {
+            return look;
+        }
+        if (level instanceof Level world && !(world instanceof ClientLevel)) {
+            return sceneLook(world, pos);
+        }
+        return null;
     }
 
-    static boolean isInjection(BlockPos pos) {
-        Look look = index.get(pos);
+    static boolean isInjection(BlockAndTintGetter level, BlockPos pos) {
+        Look look = look(level, pos);
         return look != null && look.role() == Structure.PartRole.INJECTION;
     }
 
-    static boolean isCore(BlockPos pos) {
-        Look look = index.get(pos);
+    static boolean isCore(BlockAndTintGetter level, BlockPos pos) {
+        Look look = look(level, pos);
         return look != null && look.role() == Structure.PartRole.CORE;
     }
 
-    static boolean bordersInjection(BlockPos pos) {
-        if (index.isEmpty()) {
-            return false;
-        }
+    static boolean bordersInjection(BlockAndTintGetter level, BlockPos pos) {
         for (Direction direction : Direction.values()) {
-            if (isInjection(pos.relative(direction))) {
+            if (isInjection(level, pos.relative(direction))) {
                 return true;
             }
         }
         return false;
+    }
+
+    @Nullable
+    private static Look sceneLook(Level world, BlockPos pos) {
+        synchronized (SCENES) {
+            SceneCache cache = SCENES.computeIfAbsent(world, ignored -> new SceneCache());
+            if (cache.looks.containsKey(pos)) {
+                return cache.looks.get(pos);
+            }
+            if (cache.absent.contains(pos)) {
+                return null;
+            }
+            for (int dx = -SCENE_SCAN_RADIUS; dx <= SCENE_SCAN_RADIUS; dx++) {
+                for (int dy = -SCENE_SCAN_RADIUS; dy <= SCENE_SCAN_RADIUS; dy++) {
+                    for (int dz = -SCENE_SCAN_RADIUS; dz <= SCENE_SCAN_RADIUS; dz++) {
+                        BlockPos controllerPos = pos.offset(dx, dy, dz);
+                        BlockState state = world.getBlockState(controllerPos);
+                        if (!state.is(CrystalWorkstation.definition().block())
+                                || !state.getValue(MultiblockControllerBlock.FORMED)) {
+                            continue;
+                        }
+                        Direction facing = state.getValue(MultiblockControllerBlock.FACING);
+                        boolean mirrorSide = false;
+                        boolean mirrorFront = false;
+                        if (world.getBlockEntity(controllerPos) instanceof Controller controller) {
+                            mirrorSide = controller.isMirrorSide();
+                            mirrorFront = controller.isMirrorFront();
+                        }
+                        for (Structure.Part part :
+                                Structure.effectParts(controllerPos, facing, mirrorSide, mirrorFront)) {
+                            cache.looks.put(
+                                    part.pos(),
+                                    new Look(
+                                            part.role(),
+                                            part.outward(),
+                                            part.depthAxis(),
+                                            part.panelX(),
+                                            part.panelY()));
+                        }
+                        Look found = cache.looks.get(pos);
+                        if (found != null) {
+                            return found;
+                        }
+                    }
+                }
+            }
+            cache.absent.add(pos);
+            return null;
+        }
     }
 
     static void update(Controller controller) {

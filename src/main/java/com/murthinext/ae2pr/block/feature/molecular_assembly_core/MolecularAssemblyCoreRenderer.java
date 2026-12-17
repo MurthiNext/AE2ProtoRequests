@@ -6,8 +6,11 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -15,6 +18,7 @@ import net.minecraft.world.level.Level;
 public class MolecularAssemblyCoreRenderer implements BlockEntityRenderer<MolecularAssemblyCoreBlockEntity> {
 
     private static final ItemStack SINGULARITY = AEItems.SINGULARITY.stack();
+    private static final RenderType SINGULARITY_LAYER = RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
     private static final float YAW_SPEED = 1.2F;
     private static final float PITCH_SPEED = 0.6F;
@@ -42,6 +46,10 @@ public class MolecularAssemblyCoreRenderer implements BlockEntityRenderer<Molecu
         pose.mulPose(Axis.XP.rotationDegrees(core.pitchOffset + ticks * PITCH_SPEED * core.pitchSpeed));
         pose.mulPose(Axis.ZP.rotationDegrees(core.rollOffset + ticks * ROLL_SPEED * core.rollSpeed));
         pose.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+        MultiBufferSource singularityBuffers = type -> buffers.getBuffer(
+                type == Sheets.translucentCullBlockSheet() || type == Sheets.translucentItemSheet()
+                        ? SINGULARITY_LAYER
+                        : type);
         Minecraft.getInstance()
                 .getItemRenderer()
                 .renderStatic(
@@ -50,7 +58,7 @@ public class MolecularAssemblyCoreRenderer implements BlockEntityRenderer<Molecu
                         LightTexture.FULL_BRIGHT,
                         overlay,
                         pose,
-                        buffers,
+                        singularityBuffers,
                         level,
                         0);
         pose.popPose();
