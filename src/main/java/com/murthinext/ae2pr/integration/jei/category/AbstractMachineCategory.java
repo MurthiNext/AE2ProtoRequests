@@ -125,7 +125,7 @@ public abstract class AbstractMachineCategory<T extends MultiblockRecipe> implem
 
     @Override
     public ResourceLocation getRegistryName(T recipe) {
-        return recipe.getId();
+        return recipe.getRecipeId();
     }
 
     @Override

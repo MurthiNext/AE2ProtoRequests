@@ -33,6 +33,11 @@ public abstract class AbstractMultiblockRecipe extends AbstractRecipe implements
         this.extraRequirements = draft.extraRequirements();
     }
 
+    @Override
+    public final ResourceLocation getRecipeId() {
+        return getId();
+    }
+
     public final RecipeDraft toDraft() {
         return new RecipeDraft(
                 getItemInputs(),

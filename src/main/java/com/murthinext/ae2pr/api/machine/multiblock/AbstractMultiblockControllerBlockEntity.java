@@ -377,7 +377,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         onJobStarted(match);
 
-        jobRecipeId = match.recipe().getId();
+        jobRecipeId = match.recipe().getRecipeId();
         jobParallel = match.parallel();
         jobMeOutput = meJob;
         jobTotalTicks = scaledDuration(match.recipe().getDuration());
@@ -568,7 +568,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (result != 0) {
             return result;
         }
-        return left.getId().compareTo(right.getId());
+        return left.getRecipeId().compareTo(right.getRecipeId());
     }
 
     private static int inputKinds(MultiblockRecipe recipe) {

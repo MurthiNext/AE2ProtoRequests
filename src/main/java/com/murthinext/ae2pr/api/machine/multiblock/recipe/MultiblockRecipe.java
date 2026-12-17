@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public interface MultiblockRecipe {
 
-    ResourceLocation getId();
+    ResourceLocation getRecipeId();
 
     List<ItemInput> getItemInputs();
 

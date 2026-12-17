@@ -71,7 +71,7 @@ final class RecipeAdapter implements MultiblockRecipe {
     }
 
     @Override
-    public ResourceLocation getId() {
+    public ResourceLocation getRecipeId() {
         return id;
     }
 
