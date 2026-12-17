@@ -67,6 +67,8 @@ public final class ModBlocks {
     public static BlockSet<Block> CRYSTAL_ASSEMBLY_LINE_GRATING;
     public static BlockSet<GlassBlock> CRYSTAL_GLASS;
     public static BlockSet<GlassBlock> FIREPROOF_CRYSTAL_GLASS;
+    public static BlockSet<GlassBlock> REINFORCED_GLASS;
+    public static BlockSet<GlassBlock> FORCE_FIELD_GLASS;
     public static MachinePartSet QUARTZ_PARTS;
     public static MachinePartSet AEV_PARTS;
     public static MachinePartSet XPV_PARTS;
@@ -176,6 +178,18 @@ public final class ModBlocks {
         FIREPROOF_CRYSTAL_GLASS = REGISTRY.define("fireproof_crystal_glass")
                 .group(BlockGroup.GLASS)
                 .properties(() -> BlockProperties.glass(MapColor.COLOR_ORANGE))
+                .disassemblableGlass()
+                .register();
+
+        REINFORCED_GLASS = REGISTRY.define("reinforced_glass")
+                .group(BlockGroup.GLASS)
+                .properties(() -> BlockProperties.glass(MapColor.COLOR_BLACK))
+                .disassemblableGlass()
+                .register();
+
+        FORCE_FIELD_GLASS = REGISTRY.define("force_field_glass")
+                .group(BlockGroup.GLASS)
+                .properties(() -> BlockProperties.glass(MapColor.COLOR_LIGHT_GRAY))
                 .disassemblableGlass()
                 .register();
     }

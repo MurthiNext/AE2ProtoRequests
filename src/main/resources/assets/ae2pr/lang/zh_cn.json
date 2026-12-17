@@ -158,6 +158,8 @@
     "block.ae2pr.dense_sky_stone_block": "致密陨石块",
     "block.ae2pr.filter_press_plate": "压滤机滤板",
     "block.ae2pr.fireproof_crystal_glass": "耐火水晶玻璃",
+    "block.ae2pr.reinforced_glass": "强化玻璃",
+    "block.ae2pr.force_field_glass": "力场玻璃",
     "block.ae2pr.chipped_budding_sculk_crystal": "开裂的幽匿水晶母岩",
     "block.ae2pr.damaged_budding_sculk_crystal": "损坏的幽匿水晶母岩",
     "block.ae2pr.flawed_budding_sculk_crystal": "有瑕的幽匿水晶母岩",

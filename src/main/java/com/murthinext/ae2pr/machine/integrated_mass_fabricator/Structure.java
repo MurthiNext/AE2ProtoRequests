@@ -214,7 +214,7 @@ final class Structure extends AbstractStructureFacade {
                     StructurePredicate.blocks(
                             IntegratedMassFabricator.definition().block()))
             .where('S', StructurePredicate.casingWithParts(ModBlocks.STABILITY_CASING.get()))
-            .where('G', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))
+            .where('G', StructurePredicate.blocks(ModBlocks.FORCE_FIELD_GLASS.get()))
             .where('E', StructurePredicate.blocks(ModBlocks.ENTANGLED_CASING.get()))
             .where('H', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .build();

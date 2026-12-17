@@ -62,6 +62,8 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerTile47("block/crystal_reinforced_composite_machine_casing");
         CTMTextures.registerTile47("block/crystal_glass");
         CTMTextures.registerTile47("block/fireproof_crystal_glass");
+        CTMTextures.registerTile47("block/reinforced_glass");
+        CTMTextures.registerTile47("block/force_field_glass");
         CTMTextures.registerTile47(AEV_PART_CASING);
         CTMTextures.registerTile47(XPV_PART_CASING);
         CTMTextures.registerTile47("block/crystal_energy_casing");
@@ -204,6 +206,12 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModBlocks.FIREPROOF_CRYSTAL_GLASS.get()) {
             return 8;
+        }
+        if (block == ModBlocks.REINFORCED_GLASS.get()) {
+            return 21;
+        }
+        if (block == ModBlocks.FORCE_FIELD_GLASS.get()) {
+            return 22;
         }
         if (block instanceof MultiblockControllerBlock<?>) {
             MachinePartFacade facade = facade(state);

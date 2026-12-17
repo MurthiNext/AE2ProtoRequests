@@ -14,6 +14,14 @@
         },
         {
             "type": "single",
+            "resource": "ae2pr:ctm/reinforced_glass_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/force_field_glass_ctm"
+        },
+        {
+            "type": "single",
             "resource": "ae2pr:ctm/aev_machine_casing_ctm"
         },
         {
