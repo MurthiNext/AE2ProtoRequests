@@ -42,7 +42,11 @@ final class Structure extends AbstractStructureFacade {
                             .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
                                     .maxCount(1)))
             .where('G', StructurePredicate.blocks(ModBlocks.REINFORCED_GLASS.get()))
-            .where('E', StructurePredicate.blocks(ModBlocks.STABLE_APPLIED_ENERGY_CELL.get()))
+            .where(
+                    'E',
+                    StructurePredicate.blocks(
+                            ModBlocks.STABLE_APPLIED_ENERGY_CELL.get(),
+                            ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get()))
             .build();
 
     static final Structure INSTANCE = new Structure();
@@ -57,7 +61,8 @@ final class Structure extends AbstractStructureFacade {
     }
 
     // 内部 3×3 底面空腔的世界坐标
-    static List<BlockPos> cavityFloor(BlockPos controllerPos, Direction facing, boolean mirrorSide, boolean mirrorFront) {
+    static List<BlockPos> cavityFloor(
+            BlockPos controllerPos, Direction facing, boolean mirrorSide, boolean mirrorFront) {
         Direction back = RelativeDirection.BACK.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
         Direction right = RelativeDirection.RIGHT.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
         List<BlockPos> cells = new ArrayList<>(CAVITY_SIZE * CAVITY_SIZE);

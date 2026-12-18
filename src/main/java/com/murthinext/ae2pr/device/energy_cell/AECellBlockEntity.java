@@ -16,7 +16,6 @@ import appeng.blockentity.grid.AENetworkBlockEntity;
 import appeng.blockentity.networking.EnergyCellBlockEntity;
 import appeng.util.Platform;
 import appeng.util.SettingsFrom;
-import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.EnumSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -30,14 +29,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-// 稳态应能元件方块实体：支持蓄电站 64× 托管、过载禁连普通电网与亚稳态快速流失
-public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity implements IAEPowerStorage, IGridTickable {
+public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerStorage, IGridTickable {
 
     static final String TAG_POWER = "internalCurrentPower";
     static final String TAG_MAX_POWER = "internalMaxPower";
@@ -58,16 +57,15 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     private boolean neighborChangePending;
     private int metastableSyncTicks;
 
-    public StableAppliedEnergyCellBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(), pos, state);
+    public AECellBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
         getMainNode()
                 .setIdlePowerUsage(0)
                 .addService(IAEPowerStorage.class, this)
                 .addService(IGridTickable.class, this);
     }
 
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, StableAppliedEnergyCellBlockEntity cell) {
+    public static void serverTick(Level level, BlockPos pos, BlockState state, AECellBlockEntity cell) {
         if (!cell.metastable || level.isClientSide) {
             return;
         }
@@ -90,8 +88,12 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         }
     }
 
+    public AECellTier tier() {
+        return getBlockState().getBlock() instanceof AECellBlock block ? block.tier() : AECellTier.STABLE;
+    }
+
     public boolean isOverloaded() {
-        return storedPower > StableAppliedEnergyCellBlock.STANDARD_CAPACITY + EPS;
+        return storedPower > tier().standardCapacity() + EPS;
     }
 
     public boolean isStationManaged() {
@@ -111,7 +113,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     }
 
     public double getFluidFillRatio() {
-        return Math.min(1.0, Math.max(0.0, storedPower / StableAppliedEnergyCellBlock.STATION_CAPACITY));
+        return Math.min(1.0, Math.max(0.0, storedPower / tier().stationCapacity()));
     }
 
     public void bindToStation() {
@@ -167,14 +169,14 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     }
 
     public double stationCapacity() {
-        return StableAppliedEnergyCellBlock.STATION_CAPACITY;
+        return tier().stationCapacity();
     }
 
     public double stationInject(double amount, boolean simulate) {
         if (amount <= 0.0) {
             return 0.0;
         }
-        double capacity = StableAppliedEnergyCellBlock.STATION_CAPACITY;
+        double capacity = tier().stationCapacity();
         double available = Math.max(0.0, capacity - storedPower);
         double inserted = Math.min(amount, available);
         if (!simulate && inserted > 0.0) {
@@ -216,10 +218,8 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         }
         BlockState state = level.getBlockState(worldPosition);
         boolean hidden = isModelHidden();
-        if (state.hasProperty(StableAppliedEnergyCellBlock.HIDDEN)
-                && state.getValue(StableAppliedEnergyCellBlock.HIDDEN) != hidden) {
-            level.setBlock(
-                    worldPosition, state.setValue(StableAppliedEnergyCellBlock.HIDDEN, hidden), Block.UPDATE_ALL);
+        if (state.hasProperty(AECellBlock.HIDDEN) && state.getValue(AECellBlock.HIDDEN) != hidden) {
+            level.setBlock(worldPosition, state.setValue(AECellBlock.HIDDEN, hidden), Block.UPDATE_ALL);
         }
     }
 
@@ -246,7 +246,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     public void onReady() {
         super.onReady();
         if (level != null) {
-            int value = level.getBlockState(worldPosition).getValue(StableAppliedEnergyCellBlock.ENERGY_STORAGE);
+            int value = level.getBlockState(worldPosition).getValue(AECellBlock.ENERGY_STORAGE);
             currentDisplayLevel = (byte) value;
             syncHiddenBlockState();
             onGridConnectableSidesChanged();
@@ -258,14 +258,13 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         if (isRemoved() || level == null || level.isClientSide) {
             return;
         }
-        double denom = StableAppliedEnergyCellBlock.STANDARD_CAPACITY;
+        double denom = tier().standardCapacity();
         int storageLevel = EnergyCellBlockEntity.getStorageLevelFromFillFactor(storedPower / denom);
         if (currentDisplayLevel != storageLevel) {
             currentDisplayLevel = (byte) storageLevel;
             BlockState state = level.getBlockState(worldPosition);
-            if (state.hasProperty(StableAppliedEnergyCellBlock.ENERGY_STORAGE)) {
-                level.setBlockAndUpdate(
-                        worldPosition, state.setValue(StableAppliedEnergyCellBlock.ENERGY_STORAGE, storageLevel));
+            if (state.hasProperty(AECellBlock.ENERGY_STORAGE)) {
+                level.setBlockAndUpdate(worldPosition, state.setValue(AECellBlock.ENERGY_STORAGE, storageLevel));
             }
         }
     }
@@ -275,7 +274,8 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
             return;
         }
         BlockPos pos = getBlockPos();
-        ChunkAccess chunk = serverLevel.getChunkSource()
+        ChunkAccess chunk = serverLevel
+                .getChunkSource()
                 .getChunk(
                         SectionPos.blockToSectionCoord(pos.getX()),
                         SectionPos.blockToSectionCoord(pos.getZ()),
@@ -299,7 +299,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         if (!canJoinStandaloneGrid() || amt <= 0.0) {
             return amt;
         }
-        double max = StableAppliedEnergyCellBlock.STANDARD_CAPACITY;
+        double max = tier().standardCapacity();
         double space = Math.max(0.0, max - storedPower);
         double inserted = Math.min(amt, space);
         if (mode == Actionable.MODULATE && inserted > 0.0) {
@@ -324,7 +324,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         }
         double extracted = Math.min(amt, storedPower);
         if (mode == Actionable.MODULATE && extracted > 0.0) {
-            boolean wasFull = storedPower >= StableAppliedEnergyCellBlock.STANDARD_CAPACITY - EPS;
+            boolean wasFull = storedPower >= tier().standardCapacity() - EPS;
             storedPower = Math.max(0.0, storedPower - extracted);
             if (storedPower <= EPS) {
                 storedPower = 0.0;
@@ -339,9 +339,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
 
     @Override
     public double getAEMaxPower() {
-        return stationManaged || metastable
-                ? StableAppliedEnergyCellBlock.STATION_CAPACITY
-                : StableAppliedEnergyCellBlock.STANDARD_CAPACITY;
+        return stationManaged || metastable ? tier().stationCapacity() : tier().standardCapacity();
     }
 
     @Override
@@ -361,7 +359,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
 
     @Override
     public int getPriority() {
-        return StableAppliedEnergyCellBlock.PRIORITY;
+        return tier().priority();
     }
 
     private void emitPowerEvent(PowerEventType type) {
@@ -403,21 +401,18 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     @Override
     public void loadTag(CompoundTag data) {
         super.loadTag(data);
-        storedPower = Math.max(0.0, Math.min(StableAppliedEnergyCellBlock.STATION_CAPACITY, data.getDouble(TAG_POWER)));
+        storedPower = Math.max(0.0, Math.min(tier().stationCapacity(), data.getDouble(TAG_POWER)));
         neighborChangePending = data.getBoolean(TAG_PENDING);
         stationManaged = data.getBoolean(TAG_STATION_MANAGED);
         metastable = data.getBoolean(TAG_METASTABLE);
-        metastableInitialPower = metastable
-                ? Math.max(data.getDouble(TAG_METASTABLE_INITIAL), storedPower)
-                : 0.0;
+        metastableInitialPower = metastable ? Math.max(data.getDouble(TAG_METASTABLE_INITIAL), storedPower) : 0.0;
     }
 
     @Override
     public void importSettings(SettingsFrom mode, CompoundTag input, @Nullable Player player) {
         super.importSettings(mode, input, player);
         if (mode == SettingsFrom.DISMANTLE_ITEM) {
-            storedPower = Math.max(
-                    0.0, Math.min(StableAppliedEnergyCellBlock.STATION_CAPACITY, input.getDouble(TAG_POWER)));
+            storedPower = Math.max(0.0, Math.min(tier().stationCapacity(), input.getDouble(TAG_POWER)));
             onGridConnectableSidesChanged();
             updateStateForPowerLevel();
         }
@@ -428,7 +423,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         super.exportSettings(from, data, player);
         if (from == SettingsFrom.DISMANTLE_ITEM && !isFluidState() && storedPower > EPS) {
             data.putDouble(TAG_POWER, storedPower);
-            data.putDouble(TAG_MAX_POWER, StableAppliedEnergyCellBlock.STANDARD_CAPACITY);
+            data.putDouble(TAG_MAX_POWER, tier().standardCapacity());
         }
     }
 

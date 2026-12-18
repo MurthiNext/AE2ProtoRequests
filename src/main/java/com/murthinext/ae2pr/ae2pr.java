@@ -5,7 +5,6 @@ import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
 import appeng.core.definitions.AEItems;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
 import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
@@ -23,6 +22,7 @@ import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
@@ -158,21 +158,21 @@ public class ae2pr {
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     buddingAcceleratorType, ModBlocks.BUDDING_ACCELERATOR.item());
 
-            net.minecraft.world.level.block.entity.BlockEntityType<StableAppliedEnergyCellBlockEntity>
-                    stableEnergyCellType = ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get();
-            ModBlocks.STABLE_APPLIED_ENERGY_CELL
-                    .get()
-                    .setBlockEntity(
-                            StableAppliedEnergyCellBlockEntity.class,
-                            stableEnergyCellType,
-                            null,
-                            StableAppliedEnergyCellBlockEntity::serverTick);
-            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                    stableEnergyCellType, ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
+            bindAECell(ModBlocks.STABLE_APPLIED_ENERGY_CELL, ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get());
+            bindAECell(
+                    ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL,
+                    ModBlockEntities.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get());
 
             NamingFactory.bindBlockEntity();
 
             ModSelfCheck.run();
         });
+    }
+
+    private static void bindAECell(
+            com.murthinext.ae2pr.api.def.BlockSet<com.murthinext.ae2pr.device.energy_cell.AECellBlock> block,
+            net.minecraft.world.level.block.entity.BlockEntityType<AECellBlockEntity> type) {
+        block.get().setBlockEntity(AECellBlockEntity.class, type, null, AECellBlockEntity::serverTick);
+        appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(type, block.item());
     }
 }

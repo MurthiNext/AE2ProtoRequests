@@ -14,7 +14,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -126,7 +126,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
 
     @Override
     protected void collectExtraPart(BlockPos pos, @Nullable BlockEntity blockEntity) {
-        if (blockEntity instanceof StableAppliedEnergyCellBlockEntity) {
+        if (blockEntity instanceof AECellBlockEntity) {
             currentCells.add(pos.immutable());
         }
     }
@@ -153,7 +153,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             managedActive = true;
             boolean recoveredFromMetastable = false;
             for (BlockPos pos : managedCells) {
-                StableAppliedEnergyCellBlockEntity cell = getCell(pos);
+                AECellBlockEntity cell = getCell(pos);
                 if (cell != null) {
                     if (cell.isMetastable()) {
                         recoveredFromMetastable = true;
@@ -245,9 +245,10 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             visualSyncCooldown--;
         }
         double ratio = getFillRatio();
-        boolean boundaryChanged = (ratio <= 0.0) != (lastSyncedFillRatio <= 0.0)
-                || (ratio >= 1.0) != (lastSyncedFillRatio >= 1.0);
-        if (visualSyncCooldown == 0 && (boundaryChanged || Math.abs(ratio - lastSyncedFillRatio) >= VISUAL_SYNC_DELTA)) {
+        boolean boundaryChanged =
+                (ratio <= 0.0) != (lastSyncedFillRatio <= 0.0) || (ratio >= 1.0) != (lastSyncedFillRatio >= 1.0);
+        if (visualSyncCooldown == 0
+                && (boundaryChanged || Math.abs(ratio - lastSyncedFillRatio) >= VISUAL_SYNC_DELTA)) {
             lastSyncedFillRatio = ratio;
             visualSyncCooldown = VISUAL_SYNC_INTERVAL;
             markStateChanged();
@@ -257,7 +258,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     private void releaseCells(List<BlockPos> cells) {
         boolean safe = isWorkPaused() || computeTotalStored(cells) <= EPS;
         for (BlockPos pos : cells) {
-            StableAppliedEnergyCellBlockEntity cell = getCell(pos);
+            AECellBlockEntity cell = getCell(pos);
             if (cell == null) {
                 continue;
             }
@@ -277,8 +278,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             if (!level.isLoaded(pos)) {
                 continue;
             }
-            if (!(level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell)
-                    || !cell.isStationManaged()) {
+            if (!(level.getBlockEntity(pos) instanceof AECellBlockEntity cell) || !cell.isStationManaged()) {
                 return true;
             }
         }
@@ -288,7 +288,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     private double computeTotalStored(List<BlockPos> cells) {
         double total = 0.0;
         for (BlockPos pos : cells) {
-            StableAppliedEnergyCellBlockEntity cell = getCell(pos);
+            AECellBlockEntity cell = getCell(pos);
             if (cell != null) {
                 total += cell.getAECurrentPower();
             }
@@ -301,7 +301,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         double max = 0.0;
         int count = 0;
         for (BlockPos pos : managedCells) {
-            StableAppliedEnergyCellBlockEntity cell = getCell(pos);
+            AECellBlockEntity cell = getCell(pos);
             if (cell != null) {
                 stored += cell.getAECurrentPower();
                 max += cell.stationCapacity();
@@ -313,13 +313,13 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         cachedCellCount = count;
     }
 
-    private List<StableAppliedEnergyCellBlockEntity> activeCells() {
+    private List<AECellBlockEntity> activeCells() {
         if (!managedActive || managedCells.isEmpty() || level == null) {
             return List.of();
         }
-        List<StableAppliedEnergyCellBlockEntity> cells = new ArrayList<>(managedCells.size());
+        List<AECellBlockEntity> cells = new ArrayList<>(managedCells.size());
         for (BlockPos pos : managedCells) {
-            StableAppliedEnergyCellBlockEntity cell = getCell(pos);
+            AECellBlockEntity cell = getCell(pos);
             if (cell != null) {
                 cells.add(cell);
             }
@@ -328,11 +328,11 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     }
 
     @Nullable
-    private StableAppliedEnergyCellBlockEntity getCell(BlockPos pos) {
+    private AECellBlockEntity getCell(BlockPos pos) {
         if (level == null || !level.isLoaded(pos)) {
             return null;
         }
-        return level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell ? cell : null;
+        return level.getBlockEntity(pos) instanceof AECellBlockEntity cell ? cell : null;
     }
 
     private boolean canExtractPower() {
@@ -405,7 +405,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
     }
 
-    // IAEPowerStorage：将电网能量均匀分配到内部所有稳态应能元件
+    // IAEPowerStorage：充能按顺序逐个充满，放电按逆序逐个抽空
 
     @Override
     public double injectAEPower(double amt, Actionable mode) {
@@ -415,7 +415,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             }
             return amt;
         }
-        List<StableAppliedEnergyCellBlockEntity> cells = activeCells();
+        List<AECellBlockEntity> cells = activeCells();
         if (cells.isEmpty()) {
             if (mode == Actionable.MODULATE) {
                 requesterEvicted = true;
@@ -423,7 +423,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             return amt;
         }
         double totalSpace = 0.0;
-        for (StableAppliedEnergyCellBlockEntity cell : cells) {
+        for (AECellBlockEntity cell : cells) {
             totalSpace += Math.max(0.0, cell.stationCapacity() - cell.getAECurrentPower());
         }
         if (totalSpace < MIN_POWER_OP) {
@@ -453,44 +453,14 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         return 0.0;
     }
 
-    private static void distributeInject(List<StableAppliedEnergyCellBlockEntity> cells, double amount) {
+    private static void distributeInject(List<AECellBlockEntity> cells, double amount) {
         double remaining = amount;
-        for (int pass = 0; pass < 4 && remaining > MIN_POWER_OP; pass++) {
-            int openCount = 0;
-            for (StableAppliedEnergyCellBlockEntity cell : cells) {
-                if (cell.stationCapacity() - cell.getAECurrentPower() > MIN_POWER_OP) {
-                    openCount++;
-                }
-            }
-            if (openCount == 0) {
-                return;
-            }
-            double share = remaining / openCount;
-            double passInserted = 0.0;
-            for (StableAppliedEnergyCellBlockEntity cell : cells) {
-                double space = cell.stationCapacity() - cell.getAECurrentPower();
-                if (space <= MIN_POWER_OP) {
-                    continue;
-                }
-                double want = Math.min(share, remaining - passInserted);
-                if (want <= 0.0) {
-                    break;
-                }
-                passInserted += cell.stationInject(want, false);
-            }
-            if (passInserted <= 0.0) {
+        for (AECellBlockEntity cell : cells) {
+            if (remaining <= 0.0) {
                 break;
             }
-            remaining -= passInserted;
-        }
-        if (remaining > 0.0) {
-            for (StableAppliedEnergyCellBlockEntity cell : cells) {
-                double inserted = cell.stationInject(remaining, false);
-                remaining -= inserted;
-                if (remaining <= 0.0) {
-                    break;
-                }
-            }
+            double inserted = cell.stationInject(remaining, false);
+            remaining -= inserted;
         }
     }
 
@@ -506,7 +476,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             }
             return 0.0;
         }
-        List<StableAppliedEnergyCellBlockEntity> cells = activeCells();
+        List<AECellBlockEntity> cells = activeCells();
         if (cells.isEmpty()) {
             if (mode == Actionable.MODULATE) {
                 providerEvicted = true;
@@ -514,7 +484,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             return 0.0;
         }
         double totalAvailable = 0.0;
-        for (StableAppliedEnergyCellBlockEntity cell : cells) {
+        for (AECellBlockEntity cell : cells) {
             totalAvailable += cell.getAECurrentPower();
         }
         if (totalAvailable < MIN_POWER_OP) {
@@ -549,43 +519,11 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         return amt;
     }
 
-    private static void distributeExtract(List<StableAppliedEnergyCellBlockEntity> cells, double amount) {
+    private static void distributeExtract(List<AECellBlockEntity> cells, double amount) {
         double remaining = amount;
-        for (int pass = 0; pass < 4 && remaining > MIN_POWER_OP; pass++) {
-            int nonEmptyCount = 0;
-            for (StableAppliedEnergyCellBlockEntity cell : cells) {
-                if (cell.getAECurrentPower() > MIN_POWER_OP) {
-                    nonEmptyCount++;
-                }
-            }
-            if (nonEmptyCount == 0) {
-                return;
-            }
-            double share = remaining / nonEmptyCount;
-            double passExtracted = 0.0;
-            for (StableAppliedEnergyCellBlockEntity cell : cells) {
-                if (cell.getAECurrentPower() <= MIN_POWER_OP) {
-                    continue;
-                }
-                double want = Math.min(share, remaining - passExtracted);
-                if (want <= 0.0) {
-                    break;
-                }
-                passExtracted += cell.stationExtract(want, false);
-            }
-            if (passExtracted <= 0.0) {
-                break;
-            }
-            remaining -= passExtracted;
-        }
-        if (remaining > 0.0) {
-            for (StableAppliedEnergyCellBlockEntity cell : cells) {
-                double extracted = cell.stationExtract(remaining, false);
-                remaining -= extracted;
-                if (remaining <= 0.0) {
-                    break;
-                }
-            }
+        for (int i = cells.size() - 1; i >= 0 && remaining > 0.0; i--) {
+            double extracted = cells.get(i).stationExtract(remaining, false);
+            remaining -= extracted;
         }
     }
 

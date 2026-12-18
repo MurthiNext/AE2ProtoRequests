@@ -1,13 +1,13 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -65,10 +65,21 @@ public final class ModBlockEntities {
                                     BuddingAcceleratorBlockEntity::new, ModBlocks.BUDDING_ACCELERATOR.get())
                             .build(null));
 
-    public static final RegistryObject<BlockEntityType<StableAppliedEnergyCellBlockEntity>> STABLE_APPLIED_ENERGY_CELL =
+    public static final RegistryObject<BlockEntityType<AECellBlockEntity>> STABLE_APPLIED_ENERGY_CELL =
             BLOCK_ENTITIES.register(
                     "stable_applied_energy_cell",
                     () -> BlockEntityType.Builder.of(
-                                    StableAppliedEnergyCellBlockEntity::new, ModBlocks.STABLE_APPLIED_ENERGY_CELL.get())
+                                    (pos, state) -> new AECellBlockEntity(
+                                            ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(), pos, state),
+                                    ModBlocks.STABLE_APPLIED_ENERGY_CELL.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<AECellBlockEntity>> SEQUENCE_FOLDING_APPLIED_ENERGY_CELL =
+            BLOCK_ENTITIES.register(
+                    "sequence_folding_applied_energy_cell",
+                    () -> BlockEntityType.Builder.of(
+                                    (pos, state) -> new AECellBlockEntity(
+                                            ModBlockEntities.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get(), pos, state),
+                                    ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get())
                             .build(null));
 }

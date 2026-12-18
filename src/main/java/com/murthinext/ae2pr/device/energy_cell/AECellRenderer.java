@@ -16,18 +16,17 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
-// 亚稳态稳态应能元件渲染器：按垂直列连续汇总液面高度并剔除内部贴合面，保持单块连续 AE 流体观感
-public final class StableAppliedEnergyCellRenderer implements BlockEntityRenderer<StableAppliedEnergyCellBlockEntity> {
+public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEntity> {
 
     private static final float INSET = 0.006F;
     private static final float FILL_EPS = 0.0005F;
     private static final int MAX_COLUMN_SCAN = 32;
 
-    public StableAppliedEnergyCellRenderer(BlockEntityRendererProvider.Context context) {}
+    public AECellRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
     public void render(
-            StableAppliedEnergyCellBlockEntity cell,
+            AECellBlockEntity cell,
             float partialTick,
             PoseStack pose,
             MultiBufferSource buffers,
@@ -88,27 +87,37 @@ public final class StableAppliedEnergyCellRenderer implements BlockEntityRendere
             quad(consumer, matrix, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, u0, v0, u1, v1, 0, 1, 0, r, g, b, a);
         }
         if (!fluidBelow) {
-            quad(consumer, matrix, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, u0, v0, u1, v1, 0, -1, 0, r, g, b, a);
+            quad(
+                    consumer, matrix, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, u0, v0, u1, v1, 0, -1, 0, r, g, b,
+                    a);
         }
         if (northFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, northFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(consumer, matrix, x0, y1, z0, x1, y1, z0, x1, sy0, z0, x0, sy0, z0, u0, sideV0, u1, v1, 0, 0, -1, r, g, b, a);
+            quad(
+                    consumer, matrix, x0, y1, z0, x1, y1, z0, x1, sy0, z0, x0, sy0, z0, u0, sideV0, u1, v1, 0, 0, -1, r,
+                    g, b, a);
         }
         if (southFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, southFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(consumer, matrix, x1, y1, z1, x0, y1, z1, x0, sy0, z1, x1, sy0, z1, u0, sideV0, u1, v1, 0, 0, 1, r, g, b, a);
+            quad(
+                    consumer, matrix, x1, y1, z1, x0, y1, z1, x0, sy0, z1, x1, sy0, z1, u0, sideV0, u1, v1, 0, 0, 1, r,
+                    g, b, a);
         }
         if (eastFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, eastFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(consumer, matrix, x1, y1, z0, x1, y1, z1, x1, sy0, z1, x1, sy0, z0, u0, sideV0, u1, v1, 1, 0, 0, r, g, b, a);
+            quad(
+                    consumer, matrix, x1, y1, z0, x1, y1, z1, x1, sy0, z1, x1, sy0, z0, u0, sideV0, u1, v1, 1, 0, 0, r,
+                    g, b, a);
         }
         if (westFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, westFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(consumer, matrix, x0, y1, z1, x0, y1, z0, x0, sy0, z0, x0, sy0, z1, u0, sideV0, u1, v1, -1, 0, 0, r, g, b, a);
+            quad(
+                    consumer, matrix, x0, y1, z1, x0, y1, z0, x0, sy0, z0, x0, sy0, z1, u0, sideV0, u1, v1, -1, 0, 0, r,
+                    g, b, a);
         }
     }
 
@@ -141,7 +150,7 @@ public final class StableAppliedEnergyCellRenderer implements BlockEntityRendere
         double totalCapacity = 0.0;
         for (int y = bottomY; y <= topY; y++) {
             cursor.setY(y);
-            if (level.getBlockEntity(cursor) instanceof StableAppliedEnergyCellBlockEntity columnCell) {
+            if (level.getBlockEntity(cursor) instanceof AECellBlockEntity columnCell) {
                 totalStored += columnCell.getAECurrentPower();
                 totalCapacity += columnCell.stationCapacity();
             }
@@ -154,7 +163,7 @@ public final class StableAppliedEnergyCellRenderer implements BlockEntityRendere
     }
 
     private static boolean isMetastableCell(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell && cell.isMetastable();
+        return level.getBlockEntity(pos) instanceof AECellBlockEntity cell && cell.isMetastable();
     }
 
     private static void quad(

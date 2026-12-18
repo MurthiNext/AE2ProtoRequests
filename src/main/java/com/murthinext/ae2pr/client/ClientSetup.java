@@ -9,9 +9,6 @@ import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaTooltip;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlock;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockItem;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreRenderer;
 import com.murthinext.ae2pr.block.machine_part.FluidHatchScreen;
@@ -22,6 +19,8 @@ import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.core.registry.ModMenus;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlockItem;
+import com.murthinext.ae2pr.device.energy_cell.AECellRenderer;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterScreen;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterScreen;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
@@ -33,6 +32,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
@@ -69,18 +69,20 @@ public final class ClientSetup {
             MenuScreens.register(ModMenus.MACHINE_PART_ITEM_BUS.get(), ItemBusScreen::new);
             MenuScreens.register(ModMenus.MACHINE_PART_FLUID_HATCH.get(), FluidHatchScreen::new);
             MenuScreens.register(ModMenus.ME_PATTERN_BUFFER.get(), MEPatternBufferScreen::new);
-            ItemProperties.register(
-                    ModBlocks.STABLE_APPLIED_ENERGY_CELL.item(),
-                    ResourceLocation.fromNamespaceAndPath("ae2", "fill_level"),
-                    (stack, level, entity, seed) -> {
-                        if (stack.getItem() instanceof StableAppliedEnergyCellBlockItem item) {
-                            return (float) Math.min(
-                                    1.0,
-                                    item.getAECurrentPower(stack) / StableAppliedEnergyCellBlock.STANDARD_CAPACITY);
-                        }
-                        return 0.0F;
-                    });
+            registerEnergyCellFillProperty(ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
+            registerEnergyCellFillProperty(ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.item());
         });
+    }
+
+    private static void registerEnergyCellFillProperty(Item item) {
+        ItemProperties.register(
+                item, ResourceLocation.fromNamespaceAndPath("ae2", "fill_level"), (stack, level, entity, seed) -> {
+                    if (stack.getItem() instanceof AECellBlockItem cellItem) {
+                        double max = cellItem.getAEMaxPower(stack);
+                        return max > 0.0 ? (float) Math.min(1.0, cellItem.getAECurrentPower(stack) / max) : 0.0F;
+                    }
+                    return 0.0F;
+                });
     }
 
     @SubscribeEvent
@@ -179,7 +181,8 @@ public final class ClientSetup {
         MachineClients.registerRenderers(event);
         event.registerBlockEntityRenderer(
                 ModBlockEntities.MOLECULAR_ASSEMBLY_CORE.get(), MolecularAssemblyCoreRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(), AECellRenderer::new);
         event.registerBlockEntityRenderer(
-                ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(), StableAppliedEnergyCellRenderer::new);
+                ModBlockEntities.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get(), AECellRenderer::new);
     }
 }

@@ -1,8 +1,6 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlock;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockItem;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.def.BlockModel;
@@ -14,7 +12,6 @@ import com.murthinext.ae2pr.api.def.ToolTier;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
-import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
@@ -23,6 +20,7 @@ import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
+import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
@@ -33,6 +31,9 @@ import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlock;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlockItem;
+import com.murthinext.ae2pr.device.energy_cell.AECellTier;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
@@ -115,7 +116,8 @@ public final class ModBlocks {
     public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
     public static BlockSet<BuddingAcceleratorBlock> BUDDING_ACCELERATOR;
-    public static BlockSet<StableAppliedEnergyCellBlock> STABLE_APPLIED_ENERGY_CELL;
+    public static BlockSet<AECellBlock> STABLE_APPLIED_ENERGY_CELL;
+    public static BlockSet<AECellBlock> SEQUENCE_FOLDING_APPLIED_ENERGY_CELL;
     public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
     public static BlockSet<EnergyCoreBlock> HIGH_ENERGY_CORE;
     public static BlockSet<EnergyCoreBlock> HYPER_ENERGY_CORE;
@@ -468,12 +470,18 @@ public final class ModBlocks {
                 .toolTier(ToolTier.STONE)
                 .register();
 
-        STABLE_APPLIED_ENERGY_CELL = REGISTRY.define("stable_applied_energy_cell")
+        STABLE_APPLIED_ENERGY_CELL = aeCell("stable_applied_energy_cell", AECellTier.STABLE);
+        SEQUENCE_FOLDING_APPLIED_ENERGY_CELL =
+                aeCell("sequence_folding_applied_energy_cell", AECellTier.SEQUENCE_FOLDING);
+    }
+
+    private static BlockSet<AECellBlock> aeCell(String path, AECellTier tier) {
+        return REGISTRY.define(path)
                 .group(BlockGroup.NONE)
-                .block(StableAppliedEnergyCellBlock::new)
-                .item(block -> new StableAppliedEnergyCellBlockItem(block, new Item.Properties()))
+                .block(() -> new AECellBlock(tier))
+                .item(block -> new AECellBlockItem(block, tier, new Item.Properties()))
                 .model(BlockModel.ENERGY_CELL)
-                .modelPath("block/energy_cell/stable_applied_energy_cell")
+                .modelPath("block/energy_cell/" + path)
                 .itemModel(ItemModel.ENERGY_CELL)
                 .register();
     }

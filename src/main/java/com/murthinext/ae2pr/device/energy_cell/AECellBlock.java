@@ -35,31 +35,31 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.TierSortingRegistry;
 import net.minecraftforge.common.ToolActions;
 
-// 稳态应能元件方块：常规 1.6 GAE，蓄电站内 64 倍扩容；流体态（未走标准流程恢复为方块态）具有下界合金级挖掘、强化深板岩硬度、禁扳手与强拆爆炸清能
-public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableAppliedEnergyCellBlockEntity> {
+public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
 
     public static final int MAX_FULLNESS = EnergyCellBlock.MAX_FULLNESS;
     public static final IntegerProperty ENERGY_STORAGE = EnergyCellBlock.ENERGY_STORAGE;
     public static final BooleanProperty HIDDEN = BooleanProperty.create("hidden");
-
-    public static final double STANDARD_CAPACITY = 1_600_000_000.0;
-    public static final int STATION_MULTIPLIER = 64;
-    public static final double STATION_CAPACITY = STANDARD_CAPACITY * STATION_MULTIPLIER;
-    public static final double CHARGE_RATE = 1_600_000.0;
-    public static final int PRIORITY = 16_000;
 
     private static final float FLUID_STATE_HARDNESS = 55.0F;
     private static final float FLUID_STATE_EXPLOSION_RESISTANCE = 1200.0F;
     private static final float DETONATION_RADIUS = 2.0F;
     private static final int MAX_CLUSTER_CELLS = 256;
 
-    public StableAppliedEnergyCellBlock() {
+    private final AECellTier tier;
+
+    public AECellBlock(AECellTier tier) {
         super(glassProps()
                 .noOcclusion()
                 .isViewBlocking((state, level, pos) -> !state.getValue(HIDDEN))
                 .isSuffocating((state, level, pos) -> !state.getValue(HIDDEN))
                 .isRedstoneConductor((state, level, pos) -> !state.getValue(HIDDEN)));
+        this.tier = tier;
         registerDefaultState(defaultBlockState().setValue(ENERGY_STORAGE, 0).setValue(HIDDEN, false));
+    }
+
+    public AECellTier tier() {
+        return tier;
     }
 
     @Override
@@ -113,8 +113,8 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
         super.addToMainCreativeTab(output);
         ItemStack charged = new ItemStack(this, 1);
         CompoundTag tag = charged.getOrCreateTag();
-        tag.putDouble(StableAppliedEnergyCellBlockEntity.TAG_POWER, STANDARD_CAPACITY);
-        tag.putDouble(StableAppliedEnergyCellBlockEntity.TAG_MAX_POWER, STANDARD_CAPACITY);
+        tag.putDouble(AECellBlockEntity.TAG_POWER, tier.standardCapacity());
+        tag.putDouble(AECellBlockEntity.TAG_MAX_POWER, tier.standardCapacity());
         output.accept(charged);
     }
 
@@ -125,7 +125,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
 
     @Override
     public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
-        StableAppliedEnergyCellBlockEntity cell = getBlockEntity(level, pos);
+        AECellBlockEntity cell = getBlockEntity(level, pos);
         if (cell != null) {
             double current = cell.getAECurrentPower();
             double max = cell.getAEMaxPower();
@@ -137,12 +137,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
 
     @Override
     public InteractionResult onActivated(
-            Level level,
-            BlockPos pos,
-            Player player,
-            InteractionHand hand,
-            ItemStack heldItem,
-            BlockHitResult hit) {
+            Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack heldItem, BlockHitResult hit) {
         if (isFluidState(level.getBlockState(pos), level, pos) && heldItem.is(WrenchTags.WRENCH)) {
             return InteractionResult.FAIL;
         }
@@ -178,9 +173,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
 
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide
-                && level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell
-                && cell.isFluidState()) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof AECellBlockEntity cell && cell.isFluidState()) {
             detonateFluidCluster(level, pos);
             explodeCell(level, pos);
         }
@@ -191,7 +184,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())
                 && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell
+                && level.getBlockEntity(pos) instanceof AECellBlockEntity cell
                 && cell.isFluidState()) {
             detonateFluidCluster(level, pos);
             explodeCell(level, pos);
@@ -208,8 +201,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
         visited.add(start);
         while (!queue.isEmpty() && visited.size() <= MAX_CLUSTER_CELLS) {
             BlockPos current = queue.poll();
-            if (!(level.getBlockEntity(current) instanceof StableAppliedEnergyCellBlockEntity cell)
-                    || !cell.isFluidState()) {
+            if (!(level.getBlockEntity(current) instanceof AECellBlockEntity cell) || !cell.isFluidState()) {
                 continue;
             }
             cell.detonate(!current.equals(start));
@@ -217,7 +209,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
                 BlockPos next = current.relative(dir);
                 if (!visited.contains(next)
                         && level.isLoaded(next)
-                        && level.getBlockEntity(next) instanceof StableAppliedEnergyCellBlockEntity neighbor
+                        && level.getBlockEntity(next) instanceof AECellBlockEntity neighbor
                         && neighbor.isFluidState()) {
                     visited.add(next);
                     queue.add(next);
@@ -240,7 +232,7 @@ public class StableAppliedEnergyCellBlock extends AEBaseEntityBlock<StableApplie
         if (state.hasProperty(HIDDEN) && state.getValue(HIDDEN)) {
             return true;
         }
-        return level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell && cell.isFluidState();
+        return level.getBlockEntity(pos) instanceof AECellBlockEntity cell && cell.isFluidState();
     }
 
     private static boolean hasNetheritePickaxe(Player player) {

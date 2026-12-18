@@ -114,6 +114,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.QUANTUM_ENTANGLEMENT_INTERFACE_PART.get());
                         output.accept(ModBlocks.BUDDING_ACCELERATOR.item());
                         ModBlocks.STABLE_APPLIED_ENERGY_CELL.get().addToMainCreativeTab(output);
+                        ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get().addToMainCreativeTab(output);
 
                         // 单方块机器
                         output.accept(ModMachines.namingFactory().item());

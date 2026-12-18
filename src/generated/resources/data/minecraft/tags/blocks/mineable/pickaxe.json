@@ -72,6 +72,7 @@
         "ae2pr:zirconia_corundum_bricks",
         "ae2pr:budding_accelerator",
         "ae2pr:stable_applied_energy_cell",
+        "ae2pr:sequence_folding_applied_energy_cell",
         "ae2pr:filter_press",
         "ae2pr:jig",
         "ae2pr:crystal_reaction_chamber",

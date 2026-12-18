@@ -17,19 +17,20 @@ import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-public class StableAppliedEnergyCellBlockItem extends AEBaseBlockItem implements IAEItemPowerStorage {
+public class AECellBlockItem extends AEBaseBlockItem implements IAEItemPowerStorage {
 
     private static final double EPS = 0.001;
 
-    public StableAppliedEnergyCellBlockItem(Block block, Item.Properties props) {
+    private final AECellTier tier;
+
+    public AECellBlockItem(Block block, AECellTier tier, Item.Properties props) {
         super(block, props);
+        this.tier = tier;
     }
 
-    public static boolean isOverloaded(ItemStack stack) {
+    public boolean isOverloaded(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        return tag != null
-                && tag.getDouble(StableAppliedEnergyCellBlockEntity.TAG_POWER)
-                        > StableAppliedEnergyCellBlock.STANDARD_CAPACITY + EPS;
+        return tag != null && tag.getDouble(AECellBlockEntity.TAG_POWER) > tier.standardCapacity() + EPS;
     }
 
     @Override
@@ -37,10 +38,10 @@ public class StableAppliedEnergyCellBlockItem extends AEBaseBlockItem implements
     public void addCheckedInformation(
             ItemStack stack, Level level, List<Component> lines, TooltipFlag advancedTooltips) {
         double current = getAECurrentPower(stack);
-        double max = StableAppliedEnergyCellBlock.STANDARD_CAPACITY;
+        double max = tier.standardCapacity();
         lines.add(Tooltips.energyStorageComponent(current, max));
         if (current > max + EPS) {
-            lines.add(Component.translatable("tooltip.ae2pr.stable_applied_energy_cell.overloaded")
+            lines.add(Component.translatable("tooltip.ae2pr.applied_energy_cell.overloaded")
                     .withStyle(ChatFormatting.RED));
         }
     }
@@ -70,13 +71,13 @@ public class StableAppliedEnergyCellBlockItem extends AEBaseBlockItem implements
 
     @Override
     public double getAEMaxPower(ItemStack stack) {
-        return StableAppliedEnergyCellBlock.STANDARD_CAPACITY;
+        return tier.standardCapacity();
     }
 
     @Override
     public double getAECurrentPower(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        return tag == null ? 0.0 : tag.getDouble(StableAppliedEnergyCellBlockEntity.TAG_POWER);
+        return tag == null ? 0.0 : tag.getDouble(AECellBlockEntity.TAG_POWER);
     }
 
     @Override
@@ -86,20 +87,20 @@ public class StableAppliedEnergyCellBlockItem extends AEBaseBlockItem implements
 
     @Override
     public double getChargeRate(ItemStack stack) {
-        return StableAppliedEnergyCellBlock.CHARGE_RATE;
+        return tier.chargeRate();
     }
 
-    private static void setInternalPower(ItemStack stack, double amt) {
+    private void setInternalPower(ItemStack stack, double amt) {
         if (amt <= EPS) {
             CompoundTag tag = stack.getTag();
             if (tag != null) {
-                tag.remove(StableAppliedEnergyCellBlockEntity.TAG_POWER);
-                tag.remove(StableAppliedEnergyCellBlockEntity.TAG_MAX_POWER);
+                tag.remove(AECellBlockEntity.TAG_POWER);
+                tag.remove(AECellBlockEntity.TAG_MAX_POWER);
             }
             return;
         }
         CompoundTag tag = stack.getOrCreateTag();
-        tag.putDouble(StableAppliedEnergyCellBlockEntity.TAG_POWER, amt);
-        tag.putDouble(StableAppliedEnergyCellBlockEntity.TAG_MAX_POWER, StableAppliedEnergyCellBlock.STANDARD_CAPACITY);
+        tag.putDouble(AECellBlockEntity.TAG_POWER, amt);
+        tag.putDouble(AECellBlockEntity.TAG_MAX_POWER, tier.standardCapacity());
     }
 }

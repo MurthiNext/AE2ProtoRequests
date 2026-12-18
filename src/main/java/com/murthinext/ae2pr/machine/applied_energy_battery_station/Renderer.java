@@ -2,10 +2,10 @@ package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlock;
 import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
+import com.murthinext.ae2pr.device.energy_cell.AECellTier;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -26,13 +26,6 @@ import org.joml.Matrix4f;
 // 蓄电站内部渲染：成型时播放元件消失动画，随后按储电比例渲染 AE 模拟流体
 final class Renderer implements BlockEntityRenderer<Controller> {
 
-    private static final ResourceLocation CELL_TEXTURE = Ids.of("block/energy_cell/stable_applied_energy_cell");
-    private static final ResourceLocation[] OVERLAY_TEXTURES = {
-        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_1"),
-        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_2"),
-        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_3"),
-        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_4")
-    };
     private static final float INSET = 0.006F;
     private static final float OVERLAY_OFFSET = 0.0015F;
     private static final int FLUID_ALPHA = 235;
@@ -123,11 +116,6 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             List<BlockPos> floor,
             int layers,
             float progress) {
-        TextureAtlasSprite baseSprite = sprite(CELL_TEXTURE);
-        TextureAtlasSprite[] overlaySprites = new TextureAtlasSprite[OVERLAY_TEXTURES.length];
-        for (int i = 0; i < OVERLAY_TEXTURES.length; i++) {
-            overlaySprites[i] = sprite(OVERLAY_TEXTURES[i]);
-        }
         VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         Matrix4f matrix = pose.last().pose();
         BlockPos.MutableBlockPos cellPos = new BlockPos.MutableBlockPos();
@@ -150,13 +138,18 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             int g = (int) Mth.lerp(ease, 255.0F, 238.0F);
             int b = 255;
             for (BlockPos base : floor) {
+                cellPos.set(base.getX(), base.getY() + layer, base.getZ());
+                BlockState cellState = level != null ? level.getBlockState(cellPos) : null;
+                AECellTier tier = cellState != null && cellState.getBlock() instanceof AECellBlock cellBlock
+                        ? cellBlock.tier()
+                        : AECellTier.STABLE;
                 float cx = base.getX() - origin.getX() + 0.5F;
                 float cy = base.getY() + layer - origin.getY() + 0.5F;
                 float cz = base.getZ() - origin.getZ() + 0.5F;
                 renderUnitCube(
                         consumer,
                         matrix,
-                        baseSprite,
+                        sprite(tier.baseTexture()),
                         cx - half,
                         cy - half,
                         cz - half,
@@ -167,27 +160,24 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         g,
                         b,
                         alpha);
-                if (level != null) {
-                    cellPos.set(base.getX(), base.getY() + layer, base.getZ());
-                    BlockState cellState = level.getBlockState(cellPos);
-                    if (cellState.hasProperty(StableAppliedEnergyCellBlock.ENERGY_STORAGE)) {
-                        int fillLevel = cellState.getValue(StableAppliedEnergyCellBlock.ENERGY_STORAGE);
-                        if (fillLevel >= 1 && fillLevel <= overlaySprites.length) {
-                            renderUnitCube(
-                                    consumer,
-                                    matrix,
-                                    overlaySprites[fillLevel - 1],
-                                    cx - overlayHalf,
-                                    cy - overlayHalf,
-                                    cz - overlayHalf,
-                                    cx + overlayHalf,
-                                    cy + overlayHalf,
-                                    cz + overlayHalf,
-                                    255,
-                                    255,
-                                    255,
-                                    alpha);
-                        }
+                if (cellState != null && cellState.hasProperty(AECellBlock.ENERGY_STORAGE)) {
+                    int fillLevel = cellState.getValue(AECellBlock.ENERGY_STORAGE);
+                    ResourceLocation overlayLoc = tier.overlayTexture(fillLevel);
+                    if (overlayLoc != null) {
+                        renderUnitCube(
+                                consumer,
+                                matrix,
+                                sprite(overlayLoc),
+                                cx - overlayHalf,
+                                cy - overlayHalf,
+                                cz - overlayHalf,
+                                cx + overlayHalf,
+                                cy + overlayHalf,
+                                cz + overlayHalf,
+                                255,
+                                255,
+                                255,
+                                alpha);
                     }
                 }
             }
@@ -229,9 +219,13 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 float dv = Math.min(1.0F, nz - bz);
                 float sv1 = Mth.lerp(dv, v0, v1);
                 // 顶面
-                quad(consumer, matrix, bx, y1, bz, bx, y1, nz, nx, y1, nz, nx, y1, bz, u0, v0, su1, sv1, 0, 1, 0, r, g, b, a);
+                quad(
+                        consumer, matrix, bx, y1, bz, bx, y1, nz, nx, y1, nz, nx, y1, bz, u0, v0, su1, sv1, 0, 1, 0, r,
+                        g, b, a);
                 // 底面
-                quad(consumer, matrix, bx, y0, nz, bx, y0, bz, nx, y0, bz, nx, y0, nz, u0, v0, su1, sv1, 0, -1, 0, r, g, b, a);
+                quad(
+                        consumer, matrix, bx, y0, nz, bx, y0, bz, nx, y0, bz, nx, y0, nz, u0, v0, su1, sv1, 0, -1, 0, r,
+                        g, b, a);
                 bz = nz;
             }
             bx = nx;
@@ -252,8 +246,12 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 }
                 float du = Math.min(1.0F, nx - bx);
                 float su1 = Mth.lerp(du, u0, u1);
-                quad(consumer, matrix, bx, ny, z0, nx, ny, z0, nx, by, z0, bx, by, z0, u0, sv0, su1, v1, 0, 0, -1, r, g, b, a);
-                quad(consumer, matrix, nx, ny, z1, bx, ny, z1, bx, by, z1, nx, by, z1, u0, sv0, su1, v1, 0, 0, 1, r, g, b, a);
+                quad(
+                        consumer, matrix, bx, ny, z0, nx, ny, z0, nx, by, z0, bx, by, z0, u0, sv0, su1, v1, 0, 0, -1, r,
+                        g, b, a);
+                quad(
+                        consumer, matrix, nx, ny, z1, bx, ny, z1, bx, by, z1, nx, by, z1, u0, sv0, su1, v1, 0, 0, 1, r,
+                        g, b, a);
                 bx = nx;
             }
             // 东面 (+X) 与 西面 (-X)
@@ -264,8 +262,12 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 }
                 float du = Math.min(1.0F, nz - bz);
                 float su1 = Mth.lerp(du, u0, u1);
-                quad(consumer, matrix, x1, ny, bz, x1, ny, nz, x1, by, nz, x1, by, bz, u0, sv0, su1, v1, 1, 0, 0, r, g, b, a);
-                quad(consumer, matrix, x0, ny, nz, x0, ny, bz, x0, by, bz, x0, by, nz, u0, sv0, su1, v1, -1, 0, 0, r, g, b, a);
+                quad(
+                        consumer, matrix, x1, ny, bz, x1, ny, nz, x1, by, nz, x1, by, bz, u0, sv0, su1, v1, 1, 0, 0, r,
+                        g, b, a);
+                quad(
+                        consumer, matrix, x0, ny, nz, x0, ny, bz, x0, by, bz, x0, by, nz, u0, sv0, su1, v1, -1, 0, 0, r,
+                        g, b, a);
                 bz = nz;
             }
             by = ny;
