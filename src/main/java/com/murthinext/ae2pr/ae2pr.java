@@ -4,8 +4,8 @@ import appeng.api.client.StorageCellModels;
 import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
-import appeng.blockentity.networking.EnergyCellBlockEntity;
 import appeng.core.definitions.AEItems;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
 import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
@@ -117,7 +117,7 @@ public class ae2pr {
                 if (machine.speedUpgrades() > 0) {
                     Upgrades.add(AEItems.SPEED_CARD, machine.block(), machine.speedUpgrades());
                 }
-                if (machine instanceof MultiblockMachineDefinition<?>) {
+                if (machine instanceof MultiblockMachineDefinition<?> multiblock && multiblock.speedUpgrades() > 0) {
                     Upgrades.add(ModItems.AEV_SPEED_CARD.get(), machine.block(), machine.speedUpgrades());
                     Upgrades.add(ModItems.AEV_PARALLEL_CARD.get(), machine.block(), machine.speedUpgrades());
                     Upgrades.add(ModItems.AEV_ENERGY_CARD.get(), machine.block(), machine.speedUpgrades());
@@ -157,11 +157,15 @@ public class ae2pr {
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     buddingAcceleratorType, ModBlocks.BUDDING_ACCELERATOR.item());
 
-            net.minecraft.world.level.block.entity.BlockEntityType<EnergyCellBlockEntity> stableEnergyCellType =
-                    ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get();
+            net.minecraft.world.level.block.entity.BlockEntityType<StableAppliedEnergyCellBlockEntity>
+                    stableEnergyCellType = ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get();
             ModBlocks.STABLE_APPLIED_ENERGY_CELL
                     .get()
-                    .setBlockEntity(EnergyCellBlockEntity.class, stableEnergyCellType, null, null);
+                    .setBlockEntity(
+                            StableAppliedEnergyCellBlockEntity.class,
+                            stableEnergyCellType,
+                            null,
+                            StableAppliedEnergyCellBlockEntity::serverTick);
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     stableEnergyCellType, ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
 

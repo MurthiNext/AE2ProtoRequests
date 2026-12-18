@@ -7,6 +7,7 @@ import com.murthinext.ae2pr.api.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
 import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
@@ -140,6 +141,12 @@ public final class MachineCTM implements CTMBinding {
         List<BakedQuad> batteryStation = BatteryStationCTM.appearance(quads, level, pos);
         if (batteryStation != null) {
             return batteryStation;
+        }
+        if (!(level instanceof MultiblockPreview)
+                && level.getBlockState(pos).is(ModBlocks.STABLE_APPLIED_ENERGY_CELL.get())
+                && level.getBlockEntity(pos) instanceof StableAppliedEnergyCellBlockEntity cell
+                && cell.isModelHidden()) {
+            return List.of();
         }
         // 预览环境下不做成型换装
         return level instanceof MultiblockPreview ? null : CrystalWorkstationClient.appearance(quads, side, level, pos);

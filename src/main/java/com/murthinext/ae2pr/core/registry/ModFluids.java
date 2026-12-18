@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.def.FluidRegistry;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaFluid;
 import com.murthinext.ae2pr.block.alien_lava.AlienLavaFluidType;
+import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.fluids.ForgeFlowingFluid;
@@ -21,6 +22,11 @@ public final class ModFluids {
 
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(ForgeRegistries.FLUIDS, ae2pr.MODID);
 
+    public static final DeferredRegister<FluidType> AE2_FLUID_TYPES =
+            DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, "ae2");
+
+    public static final DeferredRegister<Fluid> AE2_FLUIDS = DeferredRegister.create(ForgeRegistries.FLUIDS, "ae2");
+
     static final FluidRegistry FLUID_REGISTRY =
             new FluidRegistry(FLUID_TYPES, FLUIDS, ModItems.ITEMS, ModBlocks.REGISTRY);
 
@@ -30,6 +36,8 @@ public final class ModFluids {
     public static FluidSet ALIEN_LAVA_SET;
     public static FluidSet COARSE_METEORITE_SLURRY;
     public static FluidSet COARSE_METEORITE_SOLUTION;
+    public static RegistryObject<FluidType> AE_ENERGY_TYPE;
+    public static RegistryObject<Fluid> AE_ENERGY;
 
     public static void register() {
         ALIEN_LAVA_SET = FLUID_REGISTRY
@@ -55,5 +63,8 @@ public final class ModFluids {
                 .define("coarse_meteorite_solution")
                 .waterLike(0, 1600, 2200, 310)
                 .register();
+
+        AE_ENERGY_TYPE = AE2_FLUID_TYPES.register("ae", AEEnergyFluid.Type::new);
+        AE_ENERGY = AE2_FLUIDS.register("ae", AEEnergyFluid::new);
     }
 }

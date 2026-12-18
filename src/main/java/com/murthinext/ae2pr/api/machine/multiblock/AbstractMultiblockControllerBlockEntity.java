@@ -107,7 +107,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected final List<MachinePart.FluidPart> inputHatches = new ArrayList<>();
     protected final List<MachinePart.FluidPart> outputHatches = new ArrayList<>();
     private final List<MachinePart.PatternPart> patternBuffers = new ArrayList<>();
-    private final ChannelRequest channelRequest = new ChannelRequest(this, 1);
+    private final ChannelRequest channelRequest;
     private final List<ChannelRequest> partChannelRequests = new ArrayList<>();
     private final List<GenericStack> meOutput = new ArrayList<>();
 
@@ -158,8 +158,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         this.definition = definition;
         this.structureFacade = definition.structure();
         this.structure = new StructureValidator(structureFacade.pattern());
-        this.upgrades = UpgradeInventories.forMachine(definition.item(), UPGRADE_SLOTS, this::onUpgradesChanged);
+        this.upgrades = UpgradeInventories.forMachine(
+                definition.item(), Math.max(0, definition.speedUpgrades()), this::onUpgradesChanged);
         this.coreLight = definition.coreLight();
+        this.channelRequest = createChannelRequest();
+    }
+
+    protected ChannelRequest createChannelRequest() {
+        return new ChannelRequest(this, 1);
+    }
+
+    protected int repeatSlices() {
+        return repeatSlices;
     }
 
     public String machineKey() {
@@ -647,6 +657,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 pauseAfterRound = false;
                 paused = true;
             }
+            onWorkPausedChanged(true);
             applyControllerState();
             markStateChanged();
             return true;
@@ -659,11 +670,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (error == Error.NONE) {
             paused = false;
         }
+        onWorkPausedChanged(false);
         wakeUpJobSearch();
         applyControllerState();
         markStateChanged();
         return true;
     }
+
+    protected void onWorkPausedChanged(boolean workPaused) {}
 
     @Nullable
     protected MultiblockRecipe currentRecipe() {
@@ -1006,6 +1020,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             }
             return;
         }
+        boolean wasFormed = isFormed();
         repeatSlices = result.repeatSlices();
         modules = result.formed() ? result.modules() : ModuleSnapshot.EMPTY;
         if (jobTicksLeft > 0 && currentRecipe() == null) {
@@ -1017,15 +1032,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             mirrorSide = result.mirrorSide();
             mirrorFront = result.mirrorFront();
         }
-        boolean active = result.formed() && jobTicksLeft > 0 && !paused;
-        formedCells = structureFacade.updateFormed(level, result, formedCells, active);
         refreshParts(result);
+        onPartsRefreshed(result, wasFormed);
+        boolean active = shouldShowRunning(result.formed());
+        formedCells = structureFacade.updateFormed(level, result, formedCells, active);
         applyControllerState(result.formed());
         // 镜像状态变化时通知客户端更新渲染基准
         if (mirrorChanged) {
             markStateChanged();
         }
     }
+
+    protected void onPartsRefreshed(StructureResult result, boolean wasFormed) {}
 
     private void refreshParts(StructureResult result) {
         inputBuses.clear();
@@ -1102,12 +1120,20 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         applyControllerState(isFormed());
     }
 
+    protected boolean shouldShowRunning(boolean formed) {
+        return formed && jobTicksLeft > 0 && !paused;
+    }
+
+    protected boolean shouldShowPaused(boolean formed) {
+        return formed && paused;
+    }
+
     protected void applyControllerState(boolean formed) {
         if (level == null || level.isClientSide) {
             return;
         }
-        boolean showRunning = formed && jobTicksLeft > 0 && !paused;
-        boolean showPaused = formed && paused;
+        boolean showRunning = shouldShowRunning(formed);
+        boolean showPaused = shouldShowPaused(formed);
         BlockState state = getBlockState();
         BlockState updated = state.setValue(MultiblockControllerBlock.FORMED, formed)
                 .setValue(MultiblockControllerBlock.RUNNING, showRunning)
@@ -1297,11 +1323,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public boolean isRunning() {
-        return isFormed() && jobTicksLeft > 0 && !paused;
+        return shouldShowRunning(isFormed());
     }
 
     public boolean isPaused() {
-        return isFormed() && paused;
+        return shouldShowPaused(isFormed());
     }
 
     public boolean isWorkPaused() {

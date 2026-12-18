@@ -9,6 +9,9 @@ import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaTooltip;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlock;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockItem;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreRenderer;
 import com.murthinext.ae2pr.block.machine_part.FluidHatchScreen;
@@ -27,6 +30,7 @@ import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.ItemLike;
@@ -65,6 +69,17 @@ public final class ClientSetup {
             MenuScreens.register(ModMenus.MACHINE_PART_ITEM_BUS.get(), ItemBusScreen::new);
             MenuScreens.register(ModMenus.MACHINE_PART_FLUID_HATCH.get(), FluidHatchScreen::new);
             MenuScreens.register(ModMenus.ME_PATTERN_BUFFER.get(), MEPatternBufferScreen::new);
+            ItemProperties.register(
+                    ModBlocks.STABLE_APPLIED_ENERGY_CELL.item(),
+                    ResourceLocation.fromNamespaceAndPath("ae2", "fill_level"),
+                    (stack, level, entity, seed) -> {
+                        if (stack.getItem() instanceof StableAppliedEnergyCellBlockItem item) {
+                            return (float) Math.min(
+                                    1.0,
+                                    item.getAECurrentPower(stack) / StableAppliedEnergyCellBlock.STANDARD_CAPACITY);
+                        }
+                        return 0.0F;
+                    });
         });
     }
 
@@ -164,5 +179,7 @@ public final class ClientSetup {
         MachineClients.registerRenderers(event);
         event.registerBlockEntityRenderer(
                 ModBlockEntities.MOLECULAR_ASSEMBLY_CORE.get(), MolecularAssemblyCoreRenderer::new);
+        event.registerBlockEntityRenderer(
+                ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(), StableAppliedEnergyCellRenderer::new);
     }
 }

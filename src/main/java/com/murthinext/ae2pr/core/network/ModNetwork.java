@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.item.proto_terminal.network.StorySyncPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUnlockPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUpdatePacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryWatchPacket;
+import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergyBatteryStation;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,6 +114,7 @@ public final class ModNetwork {
                 HatchTankClickPacket::handle);
 
         NamingFactory.registerPacket(CHANNEL, nextMessageId++);
+        AppliedEnergyBatteryStation.registerPacket(CHANNEL, nextMessageId++);
 
         CHANNEL.registerMessage(
                 nextMessageId++,

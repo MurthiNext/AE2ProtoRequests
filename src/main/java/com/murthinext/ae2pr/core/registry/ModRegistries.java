@@ -13,6 +13,8 @@ public final class ModRegistries {
             ModMenus.MENUS,
             ModFluids.FLUID_TYPES,
             ModFluids.FLUIDS,
+            ModFluids.AE2_FLUID_TYPES,
+            ModFluids.AE2_FLUIDS,
             ModRecipes.RECIPE_TYPES,
             ModRecipes.SERIALIZERS,
             ModSounds.SOUNDS,

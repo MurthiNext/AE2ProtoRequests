@@ -88,6 +88,7 @@ public final class MachineClients {
         JigClient.registerRenderer(event);
         MultiFactoryClient.registerRenderer(event);
         IntegratedMassFabricatorClient.registerRenderer(event);
+        AppliedEnergyBatteryStationClient.registerRenderer(event);
     }
 
     public record Style(

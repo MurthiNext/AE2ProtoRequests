@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
-import appeng.blockentity.networking.EnergyCellBlockEntity;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
@@ -65,12 +65,10 @@ public final class ModBlockEntities {
                                     BuddingAcceleratorBlockEntity::new, ModBlocks.BUDDING_ACCELERATOR.get())
                             .build(null));
 
-    public static final RegistryObject<BlockEntityType<EnergyCellBlockEntity>> STABLE_APPLIED_ENERGY_CELL =
+    public static final RegistryObject<BlockEntityType<StableAppliedEnergyCellBlockEntity>> STABLE_APPLIED_ENERGY_CELL =
             BLOCK_ENTITIES.register(
                     "stable_applied_energy_cell",
                     () -> BlockEntityType.Builder.of(
-                                    (pos, state) -> new EnergyCellBlockEntity(
-                                            ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(), pos, state),
-                                    ModBlocks.STABLE_APPLIED_ENERGY_CELL.get())
+                                    StableAppliedEnergyCellBlockEntity::new, ModBlocks.STABLE_APPLIED_ENERGY_CELL.get())
                             .build(null));
 }

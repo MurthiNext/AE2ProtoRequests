@@ -81,17 +81,32 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
         this.clientSide = playerInventory.player.level().isClientSide;
         this.owner = playerInventory.player;
         this.data = new SimpleContainerData(DATA_COUNT + extraDataSlots);
-        this.playerSlotFirst = UPGRADE_SLOTS + extraSlots();
+        int upgradeSlots = upgradeSlotCount();
+        this.playerSlotFirst = upgradeSlots + extraSlots();
 
         if (controller != null) {
-            IItemHandler upgrades = controller.getUpgrades().toItemHandler();
-            for (int i = 0; i < UPGRADE_SLOTS; i++) {
-                addSlot(new SlotItemHandler(upgrades, i, UPGRADE_X, UPGRADE_Y + i * UPGRADE_STEP));
+            if (upgradeSlots > 0) {
+                IItemHandler upgrades = controller.getUpgrades().toItemHandler();
+                for (int i = 0; i < upgradeSlots; i++) {
+                    addSlot(new SlotItemHandler(upgrades, i, UPGRADE_X, UPGRADE_Y + i * UPGRADE_STEP));
+                }
             }
             addExtraSlots(controller);
         }
-        INVENTORY_LAYOUT.forEachSlot((index, x, y) -> addSlot(new Slot(playerInventory, index, x, y)));
+        inventoryLayout().forEachSlot((index, x, y) -> addSlot(new Slot(playerInventory, index, x, y)));
         addDataSlots(data);
+    }
+
+    public PlayerInventoryLayout inventoryLayout() {
+        return INVENTORY_LAYOUT;
+    }
+
+    protected int upgradeSlotCount() {
+        return UPGRADE_SLOTS;
+    }
+
+    protected Player owner() {
+        return owner;
     }
 
     protected int extraSlots() {
@@ -279,12 +294,15 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
+        int upgradeSlots = upgradeSlotCount();
         if (index < playerSlotFirst) {
             if (!moveItemStackTo(stack, playerSlotFirst, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!Upgrades.isUpgradeCardItem(stack) || !moveItemStackTo(stack, 0, UPGRADE_SLOTS, false)) {
-            if (!moveItemStackTo(stack, UPGRADE_SLOTS, playerSlotFirst, false)) {
+        } else if (upgradeSlots == 0
+                || !Upgrades.isUpgradeCardItem(stack)
+                || !moveItemStackTo(stack, 0, upgradeSlots, false)) {
+            if (upgradeSlots >= playerSlotFirst || !moveItemStackTo(stack, upgradeSlots, playerSlotFirst, false)) {
                 return ItemStack.EMPTY;
             }
         }

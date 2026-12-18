@@ -499,5 +499,16 @@
     "effect.ae2pr.screen_corruption": "数据损坏",
     "effect.ae2pr.echo": "回声",
     "group.ae2pr.interface.name": "ME接口",
-    "group.ae2pr.pattern_provider.name": "ME样板供应器"
+    "group.ae2pr.pattern_provider.name": "ME样板供应器",
+    "fluid_type.ae2.ae": "AE",
+    "tooltip.ae2pr.stable_applied_energy_cell.overloaded": "过载状态：超出标准储电上限，无法单独联网",
+    "gui.ae2pr.battery_station.stored": "存储：%s AE",
+    "gui.ae2pr.battery_station.capacity": "容量上限：%s AE (%s)",
+    "gui.ae2pr.battery_station.cells": "内部元件：%s 个（%s 层）",
+    "gui.ae2pr.battery_station.graph.legend_in": "输入",
+    "gui.ae2pr.battery_station.graph.legend_out": "输出",
+    "gui.ae2pr.battery_station.graph.now": "当前",
+    "gui.ae2pr.battery_station.graph.ago": "%s 秒前",
+    "gui.ae2pr.battery_station.graph.in": "输入峰值：%s AE/t",
+    "gui.ae2pr.battery_station.graph.out": "输出峰值：%s AE/t"
 }

@@ -35,10 +35,10 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
         extends AbstractMachineScreen<M> implements CustomIngredientSource {
 
     protected static final int TEXT_X = 7;
-    private static final int LABEL_STEP = 11;
-    private static final int STATUS_Y = 30;
-    private static final int CHANNEL_Y = STATUS_Y + LABEL_STEP;
-    private static final int POWER_Y = CHANNEL_Y + LABEL_STEP;
+    protected static final int LABEL_STEP = 11;
+    protected static final int STATUS_Y = 30;
+    protected static final int CHANNEL_Y = STATUS_Y + LABEL_STEP;
+    protected static final int POWER_Y = CHANNEL_Y + LABEL_STEP;
     private static final int PARALLEL_Y = POWER_Y + LABEL_STEP;
     private static final int JOB_Y = PARALLEL_Y + LABEL_STEP;
     private static final int JOB_ITEM_X = 7;
@@ -51,15 +51,15 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     private static final double JOB_NAME_SCROLL_SPEED = 12.0D;
     private static final int JOB_NAME_SCROLL_GAP = 24;
     private static final int TAB_Y = 1 - TabButton.SIZE;
-    private static final int DATA_Y = 30;
-    private static final int DATA_STEP = 11;
+    protected static final int DATA_Y = 30;
+    protected static final int DATA_STEP = 11;
 
-    private static final int COLOR_OK = 0x55FF55;
-    private static final int COLOR_FAIL = 0xFF5555;
-    private static final int COLOR_RUNNING = 0xFFD060;
-    private static final int COLOR_PAUSED = 0xFFDE00;
-    private static final int COLOR_INFO = 0xACE9FF;
-    private static final int COLOR_GRAY = 0x7A8794;
+    protected static final int COLOR_OK = 0x55FF55;
+    protected static final int COLOR_FAIL = 0xFF5555;
+    protected static final int COLOR_RUNNING = 0xFFD060;
+    protected static final int COLOR_PAUSED = 0xFFDE00;
+    protected static final int COLOR_INFO = 0xACE9FF;
+    protected static final int COLOR_GRAY = 0x7A8794;
     private static final int SWITCH_MARGIN = 24;
     private boolean dataPage;
 
@@ -68,12 +68,12 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     protected AbstractMultiblockControllerScreen(M menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        this.imageHeight += AbstractMultiblockControllerMenu.EXTRA_CONTENT_HEIGHT;
+        this.imageHeight += menu.inventoryLayout().y() - PlayerInventoryLayout.STANDARD.y();
     }
 
     @Override
     protected PlayerInventoryLayout playerInventoryLayout() {
-        return AbstractMultiblockControllerMenu.INVENTORY_LAYOUT;
+        return menu.inventoryLayout();
     }
 
     @Override
@@ -189,6 +189,10 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             renderDataLabels(graphics);
             return;
         }
+        renderHomeLabels(graphics, mouseX, mouseY);
+    }
+
+    protected void renderHomeLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(
                 font,
                 Component.translatable(
@@ -218,7 +222,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     protected void renderExtraLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
 
-    private void renderDataLabels(GuiGraphics graphics) {
+    protected void renderDataLabels(GuiGraphics graphics) {
         MachineStats stats = menu.getMachineStats();
         if (stats == null) {
             graphics.drawString(
@@ -262,7 +266,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
         return AmountText.stat(value) + (multiplier ? "×" : "");
     }
 
-    private boolean renderDataTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected boolean renderDataTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         MachineStats stats = menu.getMachineStats();
         if (stats == null) {
             return false;
@@ -387,25 +391,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
         if (dataPage) {
             return renderDataTooltip(graphics, mouseX, mouseY);
         }
-        if (isHovering(
-                TEXT_X, CHANNEL_Y, font.width(menu.getChannelSupply().text()), font.lineHeight, mouseX, mouseY)) {
-            int capacity = menu.getChannelCapacity();
-            GuiTooltips.render(
-                    graphics,
-                    font,
-                    List.of(
-                            Component.translatable(
-                                    "gui.ae2pr.multiblock.channels.allocated",
-                                    AmountText.exact(menu.getAllocatedChannels())),
-                            Component.translatable(
-                                    "gui.ae2pr.multiblock.channels.required",
-                                    AmountText.exact(menu.getRequiredChannels())),
-                            capacity == 0
-                                    ? Component.translatable("gui.ae2pr.multiblock.channels.no_hatch")
-                                    : Component.translatable(
-                                            "gui.ae2pr.multiblock.channels.limit", AmountText.exact(capacity))),
-                    mouseX,
-                    mouseY);
+        if (renderChannelTooltip(graphics, mouseX, mouseY)) {
             return true;
         }
         if (jobItemArea().contains(mouseX, mouseY)) {
@@ -429,6 +415,30 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             }
         }
         return false;
+    }
+
+    protected boolean renderChannelTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (!isHovering(
+                TEXT_X, CHANNEL_Y, font.width(menu.getChannelSupply().text()), font.lineHeight, mouseX, mouseY)) {
+            return false;
+        }
+        int capacity = menu.getChannelCapacity();
+        GuiTooltips.render(
+                graphics,
+                font,
+                List.of(
+                        Component.translatable(
+                                "gui.ae2pr.multiblock.channels.allocated",
+                                AmountText.exact(menu.getAllocatedChannels())),
+                        Component.translatable(
+                                "gui.ae2pr.multiblock.channels.required", AmountText.exact(menu.getRequiredChannels())),
+                        capacity == 0
+                                ? Component.translatable("gui.ae2pr.multiblock.channels.no_hatch")
+                                : Component.translatable(
+                                        "gui.ae2pr.multiblock.channels.limit", AmountText.exact(capacity))),
+                mouseX,
+                mouseY);
+        return true;
     }
 
     @Override

@@ -39,8 +39,12 @@ public class MachineGuiHandler implements IGuiContainerHandler<AbstractContainer
 
     private static RecipeType<?> recipeType(AbstractMultiblockControllerMenu<?> menu) {
         MultiblockMode mode = menu.getMode();
-        return AE2PRJeiPlugin.recipeTypeFor(
-                mode != null ? mode.recipeType() : menu.definition().recipeType());
+        if (mode != null) {
+            return AE2PRJeiPlugin.recipeTypeFor(mode.recipeType());
+        }
+        return menu.definition().hasRecipe()
+                ? AE2PRJeiPlugin.recipeTypeFor(menu.definition().recipeType())
+                : null;
     }
 
     @Override

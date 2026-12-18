@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.core.registry;
 
-import appeng.block.networking.EnergyCellBlock;
-import appeng.block.networking.EnergyCellBlockItem;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlock;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockItem;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.def.BlockModel;
@@ -115,7 +115,7 @@ public final class ModBlocks {
     public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
     public static BlockSet<BuddingAcceleratorBlock> BUDDING_ACCELERATOR;
-    public static BlockSet<EnergyCellBlock> STABLE_APPLIED_ENERGY_CELL;
+    public static BlockSet<StableAppliedEnergyCellBlock> STABLE_APPLIED_ENERGY_CELL;
     public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
     public static BlockSet<EnergyCoreBlock> HIGH_ENERGY_CORE;
     public static BlockSet<EnergyCoreBlock> HYPER_ENERGY_CORE;
@@ -470,8 +470,8 @@ public final class ModBlocks {
 
         STABLE_APPLIED_ENERGY_CELL = REGISTRY.define("stable_applied_energy_cell")
                 .group(BlockGroup.NONE)
-                .block(() -> new EnergyCellBlock(1_600_000_000.0, 1_600_000.0, 16_000))
-                .item(block -> new EnergyCellBlockItem(block, new Item.Properties()))
+                .block(StableAppliedEnergyCellBlock::new)
+                .item(block -> new StableAppliedEnergyCellBlockItem(block, new Item.Properties()))
                 .model(BlockModel.ENERGY_CELL)
                 .modelPath("block/energy_cell/stable_applied_energy_cell")
                 .itemModel(ItemModel.ENERGY_CELL)

@@ -58,8 +58,14 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             @Nullable RecipeSpec<?> recipeSpec,
             List<MultiblockMode> modes,
             Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            @Nullable CoreLight coreLight) {
-        super(id, id, entityClass, definition -> menuFactory.apply((MultiblockMachineDefinition<E>) definition), 4);
+            @Nullable CoreLight coreLight,
+            int speedUpgrades) {
+        super(
+                id,
+                id,
+                entityClass,
+                definition -> menuFactory.apply((MultiblockMachineDefinition<E>) definition),
+                speedUpgrades);
         this.controllerFactory = controllerFactory;
         this.properties = properties;
         this.structure = structure;
@@ -141,6 +147,10 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return parallelPerRepeatSlice.getAsInt();
     }
 
+    public boolean hasRecipe() {
+        return recipe != null || !modes.isEmpty();
+    }
+
     public RecipeType<?> recipeType() {
         if (recipe != null) {
             return recipe.type();
@@ -213,6 +223,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         private Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menu =
                 MultiblockMachineDefinition::defaultMenu;
         private CoreLight coreLight;
+        private int speedUpgrades = 4;
 
         private Builder(String id, Class<E> entityClass) {
             this.id = id;
@@ -274,6 +285,11 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             return this;
         }
 
+        public Builder<E> speedUpgrades(int speedUpgrades) {
+            this.speedUpgrades = Math.max(0, speedUpgrades);
+            return this;
+        }
+
         public MultiblockMachineDefinition<E> register() {
             return new MultiblockMachineDefinition<>(
                     id,
@@ -287,7 +303,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
                     recipe,
                     modes,
                     menu,
-                    coreLight);
+                    coreLight,
+                    speedUpgrades);
         }
     }
 }
