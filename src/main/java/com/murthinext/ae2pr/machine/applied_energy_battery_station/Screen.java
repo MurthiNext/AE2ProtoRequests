@@ -13,12 +13,13 @@ import org.jetbrains.annotations.Nullable;
 final class Screen extends AbstractMultiblockControllerScreen<Menu> {
 
     private static final int STORED_Y = CHANNEL_Y + LABEL_STEP;
+    private static final int CAPACITY_Y = STORED_Y + LABEL_STEP;
 
-    // 主页下方 60 秒 I/O 波峰图表区域（相对界面左上角）
+    // 主页下方 60 秒 I/O 波峰图表区域（填满至物品栏分割线上方）
     private static final int GRAPH_X = 7;
-    private static final int GRAPH_Y = 64;
+    private static final int GRAPH_Y = CAPACITY_Y + LABEL_STEP + 1;
     private static final int GRAPH_W = 162;
-    private static final int GRAPH_H = 48;
+    private static final int GRAPH_BOTTOM_GAP = 6;
     private static final int PLOT_INSET_X = 2;
     private static final int PLOT_TOP_OFFSET = 11;
     private static final int PLOT_BOTTOM_INSET = 2;
@@ -70,6 +71,13 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
                 STORED_Y,
                 menu.isFormed() ? COLOR_INFO : COLOR_GRAY,
                 false);
+        graphics.drawString(
+                font,
+                capacityText(),
+                TEXT_X,
+                CAPACITY_Y,
+                menu.isFormed() ? COLOR_INFO : COLOR_GRAY,
+                false);
         renderIoGraphHeader(graphics);
     }
 
@@ -116,15 +124,20 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
             GuiTooltips.render(
                     graphics,
                     font,
-                    List.of(
-                            Component.translatable(
-                                    "gui.ae2pr.battery_station.capacity",
-                                    AmountText.exact((long) Math.floor(max)),
-                                    AmountText.percent(ratio, 2)),
-                            Component.translatable(
-                                    "gui.ae2pr.battery_station.cells",
-                                    AmountText.exact(menu.getCellCount()),
-                                    AmountText.exact(menu.getLayers()))),
+                    List.of(Component.translatable("gui.ae2pr.battery_station.fill", AmountText.percent(ratio, 2))),
+                    mouseX,
+                    mouseY);
+            return true;
+        }
+        Component capacity = capacityText();
+        if (isHovering(TEXT_X, CAPACITY_Y, font.width(capacity), font.lineHeight, mouseX, mouseY)) {
+            GuiTooltips.render(
+                    graphics,
+                    font,
+                    List.of(Component.translatable(
+                            "gui.ae2pr.battery_station.cells",
+                            AmountText.exact(menu.getCellCount()),
+                            AmountText.exact(menu.getLayers()))),
                     mouseX,
                     mouseY);
             return true;
@@ -163,16 +176,26 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
                 "gui.ae2pr.battery_station.stored", AmountText.exact((long) Math.floor(menu.getStoredPower())));
     }
 
+    private Component capacityText() {
+        return Component.translatable(
+                "gui.ae2pr.battery_station.limit", AmountText.exact((long) Math.floor(menu.getMaxPower())));
+    }
+
+    private int graphHeight() {
+        return Math.max(24, playerInventoryLayout().y() - GRAPH_BOTTOM_GAP - GRAPH_Y);
+    }
+
     private void renderIoGraphBackground(GuiGraphics graphics, int mouseX, int mouseY) {
         int gx = leftPos + GRAPH_X;
         int gy = topPos + GRAPH_Y;
-        graphics.fill(gx, gy, gx + GRAPH_W, gy + GRAPH_H, GRAPH_BORDER);
-        graphics.fill(gx + 1, gy + 1, gx + GRAPH_W - 1, gy + GRAPH_H - 1, GRAPH_BG);
+        int gh = graphHeight();
+        graphics.fill(gx, gy, gx + GRAPH_W, gy + gh, GRAPH_BORDER);
+        graphics.fill(gx + 1, gy + 1, gx + GRAPH_W - 1, gy + gh - 1, GRAPH_BG);
 
         int plotX = gx + PLOT_INSET_X;
         int plotY = gy + PLOT_TOP_OFFSET;
         int plotW = GRAPH_W - PLOT_INSET_X * 2;
-        int plotH = GRAPH_H - PLOT_TOP_OFFSET - PLOT_BOTTOM_INSET;
+        int plotH = gh - PLOT_TOP_OFFSET - PLOT_BOTTOM_INSET;
         int plotBottom = plotY + plotH;
 
         // 水平参考线
@@ -231,7 +254,7 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
         int plotX = leftPos + GRAPH_X + PLOT_INSET_X;
         int plotY = topPos + GRAPH_Y + PLOT_TOP_OFFSET;
         int plotW = GRAPH_W - PLOT_INSET_X * 2;
-        int plotH = GRAPH_H - PLOT_TOP_OFFSET - PLOT_BOTTOM_INSET;
+        int plotH = graphHeight() - PLOT_TOP_OFFSET - PLOT_BOTTOM_INSET;
         if (mouseX < plotX || mouseX >= plotX + plotW || mouseY < plotY || mouseY >= plotY + plotH) {
             return -1;
         }

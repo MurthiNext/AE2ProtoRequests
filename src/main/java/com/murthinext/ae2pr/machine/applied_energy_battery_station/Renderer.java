@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlock;
 import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -18,13 +19,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 
 // 蓄电站内部渲染：成型时播放元件消失动画，随后按储电比例渲染 AE 模拟流体
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final ResourceLocation CELL_TEXTURE = Ids.of("block/energy_cell/stable_applied_energy_cell");
+    private static final ResourceLocation[] OVERLAY_TEXTURES = {
+        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_1"),
+        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_2"),
+        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_3"),
+        Ids.of("block/energy_cell/stable_applied_energy_cell_overlay_4")
+    };
     private static final float INSET = 0.006F;
+    private static final float OVERLAY_OFFSET = 0.0015F;
     private static final int FLUID_ALPHA = 235;
 
     Renderer(BlockEntityRendererProvider.Context context) {}
@@ -66,7 +76,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float ease = smoothstep(vanishProgress);
 
         if (vanishProgress < 1.0F) {
-            renderVanishCells(pose, buffers, origin, floor, layers, vanishProgress);
+            renderVanishCells(controller.getLevel(), pose, buffers, origin, floor, layers, vanishProgress);
         }
 
         float targetFill = (float) controller.getFillRatio();
@@ -106,15 +116,21 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     }
 
     private static void renderVanishCells(
+            Level level,
             PoseStack pose,
             MultiBufferSource buffers,
             BlockPos origin,
             List<BlockPos> floor,
             int layers,
             float progress) {
-        TextureAtlasSprite sprite = sprite(CELL_TEXTURE);
+        TextureAtlasSprite baseSprite = sprite(CELL_TEXTURE);
+        TextureAtlasSprite[] overlaySprites = new TextureAtlasSprite[OVERLAY_TEXTURES.length];
+        for (int i = 0; i < OVERLAY_TEXTURES.length; i++) {
+            overlaySprites[i] = sprite(OVERLAY_TEXTURES[i]);
+        }
         VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         Matrix4f matrix = pose.last().pose();
+        BlockPos.MutableBlockPos cellPos = new BlockPos.MutableBlockPos();
 
         for (int layer = 0; layer < layers; layer++) {
             float delay = layers > 1 ? 0.2F * layer / (layers - 1) : 0.0F;
@@ -127,6 +143,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             if (half <= 0.01F) {
                 continue;
             }
+            float overlayHalf = half + OVERLAY_OFFSET;
             int alpha = (int) (255.0F * (1.0F - ease));
             // 消散过程中向青蓝发光色过渡
             int r = (int) Mth.lerp(ease, 255.0F, 110.0F);
@@ -139,7 +156,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 renderUnitCube(
                         consumer,
                         matrix,
-                        sprite,
+                        baseSprite,
                         cx - half,
                         cy - half,
                         cz - half,
@@ -150,6 +167,29 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         g,
                         b,
                         alpha);
+                if (level != null) {
+                    cellPos.set(base.getX(), base.getY() + layer, base.getZ());
+                    BlockState cellState = level.getBlockState(cellPos);
+                    if (cellState.hasProperty(StableAppliedEnergyCellBlock.ENERGY_STORAGE)) {
+                        int fillLevel = cellState.getValue(StableAppliedEnergyCellBlock.ENERGY_STORAGE);
+                        if (fillLevel >= 1 && fillLevel <= overlaySprites.length) {
+                            renderUnitCube(
+                                    consumer,
+                                    matrix,
+                                    overlaySprites[fillLevel - 1],
+                                    cx - overlayHalf,
+                                    cy - overlayHalf,
+                                    cz - overlayHalf,
+                                    cx + overlayHalf,
+                                    cy + overlayHalf,
+                                    cz + overlayHalf,
+                                    255,
+                                    255,
+                                    255,
+                                    alpha);
+                        }
+                    }
+                }
             }
         }
     }

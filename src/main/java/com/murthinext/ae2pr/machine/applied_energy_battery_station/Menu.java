@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.core.network.ModNetwork;
-import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,12 +13,6 @@ import org.jetbrains.annotations.Nullable;
 final class Menu extends AbstractMultiblockControllerMenu<Controller> {
 
     static final MenuType<Menu> TYPE = IForgeMenuType.create(Menu::new);
-
-    private static final int EXTRA_HEIGHT = 32;
-    private static final PlayerInventoryLayout LAYOUT = new PlayerInventoryLayout(
-            PlayerInventoryLayout.STANDARD.x(),
-            PlayerInventoryLayout.STANDARD.y() + EXTRA_HEIGHT,
-            PlayerInventoryLayout.STANDARD.hotbarY() + EXTRA_HEIGHT);
 
     private static final int SYNC_INTERVAL_TICKS = 10;
 
@@ -50,11 +43,6 @@ final class Menu extends AbstractMultiblockControllerMenu<Controller> {
     @Override
     protected int upgradeSlotCount() {
         return 0;
-    }
-
-    @Override
-    public PlayerInventoryLayout inventoryLayout() {
-        return LAYOUT;
     }
 
     @Override

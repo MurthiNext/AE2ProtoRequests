@@ -44,6 +44,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     private static final String TAG_PENDING = "neighborChangePending";
     private static final String TAG_STATION_MANAGED = "stationManaged";
     private static final String TAG_METASTABLE = "metastable";
+    private static final String TAG_METASTABLE_INITIAL = "metastableInitialPower";
 
     private static final double EPS = 0.001;
     private static final double METASTABLE_LOSS_RATE = 0.001;
@@ -52,6 +53,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     private double storedPower;
     private boolean stationManaged;
     private boolean metastable;
+    private double metastableInitialPower;
     private byte currentDisplayLevel;
     private boolean neighborChangePending;
     private int metastableSyncTicks;
@@ -69,12 +71,14 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         if (!cell.metastable || level.isClientSide) {
             return;
         }
-        double loss = StableAppliedEnergyCellBlock.STATION_CAPACITY * METASTABLE_LOSS_RATE;
+        double base = cell.metastableInitialPower > EPS ? cell.metastableInitialPower : cell.storedPower;
+        double loss = Math.max(EPS, base * METASTABLE_LOSS_RATE);
         cell.storedPower = Math.max(0.0, cell.storedPower - loss);
         cell.setChangedNoTicketUpdate();
         if (cell.storedPower <= EPS) {
             cell.storedPower = 0.0;
             cell.metastable = false;
+            cell.metastableInitialPower = 0.0;
             cell.metastableSyncTicks = 0;
             cell.syncConnectivityAndVisuals();
             cell.updateStateForPowerLevel();
@@ -98,8 +102,12 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         return metastable;
     }
 
-    public boolean isModelHidden() {
+    public boolean isFluidState() {
         return stationManaged || metastable;
+    }
+
+    public boolean isModelHidden() {
+        return isFluidState();
     }
 
     public double getFluidFillRatio() {
@@ -110,6 +118,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         boolean changed = !stationManaged || metastable;
         stationManaged = true;
         metastable = false;
+        metastableInitialPower = 0.0;
         metastableSyncTicks = 0;
         if (changed) {
             syncConnectivityAndVisuals();
@@ -120,6 +129,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         boolean changed = stationManaged || metastable;
         stationManaged = false;
         metastable = false;
+        metastableInitialPower = 0.0;
         metastableSyncTicks = 0;
         if (changed) {
             syncConnectivityAndVisuals();
@@ -132,6 +142,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         boolean changed = stationManaged || metastable != nextMetastable;
         stationManaged = false;
         metastable = nextMetastable;
+        metastableInitialPower = nextMetastable ? storedPower : 0.0;
         metastableSyncTicks = 0;
         if (changed) {
             syncConnectivityAndVisuals();
@@ -141,12 +152,18 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         }
     }
 
-    public void detonate() {
+    public void detonate(boolean restoreBlockState) {
         storedPower = 0.0;
         stationManaged = false;
         metastable = false;
+        metastableInitialPower = 0.0;
         metastableSyncTicks = 0;
-        setChanged();
+        if (restoreBlockState) {
+            syncConnectivityAndVisuals();
+            updateStateForPowerLevel();
+        } else {
+            setChanged();
+        }
     }
 
     public double stationCapacity() {
@@ -187,9 +204,23 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     }
 
     private void syncConnectivityAndVisuals() {
+        syncHiddenBlockState();
         onGridConnectableSidesChanged();
         setChanged();
         markForUpdate();
+    }
+
+    private void syncHiddenBlockState() {
+        if (isRemoved() || level == null || level.isClientSide) {
+            return;
+        }
+        BlockState state = level.getBlockState(worldPosition);
+        boolean hidden = isModelHidden();
+        if (state.hasProperty(StableAppliedEnergyCellBlock.HIDDEN)
+                && state.getValue(StableAppliedEnergyCellBlock.HIDDEN) != hidden) {
+            level.setBlock(
+                    worldPosition, state.setValue(StableAppliedEnergyCellBlock.HIDDEN, hidden), Block.UPDATE_ALL);
+        }
     }
 
     @Override
@@ -205,7 +236,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     @Override
     public InteractionResult disassembleWithWrench(
             Player player, Level level, BlockHitResult hitResult, ItemStack wrench) {
-        if (metastable) {
+        if (isFluidState()) {
             return InteractionResult.FAIL;
         }
         return super.disassembleWithWrench(player, level, hitResult, wrench);
@@ -217,6 +248,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         if (level != null) {
             int value = level.getBlockState(worldPosition).getValue(StableAppliedEnergyCellBlock.ENERGY_STORAGE);
             currentDisplayLevel = (byte) value;
+            syncHiddenBlockState();
             onGridConnectableSidesChanged();
             updateStateForPowerLevel();
         }
@@ -364,6 +396,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         }
         if (metastable) {
             data.putBoolean(TAG_METASTABLE, true);
+            data.putDouble(TAG_METASTABLE_INITIAL, metastableInitialPower);
         }
     }
 
@@ -374,6 +407,9 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
         neighborChangePending = data.getBoolean(TAG_PENDING);
         stationManaged = data.getBoolean(TAG_STATION_MANAGED);
         metastable = data.getBoolean(TAG_METASTABLE);
+        metastableInitialPower = metastable
+                ? Math.max(data.getDouble(TAG_METASTABLE_INITIAL), storedPower)
+                : 0.0;
     }
 
     @Override
@@ -390,7 +426,7 @@ public class StableAppliedEnergyCellBlockEntity extends AENetworkBlockEntity imp
     @Override
     public void exportSettings(SettingsFrom from, CompoundTag data, @Nullable Player player) {
         super.exportSettings(from, data, player);
-        if (from == SettingsFrom.DISMANTLE_ITEM && storedPower > EPS) {
+        if (from == SettingsFrom.DISMANTLE_ITEM && !isFluidState() && storedPower > EPS) {
             data.putDouble(TAG_POWER, storedPower);
             data.putDouble(TAG_MAX_POWER, StableAppliedEnergyCellBlock.STANDARD_CAPACITY);
         }
