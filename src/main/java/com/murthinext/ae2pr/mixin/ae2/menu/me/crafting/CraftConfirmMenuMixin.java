@@ -7,6 +7,8 @@ import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.GenericStack;
 import appeng.menu.me.crafting.CraftConfirmMenu;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrder;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderBinding;
@@ -43,45 +45,38 @@ public abstract class CraftConfirmMenuMixin {
     @Shadow(remap = false)
     protected abstract IActionSource getActionSrc();
 
-    @Unique
-    @Nullable
-    private Set<ICraftingCPU> ae2pr$busyBefore;
-
     // startJob 为 AE2 自定义方法，不做映射
-    @Inject(method = "startJob", at = @At("HEAD"), remap = false)
-    private void ae2pr$bindRepeatRounds(CallbackInfo ci) {
-        var menu = (CraftConfirmMenu) (Object) this;
-        if (!(menu.getPlayer() instanceof ServerPlayer serverPlayer)) {
-            return;
-        }
-        var rounds = ServerRepeatRegistry.take(serverPlayer.getUUID());
-        if (rounds == null || rounds <= 1) {
-            return;
-        }
-        RepeatOrderBinding.set(rounds);
-        try {
-            var grid = this.getGrid();
-            if (grid != null) {
-                this.ae2pr$busyBefore = ae2pr$busyCpus(grid);
+    @WrapMethod(method = "startJob", remap = false)
+    private void ae2pr$wrapStartJob(Operation<Void> original) {
+        CraftConfirmMenu menu = (CraftConfirmMenu) (Object) this;
+        Set<ICraftingCPU> busyBefore = null;
+        if (menu.getPlayer() instanceof ServerPlayer serverPlayer) {
+            Integer rounds = ServerRepeatRegistry.take(serverPlayer.getUUID());
+            if (rounds != null && rounds > 1) {
+                RepeatOrderBinding.set(rounds);
+                try {
+                    IGrid grid = this.getGrid();
+                    if (grid != null) {
+                        busyBefore = ae2pr$busyCpus(grid);
+                    }
+                } catch (Throwable t) {
+                    GenericRepeatOrders.logObserverFailure(t);
+                }
             }
-        } catch (Throwable t) {
-            this.ae2pr$busyBefore = null;
-            GenericRepeatOrders.logObserverFailure(t);
         }
-    }
-
-    @Inject(method = "startJob", at = @At("RETURN"), remap = false)
-    private void ae2pr$clearRepeatRoundsBinding(CallbackInfo ci) {
-        var leftover = RepeatOrderBinding.consume();
-        var busyBefore = this.ae2pr$busyBefore;
-        this.ae2pr$busyBefore = null;
-        if (leftover == null || leftover <= 1 || busyBefore == null) {
-            return;
-        }
+        boolean completed = false;
         try {
-            ae2pr$registerGenericOrder(leftover, busyBefore);
-        } catch (Throwable t) {
-            GenericRepeatOrders.logObserverFailure(t);
+            original.call();
+            completed = true;
+        } finally {
+            Integer leftover = RepeatOrderBinding.consume();
+            if (completed && leftover != null && leftover > 1 && busyBefore != null) {
+                try {
+                    ae2pr$registerGenericOrder(leftover, busyBefore);
+                } catch (Throwable t) {
+                    GenericRepeatOrders.logObserverFailure(t);
+                }
+            }
         }
     }
 

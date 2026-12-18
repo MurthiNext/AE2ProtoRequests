@@ -3,6 +3,8 @@ package com.murthinext.ae2pr.mixin.ae2.parts;
 import appeng.api.parts.IPart;
 import appeng.api.parts.IPartItem;
 import appeng.parts.CableBusContainer;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePartItem;
 import net.minecraft.core.Direction;
@@ -21,14 +23,14 @@ public abstract class CableBusContainerMixin {
     @Shadow
     public abstract BlockEntity getBlockEntity();
 
-    @Inject(method = "canAddPart", at = @At("HEAD"), cancellable = true)
-    private void ae2pr$checkSkyDomePlacement(ItemStack stack, Direction side, CallbackInfoReturnable<Boolean> cir) {
-        if (stack.getItem() instanceof SkyDomeAnnihilationPlanePartItem) {
-            var host = getBlockEntity();
-            if (!SkyDomeAnnihilationPlanePart.canPlaceAt(host.getLevel(), host.getBlockPos(), side)) {
-                cir.setReturnValue(false);
-            }
+    @ModifyReturnValue(method = "canAddPart", at = @At("RETURN"))
+    private boolean ae2pr$checkSkyDomePlacement(
+            boolean original, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) Direction side) {
+        if (!original || !(stack.getItem() instanceof SkyDomeAnnihilationPlanePartItem)) {
+            return original;
         }
+        BlockEntity host = getBlockEntity();
+        return SkyDomeAnnihilationPlanePart.canPlaceAt(host.getLevel(), host.getBlockPos(), side);
     }
 
     @Inject(method = "addPart", at = @At("HEAD"), cancellable = true)

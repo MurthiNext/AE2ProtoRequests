@@ -14,6 +14,8 @@ import appeng.menu.slot.DisabledSlot;
 import appeng.menu.slot.FakeSlot;
 import appeng.menu.slot.InaccessibleSlot;
 import appeng.util.ConfigMenuInventory;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -213,11 +215,9 @@ public abstract class AEBaseMenuSuperStackMixin {
                 && wrapper.getDelegate().getMode() == GenericStackInv.Mode.STORAGE;
     }
 
-    @Inject(method = "canDragTo", at = @At("HEAD"), cancellable = true, remap = true)
-    private void ae2pr$canDragTo(Slot slot, CallbackInfoReturnable<Boolean> cir) {
-        if (ae2pr$managedInv(slot) != null) {
-            cir.setReturnValue(false);
-        }
+    @ModifyReturnValue(method = "canDragTo", at = @At("RETURN"), remap = true)
+    private boolean ae2pr$canDragTo(boolean original, @Local(argsOnly = true) Slot slot) {
+        return original && ae2pr$managedInv(slot) == null;
     }
 
     /**

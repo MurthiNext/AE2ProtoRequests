@@ -2,6 +2,8 @@ package com.murthinext.ae2pr.mixin.ae2.worldgen.meteorite;
 
 import appeng.worldgen.meteorite.MeteoriteBlockPutter;
 import appeng.worldgen.meteorite.MeteoritePlacer;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +19,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 // 修正放大陨石后的循环边界，并按矿脉替换部分陨石为陨石矿石
 @Mixin(value = MeteoritePlacer.class, remap = false)
@@ -76,7 +77,7 @@ public abstract class MeteoritePlacerMixin {
         return Math.max(9, ae2pr$bodyBound());
     }
 
-    @Redirect(
+    @WrapOperation(
             method = "placeMeteoriteSkyStone",
             at =
                     @At(
@@ -86,13 +87,17 @@ public abstract class MeteoritePlacerMixin {
                             ordinal = 2),
             remap = false)
     private boolean ae2pr$placeOreOrSkyStone(
-            MeteoriteBlockPutter putter, LevelAccessor level, BlockPos pos, BlockState skyStone) {
+            MeteoriteBlockPutter putter,
+            LevelAccessor level,
+            BlockPos pos,
+            BlockState skyStone,
+            Operation<Boolean> original) {
         ae2pr$oreCredit += ORE_FRACTION;
         BlockState ore = ae2pr$pendingOres.remove(pos);
         if (ore == null) {
             ore = ae2pr$tryStartVein(pos);
         }
-        return putter.put(level, pos, ore != null ? ore : skyStone);
+        return original.call(putter, level, pos, ore != null ? ore : skyStone);
     }
 
     @Unique

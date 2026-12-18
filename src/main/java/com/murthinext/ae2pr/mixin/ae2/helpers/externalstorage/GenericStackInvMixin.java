@@ -4,6 +4,9 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.GenericStack;
 import appeng.helpers.externalstorage.GenericStackInv;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import java.util.function.BooleanSupplier;
 import org.jetbrains.annotations.Nullable;
@@ -12,9 +15,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 // 装卡后所有 AEKey 的堆叠上限统一为 INT MAX，移卡后保留已有超量存量
 @Mixin(value = GenericStackInv.class, priority = 500, remap = false)
@@ -51,22 +51,18 @@ public abstract class GenericStackInvMixin implements SuperStackSupport.Target {
         }
     }
 
-    @Inject(method = "getMaxAmount", at = @At("HEAD"), cancellable = true, remap = false)
-    private void ae2pr$boostMaxAmount(AEKey key, CallbackInfoReturnable<Long> cir) {
-        if (key != null && ae2pr$isBoosted(key.getType())) {
-            cir.setReturnValue(SuperStackSupport.BOOSTED_AMOUNT);
-        }
+    @ModifyReturnValue(method = "getMaxAmount", at = @At("RETURN"), remap = false)
+    private long ae2pr$boostMaxAmount(long original, @Local(argsOnly = true) AEKey key) {
+        return key != null && ae2pr$isBoosted(key.getType()) ? SuperStackSupport.BOOSTED_AMOUNT : original;
     }
 
-    @Inject(method = "getCapacity", at = @At("HEAD"), cancellable = true, remap = false)
-    private void ae2pr$boostCapacity(AEKeyType type, CallbackInfoReturnable<Long> cir) {
-        if (ae2pr$isBoosted(type)) {
-            cir.setReturnValue(SuperStackSupport.BOOSTED_AMOUNT);
-        }
+    @ModifyReturnValue(method = "getCapacity", at = @At("RETURN"), remap = false)
+    private long ae2pr$boostCapacity(long original, @Local(argsOnly = true) AEKeyType type) {
+        return ae2pr$isBoosted(type) ? SuperStackSupport.BOOSTED_AMOUNT : original;
     }
 
     /** setStack 的两处容量判定改为 max(真实上限, 同槽同 key 的原存量)，移卡后不把超量截回原值。 */
-    @Redirect(
+    @ModifyExpressionValue(
             method = "setStack",
             at =
                     @At(
@@ -75,19 +71,21 @@ public abstract class GenericStackInvMixin implements SuperStackSupport.Target {
                                     "Lappeng/helpers/externalstorage/GenericStackInv;getMaxAmount(Lappeng/api/stacks/AEKey;)J"),
             remap = false)
     private long ae2pr$limitForMove(
-            GenericStackInv inventory, AEKey key, int slot, @Nullable GenericStack replacement) {
-        var limit = inventory.getMaxAmount(key);
-        if (key == null || !ae2pr$isManaged()) {
-            return limit;
+            long original,
+            @Local(argsOnly = true) int slot,
+            @Local(argsOnly = true) @Nullable GenericStack replacement) {
+        if (replacement == null || !ae2pr$isManaged()) {
+            return original;
         }
-        if (slot < 0 || slot >= this.stacks.length) {
-            return limit;
+        AEKey key = replacement.what();
+        if (key == null || slot < 0 || slot >= this.stacks.length) {
+            return original;
         }
-        var previous = this.stacks[slot];
+        GenericStack previous = this.stacks[slot];
         if (previous == null || !key.equals(previous.what())) {
-            return limit;
+            return original;
         }
-        return Math.max(limit, previous.amount());
+        return Math.max(original, previous.amount());
     }
 
     /** 宿主显式绑定优先，否则从监听器反查；构造期可能拿不到宿主，重试有限次后放弃。 */
