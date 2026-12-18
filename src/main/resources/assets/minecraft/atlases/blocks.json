@@ -46,6 +46,10 @@
         },
         {
             "type": "single",
+            "resource": "ae2pr:ctm/battery_station_structure_block_ctm"
+        },
+        {
+            "type": "single",
             "resource": "ae2pr:ctm/high_energy_core_ctm"
         },
         {

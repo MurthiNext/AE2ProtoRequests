@@ -31,13 +31,30 @@ public final class QuadrantCTMMeshBuilder {
     // 把单个面拆成 4 个象限面
     public static List<BakedQuad> build(
             BakedQuad quad, TextureAtlasSprite base, TextureAtlasSprite atlas, int worldMask) {
+        return build(quad, base, atlas, worldMask, 0, 0);
+    }
+
+    // 支持沿 V 轴叠放多套 4×4 相位图集（2 套：相位 0/1；3 套：第 3 套左上 16×16 提供反相位外角块）
+    public static List<BakedQuad> build(
+            BakedQuad quad,
+            TextureAtlasSprite base,
+            TextureAtlasSprite atlas,
+            int worldMask,
+            int topPhase,
+            int bottomPhase) {
         Direction uAxis = CTMMeshBuilder.uAxis(quad);
         Direction vAxis = CTMMeshBuilder.vAxis(quad);
         int edgeMask = edgeMask(uAxis, vAxis, worldMask);
 
+        int width = atlas.contents().width();
+        int height = atlas.contents().height();
+        int sectionCount = height % width == 0 ? height / width : 1;
+        boolean hasAltCorner = sectionCount == 3;
+        int phaseCount = hasAltCorner ? 2 : sectionCount;
+
         Corners corners = Corners.of(quad, base);
         float tileWidth = (atlas.getU1() - atlas.getU0()) / GRID;
-        float tileHeight = (atlas.getV1() - atlas.getV0()) / GRID;
+        float tileHeight = (atlas.getV1() - atlas.getV0()) / (GRID * sectionCount);
 
         List<BakedQuad> result = new ArrayList<>(4);
         for (int qx = 0; qx < 2; qx++) {
@@ -46,6 +63,14 @@ public final class QuadrantCTMMeshBuilder {
                 boolean vertical = (edgeMask & (1 << (2 + qy))) != 0;
                 boolean diagonal = diagonal(1 << (qy * 2 + qx), edgeMask, worldMask, uAxis, vAxis);
                 int[] cell = cell(qx, qy, horizontal, vertical, diagonal);
+                if (phaseCount > 1) {
+                    int phase = Math.floorMod(qy == 0 ? topPhase : bottomPhase, phaseCount);
+                    if (cell != null) {
+                        cell[1] += phase * GRID;
+                    } else if (hasAltCorner && phase != qy) {
+                        cell = new int[] {qx, 2 * GRID + qy};
+                    }
+                }
                 result.add(corners.subQuad(quad, base, atlas, qx, qy, cell, tileWidth, tileHeight));
             }
         }

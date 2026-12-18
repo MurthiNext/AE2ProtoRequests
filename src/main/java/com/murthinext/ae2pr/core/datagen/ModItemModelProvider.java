@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.datagen;
 
+import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.material.MaterialForm;
@@ -10,10 +11,12 @@ import com.murthinext.ae2pr.core.registry.ModMaterials;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.client.model.generators.ItemModelBuilder;
 import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.RegistryObject;
@@ -91,6 +94,21 @@ public final class ModItemModelProvider extends ItemModelProvider {
                     throw new IllegalStateException("Missing item parent for " + path);
                 }
                 withExistingParent(path, modLoc(parent));
+            }
+            case ENERGY_CELL -> {
+                String base = def.assets().modelPath();
+                if (base == null) {
+                    throw new IllegalStateException("Missing model path for energy cell " + path);
+                }
+                ItemModelBuilder builder = withExistingParent(path, modLoc(base + "_0"));
+                ResourceLocation predicate = ResourceLocation.fromNamespaceAndPath("ae2", "fill_level");
+                for (int level = 1; level <= EnergyCellBlock.MAX_FULLNESS; level++) {
+                    float threshold = level / (float) (EnergyCellBlock.MAX_FULLNESS + 1);
+                    builder.override()
+                            .predicate(predicate, threshold)
+                            .model(getExistingFile(modLoc(base + "_" + level)))
+                            .end();
+                }
             }
         }
     }

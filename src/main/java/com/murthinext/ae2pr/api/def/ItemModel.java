@@ -8,5 +8,6 @@ public enum ItemModel {
     NESTED,
     CROSS,
     PARENT,
+    ENERGY_CELL,
     NONE
 }

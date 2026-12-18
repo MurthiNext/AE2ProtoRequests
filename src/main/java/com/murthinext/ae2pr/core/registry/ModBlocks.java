@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
+import appeng.block.networking.EnergyCellBlock;
+import appeng.block.networking.EnergyCellBlockItem;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
@@ -39,6 +41,7 @@ import java.util.function.Supplier;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlassBlock;
@@ -81,6 +84,7 @@ public final class ModBlocks {
     public static BlockSet<Block> STABILITY_CASING;
     public static BlockSet<Block> ENTANGLED_CASING;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
+    public static BlockSet<Block> BATTERY_STATION_STRUCTURE_BLOCK;
     public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
     public static BlockSet<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING;
     public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
@@ -111,6 +115,7 @@ public final class ModBlocks {
     public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
     public static BlockSet<BuddingAcceleratorBlock> BUDDING_ACCELERATOR;
+    public static BlockSet<EnergyCellBlock> STABLE_APPLIED_ENERGY_CELL;
     public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
     public static BlockSet<EnergyCoreBlock> HIGH_ENERGY_CORE;
     public static BlockSet<EnergyCoreBlock> HYPER_ENERGY_CORE;
@@ -255,6 +260,12 @@ public final class ModBlocks {
                 .register();
 
         ZIRCONIUM_IRON_ALLOY_MACHINE_CASING = REGISTRY.define("zirconium_iron_alloy_machine_casing")
+                .group(BlockGroup.CASING)
+                .properties(ModBlocks::casingProperties)
+                .disassemblable()
+                .register();
+
+        BATTERY_STATION_STRUCTURE_BLOCK = REGISTRY.define("battery_station_structure_block")
                 .group(BlockGroup.CASING)
                 .properties(ModBlocks::casingProperties)
                 .disassemblable()
@@ -455,6 +466,15 @@ public final class ModBlocks {
                 .block(BuddingAcceleratorBlock::new)
                 .model(BlockModel.TOP_FACING)
                 .toolTier(ToolTier.STONE)
+                .register();
+
+        STABLE_APPLIED_ENERGY_CELL = REGISTRY.define("stable_applied_energy_cell")
+                .group(BlockGroup.NONE)
+                .block(() -> new EnergyCellBlock(1_600_000_000.0, 1_600_000.0, 16_000))
+                .item(block -> new EnergyCellBlockItem(block, new Item.Properties()))
+                .model(BlockModel.ENERGY_CELL)
+                .modelPath("block/energy_cell/stable_applied_energy_cell")
+                .itemModel(ItemModel.ENERGY_CELL)
                 .register();
     }
 

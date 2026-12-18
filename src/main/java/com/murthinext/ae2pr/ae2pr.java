@@ -4,6 +4,7 @@ import appeng.api.client.StorageCellModels;
 import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
+import appeng.blockentity.networking.EnergyCellBlockEntity;
 import appeng.core.definitions.AEItems;
 import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
@@ -155,6 +156,14 @@ public class ae2pr {
                     .setBlockEntity(BuddingAcceleratorBlockEntity.class, buddingAcceleratorType, null, null);
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     buddingAcceleratorType, ModBlocks.BUDDING_ACCELERATOR.item());
+
+            net.minecraft.world.level.block.entity.BlockEntityType<EnergyCellBlockEntity> stableEnergyCellType =
+                    ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get();
+            ModBlocks.STABLE_APPLIED_ENERGY_CELL
+                    .get()
+                    .setBlockEntity(EnergyCellBlockEntity.class, stableEnergyCellType, null, null);
+            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
+                    stableEnergyCellType, ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
 
             NamingFactory.bindBlockEntity();
 

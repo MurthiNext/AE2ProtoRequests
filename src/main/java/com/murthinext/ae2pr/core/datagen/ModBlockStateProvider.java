@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.datagen;
 
+import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
@@ -71,6 +72,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             case MACHINE -> machine(block, path);
             case ASSEMBLY_UNIT -> active(block, path);
             case LIT -> lit(block, existing(resolveModelPath(path, def)));
+            case ENERGY_CELL -> energyCell(block, resolveModelPath(path, def));
             case CROSS_FACING -> crossFacing(block, existing(resolveModelPath(path, def)));
             case NONE -> {}
         }
@@ -217,6 +219,15 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         VariantBlockStateBuilder builder = getVariantBuilder(block);
         for (boolean lit : BOOLEANS) {
             builder.partialState().with(BlockStateProperties.LIT, lit).setModels(new ConfiguredModel(model));
+        }
+    }
+
+    private void energyCell(Block block, String basePath) {
+        VariantBlockStateBuilder builder = getVariantBuilder(block);
+        for (int level = 0; level <= EnergyCellBlock.MAX_FULLNESS; level++) {
+            builder.partialState()
+                    .with(EnergyCellBlock.ENERGY_STORAGE, level)
+                    .setModels(new ConfiguredModel(existing(basePath + "_" + level)));
         }
     }
 

@@ -10,6 +10,7 @@ import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
+import com.murthinext.ae2pr.client.addition.BatteryStationCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreview;
@@ -69,6 +70,7 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerTile47("block/crystal_energy_casing");
         CTMTextures.registerTile47("block/zirconia_corundum_bricks");
         CTMTextures.registerQuadrant("block/zirconium_iron_alloy_machine_casing");
+        CTMTextures.registerQuadrant("block/battery_station_structure_block");
         CTMTextures.registerQuadrant(EntangledCasingPulseRenderer.BASE);
         CTMTextures.registerQuadrant("block/high_energy_core");
         CTMTextures.registerQuadrant("block/hyper_energy_core");
@@ -132,6 +134,10 @@ public final class MachineCTM implements CTMBinding {
     @Nullable
     public List<BakedQuad> appearance(
             List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
+        List<BakedQuad> batteryStation = BatteryStationCTM.appearance(quads, level, pos);
+        if (batteryStation != null) {
+            return batteryStation;
+        }
         // 预览环境下不做成型换装
         return level instanceof MultiblockPreview ? null : CrystalWorkstationClient.appearance(quads, side, level, pos);
     }
@@ -212,6 +218,9 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModBlocks.FORCE_FIELD_GLASS.get()) {
             return 22;
+        }
+        if (block == ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get()) {
+            return 23;
         }
         if (block instanceof MultiblockControllerBlock<?>) {
             MachinePartFacade facade = facade(state);

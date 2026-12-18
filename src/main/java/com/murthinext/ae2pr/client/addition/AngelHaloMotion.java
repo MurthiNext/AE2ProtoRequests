@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client;
+package com.murthinext.ae2pr.client.addition;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.ae2pr;

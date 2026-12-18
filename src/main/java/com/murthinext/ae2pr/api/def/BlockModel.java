@@ -13,6 +13,7 @@ public enum BlockModel {
     MACHINE,
     ASSEMBLY_UNIT,
     LIT,
+    ENERGY_CELL,
     CROSS_FACING,
     NONE
 }
