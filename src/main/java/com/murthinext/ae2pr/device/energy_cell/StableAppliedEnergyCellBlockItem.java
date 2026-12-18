@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.block.energy_cell;
+package com.murthinext.ae2pr.device.energy_cell;
 
 import appeng.api.config.AccessRestriction;
 import appeng.api.config.Actionable;

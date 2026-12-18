@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.block.energy_cell;
+package com.murthinext.ae2pr.device.energy_cell;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;

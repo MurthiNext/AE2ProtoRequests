@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
 import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;

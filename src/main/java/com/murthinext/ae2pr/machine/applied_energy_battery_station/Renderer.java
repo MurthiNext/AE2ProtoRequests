@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlock;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlock;
 import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
 import java.util.List;
 import net.minecraft.client.Minecraft;

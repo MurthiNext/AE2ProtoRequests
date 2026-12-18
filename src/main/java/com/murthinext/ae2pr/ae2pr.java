@@ -5,7 +5,7 @@ import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
 import appeng.core.definitions.AEItems;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
 import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
@@ -16,7 +16,7 @@ import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
-import com.murthinext.ae2pr.block.alien_lava.AlienLavaInteractions;
+import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
@@ -39,6 +39,7 @@ import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -55,7 +56,7 @@ public class ae2pr {
     public static final Logger LOGGER = Log.LOGGER;
 
     public ae2pr(FMLJavaModLoadingContext context) {
-        var modEventBus = context.getModEventBus();
+        IEventBus modEventBus = context.getModEventBus();
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(ServerConfig::onReload);
 

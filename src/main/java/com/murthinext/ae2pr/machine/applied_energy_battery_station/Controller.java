@@ -14,7 +14,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockEntity;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

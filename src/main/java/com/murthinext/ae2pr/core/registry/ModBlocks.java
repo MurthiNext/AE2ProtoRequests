@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlock;
-import com.murthinext.ae2pr.block.energy_cell.StableAppliedEnergyCellBlockItem;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlock;
+import com.murthinext.ae2pr.device.energy_cell.StableAppliedEnergyCellBlockItem;
 import com.murthinext.ae2pr.api.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.def.BlockModel;
@@ -14,7 +14,7 @@ import com.murthinext.ae2pr.api.def.ToolTier;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
-import com.murthinext.ae2pr.block.alien_lava.AlienLavaBlock;
+import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;

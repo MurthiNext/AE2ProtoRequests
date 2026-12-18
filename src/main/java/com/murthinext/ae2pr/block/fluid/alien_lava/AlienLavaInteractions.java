@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.block.alien_lava;
+package com.murthinext.ae2pr.block.fluid.alien_lava;
 
 import appeng.core.definitions.AEBlocks;
 import com.murthinext.ae2pr.core.registry.ModFluids;

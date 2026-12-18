@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.block.alien_lava;
+package com.murthinext.ae2pr.block.fluid.alien_lava;
 
 import com.murthinext.ae2pr.recipe.world_interaction.WorldInteractionCatalyst;
 import java.util.Optional;
