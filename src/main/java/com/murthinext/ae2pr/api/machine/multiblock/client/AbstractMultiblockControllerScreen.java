@@ -11,8 +11,10 @@ import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerB
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.nextui.client.GuiFluids;
+import com.murthinext.nextui.client.GuiSidebar;
 import com.murthinext.nextui.client.GuiTheme;
 import com.murthinext.nextui.client.GuiTooltips;
+import com.murthinext.nextui.client.IconButton;
 import com.murthinext.nextui.client.TabButton;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import java.util.ArrayList;
@@ -58,7 +60,11 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     private static final int COLOR_PAUSED = 0xFFDE00;
     private static final int COLOR_INFO = 0xACE9FF;
     private static final int COLOR_GRAY = 0x7A8794;
+    private static final int SWITCH_MARGIN = 24;
     private boolean dataPage;
+
+    @Nullable
+    private MultiblockWorkSwitchButton workSwitchButton;
 
     protected AbstractMultiblockControllerScreen(M menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -68,6 +74,11 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     @Override
     protected PlayerInventoryLayout playerInventoryLayout() {
         return AbstractMultiblockControllerMenu.INVENTORY_LAYOUT;
+    }
+
+    @Override
+    protected int minimumLeftMargin() {
+        return SWITCH_MARGIN;
     }
 
     @Override
@@ -90,6 +101,21 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
                 theme().accent(),
                 () -> dataPage,
                 () -> dataPage = true));
+        GuiSidebar sidebar = workSwitchSidebar();
+        workSwitchButton = new MultiblockWorkSwitchButton(
+                sidebar.cellX(), sidebar.cellY(0), menu::isWorkPaused, menu::isPauseAfterRound, this::clickWorkSwitch);
+        addRenderableWidget(workSwitchButton);
+    }
+
+    private void clickWorkSwitch(boolean delayed) {
+        if (minecraft == null || minecraft.gameMode == null) {
+            return;
+        }
+        minecraft.gameMode.handleInventoryButtonClick(
+                menu.containerId,
+                delayed
+                        ? AbstractMultiblockControllerMenu.BUTTON_WORK_SWITCH_DELAYED
+                        : AbstractMultiblockControllerMenu.BUTTON_WORK_SWITCH);
     }
 
     public boolean isDataPage() {
@@ -105,11 +131,30 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     public List<Rect2i> getGuiExtraAreas() {
         List<Rect2i> areas = new ArrayList<>(super.getGuiExtraAreas());
         areas.add(tabArea());
+        areas.add(workSwitchSidebar().bounds());
         return areas;
     }
 
     private Rect2i tabArea() {
         return new Rect2i(leftPos, topPos + TAB_Y, TabButton.SIZE * 2, TabButton.SIZE);
+    }
+
+    private GuiSidebar workSwitchSidebar() {
+        return new GuiSidebar(toolbar().x(), topPos + imageHeight - IconButton.SIZE - 4, 1);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        super.renderBg(graphics, partialTick, mouseX, mouseY);
+        workSwitchSidebar().draw(graphics);
+    }
+
+    @Override
+    protected boolean renderToolbarTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (super.renderToolbarTooltip(graphics, mouseX, mouseY)) {
+            return true;
+        }
+        return workSwitchButton != null && workSwitchButton.renderTooltipIfTarget(graphics, font, mouseX, mouseY);
     }
 
     @Override

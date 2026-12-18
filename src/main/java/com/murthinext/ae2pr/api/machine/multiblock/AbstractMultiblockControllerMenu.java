@@ -54,6 +54,10 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     private static final int FLAG_RUNNING = 2;
     private static final int FLAG_PAUSED = 4;
     private static final int FLAG_BUSY = 8;
+    private static final int FLAG_WORK_PAUSED = 16;
+    private static final int FLAG_PAUSE_AFTER_ROUND = 32;
+    public static final int BUTTON_WORK_SWITCH = 1;
+    public static final int BUTTON_WORK_SWITCH_DELAYED = 2;
 
     protected final T controller;
     private final MultiblockMachineDefinition<T> definition;
@@ -120,7 +124,9 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
                     (controller.isFormed() ? FLAG_FORMED : 0)
                             | (controller.isRunning() ? FLAG_RUNNING : 0)
                             | (controller.isPaused() ? FLAG_PAUSED : 0)
-                            | (controller.isBusy() ? FLAG_BUSY : 0));
+                            | (controller.isBusy() ? FLAG_BUSY : 0)
+                            | (controller.isWorkPaused() ? FLAG_WORK_PAUSED : 0)
+                            | (controller.isPauseAfterRound() ? FLAG_PAUSE_AFTER_ROUND : 0));
             data.set(DATA_ERROR, controller.getError().ordinal());
             setIntData(data, DATA_ELAPSED_LO, controller.getJobElapsed());
             setIntData(data, DATA_DURATION_LO, controller.getJobDuration());
@@ -160,6 +166,28 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
 
     public boolean isBusy() {
         return (data.get(DATA_FLAGS) & FLAG_BUSY) != 0;
+    }
+
+    public boolean isWorkPaused() {
+        return (data.get(DATA_FLAGS) & FLAG_WORK_PAUSED) != 0;
+    }
+
+    public boolean isPauseAfterRound() {
+        return (data.get(DATA_FLAGS) & FLAG_PAUSE_AFTER_ROUND) != 0;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id != BUTTON_WORK_SWITCH && id != BUTTON_WORK_SWITCH_DELAYED) {
+            return false;
+        }
+        if (controller == null
+                || !stillValid(player)
+                || !controller.pressWorkSwitch(id == BUTTON_WORK_SWITCH_DELAYED)) {
+            return false;
+        }
+        broadcastChanges();
+        return true;
     }
 
     // 客户端侧的错误状态，越界值统一视为 NONE

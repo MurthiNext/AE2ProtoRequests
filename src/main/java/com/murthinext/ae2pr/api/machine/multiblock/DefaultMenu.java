@@ -45,8 +45,10 @@ final class DefaultMenu<E extends AbstractMultiblockControllerBlockEntity> exten
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id != SWITCH_MODE
-                || !(controller instanceof AbstractModeMultiblockControllerBlockEntity<?> machine)
+        if (id != SWITCH_MODE) {
+            return super.clickMenuButton(player, id);
+        }
+        if (!(controller instanceof AbstractModeMultiblockControllerBlockEntity<?> machine)
                 || !stillValid(player)
                 || !machine.switchMode()) {
             return false;

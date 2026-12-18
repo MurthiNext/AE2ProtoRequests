@@ -92,6 +92,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private static final String MIRROR_FRONT_ID = "mirrorFront";
     private static final String FORMED_CELLS_ID = "formedCells";
     private static final String TAG_UPGRADES = "upgrades";
+    private static final String WORK_PAUSED_ID = "workPaused";
+    private static final String PAUSE_AFTER_ROUND_ID = "pauseAfterRound";
 
     protected final StructureValidator structure;
     private final AbstractStructureFacade structureFacade;
@@ -141,6 +143,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected int jobParallel;
     private boolean jobMeOutput;
     private boolean paused;
+    private boolean workPaused;
+    private boolean pauseAfterRound;
     private Error error = Error.NONE;
 
     @Nullable
@@ -226,19 +230,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (level == null) {
             return;
         }
-        List<ItemStack> itemLeftovers = PartInventory.insertItemOutputs(outputBuses, rolledItemOutputs(recipe, parallel));
+        List<ItemStack> itemLeftovers =
+                PartInventory.insertItemOutputs(outputBuses, rolledItemOutputs(recipe, parallel));
         for (ItemStack remaining : itemLeftovers) {
             // 启动前已检查，兜底掉落避免产物丢失
-            Log.LOGGER.warn(
-                    "{} output could not be inserted into output buses, dropped {}", machineKey(), remaining);
+            Log.LOGGER.warn("{} output could not be inserted into output buses, dropped {}", machineKey(), remaining);
             Block.popResource(level, worldPosition, remaining);
         }
         List<FluidStack> fluidLeftovers =
                 PartInventory.insertFluidOutputs(outputHatches, rolledFluidOutputs(recipe, parallel));
         for (FluidStack remaining : fluidLeftovers) {
             // 启动前已检查，兜底记录避免产物丢失
-            Log.LOGGER.warn(
-                    "{} output could not be stored in output hatches, discarded {}", machineKey(), remaining);
+            Log.LOGGER.warn("{} output could not be stored in output hatches, discarded {}", machineKey(), remaining);
         }
     }
 
@@ -354,6 +357,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             clearPause();
             wakeUpJobSearch();
         }
+        if (workPaused && !(pauseAfterRound && jobTicksLeft > 0)) {
+            pauseAfterRound = false;
+            if (!paused) {
+                paused = true;
+                applyControllerState();
+            }
+            return;
+        }
         if (jobTicksLeft > 0) {
             // 配方被移除或不再适用时立即中止
             if (currentRecipe() == null) {
@@ -423,6 +434,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (level == null) {
             return;
         }
+        if (workPaused) {
+            pauseAfterRound = false;
+            if (!paused) {
+                paused = true;
+                applyControllerState();
+            }
+            return;
+        }
         if (!isNetworkConnected()) {
             pause(Error.NETWORK);
             return;
@@ -476,6 +495,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         retryTicks = 0;
         revisionsTracked = false;
         paused = false;
+        pauseAfterRound = false;
         error = Error.NONE;
         // 作业内容通过方块实体数据同步到客户端
         markStateChanged();
@@ -509,7 +529,12 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 outputProducts(recipe, parallel);
             }
         }
-        if (isFormed()) {
+        boolean holdPaused = workPaused;
+        if (holdPaused) {
+            pauseAfterRound = false;
+            paused = true;
+        }
+        if (isFormed() && !holdPaused) {
             tryStartJob();
         }
         // 仅在未立即续接下一次作业时同步空闲或暂停状态，避免连跑时状态闪烁与重复发包
@@ -520,8 +545,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected void cancelJob() {
-        if (jobTicksLeft > 0 || jobTotalTicks > 0 || jobRecipeId != null || paused || error != Error.NONE) {
+        if (jobTicksLeft > 0
+                || jobTotalTicks > 0
+                || jobRecipeId != null
+                || paused
+                || pauseAfterRound
+                || error != Error.NONE) {
             clearJobFields();
+            pauseAfterRound = false;
             clearPause();
         }
     }
@@ -595,11 +626,43 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected void clearPause() {
-        if (paused || error != Error.NONE) {
-            paused = false;
-            error = Error.NONE;
+        boolean wasPaused = paused;
+        boolean hadError = error != Error.NONE;
+        error = Error.NONE;
+        paused = workPaused && !(pauseAfterRound && jobTicksLeft > 0);
+        if (wasPaused != paused || hadError) {
             applyControllerState();
         }
+    }
+
+    public boolean pressWorkSwitch(boolean delayed) {
+        if (level == null || level.isClientSide) {
+            return false;
+        }
+        if (!workPaused) {
+            workPaused = true;
+            if (delayed && jobTicksLeft > 0) {
+                pauseAfterRound = true;
+            } else {
+                pauseAfterRound = false;
+                paused = true;
+            }
+            applyControllerState();
+            markStateChanged();
+            return true;
+        }
+        if (delayed) {
+            return false;
+        }
+        workPaused = false;
+        pauseAfterRound = false;
+        if (error == Error.NONE) {
+            paused = false;
+        }
+        wakeUpJobSearch();
+        applyControllerState();
+        markStateChanged();
+        return true;
     }
 
     @Nullable
@@ -1160,6 +1223,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             meOutput.forEach(stack -> queue.add(GenericStack.writeTag(stack)));
             tag.put(ME_OUTPUT_QUEUE, queue);
         }
+        tag.putBoolean(WORK_PAUSED_ID, workPaused);
+        if (pauseAfterRound) {
+            tag.putBoolean(PAUSE_AFTER_ROUND_ID, true);
+        }
     }
 
     private void writeJob(CompoundTag tag) {
@@ -1199,6 +1266,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 meOutput.add(stack);
             }
         }
+        workPaused = tag.getBoolean(WORK_PAUSED_ID);
+        pauseAfterRound = tag.getBoolean(PAUSE_AFTER_ROUND_ID) && jobTicksLeft > 0;
+        paused = workPaused && !(pauseAfterRound && jobTicksLeft > 0);
         error = Error.NONE;
     }
 
@@ -1232,6 +1302,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     public boolean isPaused() {
         return isFormed() && paused;
+    }
+
+    public boolean isWorkPaused() {
+        return workPaused;
+    }
+
+    public boolean isPauseAfterRound() {
+        return pauseAfterRound;
     }
 
     public Error getError() {
