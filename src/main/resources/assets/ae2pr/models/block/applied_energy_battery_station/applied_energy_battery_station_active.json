@@ -1,0 +1,7 @@
+{
+    "parent": "ae2pr:block/applied_energy_battery_station/applied_energy_battery_station",
+    "textures": {
+        "overlay_front": "ae2pr:block/controller_front/powerstation_active",
+        "overlay_front_emissive": "ae2pr:block/controller_front/powerstation_active_emissive"
+    }
+}

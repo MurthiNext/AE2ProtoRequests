@@ -36,6 +36,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "jig",
             "matter_phase_transformer",
             "matter_refining_pool",
+            "applied_energy_battery_station",
             "multi_factory",
             "naming_factory");
 

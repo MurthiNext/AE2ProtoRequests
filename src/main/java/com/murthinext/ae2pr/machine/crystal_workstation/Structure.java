@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
 
-// 晶能工作站结构定义
 final class Structure extends AbstractStructureFacade {
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(

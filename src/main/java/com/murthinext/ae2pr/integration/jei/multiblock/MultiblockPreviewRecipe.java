@@ -38,6 +38,7 @@ public record MultiblockPreviewRecipe(
                 of(ModMachines.multiFactory()),
                 of(ModMachines.integratedMassFabricator()),
                 of(ModMachines.matterRefiningPool()),
+                of(ModMachines.appliedEnergyBatteryStation()),
                 of("crystal_reactor", CrystalReactor.definition().block(), reactor, reactor::maxRepeatSlices));
     }
 

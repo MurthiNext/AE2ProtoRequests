@@ -21,6 +21,8 @@ public final class MachinePartFacade {
 
     public static final MachinePartFacade STABILITY = register(5, "block/stability_casing", 15);
 
+    public static final MachinePartFacade BATTERY_STATION = register(6, "block/battery_station_structure_block", 23);
+
     public static final int MAX_STYLE =
             BY_STYLE.keySet().stream().mapToInt(Integer::intValue).max().orElse(1);
 

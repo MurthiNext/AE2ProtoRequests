@@ -14,6 +14,7 @@
         "ae2pr:matter_phase_transformer",
         "ae2pr:high_reactivity_lava_smelter",
         "ae2pr:crystal_workstation",
-        "ae2pr:matter_refining_pool"
+        "ae2pr:matter_refining_pool",
+        "ae2pr:applied_energy_battery_station"
     ]
 }

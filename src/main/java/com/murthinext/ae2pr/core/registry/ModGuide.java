@@ -28,6 +28,8 @@ public final class ModGuide {
             Ids.of("multiblocks/integrated_mass_fabricator.md");
     public static final ResourceLocation MATTER_REFINING_POOL_PAGE =
             Ids.of("multiblocks/matter_refining_pool.md");
+    public static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_PAGE =
+            Ids.of("multiblocks/applied_energy_battery_station.md");
     public static final ResourceLocation NAMING_FACTORY_PAGE = Ids.of("machines/naming_factory.md");
     public static final ResourceLocation CHAMBERS_PAGE = Ids.of("multiblocks/chambers.md");
 

@@ -12,7 +12,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-// 水晶装配线结构定义与外观同步
 final class Structure extends AbstractStructureFacade {
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(

@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.core.registry;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
+import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergyBatteryStation;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamber;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
@@ -39,6 +40,7 @@ public final class ModMachines {
                 MultiFactory.register(),
                 IntegratedMassFabricator.register(),
                 MatterRefiningPool.register(),
+                AppliedEnergyBatteryStation.register(),
                 NamingFactory.register(),
                 CrystalReactor.register());
     }
@@ -85,6 +87,10 @@ public final class ModMachines {
 
     public static MultiblockMachineDefinition<?> matterRefiningPool() {
         return MatterRefiningPool.definition();
+    }
+
+    public static MultiblockMachineDefinition<?> appliedEnergyBatteryStation() {
+        return AppliedEnergyBatteryStation.definition();
     }
 
     public static List<MachineDefinition<?>> all() {

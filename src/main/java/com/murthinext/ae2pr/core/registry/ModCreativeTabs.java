@@ -113,7 +113,7 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.item());
                         output.accept(ModItems.QUANTUM_ENTANGLEMENT_INTERFACE_PART.get());
                         output.accept(ModBlocks.BUDDING_ACCELERATOR.item());
-                        ModBlocks.STABLE_APPLIED_ENERGY_CELL.get().addToMainCreativeTab(output);
+                        output.accept(ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
 
                         // 单方块机器
                         output.accept(ModMachines.namingFactory().item());
@@ -129,6 +129,7 @@ public final class ModCreativeTabs {
                         output.accept(ModMachines.multiFactory().item());
                         output.accept(ModMachines.integratedMassFabricator().item());
                         output.accept(ModMachines.matterRefiningPool().item());
+                        output.accept(ModMachines.appliedEnergyBatteryStation().item());
 
                         // 多方块结构 - 机壳 / 玻璃 / 特色
                         acceptGroup(output, BlockGroup.CASING);

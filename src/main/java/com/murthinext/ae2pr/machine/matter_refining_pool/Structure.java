@@ -10,7 +10,6 @@ import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-// 物质精炼池结构定义
 final class Structure extends AbstractStructureFacade {
 
     static final int MIN_CASING_COUNT = 10;

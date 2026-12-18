@@ -69,7 +69,9 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
             ModMachines.multiFactory().id(),
             0xFFA47BD6,
             ModMachines.matterRefiningPool().id(),
-            0xFF62D0DA);
+            0xFF62D0DA,
+            ModMachines.appliedEnergyBatteryStation().id(),
+            0xFF62B8E8);
 
     private final ServerData serverData = new ServerData();
     private final ComponentProvider componentProvider = new ComponentProvider();

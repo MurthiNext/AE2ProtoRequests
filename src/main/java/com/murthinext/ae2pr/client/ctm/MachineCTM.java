@@ -55,6 +55,8 @@ public final class MachineCTM implements CTMBinding {
             Ids.of("block/controller_casing/integrated_mass_fabricator");
     private static final ResourceLocation MATTER_REFINING_POOL_CONTROLLER_CASING =
             Ids.of("block/controller_casing/matter_refining_pool");
+    private static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING =
+            Ids.of("block/controller_casing/applied_energy_battery_station");
     public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("block/crystal_workstation/panel_face");
 
     private MachineCTM() {}
@@ -100,12 +102,13 @@ public final class MachineCTM implements CTMBinding {
                 FILTER_PRESS_CONTROLLER_CASING,
                 INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING,
                 MATTER_REFINING_POOL_CONTROLLER_CASING,
+                APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING,
                 WORKSTATION_PANEL_INNER)) {
             CTMTextures.registerSprite(base);
         }
         // 成型外观贴图随注册表自动登记
         for (MachinePartFacade facade : MachinePartFacade.all()) {
-            if (facade == MachinePartFacade.STABILITY) {
+            if (facade == MachinePartFacade.STABILITY || facade == MachinePartFacade.BATTERY_STATION) {
                 CTMTextures.registerQuadrant(facade.texture());
             } else if (facade.ctmFamily() != 0) {
                 CTMTextures.registerTile47(facade.texture());
@@ -220,7 +223,7 @@ public final class MachineCTM implements CTMBinding {
             return 22;
         }
         if (block == ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get()) {
-            return 23;
+            return MachinePartFacade.BATTERY_STATION.ctmFamily();
         }
         if (block instanceof MultiblockControllerBlock<?>) {
             MachinePartFacade facade = facade(state);
@@ -275,6 +278,10 @@ public final class MachineCTM implements CTMBinding {
         }
         if (state.is(ModMachines.matterRefiningPool().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIA;
+        }
+        if (state.is(ModMachines.appliedEnergyBatteryStation().block())
+                && state.getValue(MultiblockControllerBlock.FORMED)) {
+            return MachinePartFacade.BATTERY_STATION;
         }
         if (state.is(ModMachines.integratedMassFabricator().block())
                 && state.getValue(MultiblockControllerBlock.FORMED)) {
@@ -335,6 +342,9 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModMachines.matterRefiningPool().block()) {
             return CTMTextures.baseSprite(MATTER_REFINING_POOL_CONTROLLER_CASING);
+        }
+        if (block == ModMachines.appliedEnergyBatteryStation().block()) {
+            return CTMTextures.baseSprite(APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING);
         }
         if (block == ModMachines.crystalWorkstation().block()) {
             return CTMTextures.baseSprite(CRYSTAL_WORKSTATION_CONTROLLER_CASING);

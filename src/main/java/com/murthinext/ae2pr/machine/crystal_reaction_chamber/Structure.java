@@ -11,7 +11,6 @@ import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-// 水晶反应仓结构定义
 final class Structure extends AbstractStructureFacade {
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(

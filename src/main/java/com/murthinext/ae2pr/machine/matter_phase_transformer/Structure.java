@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
-// 物质相变仪结构定义
 final class Structure extends AbstractStructureFacade {
 
     // 相对于中央反应器底面的两个腔室端面

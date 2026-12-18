@@ -29,7 +29,8 @@ public final class BatteryStationCTM {
     @Nullable
     public static List<BakedQuad> appearance(List<BakedQuad> quads, BlockAndTintGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!state.is(ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get())) {
+        if (!MachineCTM.connects(
+                state, ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get().defaultBlockState())) {
             return null;
         }
         int worldMask = MachineCTM.INSTANCE.mask(level, pos, state);

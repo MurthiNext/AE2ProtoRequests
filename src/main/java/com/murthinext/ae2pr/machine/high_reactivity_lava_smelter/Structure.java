@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 
-// 高反应性熔岩冶炼炉结构定义
 final class Structure extends AbstractStructureFacade {
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(

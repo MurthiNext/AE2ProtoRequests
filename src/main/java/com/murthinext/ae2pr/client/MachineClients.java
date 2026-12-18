@@ -11,6 +11,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockControllerSc
 import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockMachineStyle;
 import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.core.registry.ModGuide;
+import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergyBatteryStationClient;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineClient;
 import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamberClient;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
@@ -53,6 +54,7 @@ public final class MachineClients {
         MultiFactoryClient.registerScreen();
         IntegratedMassFabricatorClient.registerScreen();
         MatterRefiningPoolClient.registerScreen();
+        AppliedEnergyBatteryStationClient.registerScreen();
         NamingFactoryClient.registerScreen();
     }
 
