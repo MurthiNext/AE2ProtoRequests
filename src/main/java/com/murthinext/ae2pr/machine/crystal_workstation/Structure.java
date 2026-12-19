@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;

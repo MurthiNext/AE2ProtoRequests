@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.api.multiblock;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
-import com.murthinext.ae2pr.block.feature.PipeBlock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -320,8 +319,8 @@ public abstract class StructurePredicate {
 
         private static boolean connects(BlockState self, BlockState neighbor, Direction dir) {
             Direction.Axis axis = dir.getAxis();
-            return axis == self.getValue(PipeBlock.FACING).getAxis()
-                    || axis == neighbor.getValue(PipeBlock.FACING).getAxis();
+            return axis == self.getValue(BlockStateProperties.FACING).getAxis()
+                    || axis == neighbor.getValue(BlockStateProperties.FACING).getAxis();
         }
     }
 

@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.machine_part;
 
-import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;

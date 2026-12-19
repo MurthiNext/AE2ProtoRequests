@@ -10,9 +10,9 @@ import net.minecraft.world.level.Level;
 public abstract class AbstractStructureFacade {
 
     protected final MultiblockPattern pattern;
-    protected final MachinePartFacade facade;
+    protected final StructureFacadeStyle facade;
 
-    protected AbstractStructureFacade(MultiblockPattern pattern, MachinePartFacade facade) {
+    protected AbstractStructureFacade(MultiblockPattern pattern, StructureFacadeStyle facade) {
         this.pattern = pattern;
         this.facade = facade;
     }
@@ -21,7 +21,7 @@ public abstract class AbstractStructureFacade {
         return pattern;
     }
 
-    public MachinePartFacade facade() {
+    public StructureFacadeStyle facade() {
         return facade;
     }
 

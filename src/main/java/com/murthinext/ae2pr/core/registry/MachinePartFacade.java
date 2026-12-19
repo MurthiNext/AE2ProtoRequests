@@ -1,13 +1,14 @@
-package com.murthinext.ae2pr.api.multiblock;
+package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.multiblock.StructureFacadeStyle;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-public enum MachinePartFacade {
+public enum MachinePartFacade implements StructureFacadeStyle {
     CRYSTAL(1, "block/crystal_reinforced_composite_machine_casing", 1),
     ZIRCONIA(2, "block/zirconia_corundum_bricks", 4),
     CRYSTAL_ENERGY(3, "block/crystal_energy_casing", 10),
@@ -53,6 +54,7 @@ public enum MachinePartFacade {
         return List.of(values());
     }
 
+    @Override
     public int style() {
         return style;
     }

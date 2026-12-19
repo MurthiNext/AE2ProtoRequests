@@ -5,7 +5,7 @@ import com.murthinext.ae2pr.api.ctm.CTMBinding;
 import com.murthinext.ae2pr.api.ctm.CTMMask;
 import com.murthinext.ae2pr.api.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
