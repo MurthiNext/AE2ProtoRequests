@@ -78,6 +78,53 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
     }
 
+    private enum Phase {
+        IDLE(false, false, false, false),
+        RUNNING(true, false, false, false),
+        PAUSED_MANUAL_IDLE(false, true, false, false),
+        PAUSED_MANUAL_JOB(true, true, false, false),
+        PAUSE_PENDING(true, true, true, false),
+        PAUSED_ERROR_IDLE(false, false, false, true),
+        PAUSED_ERROR_JOB(true, false, false, true),
+        PAUSED_ERROR_MANUAL_IDLE(false, true, false, true),
+        PAUSED_ERROR_MANUAL_JOB(true, true, false, true),
+        PAUSED_ERROR_PAUSE_PENDING(true, true, true, true);
+
+        final boolean hasJob;
+        final boolean workPaused;
+        final boolean pending;
+        final boolean hasError;
+        final boolean paused;
+
+        Phase(boolean hasJob, boolean workPaused, boolean pending, boolean hasError) {
+            this.hasJob = hasJob;
+            this.workPaused = workPaused;
+            this.pending = pending;
+            this.hasError = hasError;
+            this.paused = hasError || (workPaused && !(pending && hasJob));
+        }
+
+        static Phase resolve(boolean hasJob, boolean workPaused, boolean pending, boolean hasError) {
+            boolean pendingValid = pending && workPaused && hasJob;
+            if (hasError) {
+                if (!workPaused) {
+                    return hasJob ? PAUSED_ERROR_JOB : PAUSED_ERROR_IDLE;
+                }
+                if (pendingValid) {
+                    return PAUSED_ERROR_PAUSE_PENDING;
+                }
+                return hasJob ? PAUSED_ERROR_MANUAL_JOB : PAUSED_ERROR_MANUAL_IDLE;
+            }
+            if (!workPaused) {
+                return hasJob ? RUNNING : IDLE;
+            }
+            if (pendingValid) {
+                return PAUSE_PENDING;
+            }
+            return hasJob ? PAUSED_MANUAL_JOB : PAUSED_MANUAL_IDLE;
+        }
+    }
+
     private static final int CHECK_INTERVAL = 20;
     private static final int RETRY_INTERVAL = 20;
     private static final int UPGRADE_SLOTS = 4;
@@ -94,6 +141,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private static final String TAG_UPGRADES = "upgrades";
     private static final String WORK_PAUSED_ID = "workPaused";
     private static final String PAUSE_AFTER_ROUND_ID = "pauseAfterRound";
+    private static final String ERROR_ID = "error";
 
     protected final StructureValidator structure;
     private final AbstractStructureFacade structureFacade;
@@ -142,9 +190,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected int jobTotalTicks;
     protected int jobParallel;
     private boolean jobMeOutput;
-    private boolean paused;
-    private boolean workPaused;
-    private boolean pauseAfterRound;
+    private Phase phase = Phase.IDLE;
     private Error error = Error.NONE;
 
     @Nullable
@@ -350,15 +396,41 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     // 作业状态机
 
+    private boolean hasJob() {
+        return phase.hasJob;
+    }
+
+    private void updatePhase(boolean hasJob, boolean workPaused, boolean pending) {
+        updatePhase(hasJob, workPaused, pending, error);
+    }
+
+    private void updatePhase(boolean hasJob, boolean workPaused, boolean pending, Error nextError) {
+        this.error = nextError;
+        this.phase = Phase.resolve(hasJob, workPaused, pending, nextError != Error.NONE);
+    }
+
+    private void applyPauseChange(boolean wasPaused, boolean hadError) {
+        if (wasPaused != phase.paused || hadError) {
+            applyControllerState();
+        }
+    }
+
+    private void holdForWorkPause() {
+        boolean wasPaused = phase.paused;
+        updatePhase(phase.hasJob, true, false);
+        if (!wasPaused) {
+            applyControllerState();
+        }
+    }
+
     private void tickJob() {
         if (!isFormed()) {
             cancelJob();
             return;
         }
         if (!isNetworkConnected()) {
-            if (!paused || error != Error.NETWORK) {
-                paused = true;
-                error = Error.NETWORK;
+            if (!phase.paused || error != Error.NETWORK) {
+                updatePhase(phase.hasJob, phase.workPaused, phase.pending, Error.NETWORK);
                 applyControllerState();
             }
             return;
@@ -367,15 +439,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             clearPause();
             wakeUpJobSearch();
         }
-        if (workPaused && !(pauseAfterRound && jobTicksLeft > 0)) {
-            pauseAfterRound = false;
-            if (!paused) {
-                paused = true;
-                applyControllerState();
-            }
+        if (phase.workPaused && !phase.pending) {
+            holdForWorkPause();
             return;
         }
-        if (jobTicksLeft > 0) {
+        if (hasJob()) {
             // 配方被移除或不再适用时立即中止
             if (currentRecipe() == null) {
                 cancelJob();
@@ -444,12 +512,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (level == null) {
             return;
         }
-        if (workPaused) {
-            pauseAfterRound = false;
-            if (!paused) {
-                paused = true;
-                applyControllerState();
-            }
+        if (phase.workPaused) {
+            holdForWorkPause();
             return;
         }
         if (!isNetworkConnected()) {
@@ -504,9 +568,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         jobTicksLeft = jobTotalTicks;
         retryTicks = 0;
         revisionsTracked = false;
-        paused = false;
-        pauseAfterRound = false;
-        error = Error.NONE;
+        updatePhase(true, false, false, Error.NONE);
         // 作业内容通过方块实体数据同步到客户端
         markStateChanged();
         applyControllerState();
@@ -531,6 +593,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         int parallel = jobParallel;
         boolean returnToME = jobMeOutput;
         clearJobFields();
+        updatePhase(false, phase.workPaused, false);
         if (recipe != null) {
             if (returnToME) {
                 queueMEProducts(recipe, parallel);
@@ -539,32 +602,26 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 outputProducts(recipe, parallel);
             }
         }
-        boolean holdPaused = workPaused;
-        if (holdPaused) {
-            pauseAfterRound = false;
-            paused = true;
-        }
+        boolean holdPaused = phase.workPaused;
         if (isFormed() && !holdPaused) {
             tryStartJob();
         }
         // 仅在未立即续接下一次作业时同步空闲或暂停状态，避免连跑时状态闪烁与重复发包
-        if (jobTicksLeft <= 0) {
+        if (!hasJob()) {
             markStateChanged();
             applyControllerState();
         }
     }
 
     protected void cancelJob() {
-        if (jobTicksLeft > 0
-                || jobTotalTicks > 0
-                || jobRecipeId != null
-                || paused
-                || pauseAfterRound
-                || error != Error.NONE) {
-            clearJobFields();
-            pauseAfterRound = false;
-            clearPause();
+        if (phase == Phase.IDLE) {
+            return;
         }
+        boolean wasPaused = phase.paused;
+        boolean hadError = phase.hasError;
+        clearJobFields();
+        updatePhase(false, phase.workPaused, false, Error.NONE);
+        applyPauseChange(wasPaused, hadError);
     }
 
     private void clearJobFields() {
@@ -628,35 +685,24 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     private void pause(Error reason) {
-        jobTicksLeft = 0;
-        jobTotalTicks = 0;
-        paused = true;
-        error = reason;
+        clearJobFields();
+        updatePhase(false, phase.workPaused, false, reason);
         applyControllerState();
     }
 
     protected void clearPause() {
-        boolean wasPaused = paused;
-        boolean hadError = error != Error.NONE;
-        error = Error.NONE;
-        paused = workPaused && !(pauseAfterRound && jobTicksLeft > 0);
-        if (wasPaused != paused || hadError) {
-            applyControllerState();
-        }
+        boolean wasPaused = phase.paused;
+        boolean hadError = phase.hasError;
+        updatePhase(phase.hasJob, phase.workPaused, phase.pending, Error.NONE);
+        applyPauseChange(wasPaused, hadError);
     }
 
     public boolean pressWorkSwitch(boolean delayed) {
         if (level == null || level.isClientSide) {
             return false;
         }
-        if (!workPaused) {
-            workPaused = true;
-            if (delayed && jobTicksLeft > 0) {
-                pauseAfterRound = true;
-            } else {
-                pauseAfterRound = false;
-                paused = true;
-            }
+        if (!phase.workPaused) {
+            updatePhase(phase.hasJob, true, delayed && hasJob());
             onWorkPausedChanged(true);
             applyControllerState();
             markStateChanged();
@@ -665,11 +711,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (delayed) {
             return false;
         }
-        workPaused = false;
-        pauseAfterRound = false;
-        if (error == Error.NONE) {
-            paused = false;
-        }
+        updatePhase(phase.hasJob, false, false);
         onWorkPausedChanged(false);
         wakeUpJobSearch();
         applyControllerState();
@@ -1025,7 +1067,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         boolean wasFormed = isFormed();
         repeatSlices = result.repeatSlices();
         modules = result.formed() ? result.modules() : ModuleSnapshot.EMPTY;
-        if (jobTicksLeft > 0 && currentRecipe() == null) {
+        if (hasJob() && currentRecipe() == null) {
             cancelJob();
         }
         onStructureChanged(result);
@@ -1123,11 +1165,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected boolean shouldShowRunning(boolean formed) {
-        return formed && jobTicksLeft > 0 && !paused;
+        return formed && phase.hasJob && !phase.paused;
     }
 
     protected boolean shouldShowPaused(boolean formed) {
-        return formed && paused;
+        return formed && phase.paused;
     }
 
     protected void applyControllerState(boolean formed) {
@@ -1251,22 +1293,37 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             meOutput.forEach(stack -> queue.add(GenericStack.writeTag(stack)));
             tag.put(ME_OUTPUT_QUEUE, queue);
         }
-        tag.putBoolean(WORK_PAUSED_ID, workPaused);
-        if (pauseAfterRound) {
+        tag.putBoolean(WORK_PAUSED_ID, phase.workPaused);
+        if (phase.pending) {
             tag.putBoolean(PAUSE_AFTER_ROUND_ID, true);
         }
+        tag.putString(ERROR_ID, error.name());
     }
 
     private void writeJob(CompoundTag tag) {
-        if (jobRecipeId != null && jobTicksLeft > 0) {
-            tag.putString(JOB_RECIPE_ID, jobRecipeId.toString());
-            tag.putInt(JOB_TICKS_ID, jobTicksLeft);
-            tag.putInt(JOB_TOTAL_TICKS_ID, jobTotalTicks);
-            tag.putInt(JOB_PARALLEL_ID, jobParallel);
-            if (jobMeOutput) {
-                tag.putBoolean(JOB_ME_OUTPUT, true);
+        if (!hasJob()) {
+            return;
+        }
+        tag.putString(JOB_RECIPE_ID, jobRecipeId.toString());
+        tag.putInt(JOB_TICKS_ID, jobTicksLeft);
+        tag.putInt(JOB_TOTAL_TICKS_ID, jobTotalTicks);
+        tag.putInt(JOB_PARALLEL_ID, jobParallel);
+        if (jobMeOutput) {
+            tag.putBoolean(JOB_ME_OUTPUT, true);
+        }
+    }
+
+    private static Error readError(CompoundTag tag) {
+        if (!tag.contains(ERROR_ID, Tag.TAG_STRING)) {
+            return Error.NONE;
+        }
+        String name = tag.getString(ERROR_ID);
+        for (Error value : Error.values()) {
+            if (value.name().equals(name)) {
+                return value;
             }
         }
+        return Error.NONE;
     }
 
     @Override
@@ -1281,11 +1338,22 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         formedCells = loadedCells.isEmpty() ? List.of() : List.copyOf(loadedCells);
         upgrades.readFromNBT(tag, TAG_UPGRADES);
-        jobRecipeId = tag.contains(JOB_RECIPE_ID) ? ResourceLocation.tryParse(tag.getString(JOB_RECIPE_ID)) : null;
-        jobParallel = Math.max(1, tag.getInt(JOB_PARALLEL_ID));
-        jobTicksLeft = Math.max(0, tag.getInt(JOB_TICKS_ID));
-        jobTotalTicks = Math.max(1, tag.getInt(JOB_TOTAL_TICKS_ID));
-        jobMeOutput = tag.getBoolean(JOB_ME_OUTPUT);
+        ResourceLocation loadedRecipe =
+                tag.contains(JOB_RECIPE_ID) ? ResourceLocation.tryParse(tag.getString(JOB_RECIPE_ID)) : null;
+        int loadedParallel = Math.max(1, tag.getInt(JOB_PARALLEL_ID));
+        int loadedTicks = Math.max(0, tag.getInt(JOB_TICKS_ID));
+        int loadedTotal = Math.max(1, tag.getInt(JOB_TOTAL_TICKS_ID));
+        boolean loadedMeOutput = tag.getBoolean(JOB_ME_OUTPUT);
+        boolean loadedHasJob = loadedRecipe != null && loadedTicks > 0;
+        if (loadedHasJob) {
+            jobRecipeId = loadedRecipe;
+            jobParallel = loadedParallel;
+            jobTicksLeft = loadedTicks;
+            jobTotalTicks = loadedTotal;
+            jobMeOutput = loadedMeOutput;
+        } else {
+            clearJobFields();
+        }
         meOutput.clear();
         ListTag queue = tag.getList(ME_OUTPUT_QUEUE, Tag.TAG_COMPOUND);
         for (int i = 0; i < queue.size(); i++) {
@@ -1294,10 +1362,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 meOutput.add(stack);
             }
         }
-        workPaused = tag.getBoolean(WORK_PAUSED_ID);
-        pauseAfterRound = tag.getBoolean(PAUSE_AFTER_ROUND_ID) && jobTicksLeft > 0;
-        paused = workPaused && !(pauseAfterRound && jobTicksLeft > 0);
-        error = Error.NONE;
+        boolean loadedWorkPaused = tag.getBoolean(WORK_PAUSED_ID);
+        boolean loadedPending = tag.getBoolean(PAUSE_AFTER_ROUND_ID) && loadedWorkPaused && loadedHasJob;
+        updatePhase(loadedHasJob, loadedWorkPaused, loadedPending, readError(tag));
     }
 
     // 状态查询
@@ -1321,7 +1388,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public boolean isBusy() {
-        return jobRecipeId != null;
+        return hasJob();
     }
 
     public boolean isRunning() {
@@ -1333,11 +1400,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public boolean isWorkPaused() {
-        return workPaused;
+        return phase.workPaused;
     }
 
     public boolean isPauseAfterRound() {
-        return pauseAfterRound;
+        return phase.pending;
     }
 
     public Error getError() {

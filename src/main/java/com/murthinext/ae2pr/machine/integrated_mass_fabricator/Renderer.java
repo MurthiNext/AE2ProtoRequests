@@ -78,7 +78,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             if (progress < part.start) {
                 break;
             }
-            int row = part.ordinal();
+            int row = part.row;
             int frame = part.frameAt(progress);
             float u0 = frame / (float) FRAMES_PER_PART;
             float v0 = row / (float) FIELD_PARTS.length;
@@ -114,16 +114,18 @@ final class Renderer implements BlockEntityRenderer<Controller> {
 
     // 纹理图集按部件分行，每行从左到右对应一个部件的描绘过程。
     private enum FieldPart {
-        INNER_MARKS(0.0F, 0.16F),
-        INNER_ARCS(0.10F, 0.39F),
-        NODES(0.28F, 0.52F),
-        FRAME(0.38F, 0.84F),
-        OUTER_ARCS(0.73F, 1.0F);
+        INNER_MARKS(0, 0.0F, 0.16F),
+        INNER_ARCS(1, 0.10F, 0.39F),
+        NODES(2, 0.28F, 0.52F),
+        FRAME(3, 0.38F, 0.84F),
+        OUTER_ARCS(4, 0.73F, 1.0F);
 
+        private final int row;
         private final float start;
         private final float end;
 
-        FieldPart(float start, float end) {
+        FieldPart(int row, float start, float end) {
+            this.row = row;
             this.start = start;
             this.end = end;
         }

@@ -59,13 +59,13 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             front = front.getOpposite();
         }
         VertexConsumer buffer = buffers.getBuffer(RenderType.cutout());
+        GlowState glowState = GlowState.of(
+                state.getValue(MultiblockControllerBlock.RUNNING),
+                state.getValue(MultiblockControllerBlock.PAUSED));
         for (Direction normal : Direction.values()) {
             Surface surface = surface(front, normal);
             TextureAtlasSprite base = atlas.apply(surface.panel().base);
-            ResourceLocation glowTexture = surface.panel()
-                    .glow(
-                            state.getValue(MultiblockControllerBlock.RUNNING),
-                            state.getValue(MultiblockControllerBlock.PAUSED));
+            ResourceLocation glowTexture = surface.panel().glow(glowState);
             TextureAtlasSprite glow = glowTexture == null ? null : atlas.apply(glowTexture);
             renderSurface(
                     level, controller.getBlockPos(), core, surface, base, glow, poseStack, buffer, combinedOverlay);
@@ -235,6 +235,16 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
     }
 
+    enum GlowState {
+        ACTIVE,
+        PAUSED,
+        IDLE;
+
+        static GlowState of(boolean running, boolean paused) {
+            return running ? ACTIVE : paused ? PAUSED : IDLE;
+        }
+    }
+
     enum Panel {
         FRONT("front"),
         SIDE("side"),
@@ -255,11 +265,15 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
 
         @Nullable
-        ResourceLocation glow(boolean running, boolean isPaused) {
+        ResourceLocation glow(GlowState state) {
             if (this != FRONT) {
                 return null;
             }
-            return running ? active : isPaused ? paused : idle;
+            return switch (state) {
+                case ACTIVE -> active;
+                case PAUSED -> paused;
+                case IDLE -> idle;
+            };
         }
     }
 }

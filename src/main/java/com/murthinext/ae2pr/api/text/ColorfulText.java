@@ -18,11 +18,22 @@ import net.minecraft.network.chat.Style;
 public record ColorfulText(String text, Mode mode, int[] colors, float speed) implements ComponentContents {
 
     public static final float DEFAULT_SPEED = 1.0F;
+    private static final float SPEED = 0.5F;
 
     public enum Mode {
-        GRADIENT,
-        FLOW,
-        SNOW
+        GRADIENT(SPEED),
+        FLOW(SPEED),
+        SNOW(DEFAULT_SPEED);
+
+        private final float speed;
+
+        Mode(float speed) {
+            this.speed = speed;
+        }
+
+        public float speed() {
+            return speed;
+        }
     }
 
     public interface StyledEffectConsumer<T> extends FormattedText.StyledContentConsumer<T> {

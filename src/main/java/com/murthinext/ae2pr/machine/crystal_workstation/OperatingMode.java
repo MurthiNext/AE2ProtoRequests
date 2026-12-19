@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
 
 enum OperatingMode implements MultiblockMode {
     ETCHING,
@@ -20,6 +21,11 @@ enum OperatingMode implements MultiblockMode {
     @Override
     public RecipeSpec<SimpleMultiblockRecipe> recipe() {
         return RECIPE;
+    }
+
+    @Override
+    public RecipeType<?> recipeType() {
+        return CrystalWorkstation.registered().recipeType(this);
     }
 
     private static RecipeConstraints workstationConstraints() {

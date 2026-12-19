@@ -93,7 +93,8 @@ public class ComplexWorldInteractionRecipe extends AbstractRecipe {
             }
             Fluid resultFluid = null;
             if (!fluidOutputs.isEmpty()) {
-                if (circumstance.isExplosion() || !circumstance.sourceOnly()) {
+                if (!(circumstance instanceof WorldInteractionCircumstance.Fluid fluidCircumstance)
+                        || !fluidCircumstance.sourceOnly()) {
                     throw new JsonSyntaxException("fluid_outputs requires a source-only fluid circumstance");
                 }
                 FluidOutput output = fluidOutputs.get(0);

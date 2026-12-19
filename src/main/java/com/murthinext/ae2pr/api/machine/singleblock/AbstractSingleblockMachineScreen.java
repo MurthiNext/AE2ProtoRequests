@@ -133,10 +133,10 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
         sideConfigOpen = !sideConfigOpen;
     }
 
-    private void pressSideConfigButton(int id) {
+    private void pressSideConfigButton(SideConfig.Button button) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.gameMode != null) {
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button.id());
         }
     }
 }

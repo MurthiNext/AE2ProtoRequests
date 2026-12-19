@@ -17,7 +17,6 @@ public enum Voltage {
     AEV(ColorfulText.Mode.GRADIENT, 0x00FFFF),
     XPV(ColorfulText.Mode.GRADIENT, 0xB8E4FF, 0x6FA2F2, 0x22409E);
 
-    private static final float SPEED = 0.5F;
     private static final String SUFFIX = "tooltip.ae2pr.circuit.suffix";
     private static final String PAST_LABEL = "tooltip.ae2pr.circuit.past";
     private static final String PAST_PREFIX = "past_ex";
@@ -47,7 +46,8 @@ public enum Voltage {
     }
 
     public MutableComponent gradientLabel() {
-        return ColorfulText.component(name(), ColorfulText.Mode.GRADIENT, SPEED, colors);
+        ColorfulText.Mode mode = ColorfulText.Mode.GRADIENT;
+        return ColorfulText.component(name(), mode, mode.speed(), colors);
     }
 
     // 电路 Tooltip 行：档位文字与配色特效分开给定，整行（含后缀）套用特效
@@ -60,8 +60,7 @@ public enum Voltage {
     }
 
     private MutableComponent circuitLine(String text) {
-        float speed = circuitMode == ColorfulText.Mode.SNOW ? ColorfulText.DEFAULT_SPEED : SPEED;
-        return ColorfulText.component(text, circuitMode, speed, colors);
+        return ColorfulText.component(text, circuitMode, circuitMode.speed(), colors);
     }
 
     private static String circuitName(String tier) {

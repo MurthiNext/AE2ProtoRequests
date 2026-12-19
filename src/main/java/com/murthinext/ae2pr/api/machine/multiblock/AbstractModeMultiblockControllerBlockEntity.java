@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -10,15 +11,18 @@ public abstract class AbstractModeMultiblockControllerBlockEntity<T extends Enum
 
     private static final String MODE_ID = "mode";
 
-    private final T[] modes;
+    private final List<T> modes;
     private T mode;
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings("unchecked") // Builder.modes 的枚举类型约束保证元素类型为 T
     protected AbstractModeMultiblockControllerBlockEntity(
             MultiblockMachineDefinition<?> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
-        this.modes = (T[]) definition.modeType().getEnumConstants();
-        this.mode = modes[0];
+        this.modes = definition.modes().stream().map(mode -> (T) mode).toList();
+        if (modes.isEmpty()) {
+            throw new IllegalStateException("Machine has no modes: " + definition.id());
+        }
+        this.mode = modes.get(0);
     }
 
     public final T getMode() {
@@ -35,8 +39,8 @@ public abstract class AbstractModeMultiblockControllerBlockEntity<T extends Enum
         if (level == null || level.isClientSide || isBusy()) {
             return false;
         }
-        int next = mode.ordinal() + 1;
-        mode = modes[next >= modes.length ? 0 : next];
+        int next = modes.indexOf(mode.next());
+        mode = modes.get(next >= 0 ? next : 0);
         clearPause();
         wakeUpJobSearch();
         markStateChanged();
@@ -59,6 +63,6 @@ public abstract class AbstractModeMultiblockControllerBlockEntity<T extends Enum
                 return;
             }
         }
-        mode = modes[0];
+        mode = modes.get(0);
     }
 }

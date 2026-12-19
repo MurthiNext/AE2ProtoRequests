@@ -31,9 +31,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     private final IntSupplier parallel;
     private final IntSupplier parallelPerRepeatSlice;
 
-    @Nullable
-    private final Class<? extends Enum<?>> modeType;
-
     private final List<MultiblockMode> modes;
 
     @Nullable
@@ -54,7 +51,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             Supplier<? extends AbstractStructureFacade> structure,
             IntSupplier parallel,
             IntSupplier parallelPerRepeatSlice,
-            @Nullable Class<? extends Enum<?>> modeType,
             @Nullable RecipeSpec<?> recipeSpec,
             List<MultiblockMode> modes,
             Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
@@ -71,7 +67,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         this.structure = structure;
         this.parallel = parallel;
         this.parallelPerRepeatSlice = parallelPerRepeatSlice;
-        this.modeType = modeType;
         this.modes = modes;
         this.coreLight = coreLight;
         this.recipe = recipeSpec == null ? null : recipeSpec.register(id);
@@ -81,9 +76,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             if (modeRecipe == null) {
                 continue;
             }
-            RecipeSpec.Binding<?> registered = modeRecipe.register(id + "_" + mode.id());
-            registeredModeRecipes.put(mode, registered);
-            ModeRecipes.bind(mode, registered::type);
+            registeredModeRecipes.put(mode, modeRecipe.register(id + "_" + mode.id()));
         }
         this.modeRecipes = Map.copyOf(registeredModeRecipes);
     }
@@ -133,14 +126,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
 
     public List<MultiblockMode> modes() {
         return modes;
-    }
-
-    @SuppressWarnings("unchecked") // modeType 由 Builder.modes 约束
-    <T extends Enum<T> & MultiblockMode> Class<T> modeType() {
-        if (modeType == null) {
-            throw new IllegalStateException("Machine has no modes: " + id());
-        }
-        return (Class<T>) modeType;
     }
 
     public int parallelPerRepeatSlice() {
@@ -217,7 +202,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         private Supplier<? extends AbstractStructureFacade> structure;
         private IntSupplier parallel;
         private IntSupplier parallelPerRepeatSlice = () -> 0;
-        private Class<? extends Enum<?>> modeType;
         private List<MultiblockMode> modes = List.of();
         private RecipeSpec<?> recipe;
         private Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menu =
@@ -260,7 +244,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             if (values.isEmpty()) {
                 throw new IllegalArgumentException("Machine must have at least one mode: " + id);
             }
-            this.modeType = modeType;
             this.modes = values;
             return this;
         }
@@ -299,7 +282,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
                     Objects.requireNonNull(structure, () -> "Missing structure: " + id),
                     Objects.requireNonNull(parallel, () -> "Missing parallel: " + id),
                     parallelPerRepeatSlice,
-                    modeType,
                     recipe,
                     modes,
                     menu,

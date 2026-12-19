@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.recipe.world_interaction;
 import appeng.core.definitions.AEEntities;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
+import com.murthinext.ae2pr.api.recipe.WorldInteractionCircumstance;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -110,7 +111,8 @@ public final class ComplexWorldInteractions {
         List<ItemEntity> nearby = null;
         for (ComplexWorldInteractionRecipe recipe :
                 level.getRecipeManager().getAllRecipesFor(ModRecipes.COMPLEX_WORLD_INTERACTION_TYPE.get())) {
-            if (!recipe.getCircumstance().isExplosion() || !recipe.canTrigger(item.getItem())) {
+            if (!(recipe.getCircumstance() instanceof WorldInteractionCircumstance.Explosion)
+                    || !recipe.canTrigger(item.getItem())) {
                 continue;
             }
             if (nearby == null) {
@@ -179,7 +181,8 @@ public final class ComplexWorldInteractions {
                 continue;
             }
             ItemEntity entity = nearby.get(index);
-            if (recipe.getCircumstance().isExplosion() && entity instanceof WorldInteractionEntity interaction) {
+            if (recipe.getCircumstance() instanceof WorldInteractionCircumstance.Explosion
+                    && entity instanceof WorldInteractionEntity interaction) {
                 interaction.ae2pr$getWorldInteractionProgress().protectFromExplosion(level.getGameTime());
             }
             ItemStack remaining = entity.getItem().copy();
@@ -190,7 +193,7 @@ public final class ComplexWorldInteractions {
                 entity.setItem(remaining);
             }
         }
-        if (!recipe.getCircumstance().isExplosion()) {
+        if (!(recipe.getCircumstance() instanceof WorldInteractionCircumstance.Explosion)) {
             BlockState state = level.getBlockState(pos);
             if (recipe.convertsFluid()) {
                 level.setBlockAndUpdate(
@@ -214,7 +217,7 @@ public final class ComplexWorldInteractions {
                         level.random.nextDouble() * 0.25D - 0.125D);
                 if (output instanceof WorldInteractionEntity interaction) {
                     WorldInteractionProgress progress = interaction.ae2pr$getWorldInteractionProgress();
-                    if (recipe.getCircumstance().isExplosion()) {
+                    if (recipe.getCircumstance() instanceof WorldInteractionCircumstance.Explosion) {
                         progress.protectFromExplosion(level.getGameTime());
                     } else {
                         progress.protectInFluid(level.getFluidState(pos).getType());

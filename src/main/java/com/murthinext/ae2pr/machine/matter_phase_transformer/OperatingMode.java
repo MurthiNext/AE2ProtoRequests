@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
 
 enum OperatingMode implements MultiblockMode {
     MELTING(RecipeSpec.simple(200, phaseTransformerConstraints(1, 1))),
@@ -23,6 +24,11 @@ enum OperatingMode implements MultiblockMode {
     @Override
     public RecipeSpec<SimpleMultiblockRecipe> recipe() {
         return recipe;
+    }
+
+    @Override
+    public RecipeType<?> recipeType() {
+        return MatterPhaseTransformer.registered().recipeType(this);
     }
 
     private static RecipeConstraints phaseTransformerConstraints(int minItemInputs, int maxItemInputs) {

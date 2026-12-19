@@ -2,9 +2,8 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -41,8 +40,7 @@ final class Shell {
     private static final int SCENE_SCAN_RADIUS = 4;
 
     private static final class SceneCache {
-        private final Map<BlockPos, Look> looks = new HashMap<>();
-        private final Set<BlockPos> absent = new HashSet<>();
+        private final Map<BlockPos, Optional<Look>> looks = new HashMap<>();
     }
 
     @Nullable
@@ -88,11 +86,9 @@ final class Shell {
     private static Look sceneLook(Level world, BlockPos pos) {
         synchronized (SCENES) {
             SceneCache cache = SCENES.computeIfAbsent(world, ignored -> new SceneCache());
-            if (cache.looks.containsKey(pos)) {
-                return cache.looks.get(pos);
-            }
-            if (cache.absent.contains(pos)) {
-                return null;
+            Optional<Look> cached = cache.looks.get(pos);
+            if (cached != null) {
+                return cached.orElse(null);
             }
             for (int dx = -SCENE_SCAN_RADIUS; dx <= SCENE_SCAN_RADIUS; dx++) {
                 for (int dy = -SCENE_SCAN_RADIUS; dy <= SCENE_SCAN_RADIUS; dy++) {
@@ -114,21 +110,21 @@ final class Shell {
                                 Structure.effectParts(controllerPos, facing, mirrorSide, mirrorFront)) {
                             cache.looks.put(
                                     part.pos(),
-                                    new Look(
+                                    Optional.of(new Look(
                                             part.role(),
                                             part.outward(),
                                             part.depthAxis(),
                                             part.panelX(),
-                                            part.panelY()));
+                                            part.panelY())));
                         }
-                        Look found = cache.looks.get(pos);
+                        Optional<Look> found = cache.looks.get(pos);
                         if (found != null) {
-                            return found;
+                            return found.orElse(null);
                         }
                     }
                 }
             }
-            cache.absent.add(pos);
+            cache.looks.put(pos, Optional.empty());
             return null;
         }
     }

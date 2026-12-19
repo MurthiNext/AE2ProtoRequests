@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
+import com.murthinext.ae2pr.api.recipe.WorldInteractionCircumstance;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.integration.jei.render.ChancedRenderer;
 import com.murthinext.ae2pr.integration.jei.render.FluidBlockIngredientRenderer;
@@ -126,14 +127,14 @@ public class ComplexWorldInteractionCategory implements IRecipeCategory<ComplexW
 
     private static void addCatalyst(IRecipeLayoutBuilder builder, ComplexWorldInteractionRecipe recipe) {
         IRecipeSlotBuilder catalyst = builder.addSlot(RecipeIngredientRole.CATALYST, CATALYST_X, INTERACTION_Y);
-        if (recipe.getCircumstance().isExplosion()) {
+        if (!(recipe.getCircumstance() instanceof WorldInteractionCircumstance.Fluid fluidCircumstance)) {
             catalyst.addItemStack(new ItemStack(Items.TNT)).addItemStack(AEBlocks.TINY_TNT.stack());
             return;
         }
-        recipe.getCircumstance().getFluids().forEach(fluid -> catalyst.addFluidStack(fluid, FluidType.BUCKET_VOLUME));
+        fluidCircumstance.getFluids().forEach(fluid -> catalyst.addFluidStack(fluid, FluidType.BUCKET_VOLUME));
         catalyst.setCustomRenderer(ForgeTypes.FLUID_STACK, new FluidBlockIngredientRenderer());
         catalyst.addRichTooltipCallback((view, tooltip) -> {
-            if (recipe.getCircumstance().sourceOnly()) {
+            if (fluidCircumstance.sourceOnly()) {
                 tooltip.add(Component.translatable("jei.ae2pr.complex_world_interaction.source_only"));
             }
             view.getDisplayedIngredient(ForgeTypes.FLUID_STACK).ifPresent(stack -> {
@@ -163,7 +164,7 @@ public class ComplexWorldInteractionCategory implements IRecipeCategory<ComplexW
         graphics.blit(ARROW, 25, INTERACTION_Y - 1, 0, 0, 22, 16);
         graphics.blit(ARROW, 76, INTERACTION_Y - 1, 0, 0, 22, 16);
         Component condition = Component.translatable(
-                recipe.getCircumstance().isExplosion()
+                recipe.getCircumstance() instanceof WorldInteractionCircumstance.Explosion
                         ? "jei.ae2pr.complex_world_interaction.explosion"
                         : "jei.ae2pr.complex_world_interaction.submerge");
         graphics.drawString(font, condition, (WIDTH - font.width(condition)) / 2, 10, COLOR_TEXT, false);

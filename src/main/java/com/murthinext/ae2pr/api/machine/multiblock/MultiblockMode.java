@@ -16,6 +16,20 @@ public interface MultiblockMode {
         return ((Enum<?>) this).name().toLowerCase(Locale.ROOT);
     }
 
+    default MultiblockMode next() {
+        Enum<?> self = (Enum<?>) this;
+        Object[] constants = self.getDeclaringClass().getEnumConstants();
+        if (constants == null || constants.length == 0) {
+            return this;
+        }
+        for (int i = 0; i < constants.length; i++) {
+            if (constants[i] == self) {
+                return (MultiblockMode) constants[(i + 1) % constants.length];
+            }
+        }
+        return this;
+    }
+
     default String translationKey() {
         return "gui.ae2pr." + machineId() + ".mode." + id();
     }
@@ -23,9 +37,8 @@ public interface MultiblockMode {
     @Nullable
     RecipeSpec<?> recipe();
 
-    default RecipeType<?> recipeType() {
-        return ModeRecipes.require(this);
-    }
+    // RecipeSpec 型模式由所属机器定义绑定，原生配方型模式直接返回 AE2 配方类型
+    RecipeType<?> recipeType();
 
     default ResourceLocation recipeTypeId() {
         return Ids.of(machineId() + "_" + id());

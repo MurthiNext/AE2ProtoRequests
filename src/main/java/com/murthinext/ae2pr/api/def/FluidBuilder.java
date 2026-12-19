@@ -1,7 +1,8 @@
 package com.murthinext.ae2pr.api.def;
 
 import com.murthinext.ae2pr.api.BlockProperties;
-import java.util.Objects;import java.util.function.Function;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.murthinext.ae2pr.api.def.type.SimpleFluidType;
@@ -26,11 +27,21 @@ public final class FluidBuilder {
     private Function<ForgeFlowingFluid.Properties, ForgeFlowingFluid> flowingFactory = ForgeFlowingFluid.Flowing::new;
     private float explosionResistance;
 
-    private Supplier<Block.Properties> blockProperties;
-    private FluidBlockFactory blockFactory;
-    private Supplier<? extends RegistryObject<? extends LiquidBlock>> existingBlock;
+    private BlockMode blockMode = new BlockMode.None();
 
     private boolean registered;
+
+    private sealed interface BlockMode
+            permits BlockMode.None, BlockMode.NewBlock, BlockMode.ExistingBlock {
+
+        record None() implements BlockMode {}
+
+        record NewBlock(Supplier<Block.Properties> properties, FluidBlockFactory factory)
+                implements BlockMode {}
+
+        record ExistingBlock(Supplier<? extends RegistryObject<? extends LiquidBlock>> block)
+                implements BlockMode {}
+    }
 
     FluidBuilder(FluidRegistry registry, String id) {
         this.registry = registry;
@@ -85,17 +96,16 @@ public final class FluidBuilder {
 
     public FluidBuilder block(Supplier<Block.Properties> blockProperties, FluidBlockFactory blockFactory) {
         ensureNotRegistered();
-        this.blockProperties = Objects.requireNonNull(blockProperties, "blockProperties");
-        this.blockFactory = Objects.requireNonNull(blockFactory, "blockFactory");
-        this.existingBlock = null;
+        this.blockMode = new BlockMode.NewBlock(
+                Objects.requireNonNull(blockProperties, "blockProperties"),
+                Objects.requireNonNull(blockFactory, "blockFactory"));
         return this;
     }
 
     public FluidBuilder existingBlock(Supplier<? extends RegistryObject<? extends LiquidBlock>> existingBlock) {
         ensureNotRegistered();
-        this.existingBlock = Objects.requireNonNull(existingBlock, "existingBlock");
-        this.blockProperties = null;
-        this.blockFactory = null;
+        this.blockMode = new BlockMode.ExistingBlock(
+                Objects.requireNonNull(existingBlock, "existingBlock"));
         return this;
     }
 
@@ -105,7 +115,8 @@ public final class FluidBuilder {
         if (typeFactory == null) {
             throw new IllegalStateException("Fluid type was not provided: " + id);
         }
-        boolean placeable = existingBlock != null || blockFactory != null;
+        boolean placeable = blockMode instanceof BlockMode.ExistingBlock
+                || blockMode instanceof BlockMode.NewBlock;
 
         FluidSet set = new FluidSet(
                 id,
@@ -119,17 +130,14 @@ public final class FluidBuilder {
                 flowingFactory,
                 explosionResistance);
 
-        if (existingBlock != null) {
-            set.attachBlock(existingBlock.get());
-        } else if (blockFactory != null) {
-            if (blockProperties == null) {
-                throw new IllegalStateException("Fluid block properties were not provided: " + id);
-            }
+        if (blockMode instanceof BlockMode.ExistingBlock existing) {
+            set.attachBlock(existing.block().get());
+        } else if (blockMode instanceof BlockMode.NewBlock newBlock) {
             BlockSet<LiquidBlock> blockSet = registry.blocks()
                     .define(id)
                     .group(BlockGroup.NONE)
-                    .properties(blockProperties)
-                    .block(properties -> blockFactory.create(set.source(), properties))
+                    .properties(newBlock.properties())
+                    .block(properties -> newBlock.factory().create(set.source(), properties))
                     .noItem()
                     .model(BlockModel.SIMPLE)
                     .loot(LootSpec.none())

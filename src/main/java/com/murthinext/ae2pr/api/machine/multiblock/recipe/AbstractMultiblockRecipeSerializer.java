@@ -41,13 +41,6 @@ public abstract class AbstractMultiblockRecipeSerializer<T extends AbstractMulti
         if (draft.itemOutputs().isEmpty() && draft.fluidOutputs().isEmpty()) {
             throw new JsonSyntaxException("Recipe requires at least one output");
         }
-        if (energyRequired() && draft.energy() == null) {
-            throw new JsonSyntaxException("energy is required for this recipe");
-        }
-    }
-
-    protected boolean energyRequired() {
-        return false;
     }
 
     protected List<ExtraRequirement> extraRequirements() {

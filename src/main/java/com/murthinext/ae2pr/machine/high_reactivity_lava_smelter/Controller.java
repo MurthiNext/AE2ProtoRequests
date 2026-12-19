@@ -186,7 +186,11 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        durability = tag.getInt(DURABILITY_ID);
+        durability = Math.max(
+                0,
+                Math.min(
+                        ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY,
+                        tag.getInt(DURABILITY_ID)));
         if (tag.contains(DUST_ID)) {
             dustSlot.deserializeNBT(tag.getCompound(DUST_ID));
         }

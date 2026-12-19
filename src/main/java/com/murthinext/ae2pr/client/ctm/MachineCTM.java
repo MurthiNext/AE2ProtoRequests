@@ -112,7 +112,7 @@ public final class MachineCTM implements CTMBinding {
         for (MachinePartFacade facade : MachinePartFacade.all()) {
             if (facade == MachinePartFacade.STABILITY || facade == MachinePartFacade.BATTERY_STATION) {
                 CTMTextures.registerQuadrant(facade.texture());
-            } else if (facade.ctmFamily() != 0) {
+            } else if (facade.hasCtm()) {
                 CTMTextures.registerTile47(facade.texture());
             } else {
                 CTMTextures.registerSprite(facade.texture());

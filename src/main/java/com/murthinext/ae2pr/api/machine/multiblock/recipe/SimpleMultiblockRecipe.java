@@ -45,11 +45,6 @@ public final class SimpleMultiblockRecipe extends AbstractMultiblockRecipe {
         }
 
         @Override
-        protected boolean energyRequired() {
-            return constraints.energyRequired();
-        }
-
-        @Override
         protected List<ExtraRequirement> extraRequirements() {
             return requirements;
         }

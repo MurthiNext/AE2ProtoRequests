@@ -1,54 +1,56 @@
 package com.murthinext.ae2pr.api.multiblock;
 
 import com.murthinext.ae2pr.api.Ids;
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-public final class MachinePartFacade {
-
-    private static final Map<Integer, MachinePartFacade> BY_STYLE = new HashMap<>();
-
-    public static final MachinePartFacade CRYSTAL = register(1, "block/crystal_reinforced_composite_machine_casing", 1);
-
-    public static final MachinePartFacade ZIRCONIA = register(2, "block/zirconia_corundum_bricks", 4);
-
-    public static final MachinePartFacade CRYSTAL_ENERGY = register(3, "block/crystal_energy_casing", 10);
-
-    public static final MachinePartFacade ZIRCONIUM_IRON = register(4, "block/zirconium_iron_alloy_machine_casing", 11);
-
-    public static final MachinePartFacade STABILITY = register(5, "block/stability_casing", 15);
-
-    public static final MachinePartFacade BATTERY_STATION = register(6, "block/battery_station_structure_block", 23);
+public enum MachinePartFacade {
+    CRYSTAL(1, "block/crystal_reinforced_composite_machine_casing", 1),
+    ZIRCONIA(2, "block/zirconia_corundum_bricks", 4),
+    CRYSTAL_ENERGY(3, "block/crystal_energy_casing", 10),
+    ZIRCONIUM_IRON(4, "block/zirconium_iron_alloy_machine_casing", 11),
+    STABILITY(5, "block/stability_casing", 15),
+    BATTERY_STATION(6, "block/battery_station_structure_block", 23);
 
     public static final int MAX_STYLE =
-            BY_STYLE.keySet().stream().mapToInt(Integer::intValue).max().orElse(1);
+            Arrays.stream(values()).mapToInt(MachinePartFacade::style).max().orElse(1);
+
+    private static final MachinePartFacade[] BY_STYLE = buildStyleTable();
 
     private final int style;
     private final ResourceLocation texture;
     private final int ctmFamily;
 
-    private MachinePartFacade(int style, ResourceLocation texture, int ctmFamily) {
+    MachinePartFacade(int style, String texturePath, int ctmFamily) {
         this.style = style;
-        this.texture = texture;
+        this.texture = Ids.of(texturePath);
         this.ctmFamily = ctmFamily;
     }
 
-    private static MachinePartFacade register(int style, String texturePath, int ctmFamily) {
-        MachinePartFacade facade = new MachinePartFacade(style, Ids.of(texturePath), ctmFamily);
-        BY_STYLE.put(style, facade);
-        return facade;
+    private static MachinePartFacade[] buildStyleTable() {
+        MachinePartFacade[] table = new MachinePartFacade[MAX_STYLE + 1];
+        for (MachinePartFacade facade : values()) {
+            if (facade.style < 1 || facade.style > MAX_STYLE) {
+                throw new IllegalStateException("Invalid style id: " + facade.style);
+            }
+            if (table[facade.style] != null) {
+                throw new IllegalStateException("Duplicate style id: " + facade.style);
+            }
+            table[facade.style] = facade;
+        }
+        return table;
     }
 
     @Nullable
     public static MachinePartFacade byStyle(int style) {
-        return BY_STYLE.get(style);
+        return style >= 1 && style < BY_STYLE.length ? BY_STYLE[style] : null;
     }
 
     public static Collection<MachinePartFacade> all() {
-        return BY_STYLE.values();
+        return List.of(values());
     }
 
     public int style() {
@@ -61,5 +63,9 @@ public final class MachinePartFacade {
 
     public int ctmFamily() {
         return ctmFamily;
+    }
+
+    public boolean hasCtm() {
+        return ctmFamily != 0;
     }
 }

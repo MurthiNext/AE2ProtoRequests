@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -18,25 +19,27 @@ import net.minecraft.world.level.block.state.BlockState;
 // 高能核心方块实体，水晶反应器
 final class Core extends BlockEntity {
 
-    private static final String ACTIVE_ID = "active";
     private static final String PROGRESS_ID = "progress";
     private static final String ELAPSED_ID = "elapsed";
     private static final String DURATION_ID = "duration";
 
-    private boolean active;
-    private int progress;
-    private int elapsed;
-    private int duration = 1;
-    private int soundBudget;
+    private record Reaction(int progress, int elapsed, int duration) {}
+
+    private Reaction reaction;
 
     Core(BlockPos pos, BlockState state) {
         super(CrystalReactor.registered().blockEntityType(), pos, state);
     }
 
+    private boolean isActive() {
+        BlockState state = getBlockState();
+        return state.is(CrystalReactor.definition().block()) && state.getValue(CoreBlock.LIT);
+    }
+
     // 空手右键触发
     boolean activate() {
         Level level = this.level;
-        if (level == null || level.isClientSide || active) {
+        if (level == null || level.isClientSide || isActive()) {
             return false;
         }
         if (!Structure.matches(level, worldPosition)) {
@@ -44,14 +47,11 @@ final class Core extends BlockEntity {
         }
         // 外壳立刻置换为随机母岩，核心自身暂时保留以驱动扩散
         RandomSource random = level.getRandom();
-        soundBudget = ExtraConfig.CRYSTAL_REACTOR_SOUNDS_PER_TICK;
+        int soundBudget = ExtraConfig.CRYSTAL_REACTOR_SOUNDS_PER_TICK;
         for (BlockPos offset : Structure.shellOffsets()) {
-            replace(level, worldPosition.offset(offset), random);
+            soundBudget = replace(level, worldPosition.offset(offset), random, soundBudget);
         }
-        duration = Math.max(1, ExtraConfig.CRYSTAL_REACTOR_DURATION_TICKS);
-        progress = 0;
-        elapsed = 0;
-        active = true;
+        reaction = new Reaction(0, 0, Math.max(1, ExtraConfig.CRYSTAL_REACTOR_DURATION_TICKS));
         setChanged();
         level.setBlock(worldPosition, getBlockState().setValue(CoreBlock.LIT, true), Block.UPDATE_ALL);
         level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 0.7F);
@@ -60,30 +60,48 @@ final class Core extends BlockEntity {
 
     void serverTick() {
         Level level = this.level;
-        if (level == null || level.isClientSide || !active) {
+        if (level == null || level.isClientSide) {
             return;
         }
-        if (!getBlockState().is(CrystalReactor.definition().block())) {
-            active = false;
+        BlockState state = getBlockState();
+        if (!state.is(CrystalReactor.definition().block())) {
+            reaction = null;
+            return;
+        }
+        if (!state.getValue(CoreBlock.LIT)) {
+            if (reaction != null) {
+                reaction = null;
+                setChanged();
+            }
+            return;
+        }
+        Reaction current = reaction;
+        if (current == null) {
+            // 方块状态标记运行但缺少进度，熄灭核心恢复一致
+            level.setBlock(worldPosition, state.setValue(CoreBlock.LIT, false), Block.UPDATE_ALL);
             return;
         }
         List<BlockPos> offsets = Structure.expansionOffsets();
-        int target = (int) Math.min(offsets.size(), (long) offsets.size() * ++elapsed / duration);
+        int elapsed = current.elapsed() + 1;
+        int duration = current.duration();
+        int progress = current.progress();
+        int target = (int) Math.min(offsets.size(), (long) offsets.size() * elapsed / duration);
         RandomSource random = level.getRandom();
-        soundBudget = ExtraConfig.CRYSTAL_REACTOR_SOUNDS_PER_TICK;
+        int soundBudget = ExtraConfig.CRYSTAL_REACTOR_SOUNDS_PER_TICK;
         while (progress < target) {
             BlockPos pos = offsets.get(progress).offset(worldPosition);
             // 未加载的区块留待后续 tick 处理，避免静默跳过
             if (!level.isLoaded(pos)) {
                 break;
             }
-            replace(level, pos, random);
+            soundBudget = replace(level, pos, random, soundBudget);
             progress++;
         }
         if (progress >= offsets.size()) {
             finish(level, random);
             return;
         }
+        reaction = new Reaction(progress, elapsed, duration);
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
                     ParticleTypes.END_ROD,
@@ -99,16 +117,16 @@ final class Core extends BlockEntity {
         setChanged();
     }
 
-    private void replace(Level level, BlockPos pos, RandomSource random) {
+    private int replace(Level level, BlockPos pos, RandomSource random, int soundBudget) {
         if (!level.isLoaded(pos)) {
-            return;
+            return soundBudget;
         }
         BlockState state = level.getBlockState(pos);
         if (state.isAir() || state.getDestroySpeed(level, pos) < 0) {
-            return;
+            return soundBudget;
         }
         if (state.is(CrystalReactor.definition().block())) {
-            return;
+            return soundBudget;
         }
         if (soundBudget > 0) {
             soundBudget--;
@@ -122,12 +140,11 @@ final class Core extends BlockEntity {
                     0.8F + random.nextFloat() * 0.4F);
         }
         level.setBlock(pos, BuddingTable.roll(random), Block.UPDATE_ALL);
+        return soundBudget;
     }
 
     private void finish(Level level, RandomSource random) {
-        active = false;
-        progress = 0;
-        elapsed = 0;
+        reaction = null;
         setChanged();
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
         // 反应结束：核心自身也转为母岩
@@ -137,18 +154,26 @@ final class Core extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        tag.putBoolean(ACTIVE_ID, active);
-        tag.putInt(PROGRESS_ID, progress);
-        tag.putInt(ELAPSED_ID, elapsed);
-        tag.putInt(DURATION_ID, duration);
+        if (reaction == null || !isActive()) {
+            return;
+        }
+        tag.putInt(PROGRESS_ID, reaction.progress());
+        tag.putInt(ELAPSED_ID, reaction.elapsed());
+        tag.putInt(DURATION_ID, reaction.duration());
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        active = tag.getBoolean(ACTIVE_ID);
-        progress = Math.max(0, tag.getInt(PROGRESS_ID));
-        elapsed = Math.max(0, tag.getInt(ELAPSED_ID));
-        duration = Math.max(1, tag.getInt(DURATION_ID));
+        if (!tag.contains(PROGRESS_ID, Tag.TAG_INT)
+                || !tag.contains(ELAPSED_ID, Tag.TAG_INT)
+                || !tag.contains(DURATION_ID, Tag.TAG_INT)) {
+            reaction = null;
+            return;
+        }
+        reaction = new Reaction(
+                Math.max(0, tag.getInt(PROGRESS_ID)),
+                Math.max(0, tag.getInt(ELAPSED_ID)),
+                Math.max(1, tag.getInt(DURATION_ID)));
     }
 }

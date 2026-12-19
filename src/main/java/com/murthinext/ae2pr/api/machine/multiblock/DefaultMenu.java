@@ -39,8 +39,8 @@ final class DefaultMenu<E extends AbstractMultiblockControllerBlockEntity> exten
         if (modes.isEmpty()) {
             return null;
         }
-        int ordinal = data().get(DATA_MODE);
-        return ordinal >= 0 && ordinal < modes.size() ? modes.get(ordinal) : modes.get(0);
+        int index = data().get(DATA_MODE);
+        return index >= 0 && index < modes.size() ? modes.get(index) : modes.get(0);
     }
 
     @Override
@@ -60,7 +60,7 @@ final class DefaultMenu<E extends AbstractMultiblockControllerBlockEntity> exten
     @Override
     protected void writeExtraData(SimpleContainerData data) {
         if (!modes.isEmpty() && controller instanceof AbstractModeMultiblockControllerBlockEntity<?> machine) {
-            data.set(DATA_MODE, machine.getMode().ordinal());
+            data.set(DATA_MODE, modes.indexOf(machine.getMode()));
         }
     }
 }

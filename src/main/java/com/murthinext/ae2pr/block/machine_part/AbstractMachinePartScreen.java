@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.block.machine_part;
 
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.client.AutoTransferButton;
+import com.murthinext.ae2pr.api.machine.side.AutoTransfer;
 import com.murthinext.ae2pr.core.registry.ModGuide;
 import com.murthinext.nextui.client.GuiSidebar;
 import com.murthinext.nextui.client.GuiTooltips;
@@ -57,7 +58,7 @@ public abstract class AbstractMachinePartScreen<M extends AbstractContainerMenu>
         autoTransferButton = new AutoTransferButton(
                 toolbar.cellX(),
                 toolbar.cellY(1),
-                isOutput() ? AutoTransferButton.Type.PUSH : AutoTransferButton.Type.PULL,
+                isOutput() ? AutoTransfer.PUSH : AutoTransfer.PULL,
                 this::autoTransferEnabled,
                 () -> Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, 0));
         addRenderableWidget(autoTransferButton);
