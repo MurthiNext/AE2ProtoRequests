@@ -59,6 +59,12 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     public static final int BUTTON_WORK_SWITCH = 1;
     public static final int BUTTON_WORK_SWITCH_DELAYED = 2;
 
+    public enum DisplayState {
+        IDLE,
+        RUNNING,
+        PAUSED
+    }
+
     protected final T controller;
     private final MultiblockMachineDefinition<T> definition;
     protected final boolean clientSide;
@@ -150,7 +156,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
             data.set(DATA_ALLOCATED_CHANNELS, channels.allocated());
             setIntData(data, DATA_REQUIRED_CHANNELS_LO, channels.required());
             data.set(DATA_CHANNEL_CAPACITY, channels.capacity());
-            data.set(DATA_CHANNEL_SUPPLY, channels.supply().ordinal());
+            data.set(DATA_CHANNEL_SUPPLY, channels.supply().id());
             long power = (long) Math.min(Math.max(controller.getNetworkStoredPower(), 0), Long.MAX_VALUE);
             data.set(DATA_POWER_LO, (int) (power & 0xFFFFFFFFL));
             data.set(DATA_POWER_HI, (int) (power >>> 32));
@@ -189,6 +195,13 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
 
     public boolean isPauseAfterRound() {
         return (data.get(DATA_FLAGS) & FLAG_PAUSE_AFTER_ROUND) != 0;
+    }
+
+    public DisplayState getDisplayState() {
+        if (isRunning()) {
+            return DisplayState.RUNNING;
+        }
+        return isPaused() ? DisplayState.PAUSED : DisplayState.IDLE;
     }
 
     @Override

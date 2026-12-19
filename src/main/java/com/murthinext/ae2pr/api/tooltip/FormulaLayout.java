@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.tooltip;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.math.LatexFormula;
+import com.murthinext.ae2pr.api.math.LatexFormula.BinaryOp;
 import com.murthinext.ae2pr.api.math.LatexFormula.Expression;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,31 +68,23 @@ final class FormulaLayout {
             return delimit(group.open(), expression(group.content()), group.close());
         }
         if (expression instanceof LatexFormula.Unary unary) {
-            return row(text(unary.operator().equals("-") ? "−" : unary.operator()), operand(unary.operand(), 3));
+            return row(text(unary.operator().display()), operand(unary.operand(), 3));
         }
         if (expression instanceof LatexFormula.Binary binary) {
-            if (binary.operator().equals("^")) {
+            BinaryOp operator = binary.operator();
+            if (operator == BinaryOp.POW) {
                 return script(operand(binary.left(), 4), expression(binary.right()), true);
             }
-            int precedence = precedence(binary);
+            int precedence = operator.precedence();
             Box left = operand(binary.left(), precedence);
-            Box right = operand(
-                    binary.right(),
-                    precedence
-                            + (binary.operator().equals("-")
-                                            || binary.operator().equals("/")
-                                    ? 1
-                                    : 0));
+            Box right = operand(binary.right(), operator.rightPrecedence());
             if (binary.right() instanceof LatexFormula.Unary) {
                 right = delimit("(", expression(binary.right()), ")");
             }
-            String operator = switch (binary.operator()) {
-                case "*" -> " ⋅ ";
-                case "" -> binary.right() instanceof LatexFormula.Literal ? " ⋅ " : "";
-                case "-" -> " − ";
-                default -> " " + binary.operator() + " ";
-            };
-            return row(left, text(operator), right);
+            return row(
+                    left,
+                    text(operator.operatorText(binary.right() instanceof LatexFormula.Literal)),
+                    right);
         }
         if (expression instanceof LatexFormula.Fraction fraction) {
             Box top = expression(fraction.numerator());
@@ -173,8 +166,8 @@ final class FormulaLayout {
             return simpleInk(unary.operand());
         }
         if (expression instanceof LatexFormula.Binary binary
-                && !binary.operator().equals("^")
-                && !binary.operator().equals("/")) {
+                && binary.operator() != BinaryOp.POW
+                && binary.operator() != BinaryOp.DIV) {
             float left = simpleInk(binary.left());
             float right = simpleInk(binary.right());
             return Float.isNaN(left) || Float.isNaN(right) ? Float.NaN : Math.max(left, right);
@@ -189,12 +182,7 @@ final class FormulaLayout {
 
     private static int precedence(Expression expression) {
         if (expression instanceof LatexFormula.Binary binary) {
-            return switch (binary.operator()) {
-                case "+", "-" -> 1;
-                case "*", "/", "" -> 2;
-                case "^" -> 3;
-                default -> 4;
-            };
+            return binary.operator().precedence();
         }
         return expression instanceof LatexFormula.Unary ? 3 : 4;
     }

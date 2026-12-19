@@ -6,14 +6,11 @@ import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 
 enum OperatingMode implements MultiblockMode {
-    ETCHING(RecipeSpec.simple(200, workstationConstraints())),
-    CUTTING(RecipeSpec.simple(200, workstationConstraints()));
+    ETCHING,
+    CUTTING;
 
-    private final RecipeSpec<SimpleMultiblockRecipe> recipe;
-
-    OperatingMode(RecipeSpec<SimpleMultiblockRecipe> recipe) {
-        this.recipe = recipe;
-    }
+    private static final RecipeSpec<SimpleMultiblockRecipe> RECIPE =
+            RecipeSpec.simple(200, workstationConstraints());
 
     @Override
     public String machineId() {
@@ -22,7 +19,7 @@ enum OperatingMode implements MultiblockMode {
 
     @Override
     public RecipeSpec<SimpleMultiblockRecipe> recipe() {
-        return recipe;
+        return RECIPE;
     }
 
     private static RecipeConstraints workstationConstraints() {

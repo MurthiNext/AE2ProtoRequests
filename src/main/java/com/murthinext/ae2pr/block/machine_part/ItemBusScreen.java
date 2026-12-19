@@ -91,8 +91,7 @@ public class ItemBusScreen extends AbstractMachinePartScreen<ItemBusMenu> implem
                 graphics,
                 leftPos + MachinePartLayout.itemCenterX(storage != null, menu.getSlotCount()) - ARROW_WIDTH / 2,
                 topPos + ARROW_Y,
-                !menu.isOutputBus(),
-                true);
+                menu.isOutputBus() ? ArrowKind.ITEM_UP : ArrowKind.ITEM_DOWN);
         if (storage != null) {
             for (int tank = 0; tank < storage.getTankCount(); tank++) {
                 int x = tankX(storage, tank);

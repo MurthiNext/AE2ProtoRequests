@@ -104,6 +104,10 @@ public abstract class AbstractMachinePartScreen<M extends AbstractContainerMenu>
 
     protected void drawTankArrow(GuiGraphics graphics, int x, int y, boolean down) {
         int inner = TANK_WIDTH - 4;
-        drawArrow(graphics, x + 2 + (inner - ARROW_WIDTH) / 2, y + 4, down, false);
+        drawArrow(
+                graphics,
+                x + 2 + (inner - ARROW_WIDTH) / 2,
+                y + 4,
+                down ? ArrowKind.FLUID_DOWN : ArrowKind.FLUID_UP);
     }
 }

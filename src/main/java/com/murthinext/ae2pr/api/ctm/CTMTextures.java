@@ -28,17 +28,11 @@ public final class CTMTextures {
 
     private static final String BLOCK_PREFIX = "block/";
 
-    // 8×8 图集共 64 格，用前 47 格
-    public static final int TILE_47_GRID = 8;
-
-    // 4×4 图集共 16 格，一个面拆四象限
-    public static final int QUADRANT_GRID = 4;
-
-    // 底图 → 图集每边格数，0 表示只登记底图而不参与连接
-    private static final Map<ResourceLocation, Integer> GRIDS = new LinkedHashMap<>();
+    // 底图 → 图集布局
+    private static final Map<ResourceLocation, CTMLayout> LAYOUTS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, TextureAtlasSprite> BASES = new HashMap<>();
     private static final Map<ResourceLocation, TextureAtlasSprite> ATLASES = new HashMap<>();
-    private static final Map<ResourceLocation, Integer> GRIDS_BY_SPRITE = new HashMap<>();
+    private static final Map<ResourceLocation, CTMLayout> LAYOUTS_BY_SPRITE = new HashMap<>();
 
     private CTMTextures() {}
 
@@ -48,7 +42,7 @@ public final class CTMTextures {
     }
 
     public static void registerTile47(ResourceLocation base) {
-        GRIDS.putIfAbsent(base, TILE_47_GRID);
+        LAYOUTS.putIfAbsent(base, CTMLayout.TILE_47);
     }
 
     // 登记四象限连接底图
@@ -57,7 +51,7 @@ public final class CTMTextures {
     }
 
     public static void registerQuadrant(ResourceLocation base) {
-        GRIDS.putIfAbsent(base, QUADRANT_GRID);
+        LAYOUTS.putIfAbsent(base, CTMLayout.QUADRANT);
     }
 
     // 只登记底图，供换装时取用，不参与连接
@@ -66,7 +60,7 @@ public final class CTMTextures {
     }
 
     public static void registerSprite(ResourceLocation base) {
-        GRIDS.putIfAbsent(base, 0);
+        LAYOUTS.putIfAbsent(base, CTMLayout.SPRITE_ONLY);
     }
 
     public static ResourceLocation atlasId(ResourceLocation base) {
@@ -81,9 +75,9 @@ public final class CTMTextures {
     public static void stitch(TextureAtlas atlas) {
         BASES.clear();
         ATLASES.clear();
-        GRIDS_BY_SPRITE.clear();
+        LAYOUTS_BY_SPRITE.clear();
         List<ResourceLocation> missing = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, Integer> entry : GRIDS.entrySet()) {
+        for (Map.Entry<ResourceLocation, CTMLayout> entry : LAYOUTS.entrySet()) {
             ResourceLocation base = entry.getKey();
             TextureAtlasSprite baseSprite = spriteOrNull(atlas, base);
             if (baseSprite == null) {
@@ -91,8 +85,8 @@ public final class CTMTextures {
                 continue;
             }
             BASES.put(base, baseSprite);
-            int grid = entry.getValue();
-            if (grid == 0) {
+            CTMLayout layout = entry.getValue();
+            if (!layout.connected()) {
                 continue;
             }
             TextureAtlasSprite atlasSprite = spriteOrNull(atlas, atlasId(base));
@@ -101,7 +95,7 @@ public final class CTMTextures {
                 continue;
             }
             ATLASES.put(baseSprite.contents().name(), atlasSprite);
-            GRIDS_BY_SPRITE.put(baseSprite.contents().name(), grid);
+            LAYOUTS_BY_SPRITE.put(baseSprite.contents().name(), layout);
         }
         if (!missing.isEmpty()) {
             Log.LOGGER.warn("Connected texture atlas is missing, affected blocks will use plain textures: {}", missing);
@@ -134,8 +128,9 @@ public final class CTMTextures {
         return ATLASES.get(base.contents().name());
     }
 
-    // 该底图是否使用四象限图集，未登记连接图集时按 47-tile 处理
-    public static boolean isQuadrant(TextureAtlasSprite base) {
-        return GRIDS_BY_SPRITE.getOrDefault(base.contents().name(), TILE_47_GRID) == QUADRANT_GRID;
+    // 未登记或未成功拼接图集的底图返回 null
+    @Nullable
+    public static CTMLayout layoutFor(TextureAtlasSprite base) {
+        return LAYOUTS_BY_SPRITE.get(base.contents().name());
     }
 }

@@ -44,7 +44,7 @@ final class Screen extends AbstractSingleblockMachineScreen<Menu> {
         drawSlot(graphics, leftPos + TEMPLATE_SLOT_X, topPos + TEMPLATE_SLOT_Y);
         drawSlot(graphics, leftPos + INPUT_SLOT_X, topPos + INPUT_SLOT_Y);
         drawSlot(graphics, leftPos + OUTPUT_SLOT_X, topPos + OUTPUT_SLOT_Y);
-        drawArrow(graphics, leftPos + PRESS_ARROW_X, topPos + PRESS_ARROW_Y, true, true);
+        drawArrow(graphics, leftPos + PRESS_ARROW_X, topPos + PRESS_ARROW_Y, ArrowKind.ITEM_DOWN);
         Controller machine = menu.getMachine();
         float progress = machine != null ? machine.getWorkProgress(partialTick) : 0;
         PROGRESS_BAR.draw(graphics, leftPos + PROGRESS_X, topPos + PROGRESS_Y, progress);

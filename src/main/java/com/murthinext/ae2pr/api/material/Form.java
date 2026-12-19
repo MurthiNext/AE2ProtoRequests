@@ -8,32 +8,32 @@ import net.minecraft.world.item.Item;
 /**
  * 材料的形态模板：决定默认物品 ID、Forge 标签目录与每件物品对应的流体量。
  */
-public final class Form {
+public enum Form {
 
-    public static final Form INGOT = new Form("ingot", "ingots", 144);
-    public static final Form PLATE = new Form("plate", "plates", 144);
-    public static final Form DUST = new Form("dust", "dusts", 144);
-    public static final Form GEM = new Form("gem", "gems", 144);
-    public static final Form BLOCK = new Form("block", "storage_blocks", 1296);
+    INGOT("ingot", "ingots", 144),
+    PLATE("plate", "plates", 144),
+    DUST("dust", "dusts", 144),
+    GEM("gem", "gems", 144),
+    BLOCK("block", "storage_blocks", 1296);
 
     private static final String FORGE_NAMESPACE = "forge";
 
-    private final String name;
+    private final String suffix;
     private final String tagDirectory;
     private final int defaultAmountMb;
 
-    private Form(String name, String tagDirectory, int defaultAmountMb) {
-        this.name = name;
+    Form(String suffix, String tagDirectory, int defaultAmountMb) {
+        this.suffix = suffix;
         this.tagDirectory = tagDirectory;
         this.defaultAmountMb = defaultAmountMb;
     }
 
-    public String name() {
-        return name;
+    public String suffix() {
+        return suffix;
     }
 
     public String itemId(String materialId) {
-        return materialId + "_" + name;
+        return materialId + "_" + suffix;
     }
 
     public int defaultAmountMb() {

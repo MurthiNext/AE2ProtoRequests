@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 public final class QuadrantCTMMeshBuilder {
 
     // 图集每边的格数
-    public static final int GRID = CTMTextures.QUADRANT_GRID;
+    private static final int GRID = CTMLayout.QUADRANT.grid();
 
     private static final int STRIDE = 8;
     private static final int UV_OFFSET = 4;

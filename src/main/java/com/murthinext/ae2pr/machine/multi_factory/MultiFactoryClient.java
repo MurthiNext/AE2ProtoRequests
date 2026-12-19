@@ -25,9 +25,10 @@ public final class MultiFactoryClient {
                                         new MultiblockModeButton.ItemIcon(new ItemStack(AEBlocks.CHARGER.block())))),
                 controller -> MachineProcessingSounds.tick(
                         controller,
-                        controller.getMode() == OperatingMode.INSCRIBING
-                                ? MachineProcessingSounds.Type.MULTI_FACTORY_INSCRIBING
-                                : MachineProcessingSounds.Type.MULTI_FACTORY_CHARGING));
+                        switch (controller.getMode()) {
+                            case INSCRIBING -> MachineProcessingSounds.Type.MULTI_FACTORY_INSCRIBING;
+                            case CHARGING -> MachineProcessingSounds.Type.MULTI_FACTORY_CHARGING;
+                        }));
     }
 
     public static void registerRenderer(EntityRenderersEvent.RegisterRenderers event) {

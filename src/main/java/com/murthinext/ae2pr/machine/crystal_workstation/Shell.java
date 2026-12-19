@@ -29,7 +29,9 @@ final class Shell {
             int panelX,
             int panelY) {}
 
-    private record Snapshot(Map<BlockPos, Look> looks, BlockPos min, BlockPos max, int signature) {}
+    private record Signature(boolean formed, boolean mirrorSide, boolean mirrorFront, Direction facing) {}
+
+    private record Snapshot(Map<BlockPos, Look> looks, BlockPos min, BlockPos max, Signature signature) {}
 
     private static final Map<BlockPos, Snapshot> MACHINES = new HashMap<>();
     // 区块网格在后台线程构建，索引整体替换后以 volatile 发布
@@ -142,15 +144,15 @@ final class Shell {
         }
         BlockPos controllerPos = controller.getBlockPos();
         Snapshot previous = MACHINES.get(controllerPos);
-        int signature = signature(controller);
-        if (previous != null && previous.signature() == signature) {
+        Signature signature = signature(controller);
+        if (previous != null && previous.signature().equals(signature)) {
             return;
         }
         refresh(controllerPos, previous, controller, signature);
     }
 
     private static void refresh(
-            BlockPos controllerPos, @Nullable Snapshot previous, Controller controller, int signature) {
+            BlockPos controllerPos, @Nullable Snapshot previous, Controller controller, Signature signature) {
         Map<BlockPos, Look> looks = controller.isFormed() ? collect(controller) : Map.of();
         if (looks.isEmpty()) {
             if (previous == null) {
@@ -167,20 +169,12 @@ final class Shell {
         markDirty(previous, next);
     }
 
-    private static int signature(Controller controller) {
-        int signature = controller.isFormed() ? 1 : 0;
-        if (controller.isMirrorSide()) {
-            signature |= 2;
-        }
-        if (controller.isMirrorFront()) {
-            signature |= 4;
-        }
-        return signature
-                | controller
-                                .getBlockState()
-                                .getValue(MultiblockControllerBlock.FACING)
-                                .ordinal()
-                        << 3;
+    private static Signature signature(Controller controller) {
+        return new Signature(
+                controller.isFormed(),
+                controller.isMirrorSide(),
+                controller.isMirrorFront(),
+                controller.getBlockState().getValue(MultiblockControllerBlock.FACING));
     }
 
     private static Map<BlockPos, Look> collect(Controller controller) {
@@ -194,7 +188,7 @@ final class Shell {
         return looks;
     }
 
-    private static Snapshot snapshot(Map<BlockPos, Look> looks, int signature) {
+    private static Snapshot snapshot(Map<BlockPos, Look> looks, Signature signature) {
         int minX = Integer.MAX_VALUE;
         int minY = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
@@ -247,10 +241,11 @@ final class Shell {
             BlockEntity blockEntity = current.getBlockEntity(pos);
             Snapshot previous = MACHINES.get(pos);
             if (blockEntity instanceof Controller controller) {
-                if (controller.isFormed() && previous.signature() == signature(controller)) {
+                Signature signature = signature(controller);
+                if (controller.isFormed() && previous.signature().equals(signature)) {
                     continue;
                 }
-                refresh(pos, previous, controller, signature(controller));
+                refresh(pos, previous, controller, signature);
             } else {
                 remove(pos, previous);
             }

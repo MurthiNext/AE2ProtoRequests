@@ -39,6 +39,19 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
     private static final ResourceLocation ARROW_FLUID_DOWN = texture("components/arrow_fluid_down");
     private static final ResourceLocation ARROW_FLUID_UP = texture("components/arrow_fluid_up");
 
+    public enum ArrowKind {
+        ITEM_DOWN(ARROW_ITEM_DOWN),
+        ITEM_UP(ARROW_ITEM_UP),
+        FLUID_DOWN(ARROW_FLUID_DOWN),
+        FLUID_UP(ARROW_FLUID_UP);
+
+        private final ResourceLocation texture;
+
+        ArrowKind(ResourceLocation texture) {
+            this.texture = texture;
+        }
+    }
+
     @Nullable
     private GuideButton guideButton;
 
@@ -134,14 +147,8 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         GuiSlots.draw(graphics, x, y);
     }
 
-    protected void drawArrow(GuiGraphics graphics, int x, int y, boolean down, boolean item) {
-        ResourceLocation texture;
-        if (item) {
-            texture = down ? ARROW_ITEM_DOWN : ARROW_ITEM_UP;
-        } else {
-            texture = down ? ARROW_FLUID_DOWN : ARROW_FLUID_UP;
-        }
-        graphics.blit(texture, x, y, 0, 0.0F, 0.0F, ARROW_WIDTH, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
+    protected void drawArrow(GuiGraphics graphics, int x, int y, ArrowKind kind) {
+        graphics.blit(kind.texture, x, y, 0, 0.0F, 0.0F, ARROW_WIDTH, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
     }
 
     protected int toolbarButtons() {

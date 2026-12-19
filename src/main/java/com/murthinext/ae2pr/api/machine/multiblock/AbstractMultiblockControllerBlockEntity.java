@@ -916,20 +916,22 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
         MultiblockRecipe recipe = currentRecipe();
         boolean recipeBasis = recipe != null && recipe.getEnergyPerParallel() > 0;
-        double energyBase = recipeBasis ? recipe.getEnergyPerParallel() : 1;
+        MachineStats.EnergyMode energyMode = !usesRecipeEnergy()
+                ? MachineStats.EnergyMode.PASSIVE
+                : recipeBasis ? MachineStats.EnergyMode.RECIPE : MachineStats.EnergyMode.FIXED;
+        double energyBase = energyMode == MachineStats.EnergyMode.RECIPE ? recipe.getEnergyPerParallel() : 1;
         List<MachineStat.Source> energySources = new ArrayList<>();
         energySources.add(new MachineStat.Source(
                 Component.translatable("gui.ae2pr.multiblock.data.base"), energyBase, energyBase));
-        double energy = usesRecipeEnergy()
-                ? UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, energySources)
-                : energyBase;
+        double energy = energyMode == MachineStats.EnergyMode.PASSIVE
+                ? energyBase
+                : UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, energySources);
         return new MachineStats(
                 new MachineStat(speed, speedSources),
                 new MachineStat(energy / energyBase, energySources),
                 new MachineStat(parallel, parallelSources),
                 energyBase,
-                recipeBasis,
-                usesRecipeEnergy());
+                energyMode);
     }
 
     // 速度倍率封顶 INT MAX，单次作业至少 1 tick

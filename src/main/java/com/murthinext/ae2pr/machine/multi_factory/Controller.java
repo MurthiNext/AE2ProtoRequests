@@ -44,7 +44,7 @@ final class Controller extends AbstractModeMultiblockControllerBlockEntity<Opera
         List<? extends Recipe<?>> all =
                 (List<? extends Recipe<?>>) (List<?>) manager.getAllRecipesFor((RecipeType) mode.recipeType());
         for (Recipe<?> recipe : all) {
-            RecipeAdapter adapter = RecipeAdapter.wrap(recipe, mode);
+            RecipeAdapter adapter = mode.adapt(recipe);
             if (adapter != null) {
                 wrapped.add(adapter);
             }
@@ -62,7 +62,7 @@ final class Controller extends AbstractModeMultiblockControllerBlockEntity<Opera
         if (level == null) {
             return null;
         }
-        return RecipeAdapter.wrap(level.getRecipeManager().byKey(id).orElse(null), getMode());
+        return getMode().adapt(level.getRecipeManager().byKey(id).orElse(null));
     }
 
     @Override

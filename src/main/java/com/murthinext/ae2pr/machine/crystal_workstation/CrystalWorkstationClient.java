@@ -39,9 +39,10 @@ public final class CrystalWorkstationClient {
                     Shell.update(controller);
                     MachineProcessingSounds.tick(
                             controller,
-                            controller.getMode() == OperatingMode.ETCHING
-                                    ? MachineProcessingSounds.Type.CRYSTAL_WORKSTATION_ETCHING
-                                    : MachineProcessingSounds.Type.CRYSTAL_WORKSTATION_CUTTING);
+                            switch (controller.getMode()) {
+                                case ETCHING -> MachineProcessingSounds.Type.CRYSTAL_WORKSTATION_ETCHING;
+                                case CUTTING -> MachineProcessingSounds.Type.CRYSTAL_WORKSTATION_CUTTING;
+                            });
                 });
     }
 

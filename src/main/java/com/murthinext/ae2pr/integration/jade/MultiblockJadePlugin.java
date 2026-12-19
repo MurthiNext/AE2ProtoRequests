@@ -143,7 +143,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
             data.putBoolean(KEY_FORMED, state.formed());
             data.putBoolean(KEY_NETWORK_CONNECTED, state.networkConnected());
             data.putByte(
-                    KEY_CHANNEL_SUPPLY, (byte) base.getChannelStatus().supply().ordinal());
+                    KEY_CHANNEL_SUPPLY, (byte) base.getChannelStatus().supply().id());
             data.putInt(KEY_ELAPSED, state.elapsed());
             data.putInt(KEY_DURATION, state.duration());
             if (!state.item().isEmpty()) {

@@ -19,7 +19,7 @@ public record LatexFormula(String source, Expression expression) {
         text = text.replaceFirst("^\\s*f\\s*\\(\\s*x\\s*\\)\\s*=\\s*", "");
         Parser parser = new Parser(text);
         Expression expression = parser.expression();
-        if (!parser.token.isEmpty()) {
+        if (!parser.atEnd()) {
             throw parser.error("Unexpected token");
         }
         return new LatexFormula(source, expression);
@@ -47,14 +47,89 @@ public record LatexFormula(String source, Expression expression) {
         }
     }
 
-    public record Unary(String operator, Expression operand) implements Expression {
-        @Override
-        public double evaluate(double x) {
-            return operator.equals("-") ? -operand.evaluate(x) : operand.evaluate(x);
+    public enum UnaryOp {
+        PLUS("+", "+"),
+        MINUS("-", "−");
+
+        private final String symbol;
+        private final String display;
+
+        UnaryOp(String symbol, String display) {
+            this.symbol = symbol;
+            this.display = display;
+        }
+
+        public String symbol() {
+            return symbol;
+        }
+
+        public String display() {
+            return display;
+        }
+
+        public double apply(double value) {
+            return switch (this) {
+                case PLUS -> value;
+                case MINUS -> -value;
+            };
         }
     }
 
-    public record Binary(String operator, Expression left, Expression right) implements Expression {
+    public enum BinaryOp {
+        ADD("+", "+", 1, 0),
+        SUB("-", "−", 1, 1),
+        MUL("*", "⋅", 2, 0),
+        IMPLICIT_MUL("", "⋅", 2, 0),
+        DIV("/", "/", 2, 1),
+        POW("^", "^", 3, 0);
+
+        private final String symbol;
+        private final String layout;
+        private final int precedence;
+        private final int rightPrecedenceOffset;
+
+        BinaryOp(String symbol, String layout, int precedence, int rightPrecedenceOffset) {
+            this.symbol = symbol;
+            this.layout = layout;
+            this.precedence = precedence;
+            this.rightPrecedenceOffset = rightPrecedenceOffset;
+        }
+
+        public String symbol() {
+            return symbol;
+        }
+
+        public int precedence() {
+            return precedence;
+        }
+
+        public int rightPrecedence() {
+            return precedence + rightPrecedenceOffset;
+        }
+
+        public double apply(double a, double b) {
+            return switch (this) {
+                case ADD -> a + b;
+                case SUB -> a - b;
+                case MUL, IMPLICIT_MUL -> a * b;
+                case DIV -> a / b;
+                case POW -> Math.pow(a, b);
+            };
+        }
+
+        public String operatorText(boolean rightLiteral) {
+            return this == IMPLICIT_MUL && !rightLiteral ? "" : " " + layout + " ";
+        }
+    }
+
+    public record Unary(UnaryOp operator, Expression operand) implements Expression {
+        @Override
+        public double evaluate(double x) {
+            return operator.apply(operand.evaluate(x));
+        }
+    }
+
+    public record Binary(BinaryOp operator, Expression left, Expression right) implements Expression {
         @Override
         public double evaluate(double x) {
             double a = left.evaluate(x);
@@ -62,14 +137,7 @@ public record LatexFormula(String source, Expression expression) {
             if (!Double.isFinite(a) || !Double.isFinite(b)) {
                 return Double.NaN;
             }
-            return switch (operator) {
-                case "+" -> a + b;
-                case "-" -> a - b;
-                case "*", "" -> a * b;
-                case "/" -> a / b;
-                case "^" -> Math.pow(a, b);
-                default -> throw new IllegalStateException("Unknown operator: " + operator);
-            };
+            return operator.apply(a, b);
         }
     }
 
@@ -160,6 +228,8 @@ public record LatexFormula(String source, Expression expression) {
     }
 
     private static final class Parser {
+        private static final String EOF = "";
+
         private final String text;
         private int position;
         private int depth;
@@ -170,12 +240,16 @@ public record LatexFormula(String source, Expression expression) {
             next();
         }
 
+        private boolean atEnd() {
+            return token.equals(EOF);
+        }
+
         private IllegalArgumentException error(String message) {
             return new IllegalArgumentException(message + " at " + position + ": " + token);
         }
 
         private void next() {
-            token = "";
+            token = EOF;
             while (position < text.length()) {
                 while (position < text.length() && Character.isWhitespace(text.charAt(position))) {
                     position++;
@@ -195,7 +269,7 @@ public record LatexFormula(String source, Expression expression) {
                     token = text.substring(start, position);
                     if (List.of("\\left", "\\right", "\\,", "\\;", "\\!", "\\quad", "\\qquad")
                             .contains(token)) {
-                        token = "";
+                        token = EOF;
                         continue;
                     }
                     token = switch (token) {
@@ -234,7 +308,7 @@ public record LatexFormula(String source, Expression expression) {
         private Expression expression() {
             Expression result = product();
             while (token.equals("+") || token.equals("-")) {
-                String operator = token;
+                BinaryOp operator = token.equals("+") ? BinaryOp.ADD : BinaryOp.SUB;
                 next();
                 result = new Binary(operator, result, product());
             }
@@ -245,11 +319,11 @@ public record LatexFormula(String source, Expression expression) {
             Expression result = unary();
             while (true) {
                 if (token.equals("*") || token.equals("/")) {
-                    String operator = token;
+                    BinaryOp operator = token.equals("*") ? BinaryOp.MUL : BinaryOp.DIV;
                     next();
                     result = new Binary(operator, result, unary());
                 } else if (startsAtom()) {
-                    result = new Binary("", result, unary());
+                    result = new Binary(BinaryOp.IMPLICIT_MUL, result, unary());
                 } else {
                     return result;
                 }
@@ -257,7 +331,7 @@ public record LatexFormula(String source, Expression expression) {
         }
 
         private boolean startsAtom() {
-            return !token.isEmpty()
+            return !atEnd()
                     && (Character.isDigit(token.charAt(0))
                             || token.charAt(0) == '.'
                             || token.equals("x")
@@ -274,13 +348,13 @@ public record LatexFormula(String source, Expression expression) {
             }
             try {
                 if (token.equals("+") || token.equals("-")) {
-                    String operator = token;
+                    UnaryOp operator = token.equals("+") ? UnaryOp.PLUS : UnaryOp.MINUS;
                     next();
                     return new Unary(operator, unary());
                 }
                 Expression result = atom();
                 if (take("^")) {
-                    result = new Binary("^", result, unary());
+                    result = new Binary(BinaryOp.POW, result, unary());
                 }
                 return result;
             } finally {
@@ -331,7 +405,7 @@ public record LatexFormula(String source, Expression expression) {
                 if (name.equals("operatorname")) {
                     require("{");
                     StringBuilder identifier = new StringBuilder();
-                    while (!token.equals("}") && !token.isEmpty()) {
+                    while (!token.equals("}") && !atEnd()) {
                         identifier.append(token);
                         next();
                     }

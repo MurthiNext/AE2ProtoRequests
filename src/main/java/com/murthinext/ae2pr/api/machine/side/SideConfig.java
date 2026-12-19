@@ -104,17 +104,15 @@ public final class SideConfig {
 
     public void writeToStream(FriendlyByteBuf buffer) {
         for (Direction dir : Direction.values()) {
-            buffer.writeByte(get(dir).ordinal());
+            buffer.writeByte(get(dir).id());
         }
         buffer.writeBoolean(autoPull);
         buffer.writeBoolean(autoPush);
     }
 
     public void readFromStream(FriendlyByteBuf buffer) {
-        SideMode[] values = SideMode.values();
         for (Direction dir : Direction.values()) {
-            int ordinal = buffer.readUnsignedByte();
-            modes.put(dir, ordinal < values.length ? values[ordinal] : SideMode.INPUT);
+            modes.put(dir, SideMode.byId(buffer.readUnsignedByte()));
         }
         autoPull = buffer.readBoolean();
         autoPush = buffer.readBoolean();

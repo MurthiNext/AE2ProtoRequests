@@ -125,7 +125,7 @@ public class MaterialRecipeProvider extends RecipeProvider {
 
         ShapedRecipeBuilder packer = ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockItem)
                 .define('A', unitTag)
-                .unlockedBy("has_" + unitForm.form().name(), has(unitTag));
+                .unlockedBy("has_" + unitForm.form().suffix(), has(unitTag));
         if (itemsPerBlock == 4) {
             packer.pattern("AA").pattern("AA");
         } else {
@@ -171,7 +171,7 @@ public class MaterialRecipeProvider extends RecipeProvider {
         public ResourceLocation getId() {
             String fluid = material.fluid().orElseThrow().id();
             return MatterPhaseTransformer.MELTING.recipeId(
-                    fluid + "_from_" + form.form().name());
+                    fluid + "_from_" + form.form().suffix());
         }
 
         @Override

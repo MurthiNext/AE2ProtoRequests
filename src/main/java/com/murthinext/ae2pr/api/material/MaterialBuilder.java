@@ -249,7 +249,7 @@ public final class MaterialBuilder {
         ensureNotRegistered();
         if (forms.putIfAbsent(form.form(), form) != null) {
             throw new IllegalArgumentException(
-                    "Duplicate material form %s for %s".formatted(form.form().name(), id));
+                    "Duplicate material form %s for %s".formatted(form.form().suffix(), id));
         }
         return this;
     }

@@ -247,9 +247,18 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         return x < 0.5F ? 4 * x * x * x : 1 - (float) Math.pow(-2 * x + 2, 3) / 2;
     }
 
+    private static WorkState parseState(String name) {
+        for (WorkState candidate : WorkState.values()) {
+            if (candidate.name().equals(name)) {
+                return candidate;
+            }
+        }
+        return WorkState.IDLE;
+    }
+
     @Override
     protected void saveMachineData(CompoundTag tag) {
-        tag.putByte(TAG_STATE, (byte) state.ordinal());
+        tag.putString(TAG_STATE, state.name());
         tag.putLong(TAG_WORK_START, workStart);
         tag.putInt(TAG_CHARGE_TICKS, chargeTicks);
         tag.putInt(TAG_PRESS_TICKS, pressTicks);
@@ -259,8 +268,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     @Override
     protected void loadMachineData(CompoundTag tag) {
         if (tag.contains(TAG_STATE)) {
-            int ordinal = tag.getByte(TAG_STATE);
-            state = ordinal >= 0 && ordinal < WorkState.values().length ? WorkState.values()[ordinal] : WorkState.IDLE;
+            state = parseState(tag.getString(TAG_STATE));
         }
         workStart = tag.getLong(TAG_WORK_START);
         chargeTicks = tag.contains(TAG_CHARGE_TICKS) ? tag.getInt(TAG_CHARGE_TICKS) : CHARGE_TICKS;
@@ -270,7 +278,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
 
     @Override
     protected void writeMachineStream(FriendlyByteBuf data) {
-        data.writeByte(state.ordinal());
+        data.writeUtf(state.name());
         data.writeVarLong(workStart);
         data.writeVarInt(chargeTicks);
         data.writeVarInt(pressTicks);
@@ -279,7 +287,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
 
     @Override
     protected void readMachineStream(FriendlyByteBuf data) {
-        state = WorkState.values()[data.readByte()];
+        state = parseState(data.readUtf());
         workStart = data.readVarLong();
         chargeTicks = data.readVarInt();
         pressTicks = data.readVarInt();

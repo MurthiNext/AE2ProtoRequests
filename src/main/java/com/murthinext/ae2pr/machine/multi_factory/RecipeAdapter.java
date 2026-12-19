@@ -13,8 +13,6 @@ import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import org.jetbrains.annotations.Nullable;
 
 // 通式加工厂配方包装器：直接适配 AE2 原生压印与充能配方
 final class RecipeAdapter implements MultiblockRecipe {
@@ -31,33 +29,23 @@ final class RecipeAdapter implements MultiblockRecipe {
         this.itemOutputs = List.of(ItemOutput.certain(output));
     }
 
-    // 不匹配当前模式或非 AE2 配方时返回 null
-    @Nullable
-    static RecipeAdapter wrap(@Nullable Recipe<?> recipe, OperatingMode mode) {
-        if (recipe instanceof InscriberRecipe inscriber) {
-            if (mode != OperatingMode.INSCRIBING) {
-                return null;
-            }
-            List<ItemInput> inputs = new ArrayList<>(3);
-            inputs.add(new ItemInput(inscriber.getMiddleInput(), 1, false));
-            // PRESS 的模具随并行消耗，直接作为原料；INSCRIBE 仅需模具存在
-            boolean press = inscriber.getProcessType() == InscriberProcessType.PRESS;
-            addOptional(inputs, inscriber.getTopOptional(), press);
-            addOptional(inputs, inscriber.getBottomOptional(), press);
-            return new RecipeAdapter(
-                    inscriber.getId(), mode, inputs, inscriber.getResultItem().copy());
-        }
-        if (recipe instanceof ChargerRecipe charger) {
-            if (mode != OperatingMode.CHARGING) {
-                return null;
-            }
-            return new RecipeAdapter(
-                    charger.getId(),
-                    mode,
-                    List.of(new ItemInput(charger.getIngredient(), 1, false)),
-                    charger.getResultItem());
-        }
-        return null;
+    static RecipeAdapter inscribing(OperatingMode mode, InscriberRecipe inscriber) {
+        List<ItemInput> inputs = new ArrayList<>(3);
+        inputs.add(new ItemInput(inscriber.getMiddleInput(), 1, false));
+        // PRESS 的模具随并行消耗，直接作为原料；INSCRIBE 仅需模具存在
+        boolean press = inscriber.getProcessType() == InscriberProcessType.PRESS;
+        addOptional(inputs, inscriber.getTopOptional(), press);
+        addOptional(inputs, inscriber.getBottomOptional(), press);
+        return new RecipeAdapter(
+                inscriber.getId(), mode, inputs, inscriber.getResultItem().copy());
+    }
+
+    static RecipeAdapter charging(OperatingMode mode, ChargerRecipe charger) {
+        return new RecipeAdapter(
+                charger.getId(),
+                mode,
+                List.of(new ItemInput(charger.getIngredient(), 1, false)),
+                charger.getResultItem());
     }
 
     private static void addOptional(List<ItemInput> target, Ingredient ingredient, boolean press) {

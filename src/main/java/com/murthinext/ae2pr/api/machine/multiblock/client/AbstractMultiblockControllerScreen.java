@@ -240,7 +240,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     }
 
     private Component dataText(MachineStats stats, int row) {
-        String value = row == 1 && !stats.recipeEnergy()
+        String value = row == 1 && stats.energyMode() == MachineStats.EnergyMode.PASSIVE
                 ? Component.translatable("gui.ae2pr.multiblock.data.not_applicable")
                         .getString()
                 : formatStat(stat(stats, row).value(), row != 2);
@@ -278,7 +278,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             }
             List<Component> lines = new ArrayList<>();
             lines.add(text);
-            if (row != 1 || stats.recipeEnergy()) {
+            if (row != 1 || stats.energyMode() != MachineStats.EnergyMode.PASSIVE) {
                 double scale = row == 1 ? stats.energyBase() : 1;
                 for (MachineStat.Source source : stat(stats, row).sources()) {
                     String before = formatStat(source.before() / scale, row != 2);
@@ -292,11 +292,11 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
                 }
             }
             if (row == 1) {
-                if (!stats.recipeEnergy()) {
-                    lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.passive"));
-                } else if (stats.recipeBasis()) {
-                    lines.add(Component.translatable(
+                switch (stats.energyMode()) {
+                    case PASSIVE -> lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.passive"));
+                    case RECIPE -> lines.add(Component.translatable(
                             "gui.ae2pr.multiblock.data.energy.recipe", AmountText.exact(stats.energyBase(), 2)));
+                    case FIXED -> {}
                 }
             }
             GuiTooltips.render(graphics, font, lines, mouseX, mouseY);
@@ -370,17 +370,19 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     }
 
     private String statusKey() {
-        if (menu.isRunning()) {
-            return "gui.ae2pr.multiblock.status.running";
-        }
-        return menu.isPaused() ? "gui.ae2pr.multiblock.status.paused" : "gui.ae2pr.multiblock.status.idle";
+        return switch (menu.getDisplayState()) {
+            case RUNNING -> "gui.ae2pr.multiblock.status.running";
+            case PAUSED -> "gui.ae2pr.multiblock.status.paused";
+            case IDLE -> "gui.ae2pr.multiblock.status.idle";
+        };
     }
 
     private int jobColor() {
-        if (menu.isRunning()) {
-            return COLOR_RUNNING;
-        }
-        return menu.isPaused() ? COLOR_PAUSED : COLOR_GRAY;
+        return switch (menu.getDisplayState()) {
+            case RUNNING -> COLOR_RUNNING;
+            case PAUSED -> COLOR_PAUSED;
+            case IDLE -> COLOR_GRAY;
+        };
     }
 
     @Override

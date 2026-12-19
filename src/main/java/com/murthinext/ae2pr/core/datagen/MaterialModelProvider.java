@@ -49,7 +49,7 @@ public final class MaterialModelProvider extends ItemModelProvider {
     }
 
     private void registerMaterialModel(Material material, Form form) {
-        ResourceLocation parent = modLoc("item/material_sets/" + material.modelSet(form) + "/" + form.name());
+        ResourceLocation parent = modLoc("item/material_sets/" + material.modelSet(form) + "/" + form.suffix());
         ItemModelBuilder builder = withExistingParent(form.itemId(material.id()), parent);
         List<ResourceLocation> layers = material.extraLayers(form);
         if (!layers.isEmpty()) {

@@ -14,7 +14,7 @@ public final class CTMMeshBuilder {
 
     private static final int STRIDE = 8;
     private static final int UV_OFFSET = 4;
-    private static final int GRID = CTMTextures.TILE_47_GRID;
+    private static final int GRID = CTMLayout.TILE_47.grid();
     private static final float EPS = 1.0E-4F;
 
     private static final int[] VALID_CORNERS = {0, 0, 0, 0, 0, 1, 2, 3, 0, 4, 8, 12, 0, 5, 10, 15};
@@ -29,13 +29,16 @@ public final class CTMMeshBuilder {
         int positionHash = Long.hashCode(Mth.getSeed(pos.getX(), pos.getY(), pos.getZ()));
         for (BakedQuad quad : quads) {
             TextureAtlasSprite base = quad.getSprite();
+            CTMLayout layout = CTMTextures.layoutFor(base);
             TextureAtlasSprite atlas = CTMTextures.atlasFor(base);
-            if (atlas == null) {
+            if (layout == null || atlas == null) {
                 result.add(quad);
-            } else if (CTMTextures.isQuadrant(base)) {
-                result.addAll(QuadrantCTMMeshBuilder.build(quad, base, atlas, worldMask));
-            } else {
-                result.add(rewriteTile(quad, base, atlas, worldMask, positionHash));
+                continue;
+            }
+            switch (layout) {
+                case QUADRANT -> result.addAll(QuadrantCTMMeshBuilder.build(quad, base, atlas, worldMask));
+                case TILE_47 -> result.add(rewriteTile(quad, base, atlas, worldMask, positionHash));
+                case SPRITE_ONLY -> result.add(quad);
             }
         }
         return result;
