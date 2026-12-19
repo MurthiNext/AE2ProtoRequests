@@ -13,19 +13,23 @@ public enum RelativeDirection {
     FRONT,
     BACK;
 
-    public Direction getFacing(Direction front, Direction up, boolean flipSide, boolean flipFront) {
+    public Direction getFacing(Direction front, Direction up, Mirror mirror) {
         return switch (this) {
             case UP -> up;
             case DOWN -> up.getOpposite();
-            case LEFT -> flipSide ? front.getClockWise() : front.getCounterClockWise();
-            case RIGHT -> flipSide ? front.getCounterClockWise() : front.getClockWise();
-            case FRONT -> flipFront ? front.getOpposite() : front;
-            case BACK -> flipFront ? front : front.getOpposite();
+            case LEFT -> mirror.side() ? front.getClockWise() : front.getCounterClockWise();
+            case RIGHT -> mirror.side() ? front.getCounterClockWise() : front.getClockWise();
+            case FRONT -> mirror.front() ? front.getOpposite() : front;
+            case BACK -> mirror.front() ? front : front.getOpposite();
         };
     }
 
-    public Comparator<BlockPos> getPosComparator(Direction front, Direction up, boolean flipSide, boolean flipFront) {
-        Direction facing = getFacing(front, up, flipSide, flipFront);
+    public Direction getFacing(Direction front, Direction up, boolean flipSide, boolean flipFront) {
+        return getFacing(front, up, Mirror.of(flipSide, flipFront));
+    }
+
+    public Comparator<BlockPos> getPosComparator(Direction front, Direction up, Mirror mirror) {
+        Direction facing = getFacing(front, up, mirror);
         return switch (facing) {
             case UP -> Comparator.comparingInt(BlockPos::getY);
             case DOWN -> Comparator.comparingInt(pos -> -pos.getY());
@@ -34,6 +38,11 @@ public enum RelativeDirection {
             case SOUTH -> Comparator.comparingInt(BlockPos::getZ);
             case NORTH -> Comparator.comparingInt(pos -> -pos.getZ());
         };
+    }
+
+    public Comparator<BlockPos> getPosComparator(
+            Direction front, Direction up, boolean flipSide, boolean flipFront) {
+        return getPosComparator(front, up, Mirror.of(flipSide, flipFront));
     }
 
     int axisIndex() {

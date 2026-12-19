@@ -15,15 +15,15 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     Direction getFlowDirection() {
-        return Structure.flowDirection(getFacing(), mirrorFront);
+        return Structure.flowDirection(getFacing(), mirror.front());
     }
 
     Direction getSideDirection() {
-        return Structure.sideDirection(getFacing(), mirrorSide);
+        return Structure.sideDirection(getFacing(), mirror.side());
     }
 
     List<BlockPos> getWaterCells() {
-        return Structure.waterCells(worldPosition, getFacing(), mirrorSide, mirrorFront);
+        return Structure.waterCells(worldPosition, getFacing(), mirror.side(), mirror.front());
     }
 
     @Override

@@ -13,7 +13,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     BlockPos getBuddingQuartzPos() {
-        return Structure.buddingQuartzPos(worldPosition, getFacing(), mirrorSide, mirrorFront);
+        return Structure.buddingQuartzPos(worldPosition, getFacing(), mirror.side(), mirror.front());
     }
 
     @Override

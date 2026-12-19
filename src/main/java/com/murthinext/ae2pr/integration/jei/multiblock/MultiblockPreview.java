@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
@@ -37,7 +38,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
 
     // 预览统一按未镜像、朝向北方的可成型姿态摆放
     private static final StructureOrientation ORIENTATION =
-            new StructureOrientation(Direction.NORTH, Direction.UP, false, false);
+            new StructureOrientation(Direction.NORTH, Direction.UP, Mirror.NONE);
 
     public record Cell(BlockPos pos, StructurePredicate predicate, List<Block> candidates) {}
 
@@ -63,7 +64,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
         states.clear();
         List<Cell> result = new ArrayList<>();
         for (MultiblockPattern.PatternCell cell :
-                pattern.patternCells(BlockPos.ZERO, Direction.NORTH, Direction.UP, false, false, this.repeatSlices)) {
+                pattern.patternCells(BlockPos.ZERO, Direction.NORTH, Direction.UP, Mirror.NONE, this.repeatSlices)) {
             StructurePredicate predicate = pattern.predicate(cell.symbol());
             List<Block> blocks = candidates.computeIfAbsent(
                     predicate,

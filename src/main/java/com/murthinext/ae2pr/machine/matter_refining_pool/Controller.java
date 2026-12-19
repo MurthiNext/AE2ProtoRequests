@@ -13,6 +13,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     @Override
     public BlockPos getCorePos() {
-        return Structure.corePos(worldPosition, getFacing(), mirrorSide, mirrorFront);
+        return Structure.corePos(worldPosition, getFacing(), mirror.side(), mirror.front());
     }
 }

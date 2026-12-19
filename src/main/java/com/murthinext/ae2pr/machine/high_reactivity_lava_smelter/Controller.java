@@ -125,7 +125,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         if (level == null || !isFormed()) {
             return;
         }
-        AABB cavity = Structure.cavityAabb(worldPosition, getFacing(), mirrorSide, mirrorFront);
+        AABB cavity = Structure.cavityAabb(worldPosition, getFacing(), mirror.side(), mirror.front());
         float damage = LAVA_DAMAGE * (durability > 0 ? 4.0F : 2.0F);
         for (Player player : level.getEntitiesOfClass(Player.class, cavity)) {
             if (!player.fireImmune()) {

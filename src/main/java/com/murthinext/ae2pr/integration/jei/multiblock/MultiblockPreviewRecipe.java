@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.integration.jei.multiblock;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
@@ -44,7 +45,7 @@ public record MultiblockPreviewRecipe(
 
     public List<ItemStack> ingredients() {
         return pattern
-                .patternCells(BlockPos.ZERO, Direction.NORTH, Direction.UP, false, false, pattern.minRepeatSlices())
+                .patternCells(BlockPos.ZERO, Direction.NORTH, Direction.UP, Mirror.NONE, pattern.minRepeatSlices())
                 .stream()
                 .map(cell -> pattern.predicate(cell.symbol()))
                 .distinct()
@@ -58,7 +59,7 @@ public record MultiblockPreviewRecipe(
     public List<ItemStack> defaultMaterials() {
         Map<Block, Integer> totals = new LinkedHashMap<>();
         for (MultiblockPattern.PatternCell cell : pattern.patternCells(
-                BlockPos.ZERO, Direction.NORTH, Direction.UP, false, false, pattern.minRepeatSlices())) {
+                BlockPos.ZERO, Direction.NORTH, Direction.UP, Mirror.NONE, pattern.minRepeatSlices())) {
             List<Block> candidates = pattern.predicate(cell.symbol()).previewBlocks();
             if (!candidates.isEmpty() && candidates.get(0).asItem() != Items.AIR) {
                 totals.merge(candidates.get(0), 1, Integer::sum);

@@ -20,6 +20,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.machine.multiblock.port.PartInventory;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.multiblock.StructureValidator;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
@@ -162,8 +163,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     @Nullable
     private MachinePart.NetworkPart networkAccessHatch;
 
-    protected boolean mirrorSide;
-    protected boolean mirrorFront;
+    protected Mirror mirror = Mirror.NONE;
 
     // 上一次成型时覆盖的方块
     private List<BlockPos> formedCells = List.of();
@@ -1071,10 +1071,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             cancelJob();
         }
         onStructureChanged(result);
-        boolean mirrorChanged = mirrorSide != result.mirrorSide() || mirrorFront != result.mirrorFront();
+        boolean mirrorChanged = mirror != result.mirror();
         if (result.formed()) {
-            mirrorSide = result.mirrorSide();
-            mirrorFront = result.mirrorFront();
+            mirror = result.mirror();
         }
         refreshParts(result);
         onPartsRefreshed(result, wasFormed);
@@ -1111,7 +1110,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         List<BlockPos> cells = new ArrayList<>(result.cells());
         cells.sort(structureFacade
                 .pattern()
-                .posComparator(getFacing(), Direction.UP, result.mirrorSide(), result.mirrorFront()));
+                .posComparator(getFacing(), Direction.UP, result.mirror()));
         for (BlockPos pos : cells) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (!(entity instanceof MachinePart part)) {
@@ -1257,8 +1256,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         // 部件位置仅服务端撤销外观时使用，不同步到客户端
         tag.remove(FORMED_CELLS_ID);
         tag.remove(ME_OUTPUT_QUEUE);
-        tag.putBoolean(MIRROR_SIDE_ID, mirrorSide);
-        tag.putBoolean(MIRROR_FRONT_ID, mirrorFront);
+        tag.putBoolean(MIRROR_SIDE_ID, mirror.side());
+        tag.putBoolean(MIRROR_FRONT_ID, mirror.front());
         return tag;
     }
 
@@ -1281,8 +1280,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        tag.putBoolean(MIRROR_SIDE_ID, mirrorSide);
-        tag.putBoolean(MIRROR_FRONT_ID, mirrorFront);
+        tag.putBoolean(MIRROR_SIDE_ID, mirror.side());
+        tag.putBoolean(MIRROR_FRONT_ID, mirror.front());
         tag.putLongArray(
                 FORMED_CELLS_ID,
                 formedCells.stream().mapToLong(BlockPos::asLong).toArray());
@@ -1329,8 +1328,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        mirrorSide = tag.getBoolean(MIRROR_SIDE_ID);
-        mirrorFront = tag.getBoolean(MIRROR_FRONT_ID);
+        mirror = Mirror.of(tag.getBoolean(MIRROR_SIDE_ID), tag.getBoolean(MIRROR_FRONT_ID));
         long[] cells = tag.getLongArray(FORMED_CELLS_ID);
         List<BlockPos> loadedCells = new ArrayList<>(cells.length);
         for (long packed : cells) {
@@ -1438,11 +1436,15 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return output;
     }
 
+    public Mirror getMirror() {
+        return mirror;
+    }
+
     public boolean isMirrorSide() {
-        return mirrorSide;
+        return mirror.side();
     }
 
     public boolean isMirrorFront() {
-        return mirrorFront;
+        return mirror.front();
     }
 }

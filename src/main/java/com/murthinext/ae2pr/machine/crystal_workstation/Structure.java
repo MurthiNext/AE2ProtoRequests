@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MachinePartFacade;
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
@@ -70,7 +71,11 @@ final class Structure extends AbstractStructureFacade {
         Direction side = sideAxis(facing, mirrorSide, mirrorFront);
         Direction depth = depthAxis(facing, mirrorSide, mirrorFront);
         List<MultiblockPattern.PatternCell> cells = PATTERN.patternCells(
-                controllerPos, facing, Direction.UP, mirrorSide, mirrorFront, PATTERN.minRepeatSlices());
+                controllerPos,
+                facing,
+                Direction.UP,
+                Mirror.of(mirrorSide, mirrorFront),
+                PATTERN.minRepeatSlices());
         MultiblockPattern.PatternCell core = null;
         for (MultiblockPattern.PatternCell cell : cells) {
             if (cell.symbol() == 'G') {

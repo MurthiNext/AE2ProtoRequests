@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -52,7 +53,7 @@ final class DataFlow extends RenderStateShard {
         Direction front = Direction.NORTH;
         BlockPos floor = Structure.floorCenter(origin, front, false);
         Set<BlockPos> occupied = new HashSet<>();
-        for (var cell : Structure.PATTERN.patternCells(origin, front, Direction.UP, false, false, 0)) {
+        for (var cell : Structure.PATTERN.patternCells(origin, front, Direction.UP, Mirror.NONE, 0)) {
             if (cell.row() > 0 && cell.row() < Structure.PLANE_SEPARATION) {
                 occupied.add(
                         new BlockPos(cell.pos().getX(), floor.getY(), cell.pos().getZ()));

@@ -16,6 +16,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -69,10 +70,14 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     private int recalcCounter;
     private int visualSyncCooldown;
     private double lastSyncedFillRatio = -1.0;
-    private boolean providerEvicted;
-    private boolean requesterEvicted;
-    private boolean lastCanExtract;
-    private boolean lastCanInject;
+
+    private enum GridRole {
+        PROVIDER,
+        REQUESTER
+    }
+
+    private final EnumSet<GridRole> evictedRoles = EnumSet.noneOf(GridRole.class);
+    private final EnumSet<GridRole> availableRoles = EnumSet.noneOf(GridRole.class);
 
     // 仅客户端渲染状态
     private boolean clientSyncedOnce;
@@ -343,13 +348,39 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         return isFormed() && managedActive && !isWorkPaused();
     }
 
+    private boolean isEvicted(GridRole role) {
+        return evictedRoles.contains(role);
+    }
+
+    private void markEvicted(GridRole role) {
+        evictedRoles.add(role);
+    }
+
+    private void clearEvicted(GridRole role) {
+        evictedRoles.remove(role);
+    }
+
+    private boolean wasAvailable(GridRole role) {
+        return availableRoles.contains(role);
+    }
+
+    private void setAvailable(GridRole role, boolean available) {
+        if (available) {
+            availableRoles.add(role);
+        } else {
+            availableRoles.remove(role);
+        }
+    }
+
     private void syncGridPowerRegistrations() {
         boolean canExtract = canExtractPower();
         boolean canInject = canInjectPower();
-        boolean extractRestored = canExtract && (!lastCanExtract || providerEvicted);
-        boolean injectRestored = canInject && (!lastCanInject || requesterEvicted);
-        lastCanExtract = canExtract;
-        lastCanInject = canInject;
+        boolean extractRestored =
+                canExtract && (!wasAvailable(GridRole.PROVIDER) || isEvicted(GridRole.PROVIDER));
+        boolean injectRestored =
+                canInject && (!wasAvailable(GridRole.REQUESTER) || isEvicted(GridRole.REQUESTER));
+        setAvailable(GridRole.PROVIDER, canExtract);
+        setAvailable(GridRole.REQUESTER, canInject);
         if (!extractRestored && !injectRestored) {
             return;
         }
@@ -362,11 +393,11 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             return;
         }
         if (extractRestored && cachedStoredPower > EPS) {
-            providerEvicted = false;
+            clearEvicted(GridRole.PROVIDER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.PROVIDE_POWER));
         }
         if (injectRestored && cachedMaxPower - cachedStoredPower > EPS) {
-            requesterEvicted = false;
+            clearEvicted(GridRole.REQUESTER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.RECEIVE_POWER));
         }
     }
@@ -385,11 +416,11 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             return;
         }
         if (canExtractPower() && cachedStoredPower > EPS) {
-            providerEvicted = false;
+            clearEvicted(GridRole.PROVIDER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.PROVIDE_POWER));
         }
         if (canInjectPower() && cachedMaxPower - cachedStoredPower > EPS) {
-            requesterEvicted = false;
+            clearEvicted(GridRole.REQUESTER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.RECEIVE_POWER));
         }
     }
@@ -411,14 +442,14 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     public double injectAEPower(double amt, Actionable mode) {
         if (!canInjectPower() || amt < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE && amt >= MIN_POWER_OP) {
-                requesterEvicted = true;
+                markEvicted(GridRole.REQUESTER);
             }
             return amt;
         }
         List<AECellBlockEntity> cells = activeCells();
         if (cells.isEmpty()) {
             if (mode == Actionable.MODULATE) {
-                requesterEvicted = true;
+                markEvicted(GridRole.REQUESTER);
             }
             return amt;
         }
@@ -428,7 +459,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
         if (totalSpace < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE) {
-                requesterEvicted = true;
+                markEvicted(GridRole.REQUESTER);
             }
             return amt;
         }
@@ -441,12 +472,12 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         distributeInject(cells, target);
         tickIn += target;
         cachedStoredPower = Math.min(cachedMaxPower, cachedStoredPower + target);
-        if (wasEmpty || providerEvicted) {
-            providerEvicted = false;
+        if (wasEmpty || isEvicted(GridRole.PROVIDER)) {
+            clearEvicted(GridRole.PROVIDER);
             postPowerEvent(PowerEventType.PROVIDE_POWER);
         }
         if (!absorbsAll) {
-            requesterEvicted = true;
+            markEvicted(GridRole.REQUESTER);
             return amt - target;
         }
         // 完整吸收时精确返回 0.0，避免浮点残渣触发 AE2 误将蓄电站移出 requesters
@@ -472,14 +503,14 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     private double extractInternal(double amt, Actionable mode) {
         if (!canExtractPower() || amt < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE && amt >= MIN_POWER_OP) {
-                providerEvicted = true;
+                markEvicted(GridRole.PROVIDER);
             }
             return 0.0;
         }
         List<AECellBlockEntity> cells = activeCells();
         if (cells.isEmpty()) {
             if (mode == Actionable.MODULATE) {
-                providerEvicted = true;
+                markEvicted(GridRole.PROVIDER);
             }
             return 0.0;
         }
@@ -489,7 +520,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
         if (totalAvailable < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE) {
-                providerEvicted = true;
+                markEvicted(GridRole.PROVIDER);
             }
             return 0.0;
         }
@@ -505,12 +536,12 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         if (cachedStoredPower <= EPS) {
             cachedStoredPower = 0.0;
         }
-        if ((wasFull || requesterEvicted) && canInjectPower()) {
-            requesterEvicted = false;
+        if ((wasFull || isEvicted(GridRole.REQUESTER)) && canInjectPower()) {
+            clearEvicted(GridRole.REQUESTER);
             postPowerEvent(PowerEventType.RECEIVE_POWER);
         }
         if (totalAvailable < amt) {
-            providerEvicted = true;
+            markEvicted(GridRole.PROVIDER);
         }
         if (!satisfiesAll) {
             return target;
@@ -622,7 +653,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     @Override
     public AABB getRenderBoundingBox() {
         int layers = Math.max(1, syncedRepeatSlices);
-        return Structure.renderBoundingBox(worldPosition, getFacing(), mirrorSide, mirrorFront, layers);
+        return Structure.renderBoundingBox(worldPosition, getFacing(), mirror.side(), mirror.front(), layers);
     }
 
     @Override

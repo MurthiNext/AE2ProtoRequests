@@ -104,7 +104,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     BlockPos floorCenter() {
-        return Structure.floorCenter(worldPosition, getFacing(), mirrorFront);
+        return Structure.floorCenter(worldPosition, getFacing(), mirror.front());
     }
 
     @Override

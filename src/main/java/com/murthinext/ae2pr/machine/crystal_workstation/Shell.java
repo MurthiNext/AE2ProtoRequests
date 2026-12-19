@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -28,7 +29,7 @@ final class Shell {
             int panelX,
             int panelY) {}
 
-    private record Signature(boolean formed, boolean mirrorSide, boolean mirrorFront, Direction facing) {}
+    private record Signature(boolean formed, Mirror mirror, Direction facing) {}
 
     private record Snapshot(Map<BlockPos, Look> looks, BlockPos min, BlockPos max, Signature signature) {}
 
@@ -100,14 +101,12 @@ final class Shell {
                             continue;
                         }
                         Direction facing = state.getValue(MultiblockControllerBlock.FACING);
-                        boolean mirrorSide = false;
-                        boolean mirrorFront = false;
+                        Mirror mirror = Mirror.NONE;
                         if (world.getBlockEntity(controllerPos) instanceof Controller controller) {
-                            mirrorSide = controller.isMirrorSide();
-                            mirrorFront = controller.isMirrorFront();
+                            mirror = controller.getMirror();
                         }
                         for (Structure.Part part :
-                                Structure.effectParts(controllerPos, facing, mirrorSide, mirrorFront)) {
+                                Structure.effectParts(controllerPos, facing, mirror.side(), mirror.front())) {
                             cache.looks.put(
                                     part.pos(),
                                     Optional.of(new Look(
@@ -168,16 +167,16 @@ final class Shell {
     private static Signature signature(Controller controller) {
         return new Signature(
                 controller.isFormed(),
-                controller.isMirrorSide(),
-                controller.isMirrorFront(),
+                controller.getMirror(),
                 controller.getBlockState().getValue(MultiblockControllerBlock.FACING));
     }
 
     private static Map<BlockPos, Look> collect(Controller controller) {
         Direction facing = controller.getBlockState().getValue(MultiblockControllerBlock.FACING);
+        Mirror mirror = controller.getMirror();
         Map<BlockPos, Look> looks = new HashMap<>();
-        for (Structure.Part part : Structure.effectParts(
-                controller.getBlockPos(), facing, controller.isMirrorSide(), controller.isMirrorFront())) {
+        for (Structure.Part part :
+                Structure.effectParts(controller.getBlockPos(), facing, mirror.side(), mirror.front())) {
             looks.put(
                     part.pos(), new Look(part.role(), part.outward(), part.depthAxis(), part.panelX(), part.panelY()));
         }

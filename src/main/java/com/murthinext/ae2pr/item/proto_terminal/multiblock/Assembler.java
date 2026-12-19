@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.proto_terminal.multiblock;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
@@ -161,16 +162,15 @@ public final class Assembler {
     private static Layout bestLayout(Level level, MultiblockPattern pattern, BlockPos controllerPos, Direction facing) {
         Layout best = null;
         int bestScore = -1;
-        for (boolean[] mirror : MultiblockPattern.MIRRORS) {
-            int score = pattern.score(
-                    level, controllerPos, facing, Direction.UP, mirror[0], mirror[1], pattern.minRepeatSlices());
+        for (Mirror mirror : Mirror.values()) {
+            int score = pattern.score(level, controllerPos, facing, Direction.UP, mirror, pattern.minRepeatSlices());
             if (score > bestScore) {
                 bestScore = score;
                 best = new Layout(
                         pattern,
                         pattern.patternCells(
-                                controllerPos, facing, Direction.UP, mirror[0], mirror[1], pattern.minRepeatSlices()),
-                        new StructureOrientation(facing, Direction.UP, mirror[0], mirror[1]));
+                                controllerPos, facing, Direction.UP, mirror, pattern.minRepeatSlices()),
+                        new StructureOrientation(facing, Direction.UP, mirror));
             }
         }
         return best;

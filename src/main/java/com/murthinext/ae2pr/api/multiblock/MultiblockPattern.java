@@ -18,8 +18,6 @@ import org.jetbrains.annotations.Nullable;
 
 public final class MultiblockPattern {
 
-    public static final boolean[][] MIRRORS = {{false, false}, {true, false}, {false, true}, {true, true}};
-
     private record Slice(String[] rows, int minRepeats, int maxRepeats, boolean repeatable) {}
 
     private final RelativeDirection sliceDir;
@@ -86,10 +84,10 @@ public final class MultiblockPattern {
         return predicates.get(symbol);
     }
 
-    public Comparator<BlockPos> posComparator(Direction front, Direction up, boolean mirrorSide, boolean mirrorFront) {
-        return sliceDir.getPosComparator(front, up, mirrorSide, mirrorFront)
-                .thenComparing(stringDir.getPosComparator(front, up, mirrorSide, mirrorFront))
-                .thenComparing(charDir.getPosComparator(front, up, mirrorSide, mirrorFront));
+    public Comparator<BlockPos> posComparator(Direction front, Direction up, Mirror mirror) {
+        return sliceDir.getPosComparator(front, up, mirror)
+                .thenComparing(stringDir.getPosComparator(front, up, mirror))
+                .thenComparing(charDir.getPosComparator(front, up, mirror));
     }
 
     public record PatternCell(BlockPos pos, char symbol, int slice, int row, int col) {}
@@ -98,12 +96,11 @@ public final class MultiblockPattern {
             BlockPos controllerPos,
             Direction front,
             Direction up,
-            boolean mirrorSide,
-            boolean mirrorFront,
+            Mirror mirror,
             int repeatSlices) {
-        Direction sliceFacing = sliceDir.getFacing(front, up, mirrorSide, mirrorFront);
-        Direction stringFacing = stringDir.getFacing(front, up, mirrorSide, mirrorFront);
-        Direction charFacing = charDir.getFacing(front, up, mirrorSide, mirrorFront);
+        Direction sliceFacing = sliceDir.getFacing(front, up, mirror);
+        Direction stringFacing = stringDir.getFacing(front, up, mirror);
+        Direction charFacing = charDir.getFacing(front, up, mirror);
         int[] repeats = expandCounts(repeatSlices);
         List<PatternCell> result = new ArrayList<>();
         int sliceIndex = 0;
@@ -130,8 +127,8 @@ public final class MultiblockPattern {
     public StructureResult match(
             Level level, BlockPos controllerPos, Direction front, Direction up, int maxRepeatSlices) {
         Attempt attempt = new Attempt();
-        for (boolean[] mirror : MIRRORS) {
-            StructureOrientation orientation = new StructureOrientation(front, up, mirror[0], mirror[1]);
+        for (Mirror mirror : Mirror.values()) {
+            StructureOrientation orientation = new StructureOrientation(front, up, mirror);
             expand(level, controllerPos, orientation, 0, 0, maxRepeatSlices, new int[slices.size()], attempt);
             if (attempt.formed != null) {
                 return attempt.formed;
@@ -146,13 +143,12 @@ public final class MultiblockPattern {
             BlockPos controllerPos,
             Direction front,
             Direction up,
-            boolean mirrorSide,
-            boolean mirrorFront,
+            Mirror mirror,
             int repeatSlices) {
-        StructureOrientation orientation = new StructureOrientation(front, up, mirrorSide, mirrorFront);
-        Direction sliceFacing = sliceDir.getFacing(front, up, mirrorSide, mirrorFront);
-        Direction stringFacing = stringDir.getFacing(front, up, mirrorSide, mirrorFront);
-        Direction charFacing = charDir.getFacing(front, up, mirrorSide, mirrorFront);
+        StructureOrientation orientation = new StructureOrientation(front, up, mirror);
+        Direction sliceFacing = sliceDir.getFacing(front, up, mirror);
+        Direction stringFacing = stringDir.getFacing(front, up, mirror);
+        Direction charFacing = charDir.getFacing(front, up, mirror);
         int[] repeats = expandCounts(repeatSlices);
         int matched = 0;
         int sliceIndex = 0;
@@ -233,12 +229,9 @@ public final class MultiblockPattern {
         for (StructurePredicate leaf : leaves) {
             leaf.resetCount();
         }
-        Direction sliceFacing = sliceDir.getFacing(
-                orientation.front(), orientation.up(), orientation.mirrorSide(), orientation.mirrorFront());
-        Direction stringFacing = stringDir.getFacing(
-                orientation.front(), orientation.up(), orientation.mirrorSide(), orientation.mirrorFront());
-        Direction charFacing = charDir.getFacing(
-                orientation.front(), orientation.up(), orientation.mirrorSide(), orientation.mirrorFront());
+        Direction sliceFacing = orientation.direction(sliceDir);
+        Direction stringFacing = orientation.direction(stringDir);
+        Direction charFacing = orientation.direction(charDir);
         List<BlockPos> cells = new ArrayList<>();
         List<ModuleInstance> modules = new ArrayList<>();
         int mismatches = 0;
@@ -305,8 +298,7 @@ public final class MultiblockPattern {
             attempt.formed = new StructureResult(
                     true,
                     repeatSlices,
-                    orientation.mirrorSide(),
-                    orientation.mirrorFront(),
+                    orientation.mirror(),
                     0,
                     null,
                     ' ',
@@ -318,8 +310,7 @@ public final class MultiblockPattern {
             attempt.best = new StructureResult(
                     false,
                     0,
-                    orientation.mirrorSide(),
-                    orientation.mirrorFront(),
+                    orientation.mirror(),
                     mismatches,
                     firstPos,
                     firstExpected,
