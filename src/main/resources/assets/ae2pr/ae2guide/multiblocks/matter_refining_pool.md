@@ -15,5 +15,5 @@ item_ids:
 进一步对物质进行分离。
 
 <GameScene zoom="3">
-  <ImportStructure src="matter_refining_pool.nbt" />
+  <MultiblockStructure id="ae2pr:matter_refining_pool" />
 </GameScene>

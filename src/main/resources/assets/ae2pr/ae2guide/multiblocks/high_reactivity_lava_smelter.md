@@ -25,5 +25,5 @@ item_ids:
 *——冶炼当然可以并行啊？真的有只能同时炼1块钢，耗时还特别久的机器吗？*
 
 <GameScene zoom="3">
-  <ImportStructure src="high_reactivity_lava_smelter.nbt" />
+  <MultiblockStructure id="ae2pr:high_reactivity_lava_smelter" />
 </GameScene>

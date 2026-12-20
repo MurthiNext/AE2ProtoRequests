@@ -19,5 +19,5 @@ item_ids:
 拥有两种加工模式：“蚀刻”与“切割”，前者常用于制作芯片，后者则分割芯片；没错，精密的水晶激光使得这两种工艺只需要一台机器就能解决。
 
 <GameScene zoom="3">
-  <ImportStructure src="crystal_workstation.nbt" />
+  <MultiblockStructure id="ae2pr:crystal_workstation" />
 </GameScene>

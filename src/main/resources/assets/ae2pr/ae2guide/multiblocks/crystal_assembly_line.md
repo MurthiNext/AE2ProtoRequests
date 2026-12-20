@@ -39,5 +39,5 @@ item_ids:
 
 高等级的配方控制外壳可以兼容低等级；**同一种配方模块最多安装一个**，初级与高级混装同样视为重复安装，违规会导致结构不成型。
 <GameScene zoom="3">
-  <ImportStructure src="crystal_assembly_line.nbt" />
+  <MultiblockStructure id="ae2pr:crystal_assembly_line" />
 </GameScene>

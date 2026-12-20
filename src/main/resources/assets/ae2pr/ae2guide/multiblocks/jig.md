@@ -15,5 +15,5 @@ item_ids:
 你的第一台矿处机器。
 
 <GameScene zoom="3">
-  <ImportStructure src="jig.nbt" />
+  <MultiblockStructure id="ae2pr:jig" />
 </GameScene>

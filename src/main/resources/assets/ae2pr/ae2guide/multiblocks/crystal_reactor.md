@@ -11,7 +11,7 @@ item_ids:
 # 水晶反应器
 
 <GameScene zoom="3">
-  <ImportStructure src="crystal_reactor.nbt" />
+  <MultiblockStructure id="ae2pr:crystal_reactor" />
   <IsometricCamera yaw="90" pitch="10" />
 </GameScene>
 

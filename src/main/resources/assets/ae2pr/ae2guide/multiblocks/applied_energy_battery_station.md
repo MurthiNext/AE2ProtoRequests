@@ -33,3 +33,7 @@ item_ids:
 暂停机器后拆卸不会出现以上意外情况。
 
 *注：亚稳态的应能元件无法使用扳手拆卸，且拥有下界合金级挖掘等级、强化深板岩硬度，这是最后警告。*
+
+<GameScene zoom="3">
+  <MultiblockStructure id="ae2pr:applied_energy_battery_station" />
+</GameScene>

@@ -1,9 +1,11 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.client.guide.MultiblockStructureElementCompiler;
 import guideme.Guide;
 import guideme.GuidesCommon;
 import guideme.PageAnchor;
+import guideme.scene.element.SceneElementTagCompiler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
@@ -26,8 +28,7 @@ public final class ModGuide {
     public static final ResourceLocation MULTI_FACTORY_PAGE = Ids.of("multiblocks/multi_factory.md");
     public static final ResourceLocation INTEGRATED_MASS_FABRICATOR_PAGE =
             Ids.of("multiblocks/integrated_mass_fabricator.md");
-    public static final ResourceLocation MATTER_REFINING_POOL_PAGE =
-            Ids.of("multiblocks/matter_refining_pool.md");
+    public static final ResourceLocation MATTER_REFINING_POOL_PAGE = Ids.of("multiblocks/matter_refining_pool.md");
     public static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_PAGE =
             Ids.of("multiblocks/applied_energy_battery_station.md");
     public static final ResourceLocation NAMING_FACTORY_PAGE = Ids.of("machines/naming_factory.md");
@@ -42,6 +43,7 @@ public final class ModGuide {
             guide = Guide.builder(GUIDE_ID)
                     .folder("ae2guide")
                     .defaultLanguage("zh_cn")
+                    .extension(SceneElementTagCompiler.EXTENSION_POINT, new MultiblockStructureElementCompiler())
                     .build();
         }
     }

@@ -20,5 +20,5 @@ item_ids:
 这样以来，就不必局限于 AE2 原版的单方块机器了——那样的单线程效率早已被时代落败。
 
 <GameScene zoom="3">
-  <ImportStructure src="multi_factory.nbt" />
+  <MultiblockStructure id="ae2pr:multi_factory" />
 </GameScene>

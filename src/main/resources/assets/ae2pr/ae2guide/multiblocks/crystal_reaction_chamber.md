@@ -23,5 +23,5 @@ item_ids:
 *（实际上，这里也没有化学反应。）*
 
 <GameScene zoom="3">
-  <ImportStructure src="crystal_reaction_chamber.nbt" />
+  <MultiblockStructure id="ae2pr:crystal_reaction_chamber" />
 </GameScene>

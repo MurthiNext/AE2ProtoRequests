@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
+import com.murthinext.ae2pr.api.multiblock.MultiblockPreviewLayout;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
@@ -20,14 +21,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -66,11 +65,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
         for (MultiblockPattern.PatternCell cell :
                 pattern.patternCells(BlockPos.ZERO, Direction.NORTH, Direction.UP, Mirror.NONE, this.repeatSlices)) {
             StructurePredicate predicate = pattern.predicate(cell.symbol());
-            List<Block> blocks = candidates.computeIfAbsent(
-                    predicate,
-                    key -> key.previewBlocks().stream()
-                            .filter(block -> !block.defaultBlockState().isAir())
-                            .toList());
+            List<Block> blocks = candidates.computeIfAbsent(predicate, MultiblockPreviewLayout::previewCandidates);
             if (blocks.isEmpty()) {
                 continue;
             }
@@ -82,13 +77,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
             }
         }
         cells = List.copyOf(result);
-        int minX = states.keySet().stream().mapToInt(BlockPos::getX).min().orElse(0);
-        int minY = states.keySet().stream().mapToInt(BlockPos::getY).min().orElse(0);
-        int minZ = states.keySet().stream().mapToInt(BlockPos::getZ).min().orElse(0);
-        int maxX = states.keySet().stream().mapToInt(BlockPos::getX).max().orElse(0);
-        int maxY = states.keySet().stream().mapToInt(BlockPos::getY).max().orElse(0);
-        int maxZ = states.keySet().stream().mapToInt(BlockPos::getZ).max().orElse(0);
-        bounds = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+        bounds = MultiblockPreviewLayout.computeBounds(states.keySet());
         for (Cell cell : cells) {
             BlockState old = previous.get(cell.pos());
             Block block = old != null && cell.candidates().contains(old.getBlock())
@@ -103,49 +92,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
 
     // 按最终排布补一次连接状态，让滤板等方块在预览里也显示成正确的外形
     private void applyShapes() {
-        View view = new View(states, bounds);
-        for (Cell cell : cells) {
-            states.put(cell.pos(), FilterPressPlateBlock.connectedShape(states.get(cell.pos()), view, cell.pos()));
-        }
-    }
-
-    // 忽略分层可见性的完整方块视图，供形状推导读取邻居
-    private static final class View implements BlockGetter {
-
-        private final Map<BlockPos, BlockState> states;
-        private final AABB bounds;
-
-        private View(Map<BlockPos, BlockState> states, AABB bounds) {
-            this.states = states;
-            this.bounds = bounds;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            BlockState state = states.get(pos);
-            return state == null ? Blocks.AIR.defaultBlockState() : state;
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Nullable
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public int getHeight() {
-            return (int) bounds.getYsize();
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return (int) bounds.minY;
-        }
+        MultiblockPreviewLayout.applyShapes(states, bounds, FilterPressPlateBlock::connectedShape);
     }
 
     public List<Cell> cells() {
@@ -255,24 +202,9 @@ public final class MultiblockPreview implements BlockAndTintGetter {
         updateMaterials();
     }
 
-    // 先按几何给出自然朝向，再让谓词的朝向要求覆盖成可成型姿态
     private BlockState stateFor(Cell cell, Block block) {
-        BlockState state = block.defaultBlockState();
-        Direction facing = Direction.NORTH;
-        if (!cell.pos().equals(BlockPos.ZERO)) {
-            double x = cell.pos().getX() + 0.5 - bounds.getCenter().x;
-            double z = cell.pos().getZ() + 0.5 - bounds.getCenter().z;
-            facing = Math.abs(x) > Math.abs(z)
-                    ? (x < 0 ? Direction.WEST : Direction.EAST)
-                    : (z < 0 ? Direction.NORTH : Direction.SOUTH);
-        }
-        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
-        }
-        if (state.hasProperty(BlockStateProperties.FACING)) {
-            state = state.setValue(BlockStateProperties.FACING, facing);
-        }
-        return cell.predicate().orient(state, ORIENTATION);
+        return MultiblockPreviewLayout.stateFor(
+                cell.pos(), BlockPos.ZERO, bounds, cell.predicate(), block, Direction.NORTH, ORIENTATION);
     }
 
     private void updateMaterials() {

@@ -16,5 +16,5 @@ item_ids:
 非常正经的固液分离手段。
 
 <GameScene zoom="3">
-  <ImportStructure src="filter_press.nbt" />
+  <MultiblockStructure id="ae2pr:filter_press" />
 </GameScene>
