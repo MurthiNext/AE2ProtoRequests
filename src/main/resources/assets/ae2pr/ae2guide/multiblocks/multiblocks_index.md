@@ -46,6 +46,8 @@ navigation:
 
 ## 支线内容
 
+[应能蓄电站](applied_energy_battery_station.md)，解决你的蓄电需求！
+
 [通式加工厂](multi_factory.md)，批量处理压印与充能配方。
 
 [水晶反应器](crystal_reactor.md)，下界反应器：现代版。

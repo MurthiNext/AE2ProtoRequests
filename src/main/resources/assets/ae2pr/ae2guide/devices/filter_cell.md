@@ -12,11 +12,13 @@ item_ids:
 # 过滤元件
 
 <Row>
-<ItemImage id="ae2pr:filter_cell" scale="3" />
-<ItemImage id="ae2pr:advanced_filter_cell" scale="3" />
+    <ItemImage id="ae2pr:filter_cell" scale="3" />
+    <ItemImage id="ae2pr:advanced_filter_cell" scale="3" />
 </Row>
 
-<ItemLink id="ae2pr:filter_cell" />需要在<ItemLink id="ae2:cell_workbench" />中配置过滤项（最多 63 项，支持物品/流体等任意 AE 键），可安装模糊卡。
+## 介绍
+
+<ItemLink id="ae2pr:filter_cell" />需要在<ItemLink id="ae2:cell_workbench" />中配置过滤项，可安装模糊卡。
 
 <ItemLink id="ae2pr:advanced_filter_cell" />取消物品配置，并额外支持更高级的标签表达式匹配。
 

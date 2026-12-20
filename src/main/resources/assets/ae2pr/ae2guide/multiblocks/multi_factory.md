@@ -3,7 +3,7 @@ navigation:
   title: 通式加工厂
   parent: multiblocks/multiblocks_index.md
   icon: ae2pr:multi_factory
-  position: 80
+  position: 51
 item_ids:
   - ae2pr:multi_factory
 ---
@@ -12,7 +12,12 @@ item_ids:
 
 <BlockImage id="ae2pr:multi_factory" scale="3" />
 
-在一台机器中批量执行 AE2 的压印与充能配方，默认 **64 并行**。
+
+## 介绍
+
+拥有两种加工模式：压印与充能。
+
+这样以来，就不必局限于 AE2 原版的单方块机器了——那样的单线程效率早已被时代落败。
 
 <GameScene zoom="3">
   <ImportStructure src="multi_factory.nbt" />

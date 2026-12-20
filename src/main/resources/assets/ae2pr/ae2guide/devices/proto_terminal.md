@@ -12,6 +12,8 @@ item_ids:
 
 <ItemImage id="ae2pr:proto_terminal" scale="3" />
 
+## 介绍
+
 <ItemLink id="ae2pr:proto_terminal" /> 是一件有些特殊的物品，右键可以打开 AE2 Proto Requests 的剧情树。
 
 ## 一键搭建多方块

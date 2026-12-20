@@ -3,7 +3,7 @@ navigation:
   title: ME 穹顶破坏面板
   parent: devices/devices_index.md
   icon: ae2pr:sky_dome_annihilation_plane
-  position: 50
+  position: 60
 item_ids:
   - ae2pr:sky_dome_annihilation_plane
 ---
@@ -12,13 +12,14 @@ item_ids:
 
 <ItemImage id="ae2pr:sky_dome_annihilation_plane" scale="3" />
 
-专用于从世界穹顶采集<ItemLink id="ae2:sky_dust" />的 ME 线缆部件，不会破坏方块，也不会收集掉落物或流体。
+## 介绍
 
-## 安装与联网
+专用于从世界穹顶采集<ItemLink id="ae2:sky_dust" />的 ME 线缆部件，无法像普通<ItemLink id="ae2:annihilation_plane" />那样破坏方块。
+
+## 行为
 
 - 仅可朝上安装在该维度最高可建造层的线缆顶面。
-- 基础待机耗能为 **4 AE/t**。
-- 不接受升级卡。
+- 基础待机耗能为 **4 AE/t**。 
 
 ## 产量
 

@@ -3,7 +3,7 @@ navigation:
   title: 母岩催生器
   parent: devices/devices_index.md
   icon: ae2pr:budding_accelerator
-  position: 45
+  position: 70
 item_ids:
   - ae2pr:budding_accelerator
 ---
@@ -12,7 +12,9 @@ item_ids:
 
 <BlockImage id="ae2pr:budding_accelerator" scale="3" />
 
-母岩催生器会比<ItemLink id="ae2:growth_accelerator" />更直接地催化相邻的母岩。
+## 介绍
+
+母岩催生器相比于<ItemLink id="ae2:growth_accelerator" />，对于母岩的催化效率更加高效，但无法催化母岩以外的随机刻了。
 
 ## 行为
 

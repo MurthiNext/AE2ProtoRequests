@@ -12,7 +12,9 @@ item_ids:
 
 <BlockImage id="ae2pr:naming_factory" scale="3" />
 
-名称压印工厂是比<ItemLink id="ae2:inscriber" />更加高效的、批量命名物品的设备！
+## 介绍
+
+<ItemLink id="ae2pr:naming_factory" />是比<ItemLink id="ae2:inscriber" />更加高效的、批量命名物品的设备！
 
 它和压印器效果差不多，但拥有64并行，放入已经携带名称的<ItemLink id="ae2:name_press" />即可开始重命名。
 

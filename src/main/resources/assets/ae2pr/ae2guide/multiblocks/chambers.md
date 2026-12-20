@@ -3,7 +3,7 @@ navigation:
   title: 仓室与总线
   parent: multiblocks/multiblocks_index.md
   icon: ae2pr:certus_quartz_crystal_input_hatch
-  position: 30
+  position: 1
 item_ids:
   - ae2pr:me_network_access_hatch
   - ae2pr:certus_quartz_crystal_input_bus
