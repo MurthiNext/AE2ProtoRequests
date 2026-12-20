@@ -3,10 +3,7 @@ package com.murthinext.ae2pr.device.energy_cell;
 import appeng.block.AEBaseEntityBlock;
 import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
-import java.util.ArrayDeque;
-import java.util.HashSet;
-import java.util.Queue;
-import java.util.Set;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -44,7 +41,7 @@ public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
     private static final float FLUID_STATE_HARDNESS = 55.0F;
     private static final float FLUID_STATE_EXPLOSION_RESISTANCE = 1200.0F;
     private static final float DETONATION_RADIUS = 2.0F;
-    private static final int MAX_CLUSTER_CELLS = 256;
+    static final int MAX_CLUSTER_CELLS = 256;
 
     private final AECellTier tier;
 
@@ -194,27 +191,11 @@ public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
 
     // 强拆任意流体态元件时，清空整个连通流体态簇内所有元件的能源并解除其流体态
     private static void detonateFluidCluster(Level level, BlockPos origin) {
-        Queue<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
         BlockPos start = origin.immutable();
-        queue.add(start);
-        visited.add(start);
-        while (!queue.isEmpty() && visited.size() <= MAX_CLUSTER_CELLS) {
-            BlockPos current = queue.poll();
-            if (!(level.getBlockEntity(current) instanceof AECellBlockEntity cell) || !cell.isFluidState()) {
-                continue;
-            }
-            cell.detonate(!current.equals(start));
-            for (Direction dir : Direction.values()) {
-                BlockPos next = current.relative(dir);
-                if (!visited.contains(next)
-                        && level.isLoaded(next)
-                        && level.getBlockEntity(next) instanceof AECellBlockEntity neighbor
-                        && neighbor.isFluidState()) {
-                    visited.add(next);
-                    queue.add(next);
-                }
-            }
+        List<AECellBlockEntity> cluster =
+                AECellBlockEntity.collectCluster(level, start, AECellBlockEntity::isFluidState, MAX_CLUSTER_CELLS);
+        for (AECellBlockEntity cell : cluster) {
+            cell.detonate(!cell.getBlockPos().equals(start));
         }
     }
 

@@ -3,6 +3,12 @@ package com.murthinext.ae2pr.device.energy_cell;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
+import java.lang.ref.WeakReference;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -20,7 +26,10 @@ public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEnti
 
     private static final float INSET = 0.006F;
     private static final float FILL_EPS = 0.0005F;
-    private static final int MAX_COLUMN_SCAN = 32;
+
+    private WeakReference<Level> cachedLevelRef;
+    private long cachedGameTime = Long.MIN_VALUE;
+    private final Map<BlockPos, ClusterSnapshot> clusterCache = new HashMap<>();
 
     public AECellRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -40,17 +49,18 @@ public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEnti
             return;
         }
         BlockPos pos = cell.getBlockPos();
-        float localFill = localFillAt(level, pos);
+        ClusterSnapshot cluster = snapshotFor(level, pos);
+        float localFill = cluster.fillAt(pos);
         if (localFill <= FILL_EPS) {
             return;
         }
 
-        float upFill = localFillAt(level, pos.above());
-        float downFill = localFillAt(level, pos.below());
-        float northFill = localFillAt(level, pos.north());
-        float southFill = localFillAt(level, pos.south());
-        float eastFill = localFillAt(level, pos.east());
-        float westFill = localFillAt(level, pos.west());
+        float upFill = cluster.fillAt(pos.above());
+        float downFill = cluster.fillAt(pos.below());
+        float northFill = cluster.fillAt(pos.north());
+        float southFill = cluster.fillAt(pos.south());
+        float eastFill = cluster.fillAt(pos.east());
+        float westFill = cluster.fillAt(pos.west());
 
         boolean fluidBelow = downFill >= 1.0F - FILL_EPS;
         boolean fluidAbove = upFill > FILL_EPS && localFill >= 1.0F - FILL_EPS;
@@ -121,49 +131,57 @@ public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEnti
         }
     }
 
-    // 汇总同一垂直连续亚稳态列的总电量，自底向上换算当前格应显示的局部液面高度（0..1）
-    private static float localFillAt(Level level, BlockPos pos) {
-        if (!isMetastableCell(level, pos)) {
-            return 0.0F;
+    // 按整个三维连通亚稳态簇汇总总电量并按层换算统一液面高度（0..1），同 tick 内复用结果
+    private ClusterSnapshot snapshotFor(Level level, BlockPos pos) {
+        long gameTime = level.getGameTime();
+        Level cachedLevel = cachedLevelRef != null ? cachedLevelRef.get() : null;
+        if (cachedLevel != level || cachedGameTime != gameTime) {
+            clusterCache.clear();
+            cachedLevelRef = new WeakReference<>(level);
+            cachedGameTime = gameTime;
         }
-        int x = pos.getX();
-        int z = pos.getZ();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, pos.getY(), z);
-        int bottomY = pos.getY();
-        while (pos.getY() - bottomY < MAX_COLUMN_SCAN) {
-            cursor.setY(bottomY - 1);
-            if (!isMetastableCell(level, cursor)) {
-                break;
-            }
-            bottomY--;
+        ClusterSnapshot existing = clusterCache.get(pos);
+        if (existing != null) {
+            return existing;
         }
-        int topY = pos.getY();
-        while (topY - pos.getY() < MAX_COLUMN_SCAN) {
-            cursor.setY(topY + 1);
-            if (!isMetastableCell(level, cursor)) {
-                break;
-            }
-            topY++;
+        List<AECellBlockEntity> cells = AECellBlockEntity.collectCluster(
+                level, pos, AECellBlockEntity::isMetastable, AECellBlock.MAX_CLUSTER_CELLS);
+        if (cells.isEmpty()) {
+            return ClusterSnapshot.EMPTY;
         }
-        int count = topY - bottomY + 1;
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
         double totalStored = 0.0;
         double totalCapacity = 0.0;
-        for (int y = bottomY; y <= topY; y++) {
-            cursor.setY(y);
-            if (level.getBlockEntity(cursor) instanceof AECellBlockEntity columnCell) {
-                totalStored += columnCell.getAECurrentPower();
-                totalCapacity += columnCell.stationCapacity();
-            }
+        Set<BlockPos> members = new HashSet<>(cells.size());
+        for (AECellBlockEntity member : cells) {
+            BlockPos memberPos = member.getBlockPos();
+            members.add(memberPos);
+            minY = Math.min(minY, memberPos.getY());
+            maxY = Math.max(maxY, memberPos.getY());
+            totalStored += member.getAECurrentPower();
+            totalCapacity += member.stationCapacity();
         }
-        if (totalCapacity <= 0.0 || totalStored <= 0.0) {
-            return 0.0F;
+        int layers = maxY - minY + 1;
+        float fluidHeight = totalCapacity <= 0.0 || totalStored <= 0.0
+                ? 0.0F
+                : (float) Math.min(layers, Math.max(0.0, (totalStored / totalCapacity) * layers));
+        ClusterSnapshot snapshot = new ClusterSnapshot(members, minY, fluidHeight);
+        for (BlockPos memberPos : members) {
+            clusterCache.put(memberPos, snapshot);
         }
-        float columnFluidHeight = (float) Math.min(count, Math.max(0.0, (totalStored / totalCapacity) * count));
-        return Mth.clamp(columnFluidHeight - (pos.getY() - bottomY), 0.0F, 1.0F);
+        return snapshot;
     }
 
-    private static boolean isMetastableCell(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof AECellBlockEntity cell && cell.isMetastable();
+    private record ClusterSnapshot(Set<BlockPos> members, int minY, float fluidHeight) {
+        static final ClusterSnapshot EMPTY = new ClusterSnapshot(Set.of(), 0, 0.0F);
+
+        float fillAt(BlockPos pos) {
+            if (!members.contains(pos) || fluidHeight <= 0.0F) {
+                return 0.0F;
+            }
+            return Mth.clamp(fluidHeight - (pos.getY() - minY), 0.0F, 1.0F);
+        }
     }
 
     private static void quad(

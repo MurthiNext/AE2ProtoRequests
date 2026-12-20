@@ -261,17 +261,30 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     }
 
     private void releaseCells(List<BlockPos> cells) {
-        boolean safe = isWorkPaused() || computeTotalStored(cells) <= EPS;
-        for (BlockPos pos : cells) {
-            AECellBlockEntity cell = getCell(pos);
+        List<AECellBlockEntity> loaded = new ArrayList<>(cells.size());
+        List<Integer> orders = new ArrayList<>(cells.size());
+        double totalStored = 0.0;
+        for (int i = 0; i < cells.size(); i++) {
+            AECellBlockEntity cell = getCell(cells.get(i));
             if (cell == null) {
                 continue;
             }
-            if (safe) {
+            loaded.add(cell);
+            orders.add(i);
+            totalStored += cell.getAECurrentPower();
+        }
+        if (loaded.isEmpty()) {
+            return;
+        }
+        if (isWorkPaused() || totalStored <= EPS) {
+            for (AECellBlockEntity cell : loaded) {
                 cell.releaseSafely();
-            } else {
-                cell.enterMetastable();
             }
+            return;
+        }
+        // 保留各元件原有电量与先进后出顺序，整簇同步进入亚稳态
+        for (int i = 0; i < loaded.size(); i++) {
+            loaded.get(i).enterMetastable(orders.get(i), totalStored);
         }
     }
 
@@ -288,17 +301,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             }
         }
         return false;
-    }
-
-    private double computeTotalStored(List<BlockPos> cells) {
-        double total = 0.0;
-        for (BlockPos pos : cells) {
-            AECellBlockEntity cell = getCell(pos);
-            if (cell != null) {
-                total += cell.getAECurrentPower();
-            }
-        }
-        return total;
     }
 
     private void recalculateTotals() {
