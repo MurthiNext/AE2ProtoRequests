@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.machine.naming_factory;
 
 import appeng.blockentity.AEBaseBlockEntity;
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;

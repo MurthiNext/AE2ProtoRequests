@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.crystal_assembly_line;
 
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;

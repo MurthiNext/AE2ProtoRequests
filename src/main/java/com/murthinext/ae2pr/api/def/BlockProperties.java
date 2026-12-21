@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api;
+package com.murthinext.ae2pr.api.def;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;

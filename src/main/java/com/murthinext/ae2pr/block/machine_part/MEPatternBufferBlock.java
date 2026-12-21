@@ -5,7 +5,7 @@ import static com.murthinext.ae2pr.block.machine_part.MachinePartBlock.FACING;
 import static com.murthinext.ae2pr.block.machine_part.MachinePartBlock.FORMED;
 import static com.murthinext.ae2pr.block.machine_part.MachinePartBlock.STYLE;
 
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;

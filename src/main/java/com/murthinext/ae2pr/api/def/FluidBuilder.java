@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.api.def;
 
-import com.murthinext.ae2pr.api.BlockProperties;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;

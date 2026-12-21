@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.def.BlockModel;
 import com.murthinext.ae2pr.api.def.BlockRegistry;

@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.multi_factory;
 
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;

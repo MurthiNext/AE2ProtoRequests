@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.block.casing;
 
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
 import java.util.List;
 import net.minecraft.ChatFormatting;

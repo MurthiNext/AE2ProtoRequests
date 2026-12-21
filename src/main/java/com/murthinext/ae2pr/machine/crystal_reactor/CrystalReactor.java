@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.crystal_reactor;
 
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;

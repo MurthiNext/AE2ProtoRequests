@@ -1,8 +1,6 @@
-package com.murthinext.ae2pr.api;
+package com.murthinext.ae2pr.api.wrench;
 
 import appeng.blockentity.AEBaseBlockEntity;
-import com.murthinext.ae2pr.api.wrench.WrenchTags;
-import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;

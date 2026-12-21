@@ -10,7 +10,7 @@ import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
-import com.murthinext.ae2pr.api.WrenchInteractions;
+import com.murthinext.ae2pr.api.wrench.WrenchInteractions;
 import com.murthinext.ae2pr.api.computation.IComputationService;
 import com.murthinext.ae2pr.api.machine.MachineRegistries;
 import com.murthinext.ae2pr.api.machine.MachineTuning;

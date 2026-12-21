@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
-import com.murthinext.ae2pr.api.BlockProperties;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import java.util.Objects;
 import java.util.Optional;
