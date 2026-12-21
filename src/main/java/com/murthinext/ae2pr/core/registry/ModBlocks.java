@@ -12,6 +12,7 @@ import com.murthinext.ae2pr.api.def.ToolTier;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
+import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
@@ -125,6 +126,7 @@ public final class ModBlocks {
     public static BlockSet<EnergyCoreBlock> HYPER_ENERGY_CORE;
     public static BlockSet<EnergyCoreBlock> STELLAR_ENERGY_CORE;
     public static BlockSet<Block> ZIRCONIA_CORUNDUM_BRICKS;
+    public static BlockSet<RebirthCauldronBlock> REBIRTH_CAULDRON;
 
     public static void register() {
         registerAssemblyLine();
@@ -132,6 +134,7 @@ public final class ModBlocks {
         registerCasings();
         registerOres();
         registerSculk();
+        registerCauldron();
         registerStorage();
         registerDevices();
     }
@@ -381,6 +384,16 @@ public final class ModBlocks {
                 sculkCrystalCluster("medium_sculk_crystal_bud", 4, 3, SoundType.MEDIUM_AMETHYST_BUD, 2);
         LARGE_SCULK_CRYSTAL_BUD = sculkCrystalCluster("large_sculk_crystal_bud", 5, 3, SoundType.LARGE_AMETHYST_BUD, 4);
         SCULK_CRYSTAL_CLUSTER = sculkCrystalCluster("sculk_crystal_cluster", 7, 3, SoundType.AMETHYST_CLUSTER, 5);
+    }
+
+    private static void registerCauldron() {
+        REBIRTH_CAULDRON = REGISTRY.define("rebirth_cauldron")
+                .group(BlockGroup.NONE)
+                .properties(() -> BlockProperties.cauldron().lightLevel(state -> RebirthCauldronBlock.LIGHT_LEVEL))
+                .block(RebirthCauldronBlock::new)
+                .noItem()
+                .loot(LootSpec.single(() -> Items.CAULDRON))
+                .register();
     }
 
     private static void registerStorage() {

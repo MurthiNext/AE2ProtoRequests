@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
+import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
 import com.murthinext.ae2pr.core.config.ClientConfig;
@@ -139,6 +140,7 @@ public class ae2pr {
                     ModItems.COLLAPSED_ITEM_STORAGE_CELL.get(), Ids.of("block/drive/collapsed_item_storage_cell"));
 
             AlienLavaInteractions.register();
+            RebirthCauldronInteractions.register();
 
             ModBlocks.ME_NETWORK_ACCESS_HATCH
                     .get()

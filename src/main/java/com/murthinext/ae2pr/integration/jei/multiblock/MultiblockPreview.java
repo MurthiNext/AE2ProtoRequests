@@ -10,6 +10,7 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
+import com.murthinext.ae2pr.integration.jei.scene.VirtualWorld;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -20,7 +21,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 // 只读预览世界，保留完整材料并按层提供渲染邻居
-public final class MultiblockPreview implements BlockAndTintGetter {
+public final class MultiblockPreview implements VirtualWorld {
 
     // 预览统一按未镜像、朝向北方的可成型姿态摆放
     private static final StructureOrientation ORIENTATION =
@@ -46,6 +46,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
     private final Map<StructurePredicate, List<Block>> candidates = new HashMap<>();
     private final Map<BlockPos, BlockState> states = new LinkedHashMap<>();
     private List<Cell> cells = List.of();
+    private List<BlockPos> positions = List.of();
     private List<ItemStack> materials = List.of();
     private AABB bounds = new AABB(BlockPos.ZERO);
     private int repeatSlices;
@@ -77,6 +78,7 @@ public final class MultiblockPreview implements BlockAndTintGetter {
             }
         }
         cells = List.copyOf(result);
+        positions = cells.stream().map(Cell::pos).toList();
         bounds = MultiblockPreviewLayout.computeBounds(states.keySet());
         for (Cell cell : cells) {
             BlockState old = previous.get(cell.pos());
@@ -97,6 +99,11 @@ public final class MultiblockPreview implements BlockAndTintGetter {
 
     public List<Cell> cells() {
         return cells;
+    }
+
+    @Override
+    public List<BlockPos> positions() {
+        return positions;
     }
 
     public int repeatSlices() {

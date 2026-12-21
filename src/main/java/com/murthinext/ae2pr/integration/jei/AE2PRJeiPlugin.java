@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.core.registry.ModMachines;
+import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import com.murthinext.ae2pr.integration.jei.category.*;
 import com.murthinext.ae2pr.integration.jei.gui.MachineGuiHandler;
@@ -26,6 +27,7 @@ import mezz.jei.api.registration.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
@@ -112,6 +114,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new MultiblockPreviewCategory(guiHelper));
         registration.addRecipeCategories(new ComplexWorldInteractionCategory(guiHelper));
         registration.addRecipeCategories(new SculkCultivationCategory(guiHelper));
+        registration.addRecipeCategories(new SpecialWorldInteractionCategory(guiHelper));
     }
 
     @Override
@@ -128,6 +131,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
                 ComplexWorldInteractionCategory.RECIPE_TYPE,
                 ModRecipes.COMPLEX_WORLD_INTERACTION_TYPE.get());
         registration.addRecipes(SculkCultivationCategory.RECIPE_TYPE, SculkCultivationCategory.guides());
+        registration.addRecipes(SpecialWorldInteractionCategory.RECIPE_TYPE, SpecialWorldInteractionCategory.guides());
     }
 
     @Override
@@ -141,6 +145,11 @@ public class AE2PRJeiPlugin implements IModPlugin {
         ItemStack multiFactory = ModMachines.multiFactory().item().getDefaultInstance();
         addCatalyst(registration, AE2_INSCRIBER, multiFactory);
         addCatalyst(registration, AE2_CHARGER, multiFactory);
+        addCatalyst(
+                registration,
+                SpecialWorldInteractionCategory.RECIPE_TYPE,
+                ModMaterials.REBIRTH_CATALYST.fluid().orElseThrow().bucket().get().getDefaultInstance());
+        addCatalyst(registration, SpecialWorldInteractionCategory.RECIPE_TYPE, new ItemStack(Items.CAULDRON));
     }
 
     @Override

@@ -55,4 +55,12 @@ public final class BlockProperties {
                 .lightLevel(state -> lightLevel)
                 .noLootTable();
     }
+
+    public static Block.Properties cauldron() {
+        return Block.Properties.of()
+                .mapColor(MapColor.STONE)
+                .requiresCorrectToolForDrops()
+                .strength(2.0F)
+                .noOcclusion();
+    }
 }

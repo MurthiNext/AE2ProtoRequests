@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.def.BlockSet;
+import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlockEntity;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
@@ -89,5 +90,12 @@ public final class ModBlockEntities {
                                     (pos, state) -> new AECellBlockEntity(
                                             ModBlockEntities.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get(), pos, state),
                                     ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<RebirthCauldronBlockEntity>> REBIRTH_CAULDRON =
+            BLOCK_ENTITIES.register(
+                    "rebirth_cauldron",
+                    () -> BlockEntityType.Builder.of(
+                                    RebirthCauldronBlockEntity::new, ModBlocks.REBIRTH_CAULDRON.get())
                             .build(null));
 }
