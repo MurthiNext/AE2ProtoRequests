@@ -29,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -45,11 +46,29 @@ import org.jetbrains.annotations.Nullable;
 
 public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerStorage, IGridTickable {
 
+    private enum State {
+        STANDALONE,
+        STATION_MANAGED,
+        METASTABLE;
+
+        boolean isFluidState() {
+            return this != STANDALONE;
+        }
+
+        static State byName(String name) {
+            for (State value : values()) {
+                if (value.name().equals(name)) {
+                    return value;
+                }
+            }
+            return STANDALONE;
+        }
+    }
+
     static final String TAG_POWER = "internalCurrentPower";
     static final String TAG_MAX_POWER = "internalMaxPower";
     private static final String TAG_PENDING = "neighborChangePending";
-    private static final String TAG_STATION_MANAGED = "stationManaged";
-    private static final String TAG_METASTABLE = "metastable";
+    private static final String TAG_STATE = "cellState";
     private static final String TAG_METASTABLE_INITIAL = "metastableInitialPower";
     private static final String TAG_METASTABLE_ORDER = "metastableOrder";
 
@@ -57,9 +76,8 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     private static final double METASTABLE_LOSS_RATE = 0.001;
     private static final int METASTABLE_SYNC_INTERVAL = 4;
 
+    private State state = State.STANDALONE;
     private double storedPower;
-    private boolean stationManaged;
-    private boolean metastable;
     private double metastableInitialPower;
     private int metastableOrder;
     private byte currentDisplayLevel;
@@ -76,7 +94,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AECellBlockEntity cell) {
-        if (!cell.metastable || level.isClientSide) {
+        if (cell.state != State.METASTABLE || level.isClientSide) {
             return;
         }
         long gameTime = level.getGameTime();
@@ -194,19 +212,19 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     public boolean isStationManaged() {
-        return stationManaged;
+        return state == State.STATION_MANAGED;
     }
 
     public boolean isMetastable() {
-        return metastable;
+        return state == State.METASTABLE;
     }
 
     public boolean isFluidState() {
-        return stationManaged || metastable;
+        return state.isFluidState();
     }
 
     public boolean isModelHidden() {
-        return isFluidState();
+        return state.isFluidState();
     }
 
     public double getFluidFillRatio() {
@@ -214,58 +232,63 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     private void clearMetastableState() {
-        metastable = false;
         metastableInitialPower = 0.0;
         metastableOrder = 0;
         metastableSyncDirty = false;
         lastClusterTickTime = Long.MIN_VALUE;
     }
 
-    public void bindToStation() {
-        boolean changed = !stationManaged || metastable;
-        stationManaged = true;
-        clearMetastableState();
+    private boolean transitionTo(State next, boolean updatePowerDisplay) {
+        boolean changed = state != next;
+        state = next;
+        if (next != State.METASTABLE) {
+            clearMetastableState();
+        }
         if (changed) {
             syncConnectivityAndVisuals();
+            if (updatePowerDisplay) {
+                updateStateForPowerLevel();
+            }
         }
+        return changed;
+    }
+
+    public void bindToStation() {
+        transitionTo(State.STATION_MANAGED, false);
     }
 
     public void releaseSafely() {
-        boolean changed = stationManaged || metastable;
-        stationManaged = false;
-        clearMetastableState();
-        if (changed) {
-            syncConnectivityAndVisuals();
-            updateStateForPowerLevel();
-        }
+        transitionTo(State.STANDALONE, true);
     }
 
     public void enterMetastable(int order, double clusterInitialPower) {
         double nextInitial = Math.max(0.0, clusterInitialPower);
-        boolean changed = stationManaged
-                || !metastable
-                || metastableOrder != order
-                || Math.abs(metastableInitialPower - nextInitial) > 1.0e-9;
-        stationManaged = false;
-        metastable = true;
+        boolean stateChanged = state != State.METASTABLE;
+        boolean metaChanged =
+                metastableOrder != order || Math.abs(metastableInitialPower - nextInitial) > 1.0e-9;
+        state = State.METASTABLE;
         metastableOrder = order;
         metastableInitialPower = nextInitial;
         metastableSyncDirty = false;
         lastClusterTickTime = (level != null && !level.isClientSide) ? level.getGameTime() : Long.MIN_VALUE;
-        if (changed) {
+        if (stateChanged) {
             syncConnectivityAndVisuals();
+        } else if (metaChanged) {
+            setChanged();
         }
     }
 
     public void detonate(boolean restoreBlockState) {
         storedPower = 0.0;
-        stationManaged = false;
-        clearMetastableState();
-        if (restoreBlockState) {
-            syncConnectivityAndVisuals();
-            updateStateForPowerLevel();
-        } else {
+        if (!restoreBlockState) {
+            state = State.STANDALONE;
+            clearMetastableState();
             setChanged();
+            return;
+        }
+        if (!transitionTo(State.STANDALONE, true)) {
+            setChanged();
+            updateStateForPowerLevel();
         }
     }
 
@@ -274,7 +297,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     public double stationInject(double amount, boolean simulate) {
-        if (amount <= 0.0) {
+        if (state != State.STATION_MANAGED || amount <= 0.0) {
             return 0.0;
         }
         double capacity = tier().stationCapacity();
@@ -288,7 +311,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     public double stationExtract(double amount, boolean simulate) {
-        if (amount <= 0.0 || storedPower <= 0.0) {
+        if (state != State.STATION_MANAGED || amount <= 0.0 || storedPower <= 0.0) {
             return 0.0;
         }
         double extracted = Math.min(amount, storedPower);
@@ -303,7 +326,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     private boolean canJoinStandaloneGrid() {
-        return !stationManaged && !metastable && !isOverloaded();
+        return state == State.STANDALONE && !isOverloaded();
     }
 
     private void syncConnectivityAndVisuals() {
@@ -351,7 +374,9 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
             currentDisplayLevel = (byte) value;
             syncHiddenBlockState();
             onGridConnectableSidesChanged();
-            updateStateForPowerLevel();
+            if (state == State.STANDALONE) {
+                updateStateForPowerLevel();
+            }
         }
     }
 
@@ -440,7 +465,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
 
     @Override
     public double getAEMaxPower() {
-        return stationManaged || metastable ? tier().stationCapacity() : tier().standardCapacity();
+        return state.isFluidState() ? tier().stationCapacity() : tier().standardCapacity();
     }
 
     @Override
@@ -490,11 +515,10 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
         super.saveAdditional(data);
         data.putDouble(TAG_POWER, storedPower);
         data.putBoolean(TAG_PENDING, neighborChangePending);
-        if (stationManaged) {
-            data.putBoolean(TAG_STATION_MANAGED, true);
+        if (state != State.STANDALONE) {
+            data.putString(TAG_STATE, state.name());
         }
-        if (metastable) {
-            data.putBoolean(TAG_METASTABLE, true);
+        if (state == State.METASTABLE) {
             data.putDouble(TAG_METASTABLE_INITIAL, metastableInitialPower);
             data.putInt(TAG_METASTABLE_ORDER, metastableOrder);
         }
@@ -505,16 +529,23 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
         super.loadTag(data);
         storedPower = Math.max(0.0, Math.min(tier().stationCapacity(), data.getDouble(TAG_POWER)));
         neighborChangePending = data.getBoolean(TAG_PENDING);
-        stationManaged = data.getBoolean(TAG_STATION_MANAGED);
-        metastable = data.getBoolean(TAG_METASTABLE);
-        metastableInitialPower = metastable ? Math.max(data.getDouble(TAG_METASTABLE_INITIAL), storedPower) : 0.0;
-        metastableOrder = metastable ? data.getInt(TAG_METASTABLE_ORDER) : 0;
+        state = data.contains(TAG_STATE, Tag.TAG_STRING)
+                ? State.byName(data.getString(TAG_STATE))
+                : State.STANDALONE;
+        if (state == State.METASTABLE) {
+            metastableInitialPower = Math.max(data.getDouble(TAG_METASTABLE_INITIAL), storedPower);
+            metastableOrder = data.getInt(TAG_METASTABLE_ORDER);
+        } else {
+            clearMetastableState();
+        }
     }
 
     @Override
     public void importSettings(SettingsFrom mode, CompoundTag input, @Nullable Player player) {
         super.importSettings(mode, input, player);
         if (mode == SettingsFrom.DISMANTLE_ITEM) {
+            state = State.STANDALONE;
+            clearMetastableState();
             storedPower = Math.max(0.0, Math.min(tier().stationCapacity(), input.getDouble(TAG_POWER)));
             onGridConnectableSidesChanged();
             updateStateForPowerLevel();
@@ -524,7 +555,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     @Override
     public void exportSettings(SettingsFrom from, CompoundTag data, @Nullable Player player) {
         super.exportSettings(from, data, player);
-        if (from == SettingsFrom.DISMANTLE_ITEM && !isFluidState() && storedPower > EPS) {
+        if (from == SettingsFrom.DISMANTLE_ITEM && state == State.STANDALONE && storedPower > EPS) {
             data.putDouble(TAG_POWER, storedPower);
             data.putDouble(TAG_MAX_POWER, tier().standardCapacity());
         }
@@ -533,8 +564,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     @Override
     protected void writeToStream(FriendlyByteBuf data) {
         super.writeToStream(data);
-        data.writeBoolean(stationManaged);
-        data.writeBoolean(metastable);
+        data.writeEnum(state);
         data.writeDouble(storedPower);
     }
 
@@ -542,13 +572,12 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     protected boolean readFromStream(FriendlyByteBuf data) {
         boolean changed = super.readFromStream(data);
         boolean prevHidden = isModelHidden();
-        stationManaged = data.readBoolean();
-        metastable = data.readBoolean();
+        state = data.readEnum(State.class);
         storedPower = data.readDouble();
         if (prevHidden != isModelHidden() && level != null && level.isClientSide) {
             requestModelDataUpdate();
-            BlockState state = getBlockState();
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
+            BlockState blockState = getBlockState();
+            level.sendBlockUpdated(worldPosition, blockState, blockState, Block.UPDATE_ALL);
             return true;
         }
         return changed;

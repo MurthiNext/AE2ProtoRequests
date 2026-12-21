@@ -170,23 +170,23 @@ public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
 
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof AECellBlockEntity cell && cell.isFluidState()) {
-            detonateFluidCluster(level, pos);
-            explodeCell(level, pos);
-        }
+        tryDetonate(level, pos);
         super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof AECellBlockEntity cell
-                && cell.isFluidState()) {
+        if (!state.is(newState.getBlock())) {
+            tryDetonate(level, pos);
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
+    }
+
+    private static void tryDetonate(Level level, BlockPos pos) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof AECellBlockEntity cell && cell.isFluidState()) {
             detonateFluidCluster(level, pos);
             explodeCell(level, pos);
         }
-        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     // 强拆任意流体态元件时，清空整个连通流体态簇内所有元件的能源并解除其流体态
@@ -206,7 +206,7 @@ public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
                 pos.getY() + 0.5,
                 pos.getZ() + 0.5,
                 DETONATION_RADIUS,
-                Level.ExplosionInteraction.BLOCK);
+                Level.ExplosionInteraction.TNT);
     }
 
     private static boolean isFluidState(BlockState state, BlockGetter level, BlockPos pos) {

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -40,16 +41,45 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     private static final double VISUAL_SYNC_DELTA = 0.002;
 
     private static final String TAG_MANAGED_CELLS = "managedCells";
-    private static final String TAG_MANAGED_ACTIVE = "managedActive";
+    private static final String TAG_STATION_STATE = "stationState";
     private static final String TAG_STORED_POWER = "stationStoredPower";
     private static final String TAG_MAX_POWER = "stationMaxPower";
     private static final String TAG_CELL_COUNT = "stationCellCount";
     private static final String TAG_REPEAT_SLICES = "stationRepeatSlices";
     private static final String TAG_VANISH_EPOCH = "vanishEpoch";
 
+    private enum StationState {
+        UNFORMED(false, false),
+        ACTIVE(true, true),
+        PAUSED(true, false),
+        COMPROMISED(true, false);
+
+        final boolean managing;
+        final boolean canTransferPower;
+
+        StationState(boolean managing, boolean canTransferPower) {
+            this.managing = managing;
+            this.canTransferPower = canTransferPower;
+        }
+
+        static StationState byName(String name) {
+            for (StationState value : values()) {
+                if (value.name().equals(name)) {
+                    return value;
+                }
+            }
+            return UNFORMED;
+        }
+    }
+
+    private enum VanishPhase {
+        IDLE,
+        PLAYING
+    }
+
     private final List<BlockPos> currentCells = new ArrayList<>();
     private List<BlockPos> managedCells = List.of();
-    private boolean managedActive;
+    private StationState stationState = StationState.UNFORMED;
 
     private double cachedStoredPower;
     private double cachedMaxPower;
@@ -77,12 +107,13 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     }
 
     private final EnumSet<GridRole> evictedRoles = EnumSet.noneOf(GridRole.class);
-    private final EnumSet<GridRole> availableRoles = EnumSet.noneOf(GridRole.class);
+    private boolean powerPreviouslyAvailable;
 
     // 仅客户端渲染状态
     private boolean clientSyncedOnce;
     private int lastClientVanishEpoch;
-    private long vanishStartGameTime = Long.MIN_VALUE;
+    private VanishPhase vanishPhase = VanishPhase.IDLE;
+    private long vanishStartGameTime;
     private float renderedFillRatio = -1.0F;
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
@@ -116,7 +147,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
 
     @Override
     protected boolean shouldShowRunning(boolean formed) {
-        return formed && !isWorkPaused() && isNetworkConnected() && cachedStoredPower > EPS;
+        return formed && stationState == StationState.ACTIVE && isNetworkConnected() && cachedStoredPower > EPS;
     }
 
     @Override
@@ -143,7 +174,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
         if (result.formed()) {
             Set<BlockPos> nextSet = new HashSet<>(currentCells);
-            if (managedActive) {
+            if (stationState.managing) {
                 List<BlockPos> removed = new ArrayList<>();
                 for (BlockPos pos : managedCells) {
                     if (!nextSet.contains(pos)) {
@@ -155,7 +186,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
                 }
             }
             managedCells = List.copyOf(currentCells);
-            managedActive = true;
             boolean recoveredFromMetastable = false;
             for (BlockPos pos : managedCells) {
                 AECellBlockEntity cell = getCell(pos);
@@ -166,6 +196,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
                     cell.bindToStation();
                 }
             }
+            stationState = isWorkPaused() ? StationState.PAUSED : StationState.ACTIVE;
             syncedRepeatSlices = Math.max(AppliedEnergyBatteryStation.MIN_REPEAT_SLICES, repeatSlices());
             if (!wasFormed && !recoveredFromMetastable) {
                 vanishEpoch++;
@@ -176,11 +207,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             markStateChanged();
             return;
         }
-        if (managedActive) {
-            releaseCells(managedCells);
-            managedActive = false;
-            managedCells = List.of();
-        }
+        releaseManagedCells();
         cachedStoredPower = 0.0;
         cachedMaxPower = 0.0;
         cachedCellCount = 0;
@@ -195,15 +222,22 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         if (level == null || level.isClientSide) {
             return;
         }
-        if (managedActive) {
+        releaseManagedCells();
+    }
+
+    private void releaseManagedCells() {
+        if (stationState.managing) {
             releaseCells(managedCells);
-            managedActive = false;
             managedCells = List.of();
         }
+        stationState = StationState.UNFORMED;
     }
 
     @Override
     protected void onWorkPausedChanged(boolean workPaused) {
+        if (stationState == StationState.ACTIVE || stationState == StationState.PAUSED) {
+            stationState = workPaused ? StationState.PAUSED : StationState.ACTIVE;
+        }
         refreshPowerService();
     }
 
@@ -226,8 +260,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
 
         boolean formed = isFormed();
-        if (formed && managedActive) {
-            if (hasDetonatedManagedCell()) {
+        if (formed && stationState.managing) {
+            if (refreshStationState() == StationState.COMPROMISED) {
                 validateStructure();
                 formed = isFormed();
             } else if (++recalcCounter >= RECALC_INTERVAL) {
@@ -266,7 +300,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         double totalStored = 0.0;
         for (int i = 0; i < cells.size(); i++) {
             AECellBlockEntity cell = getCell(cells.get(i));
-            if (cell == null) {
+            if (cell == null || !cell.isStationManaged()) {
                 continue;
             }
             loaded.add(cell);
@@ -309,7 +343,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         int count = 0;
         for (BlockPos pos : managedCells) {
             AECellBlockEntity cell = getCell(pos);
-            if (cell != null) {
+            if (cell != null && cell.isStationManaged()) {
                 stored += cell.getAECurrentPower();
                 max += cell.stationCapacity();
                 count++;
@@ -321,13 +355,13 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     }
 
     private List<AECellBlockEntity> activeCells() {
-        if (!managedActive || managedCells.isEmpty() || level == null) {
+        if (stationState != StationState.ACTIVE || managedCells.isEmpty() || level == null) {
             return List.of();
         }
         List<AECellBlockEntity> cells = new ArrayList<>(managedCells.size());
         for (BlockPos pos : managedCells) {
             AECellBlockEntity cell = getCell(pos);
-            if (cell != null) {
+            if (cell != null && cell.isStationManaged()) {
                 cells.add(cell);
             }
         }
@@ -342,47 +376,30 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         return level.getBlockEntity(pos) instanceof AECellBlockEntity cell ? cell : null;
     }
 
-    private boolean canExtractPower() {
-        return isFormed() && managedActive && !isWorkPaused();
-    }
-
-    private boolean canInjectPower() {
-        return isFormed() && managedActive && !isWorkPaused();
-    }
-
-    private boolean isEvicted(GridRole role) {
-        return evictedRoles.contains(role);
-    }
-
-    private void markEvicted(GridRole role) {
-        evictedRoles.add(role);
-    }
-
-    private void clearEvicted(GridRole role) {
-        evictedRoles.remove(role);
-    }
-
-    private boolean wasAvailable(GridRole role) {
-        return availableRoles.contains(role);
-    }
-
-    private void setAvailable(GridRole role, boolean available) {
-        if (available) {
-            availableRoles.add(role);
-        } else {
-            availableRoles.remove(role);
+    private StationState refreshStationState() {
+        if (!isFormed() || !stationState.managing) {
+            stationState = StationState.UNFORMED;
+            return stationState;
         }
+        if (stationState == StationState.COMPROMISED || hasDetonatedManagedCell()) {
+            stationState = StationState.COMPROMISED;
+            return stationState;
+        }
+        stationState = isWorkPaused() ? StationState.PAUSED : StationState.ACTIVE;
+        return stationState;
+    }
+
+    private boolean canTransferPower() {
+        return refreshStationState().canTransferPower;
     }
 
     private void syncGridPowerRegistrations() {
-        boolean canExtract = canExtractPower();
-        boolean canInject = canInjectPower();
+        boolean canTransfer = canTransferPower();
         boolean extractRestored =
-                canExtract && (!wasAvailable(GridRole.PROVIDER) || isEvicted(GridRole.PROVIDER));
+                canTransfer && (!powerPreviouslyAvailable || evictedRoles.contains(GridRole.PROVIDER));
         boolean injectRestored =
-                canInject && (!wasAvailable(GridRole.REQUESTER) || isEvicted(GridRole.REQUESTER));
-        setAvailable(GridRole.PROVIDER, canExtract);
-        setAvailable(GridRole.REQUESTER, canInject);
+                canTransfer && (!powerPreviouslyAvailable || evictedRoles.contains(GridRole.REQUESTER));
+        powerPreviouslyAvailable = canTransfer;
         if (!extractRestored && !injectRestored) {
             return;
         }
@@ -395,11 +412,11 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             return;
         }
         if (extractRestored && cachedStoredPower > EPS) {
-            clearEvicted(GridRole.PROVIDER);
+            evictedRoles.remove(GridRole.PROVIDER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.PROVIDE_POWER));
         }
         if (injectRestored && cachedMaxPower - cachedStoredPower > EPS) {
-            clearEvicted(GridRole.REQUESTER);
+            evictedRoles.remove(GridRole.REQUESTER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.RECEIVE_POWER));
         }
     }
@@ -417,12 +434,13 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         if (grid == null) {
             return;
         }
-        if (canExtractPower() && cachedStoredPower > EPS) {
-            clearEvicted(GridRole.PROVIDER);
+        boolean canTransfer = canTransferPower();
+        if (canTransfer && cachedStoredPower > EPS) {
+            evictedRoles.remove(GridRole.PROVIDER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.PROVIDE_POWER));
         }
-        if (canInjectPower() && cachedMaxPower - cachedStoredPower > EPS) {
-            clearEvicted(GridRole.REQUESTER);
+        if (canTransfer && cachedMaxPower - cachedStoredPower > EPS) {
+            evictedRoles.remove(GridRole.REQUESTER);
             grid.postEvent(new GridPowerStorageStateChanged(this, PowerEventType.RECEIVE_POWER));
         }
     }
@@ -442,16 +460,16 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
 
     @Override
     public double injectAEPower(double amt, Actionable mode) {
-        if (!canInjectPower() || amt < MIN_POWER_OP) {
+        if (!canTransferPower() || amt < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE && amt >= MIN_POWER_OP) {
-                markEvicted(GridRole.REQUESTER);
+                evictedRoles.add(GridRole.REQUESTER);
             }
             return amt;
         }
         List<AECellBlockEntity> cells = activeCells();
         if (cells.isEmpty()) {
             if (mode == Actionable.MODULATE) {
-                markEvicted(GridRole.REQUESTER);
+                evictedRoles.add(GridRole.REQUESTER);
             }
             return amt;
         }
@@ -461,7 +479,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
         if (totalSpace < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE) {
-                markEvicted(GridRole.REQUESTER);
+                evictedRoles.add(GridRole.REQUESTER);
             }
             return amt;
         }
@@ -474,12 +492,12 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         distributeInject(cells, target);
         tickIn += target;
         cachedStoredPower = Math.min(cachedMaxPower, cachedStoredPower + target);
-        if (wasEmpty || isEvicted(GridRole.PROVIDER)) {
-            clearEvicted(GridRole.PROVIDER);
+        if (wasEmpty || evictedRoles.contains(GridRole.PROVIDER)) {
+            evictedRoles.remove(GridRole.PROVIDER);
             postPowerEvent(PowerEventType.PROVIDE_POWER);
         }
         if (!absorbsAll) {
-            markEvicted(GridRole.REQUESTER);
+            evictedRoles.add(GridRole.REQUESTER);
             return amt - target;
         }
         // 完整吸收时精确返回 0.0，避免浮点残渣触发 AE2 误将蓄电站移出 requesters
@@ -503,16 +521,16 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     }
 
     private double extractInternal(double amt, Actionable mode) {
-        if (!canExtractPower() || amt < MIN_POWER_OP) {
+        if (!canTransferPower() || amt < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE && amt >= MIN_POWER_OP) {
-                markEvicted(GridRole.PROVIDER);
+                evictedRoles.add(GridRole.PROVIDER);
             }
             return 0.0;
         }
         List<AECellBlockEntity> cells = activeCells();
         if (cells.isEmpty()) {
             if (mode == Actionable.MODULATE) {
-                markEvicted(GridRole.PROVIDER);
+                evictedRoles.add(GridRole.PROVIDER);
             }
             return 0.0;
         }
@@ -522,7 +540,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
         if (totalAvailable < MIN_POWER_OP) {
             if (mode == Actionable.MODULATE) {
-                markEvicted(GridRole.PROVIDER);
+                evictedRoles.add(GridRole.PROVIDER);
             }
             return 0.0;
         }
@@ -538,12 +556,12 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         if (cachedStoredPower <= EPS) {
             cachedStoredPower = 0.0;
         }
-        if ((wasFull || isEvicted(GridRole.REQUESTER)) && canInjectPower()) {
-            clearEvicted(GridRole.REQUESTER);
+        if ((wasFull || evictedRoles.contains(GridRole.REQUESTER)) && canTransferPower()) {
+            evictedRoles.remove(GridRole.REQUESTER);
             postPowerEvent(PowerEventType.RECEIVE_POWER);
         }
         if (totalAvailable < amt) {
-            markEvicted(GridRole.PROVIDER);
+            evictedRoles.add(GridRole.PROVIDER);
         }
         if (!satisfiesAll) {
             return target;
@@ -630,14 +648,18 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
 
     // 客户端消失动画进度（0..1，>=1 表示已结束）
     float vanishProgress(float partialTick) {
-        if (level == null || vanishStartGameTime == Long.MIN_VALUE) {
+        if (level == null || vanishPhase != VanishPhase.PLAYING) {
             return 1.0F;
         }
         float elapsed = (level.getGameTime() - vanishStartGameTime) + partialTick;
         if (elapsed < 0.0F) {
             return 0.0F;
         }
-        return Math.min(1.0F, elapsed / VANISH_DURATION_TICKS);
+        if (elapsed >= VANISH_DURATION_TICKS) {
+            vanishPhase = VanishPhase.IDLE;
+            return 1.0F;
+        }
+        return elapsed / VANISH_DURATION_TICKS;
     }
 
     float smoothFillRatio(float target) {
@@ -671,14 +693,16 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     public CompoundTag getUpdateTag() {
         CompoundTag tag = super.getUpdateTag();
         tag.remove(TAG_MANAGED_CELLS);
-        tag.remove(TAG_MANAGED_ACTIVE);
+        tag.remove(TAG_STATION_STATE);
         return tag;
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        tag.putBoolean(TAG_MANAGED_ACTIVE, managedActive);
+        if (stationState != StationState.UNFORMED) {
+            tag.putString(TAG_STATION_STATE, stationState.name());
+        }
         if (!managedCells.isEmpty()) {
             tag.putLongArray(
                     TAG_MANAGED_CELLS,
@@ -691,10 +715,19 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         tag.putInt(TAG_VANISH_EPOCH, vanishEpoch);
     }
 
+    private StationState resolveLoadedState(StationState loaded) {
+        if (managedCells.isEmpty()) {
+            return StationState.UNFORMED;
+        }
+        if (loaded == StationState.COMPROMISED) {
+            return StationState.COMPROMISED;
+        }
+        return loaded.managing ? (isWorkPaused() ? StationState.PAUSED : StationState.ACTIVE) : StationState.UNFORMED;
+    }
+
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        managedActive = tag.getBoolean(TAG_MANAGED_ACTIVE);
         long[] packed = tag.getLongArray(TAG_MANAGED_CELLS);
         if (packed.length == 0) {
             managedCells = List.of();
@@ -705,6 +738,10 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             }
             managedCells = List.copyOf(loaded);
         }
+        StationState loadedState = tag.contains(TAG_STATION_STATE, Tag.TAG_STRING)
+                ? StationState.byName(tag.getString(TAG_STATION_STATE))
+                : StationState.UNFORMED;
+        stationState = resolveLoadedState(loadedState);
         int prevSlices = syncedRepeatSlices;
         cachedStoredPower = Math.max(0.0, tag.getDouble(TAG_STORED_POWER));
         cachedMaxPower = Math.max(0.0, tag.getDouble(TAG_MAX_POWER));
@@ -713,6 +750,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         int loadedEpoch = tag.getInt(TAG_VANISH_EPOCH);
         if (level != null && level.isClientSide) {
             if (clientSyncedOnce && loadedEpoch != lastClientVanishEpoch) {
+                vanishPhase = VanishPhase.PLAYING;
                 vanishStartGameTime = level.getGameTime();
                 renderedFillRatio = 0.0F;
             } else if (prevSlices == 0 && syncedRepeatSlices > 0) {
