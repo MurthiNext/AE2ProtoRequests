@@ -14,6 +14,7 @@ public enum BlockModel {
     ASSEMBLY_UNIT,
     LIT,
     ENERGY_CELL,
+    CONTROLLER,
     CROSS_FACING,
     NONE
 }

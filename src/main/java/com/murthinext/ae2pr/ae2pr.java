@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr;
 
 import appeng.api.client.StorageCellModels;
+import appeng.api.networking.GridServices;
 import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
@@ -10,6 +11,7 @@ import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.WrenchInteractions;
+import com.murthinext.ae2pr.api.computation.IComputationService;
 import com.murthinext.ae2pr.api.machine.MachineRegistries;
 import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
@@ -22,6 +24,8 @@ import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
+import com.murthinext.ae2pr.device.computation_controller.ComputationControllerBlockEntity;
+import com.murthinext.ae2pr.device.computation_controller.ComputationGridService;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
@@ -127,6 +131,8 @@ public class ae2pr {
 
             SuperStackSupport.registerUpgrades();
 
+            GridServices.register(IComputationService.class, ComputationGridService.class);
+
             StorageCells.addCellHandler(new CollapsedCellHandler());
             StorageCells.addCellGuiHandler(new CollapsedCellGuiHandler());
             StorageCellModels.registerModel(
@@ -157,6 +163,14 @@ public class ae2pr {
                     .setBlockEntity(BuddingAcceleratorBlockEntity.class, buddingAcceleratorType, null, null);
             appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                     buddingAcceleratorType, ModBlocks.BUDDING_ACCELERATOR.item());
+
+            net.minecraft.world.level.block.entity.BlockEntityType<ComputationControllerBlockEntity>
+                    computationControllerType = ModBlockEntities.COMPUTATION_CONTROLLER.get();
+            ModBlocks.COMPUTATION_CONTROLLER
+                    .get()
+                    .setBlockEntity(ComputationControllerBlockEntity.class, computationControllerType, null, null);
+            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
+                    computationControllerType, ModBlocks.COMPUTATION_CONTROLLER.item());
 
             bindAECell(ModBlocks.STABLE_APPLIED_ENERGY_CELL, ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get());
             bindAECell(

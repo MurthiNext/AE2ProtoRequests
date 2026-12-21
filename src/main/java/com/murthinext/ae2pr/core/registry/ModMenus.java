@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.block.machine_part.FluidHatchMenu;
 import com.murthinext.ae2pr.block.machine_part.ItemBusMenu;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu;
+import com.murthinext.ae2pr.device.computation_controller.ComputationControllerMenu;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterMenu;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -32,4 +33,7 @@ public final class ModMenus {
 
     public static final RegistryObject<MenuType<MEPatternBufferMenu>> ME_PATTERN_BUFFER =
             MENUS.register("me_pattern_buffer", () -> MEPatternBufferMenu.TYPE);
+
+    public static final RegistryObject<MenuType<ComputationControllerMenu>> COMPUTATION_CONTROLLER =
+            MENUS.register("computation_controller", () -> ComputationControllerMenu.TYPE);
 }

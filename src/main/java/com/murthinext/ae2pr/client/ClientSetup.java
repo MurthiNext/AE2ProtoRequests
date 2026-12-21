@@ -19,6 +19,7 @@ import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.core.registry.ModMenus;
+import com.murthinext.ae2pr.device.computation_controller.ComputationControllerScreen;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockItem;
 import com.murthinext.ae2pr.device.energy_cell.AECellRenderer;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterScreen;
@@ -69,6 +70,7 @@ public final class ClientSetup {
             MenuScreens.register(ModMenus.MACHINE_PART_ITEM_BUS.get(), ItemBusScreen::new);
             MenuScreens.register(ModMenus.MACHINE_PART_FLUID_HATCH.get(), FluidHatchScreen::new);
             MenuScreens.register(ModMenus.ME_PATTERN_BUFFER.get(), MEPatternBufferScreen::new);
+            MenuScreens.register(ModMenus.COMPUTATION_CONTROLLER.get(), ComputationControllerScreen::new);
             registerEnergyCellFillProperty(ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
             registerEnergyCellFillProperty(ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.item());
         });

@@ -7,6 +7,7 @@ import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
+import com.murthinext.ae2pr.device.computation_controller.ComputationControllerBlockEntity;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
 import net.minecraft.world.level.block.Block;
@@ -63,6 +64,13 @@ public final class ModBlockEntities {
                     "budding_accelerator",
                     () -> BlockEntityType.Builder.of(
                                     BuddingAcceleratorBlockEntity::new, ModBlocks.BUDDING_ACCELERATOR.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ComputationControllerBlockEntity>> COMPUTATION_CONTROLLER =
+            BLOCK_ENTITIES.register(
+                    "computation_controller",
+                    () -> BlockEntityType.Builder.of(
+                                    ComputationControllerBlockEntity::new, ModBlocks.COMPUTATION_CONTROLLER.get())
                             .build(null));
 
     public static final RegistryObject<BlockEntityType<AECellBlockEntity>> STABLE_APPLIED_ENERGY_CELL =

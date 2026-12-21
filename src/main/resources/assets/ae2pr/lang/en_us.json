@@ -512,5 +512,9 @@
     "gui.ae2pr.battery_station.graph.now": "Now",
     "gui.ae2pr.battery_station.graph.ago": "%ss ago",
     "gui.ae2pr.battery_station.graph.in": "Peak In: %s AE/t",
-    "gui.ae2pr.battery_station.graph.out": "Peak Out: %s AE/t"
+    "gui.ae2pr.battery_station.graph.out": "Peak Out: %s AE/t",
+    "block.ae2pr.computation_controller": "ME Computation Controller",
+    "gui.ae2pr.computation_controller.data_endpoints": "Data Endpoints",
+    "gui.ae2pr.computation_controller.endpoint_roles": "Endpoint Roles",
+    "gui.ae2pr.computation_controller.endpoint_roles_value": "%s TX / %s RX"
 }

@@ -512,5 +512,9 @@
     "gui.ae2pr.battery_station.graph.now": "当前",
     "gui.ae2pr.battery_station.graph.ago": "%s 秒前",
     "gui.ae2pr.battery_station.graph.in": "输入峰值：%s AE/t",
-    "gui.ae2pr.battery_station.graph.out": "输出峰值：%s AE/t"
+    "gui.ae2pr.battery_station.graph.out": "输出峰值：%s AE/t",
+    "block.ae2pr.computation_controller": "ME算力控制器",
+    "gui.ae2pr.computation_controller.data_endpoints": "数据端点",
+    "gui.ae2pr.computation_controller.endpoint_roles": "端点分布",
+    "gui.ae2pr.computation_controller.endpoint_roles_value": "%s 发 / %s 收"
 }

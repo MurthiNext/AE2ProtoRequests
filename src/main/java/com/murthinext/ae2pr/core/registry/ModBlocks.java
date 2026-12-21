@@ -31,6 +31,7 @@ import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock;
 import com.murthinext.ae2pr.block.sculk.BuddingSculkCrystalBlock.Quality;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlock;
+import com.murthinext.ae2pr.device.computation_controller.ComputationControllerBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockItem;
 import com.murthinext.ae2pr.device.energy_cell.AECellTier;
@@ -116,6 +117,7 @@ public final class ModBlocks {
     public static BlockSet<Block> DENSE_SKY_STONE_BLOCK;
     public static BlockSet<FilterPressPlateBlock> FILTER_PRESS_PLATE;
     public static BlockSet<BuddingAcceleratorBlock> BUDDING_ACCELERATOR;
+    public static BlockSet<ComputationControllerBlock> COMPUTATION_CONTROLLER;
     public static BlockSet<AECellBlock> STABLE_APPLIED_ENERGY_CELL;
     public static BlockSet<AECellBlock> SEQUENCE_FOLDING_APPLIED_ENERGY_CELL;
     public static BlockSet<MolecularAssemblyCoreBlock> MOLECULAR_ASSEMBLY_CORE;
@@ -467,6 +469,16 @@ public final class ModBlocks {
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_BLUE))
                 .block(BuddingAcceleratorBlock::new)
                 .model(BlockModel.TOP_FACING)
+                .toolTier(ToolTier.STONE)
+                .register();
+
+        COMPUTATION_CONTROLLER = REGISTRY.define("computation_controller")
+                .group(BlockGroup.NONE)
+                .block(ComputationControllerBlock::new)
+                .model(BlockModel.CONTROLLER)
+                .modelPath("block/controller/computation_controller")
+                .itemModel(ItemModel.PARENT)
+                .itemParent("block/controller/computation_controller_block_offline")
                 .toolTier(ToolTier.STONE)
                 .register();
 

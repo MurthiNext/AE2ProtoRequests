@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.datagen;
 
+import appeng.block.networking.ControllerBlock;
 import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraftforge.client.model.generators.BlockStateProvider;
 import net.minecraftforge.client.model.generators.ConfiguredModel;
 import net.minecraftforge.client.model.generators.ModelFile;
+import net.minecraftforge.client.model.generators.MultiPartBlockStateBuilder;
 import net.minecraftforge.client.model.generators.VariantBlockStateBuilder;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.RegistryObject;
@@ -73,6 +75,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             case ASSEMBLY_UNIT -> active(block, path);
             case LIT -> lit(block, existing(resolveModelPath(path, def)));
             case ENERGY_CELL -> energyCell(block, resolveModelPath(path, def));
+            case CONTROLLER -> controller(block, resolveModelPath(path, def));
             case CROSS_FACING -> crossFacing(block, existing(resolveModelPath(path, def)));
             case NONE -> {}
         }
@@ -229,6 +232,73 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .with(EnergyCellBlock.ENERGY_STORAGE, level)
                     .setModels(new ConfiguredModel(existing(basePath + "_" + level)));
         }
+    }
+
+    private void controller(Block block, String basePath) {
+        MultiPartBlockStateBuilder builder = getMultipartBuilder(block);
+        for (ControllerBlock.ControllerBlockState state : ControllerBlock.ControllerBlockState.values()) {
+            String suffix = state.getSerializedName();
+            ModelFile blockModel = existing(basePath + "_block_" + suffix);
+            ModelFile columnModel = existing(basePath + "_column_" + suffix);
+
+            builder.part()
+                    .modelFile(blockModel)
+                    .addModel()
+                    .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.block)
+                    .condition(ControllerBlock.CONTROLLER_STATE, state)
+                    .end();
+            builder.part()
+                    .modelFile(columnModel)
+                    .rotationX(90)
+                    .rotationY(90)
+                    .addModel()
+                    .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.column_x)
+                    .condition(ControllerBlock.CONTROLLER_STATE, state)
+                    .end();
+            builder.part()
+                    .modelFile(columnModel)
+                    .addModel()
+                    .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.column_y)
+                    .condition(ControllerBlock.CONTROLLER_STATE, state)
+                    .end();
+            builder.part()
+                    .modelFile(columnModel)
+                    .rotationX(90)
+                    .addModel()
+                    .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.column_z)
+                    .condition(ControllerBlock.CONTROLLER_STATE, state)
+                    .end();
+        }
+        builder.part()
+                .modelFile(existing(basePath + "_inside_a"))
+                .addModel()
+                .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.inside_a)
+                .condition(
+                        ControllerBlock.CONTROLLER_STATE,
+                        ControllerBlock.ControllerBlockState.offline,
+                        ControllerBlock.ControllerBlockState.online)
+                .end();
+        builder.part()
+                .modelFile(existing(basePath + "_inside_b"))
+                .addModel()
+                .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.inside_b)
+                .condition(
+                        ControllerBlock.CONTROLLER_STATE,
+                        ControllerBlock.ControllerBlockState.offline,
+                        ControllerBlock.ControllerBlockState.online)
+                .end();
+        builder.part()
+                .modelFile(existing(basePath + "_inside_a_conflicted"))
+                .addModel()
+                .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.inside_a)
+                .condition(ControllerBlock.CONTROLLER_STATE, ControllerBlock.ControllerBlockState.conflicted)
+                .end();
+        builder.part()
+                .modelFile(existing(basePath + "_inside_b_conflicted"))
+                .addModel()
+                .condition(ControllerBlock.CONTROLLER_TYPE, ControllerBlock.ControllerRenderType.inside_b)
+                .condition(ControllerBlock.CONTROLLER_STATE, ControllerBlock.ControllerBlockState.conflicted)
+                .end();
     }
 
     private void crossFacing(Block block, ModelFile model) {

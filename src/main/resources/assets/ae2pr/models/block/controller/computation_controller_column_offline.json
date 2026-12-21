@@ -1,0 +1,7 @@
+{
+    "parent": "minecraft:block/cube_column",
+    "textures": {
+        "end": "ae2pr:block/controller/controller",
+        "side": "ae2pr:block/controller/controller_column"
+    }
+}

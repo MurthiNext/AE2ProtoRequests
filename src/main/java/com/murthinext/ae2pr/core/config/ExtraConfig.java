@@ -19,6 +19,11 @@ public final class ExtraConfig {
     public static final int BUDDING_ACCELERATOR_INTERVAL_TICKS = 20;
     public static final int BUDDING_ACCELERATOR_CHANCE_DENOMINATOR = 3;
 
+    // ME算力控制器
+    public static final double COMPUTATION_CONTROLLER_INTERNAL_MAX_POWER = 8000.0;
+    public static final double COMPUTATION_CONTROLLER_IDLE_POWER_USAGE = 3.0;
+    public static final int COMPUTATION_CONTROLLER_REQUIRED_ME_CHANNELS = 8;
+
     // 熔岩冶炼炉
     public static final int HIGH_REACTIVITY_LAVA_SMELTER_BASE_PARALLEL = 64;
     public static final double HIGH_REACTIVITY_LAVA_SMELTER_PASSIVE_ENERGY = 1000.0;

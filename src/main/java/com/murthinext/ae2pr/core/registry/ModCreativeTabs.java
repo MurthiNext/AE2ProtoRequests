@@ -107,6 +107,7 @@ public final class ModCreativeTabs {
                         acceptGroup(output, BlockGroup.ORE);
 
                         // AE 设备
+                        output.accept(ModBlocks.COMPUTATION_CONTROLLER.item());
                         output.accept(ModItems.MULTI_LEVEL_EMITTER.get());
                         output.accept(ModItems.MULTI_THRESHOLD_LEVEL_EMITTER.get());
                         output.accept(ModItems.SKY_DOME_ANNIHILATION_PLANE.get());
