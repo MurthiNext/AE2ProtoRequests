@@ -48,16 +48,16 @@ public final class FormulaUpgradeDefinition {
         return formula;
     }
 
-    public synchronized double apply(double value) {
-        double result = formula().evaluate(value);
+    public synchronized double evaluateDelta(double base) {
+        double result = formula().evaluate(base);
         if (!Double.isFinite(result)) {
             if (!warned) {
                 Log.LOGGER.warn(
-                        "Upgrade {} produced a non-finite result for x={}; ignoring this application", id, value);
+                        "Upgrade {} produced a non-finite result for x={}; ignoring this application", id, base);
                 warned = true;
             }
-            return value;
+            return 0.0;
         }
-        return type.clamp(value, result);
+        return type.delta(result);
     }
 }

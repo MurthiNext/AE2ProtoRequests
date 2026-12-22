@@ -30,6 +30,7 @@ public final class GuiTextures {
     public static final ResourceLocation TAB_DATA = Ids.of("textures/gui/tab_data.png");
 
     public static final ResourceLocation UPGRADE_WATERMARK = Ids.of("textures/gui/watermark/upgrade.png");
+    public static final ResourceLocation BASE_UPGRADE_WATERMARK = Ids.of("textures/gui/watermark/base_upgrade.png");
     public static final ResourceLocation PATTERN_WATERMARK = Ids.of("textures/gui/watermark/pattern.png");
     public static final int WATERMARK_SIZE = 16;
 

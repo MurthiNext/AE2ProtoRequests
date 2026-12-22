@@ -5,6 +5,7 @@ import com.electronwill.nightconfig.toml.TomlFormat;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.math.LatexFormula;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.core.network.ModNetwork;
@@ -48,6 +49,7 @@ public final class ServerConfig {
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> COLLAPSE_EXTRA_BLOCKS;
     private static final ForgeConfigSpec.LongValue COLLAPSE_THRESHOLD;
 
+    public static final BaseUpgradeDefinition AEV_BASE;
     public static final FormulaUpgradeDefinition AEV_SPEED;
     public static final FormulaUpgradeDefinition AEV_PARALLEL;
     public static final FormulaUpgradeDefinition AEV_ENERGY;
@@ -97,17 +99,19 @@ public final class ServerConfig {
                 BUILDER.comment("多方块机器每张加速卡提供的速度加成，加法叠加").defineInRange("lossySpeedPerCard", 0.5, 0.0, 100.0);
         LOSSY_ENERGY_MULTIPLIER_PER_CARD = BUILDER.comment("多方块机器每张加速卡对单次作业耗能的倍率，逐张相乘")
                 .defineInRange("lossyEnergyMultiplierPerCard", 4.0, 1.0, 1000.0);
+        AEV_BASE = defineBase("aev_base_card", 64, 2.0, 1.0, "AEV 基准数值卡");
         AEV_SPEED = define(
                 "aev_speed_card",
                 FormulaUpgradeType.SPEED,
-                "f(x)=\\lceil x+\\sqrt{x}\\cdot\\log_2(x+1) \\rceil",
-                "AEV 速度升级卡");
+                "f(x)=\\lceil \\sqrt{x}\\cdot\\log_2(x+1) \\rceil",
+                "AEV 速度升级卡（基于有效速度基准 x 提供增量）");
         AEV_PARALLEL = define(
                 "aev_parallel_card",
                 FormulaUpgradeType.PARALLEL,
-                "f(x)=\\lfloor \\frac{x\\cdot\\log_2(x+1)}{3} \\rfloor",
-                "AEV 并行升级卡");
-        AEV_ENERGY = define("aev_energy_card", FormulaUpgradeType.ENERGY, "f(x)=\\frac{4}{5}x", "AEV 节能升级卡");
+                "f(x)=\\lfloor x\\cdot\\log_2(x+1) \\rfloor",
+                "AEV 并行升级卡（基于有效并行基准 x 提供增量）");
+        AEV_ENERGY = define(
+                "aev_energy_card", FormulaUpgradeType.ENERGY, "f(x)=\\frac{3}{20}x", "AEV 节能升级卡（基于有效耗能基准 x 提供减免）");
         BUILDER.pop();
 
         BUILDER.push("collapse");
@@ -148,6 +152,19 @@ public final class ServerConfig {
             server.execute(
                     () -> ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), new ServerConfigSyncPacket(snapshot)));
         }
+    }
+
+    private static BaseUpgradeDefinition defineBase(
+            String id, int parallelBase, double speedBase, double energyBase, String meaning) {
+        BUILDER.comment(meaning).push(id);
+        ForgeConfigSpec.IntValue parallel =
+                BUILDER.comment("基础并行数值").defineInRange("parallelBase", parallelBase, 1, Integer.MAX_VALUE);
+        ForgeConfigSpec.DoubleValue speed =
+                BUILDER.comment("基础速度倍率").defineInRange("speedBase", speedBase, 1.0, Integer.MAX_VALUE);
+        ForgeConfigSpec.DoubleValue energy =
+                BUILDER.comment("基础耗能倍率").defineInRange("energyBase", energyBase, 0.0, 1000.0);
+        BUILDER.pop();
+        return new BaseUpgradeDefinition(id, () -> read(parallel), () -> read(speed), () -> read(energy));
     }
 
     private static FormulaUpgradeDefinition define(

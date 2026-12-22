@@ -5,7 +5,6 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
-import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 import net.minecraft.world.level.material.MapColor;
 
@@ -20,7 +19,6 @@ public final class CrystalReactionChamber {
                 .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_LIGHT_BLUE))
                 .structure(() -> Structure.INSTANCE)
-                .parallel(() -> ExtraConfig.CRYSTAL_REACTION_CHAMBER_BASE_PARALLEL)
                 .recipe(RecipeSpec.simple(200, RecipeConstraints.ENERGY_ONLY))
                 .coreLight(EnergyCoreBlock.CORE_LIGHT)
                 .register();

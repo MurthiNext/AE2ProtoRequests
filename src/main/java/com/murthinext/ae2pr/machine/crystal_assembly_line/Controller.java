@@ -43,9 +43,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     @Override
-    protected double baseSpeedMultiplier() {
-        return (1.0 + modules.count(ModModules.SPEED) * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT)
-                * super.baseSpeedMultiplier();
+    protected double speedBonus() {
+        return modules.count(ModModules.SPEED) * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT;
     }
 
     @Override
@@ -56,10 +55,10 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
                             "gui.ae2pr.multiblock.data.modules",
                             Component.translatable("module.ae2pr.speed"),
                             AmountText.exact(modules.count(ModModules.SPEED))),
-                    1,
+                    cardSpeedBase(),
                     baseSpeedMultiplier()));
         } else if (type == FormulaUpgradeType.PARALLEL) {
-            double base = definition().maxParallel();
+            double base = cardParallelBase();
             long repeatBonus = repeatSliceParallelBonus();
             double extended = Math.min(Integer.MAX_VALUE, base + repeatBonus);
             if (repeatBonus > 0) {

@@ -25,7 +25,6 @@ public final class CrystalAssemblyLine {
                 .controller(Controller::new)
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
-                .parallel(() -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_BASE_PARALLEL)
                 .parallelPerRepeatSlice(() -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_PARALLEL_PER_REPEAT_SLICE)
                 .recipe(RecipeSpec.simple(
                         100,

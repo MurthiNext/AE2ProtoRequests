@@ -28,7 +28,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     private final ControllerFactory<E> controllerFactory;
     private final Supplier<Block.Properties> properties;
     private final Supplier<? extends AbstractStructureFacade> structure;
-    private final IntSupplier parallel;
     private final IntSupplier parallelPerRepeatSlice;
 
     private final List<MultiblockMode> modes;
@@ -49,7 +48,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             ControllerFactory<E> controllerFactory,
             Supplier<Block.Properties> properties,
             Supplier<? extends AbstractStructureFacade> structure,
-            IntSupplier parallel,
             IntSupplier parallelPerRepeatSlice,
             @Nullable RecipeSpec<?> recipeSpec,
             List<MultiblockMode> modes,
@@ -65,7 +63,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         this.controllerFactory = controllerFactory;
         this.properties = properties;
         this.structure = structure;
-        this.parallel = parallel;
         this.parallelPerRepeatSlice = parallelPerRepeatSlice;
         this.modes = modes;
         this.coreLight = coreLight;
@@ -118,10 +115,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
 
     public AbstractStructureFacade structure() {
         return structure.get();
-    }
-
-    public int maxParallel() {
-        return parallel.getAsInt();
     }
 
     public List<MultiblockMode> modes() {
@@ -200,7 +193,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         private ControllerFactory<E> controller;
         private Supplier<Block.Properties> properties;
         private Supplier<? extends AbstractStructureFacade> structure;
-        private IntSupplier parallel;
         private IntSupplier parallelPerRepeatSlice = () -> 0;
         private List<MultiblockMode> modes = List.of();
         private RecipeSpec<?> recipe;
@@ -226,11 +218,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
 
         public Builder<E> structure(Supplier<? extends AbstractStructureFacade> structure) {
             this.structure = structure;
-            return this;
-        }
-
-        public Builder<E> parallel(IntSupplier parallel) {
-            this.parallel = parallel;
             return this;
         }
 
@@ -280,7 +267,6 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
                     Objects.requireNonNull(controller, () -> "Missing controller: " + id),
                     Objects.requireNonNull(properties, () -> "Missing properties: " + id),
                     Objects.requireNonNull(structure, () -> "Missing structure: " + id),
-                    Objects.requireNonNull(parallel, () -> "Missing parallel: " + id),
                     parallelPerRepeatSlice,
                     recipe,
                     modes,

@@ -5,11 +5,21 @@ public enum FormulaUpgradeType {
     PARALLEL,
     ENERGY;
 
-    public double clamp(double previous, double result) {
+    public double delta(double rawResult) {
+        if (!Double.isFinite(rawResult)) {
+            return 0.0;
+        }
         return switch (this) {
-            case SPEED -> Math.min(Integer.MAX_VALUE, Math.max(previous, result));
-            case PARALLEL -> Math.min(Integer.MAX_VALUE, Math.max(previous, Math.floor(result)));
-            case ENERGY -> Math.max(0, Math.min(previous, result));
+            case SPEED, ENERGY -> Math.max(0.0, rawResult);
+            case PARALLEL -> Math.max(0.0, Math.floor(rawResult));
+        };
+    }
+
+    public double combine(double base, double totalDelta) {
+        return switch (this) {
+            case SPEED -> Math.min(Integer.MAX_VALUE, Math.max(1.0, base + totalDelta));
+            case PARALLEL -> Math.min(Integer.MAX_VALUE, Math.max(1.0, Math.floor(base + totalDelta)));
+            case ENERGY -> Math.max(0.0, base - totalDelta);
         };
     }
 }

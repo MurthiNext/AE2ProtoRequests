@@ -14,16 +14,20 @@ import org.jetbrains.annotations.Nullable;
 public final class FormulaUpgrades {
     private FormulaUpgrades() {}
 
-    public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double value) {
-        return apply(inventory, type, value, value * MachineTuning.speedPerCard(), null);
+    public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double base) {
+        return apply(inventory, type, base, base * MachineTuning.speedPerCard(), null);
     }
 
     public static double apply(
             IUpgradeInventory inventory,
             FormulaUpgradeType type,
-            double value,
+            double base,
             double speedPerCard,
             @Nullable List<MachineStat.Source> sources) {
+        double totalDelta = 0.0;
+        double current = type.combine(base, 0.0);
+        int lossyEnergyCards = 0;
+
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
             boolean formulaCard = stack.getItem() instanceof FormulaUpgradeCardItem card
@@ -32,27 +36,44 @@ public final class FormulaUpgrades {
             if (!formulaCard && !speedCard) {
                 continue;
             }
-            double before = value;
-            for (int count = 0; count < stack.getCount(); count++) {
-                if (formulaCard && stack.getItem() instanceof FormulaUpgradeCardItem card) {
-                    value = card.definition().apply(value);
-                } else if (type == FormulaUpgradeType.SPEED) {
-                    value = Math.min(Integer.MAX_VALUE, value + speedPerCard);
-                } else {
-                    value *= MachineTuning.energyMultiplierPerCard();
-                }
+            if (speedCard && type == FormulaUpgradeType.ENERGY) {
+                lossyEnergyCards += stack.getCount();
+                continue;
             }
+            double before = current;
+            double slotDelta = 0.0;
+            if (formulaCard && stack.getItem() instanceof FormulaUpgradeCardItem card) {
+                slotDelta = card.definition().evaluateDelta(base) * stack.getCount();
+            } else if (type == FormulaUpgradeType.SPEED) {
+                slotDelta = Math.max(0.0, speedPerCard) * stack.getCount();
+            }
+            totalDelta += slotDelta;
+            current = type.combine(base, totalDelta);
             if (sources != null) {
                 sources.add(new MachineStat.Source(
                         Component.translatable(
                                 "gui.ae2pr.multiblock.data.slot",
                                 AmountText.exact(slot + 1),
-                                stack.getHoverName(),
-                                AmountText.exact(stack.getCount())),
+                                stack.getHoverName()),
                         before,
-                        value));
+                        current));
             }
         }
-        return value;
+
+        if (type == FormulaUpgradeType.ENERGY && lossyEnergyCards > 0) {
+            double before = current;
+            double multiplier = Math.pow(MachineTuning.energyMultiplierPerCard(), lossyEnergyCards);
+            current = Double.isFinite(multiplier) ? Math.max(0.0, current * multiplier) : before;
+            if (sources != null) {
+                sources.add(new MachineStat.Source(
+                        Component.translatable(
+                                "gui.ae2pr.multiblock.data.speed_card_penalty",
+                                AEItems.SPEED_CARD.stack().getHoverName(),
+                                AmountText.exact(lossyEnergyCards)),
+                        before,
+                        current));
+            }
+        }
+        return current;
     }
 }

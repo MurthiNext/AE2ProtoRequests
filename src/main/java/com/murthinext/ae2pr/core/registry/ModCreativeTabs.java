@@ -31,6 +31,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PROTO_TERMINAL.get());
                         output.accept(ModItems.ANGEL_HALO.get());
                         output.accept(ModItems.SUPER_STACK_CARD.get());
+                        output.accept(ModItems.AEV_BASE_CARD.get());
                         output.accept(ModItems.AEV_SPEED_CARD.get());
                         output.accept(ModItems.AEV_PARALLEL_CARD.get());
                         output.accept(ModItems.AEV_ENERGY_CARD.get());

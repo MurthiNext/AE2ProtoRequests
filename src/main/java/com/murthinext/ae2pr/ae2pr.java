@@ -10,13 +10,14 @@ import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
-import com.murthinext.ae2pr.api.wrench.WrenchInteractions;
 import com.murthinext.ae2pr.api.computation.IComputationService;
 import com.murthinext.ae2pr.api.machine.MachineRegistries;
 import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
+import com.murthinext.ae2pr.api.wrench.WrenchInteractions;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
@@ -119,6 +120,7 @@ public class ae2pr {
             Upgrades.add(AEItems.CRAFTING_CARD, multiLevelEmitterItem, 1);
             Upgrades.add(AEItems.FUZZY_CARD, multiThresholdLevelEmitterItem, 1);
             Upgrades.add(AEItems.CRAFTING_CARD, multiThresholdLevelEmitterItem, 1);
+            BaseUpgradeCard.Registry.register(ModItems.AEV_BASE_CARD.get());
             for (var machine : ModMachines.all()) {
                 if (machine.speedUpgrades() > 0) {
                     Upgrades.add(AEItems.SPEED_CARD, machine.block(), machine.speedUpgrades());

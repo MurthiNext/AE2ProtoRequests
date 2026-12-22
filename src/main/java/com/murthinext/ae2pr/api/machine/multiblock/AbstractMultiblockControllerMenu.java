@@ -4,6 +4,7 @@ import appeng.api.upgrades.Upgrades;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineStatsSender;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +31,8 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
 
     protected static final int UPGRADE_SLOTS = 4;
     private static final int UPGRADE_X = 180;
-    private static final int UPGRADE_Y = 4;
+    private static final int BASE_UPGRADE_Y = 4;
+    private static final int UPGRADE_Y = 30;
     private static final int UPGRADE_STEP = 20;
 
     protected static final int DATA_FLAGS = 0;
@@ -69,6 +71,9 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     private final MultiblockMachineDefinition<T> definition;
     protected final boolean clientSide;
     private final SimpleContainerData data;
+    private final int baseUpgradeSlots;
+    private final int upgradeSlotStart;
+    private final int extraSlotStart;
     private final int playerSlotFirst;
     private final Player owner;
 
@@ -88,13 +93,20 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
         this.owner = playerInventory.player;
         this.data = new SimpleContainerData(DATA_COUNT + extraDataSlots);
         int upgradeSlots = upgradeSlotCount();
-        this.playerSlotFirst = upgradeSlots + extraSlots();
+        this.baseUpgradeSlots = hasBaseUpgradeSlot() ? 1 : 0;
+        this.upgradeSlotStart = baseUpgradeSlots;
+        this.extraSlotStart = upgradeSlotStart + upgradeSlots;
+        this.playerSlotFirst = extraSlotStart + extraSlots();
 
         if (controller != null) {
+            if (baseUpgradeSlots > 0) {
+                addSlot(new SlotItemHandler(controller.getBaseUpgrade(), 0, UPGRADE_X, BASE_UPGRADE_Y));
+            }
             if (upgradeSlots > 0) {
                 IItemHandler upgrades = controller.getUpgrades().toItemHandler();
+                int startY = baseUpgradeSlots > 0 ? UPGRADE_Y : BASE_UPGRADE_Y;
                 for (int i = 0; i < upgradeSlots; i++) {
-                    addSlot(new SlotItemHandler(upgrades, i, UPGRADE_X, UPGRADE_Y + i * UPGRADE_STEP));
+                    addSlot(new SlotItemHandler(upgrades, i, UPGRADE_X, startY + i * UPGRADE_STEP));
                 }
             }
             addExtraSlots(controller);
@@ -109,6 +121,10 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
 
     protected int upgradeSlotCount() {
         return UPGRADE_SLOTS;
+    }
+
+    protected boolean hasBaseUpgradeSlot() {
+        return upgradeSlotCount() > 0;
     }
 
     protected Player owner() {
@@ -307,17 +323,21 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        int upgradeSlots = upgradeSlotCount();
         if (index < playerSlotFirst) {
             if (!moveItemStackTo(stack, playerSlotFirst, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (upgradeSlots == 0
-                || !Upgrades.isUpgradeCardItem(stack)
-                || !moveItemStackTo(stack, 0, upgradeSlots, false)) {
-            if (upgradeSlots >= playerSlotFirst || !moveItemStackTo(stack, upgradeSlots, playerSlotFirst, false)) {
+        } else if (stack.getItem() instanceof BaseUpgradeCard) {
+            if (baseUpgradeSlots == 0 || !moveItemStackTo(stack, 0, baseUpgradeSlots, false)) {
                 return ItemStack.EMPTY;
             }
+        } else if (upgradeSlotStart < extraSlotStart
+                && Upgrades.isUpgradeCardItem(stack)
+                && moveItemStackTo(stack, upgradeSlotStart, extraSlotStart, false)) {
+            // 已移入公式升级槽
+        } else if (extraSlotStart >= playerSlotFirst
+                || !moveItemStackTo(stack, extraSlotStart, playerSlotFirst, false)) {
+            return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
             slot.setByPlayer(ItemStack.EMPTY);

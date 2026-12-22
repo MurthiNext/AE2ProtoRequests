@@ -16,6 +16,7 @@ import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
+import com.murthinext.ae2pr.item.upgrade.BaseUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
 import net.minecraft.world.item.BucketItem;
@@ -44,6 +45,9 @@ public final class ModItems {
 
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));
+
+    public static final RegistryObject<BaseUpgradeCardItem> AEV_BASE_CARD = ITEMS.register(
+            "aev_base_card", () -> new BaseUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_BASE));
 
     public static final RegistryObject<FormulaUpgradeCardItem> AEV_SPEED_CARD = ITEMS.register(
             "aev_speed_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_SPEED));

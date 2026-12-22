@@ -29,6 +29,9 @@ import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeHost;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import java.math.BigInteger;
@@ -55,10 +58,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntity
-        implements ControllerHost, IUpgradeableObject {
+        implements ControllerHost, IUpgradeableObject, BaseUpgradeHost {
 
     public enum Error {
         NONE(null),
@@ -140,6 +145,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private static final String MIRROR_FRONT_ID = "mirrorFront";
     private static final String FORMED_CELLS_ID = "formedCells";
     private static final String TAG_UPGRADES = "upgrades";
+    private static final String TAG_BASE_UPGRADE = "baseUpgrade";
     private static final String WORK_PAUSED_ID = "workPaused";
     private static final String PAUSE_AFTER_ROUND_ID = "pauseAfterRound";
     private static final String ERROR_ID = "error";
@@ -147,6 +153,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected final StructureValidator structure;
     private final AbstractStructureFacade structureFacade;
     private final IUpgradeInventory upgrades;
+    private final ItemStackHandler baseUpgrade;
     // 核心方块的运行指示灯谓词，未配置表示不需要
     @Nullable
     private final CoreLight coreLight;
@@ -206,6 +213,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         this.structure = new StructureValidator(structureFacade.pattern());
         this.upgrades = UpgradeInventories.forMachine(
                 definition.item(), Math.max(0, definition.speedUpgrades()), this::onUpgradesChanged);
+        this.baseUpgrade = createBaseUpgradeInventory(definition.speedUpgrades() > 0 ? 1 : 0);
         this.coreLight = definition.coreLight();
         this.channelRequest = createChannelRequest();
     }
@@ -230,12 +238,57 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return definition.recipeType();
     }
 
+    private ItemStackHandler createBaseUpgradeInventory(int slots) {
+        return new ItemStackHandler(slots) {
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return stack.getItem() instanceof BaseUpgradeCard;
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                onUpgradesChanged();
+            }
+        };
+    }
+
+    @Override
+    public IItemHandler getBaseUpgrade() {
+        return baseUpgrade;
+    }
+
+    protected final ItemStack getBaseUpgradeStack() {
+        return baseUpgrade.getSlots() > 0 ? baseUpgrade.getStackInSlot(0) : ItemStack.EMPTY;
+    }
+
+    protected final BaseUpgradeDefinition getBaseUpgradeDefinition() {
+        ItemStack stack = getBaseUpgradeStack();
+        return stack.getItem() instanceof BaseUpgradeCard card ? card.baseDefinition() : BaseUpgradeDefinition.DEFAULT;
+    }
+
+    protected final int cardParallelBase() {
+        return getBaseUpgradeDefinition().parallelBase();
+    }
+
+    protected final double cardSpeedBase() {
+        return getBaseUpgradeDefinition().speedBase();
+    }
+
+    protected final double cardEnergyBase() {
+        return getBaseUpgradeDefinition().energyBase();
+    }
+
     public int maxParallel() {
         return (int) UpgradeModifier.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel());
     }
 
     private double baseParallel() {
-        long total = (long) definition.maxParallel() + parallelBonus();
+        long total = (long) cardParallelBase() + parallelBonus();
         return Math.max(1, Math.min(total, Integer.MAX_VALUE));
     }
 
@@ -584,8 +637,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     protected double energyCost(Match match) {
         double perParallel = match.recipe().getEnergyPerParallel();
-        return EnergyAmount.clamp(
-                UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, perParallel) * match.parallel());
+        return EnergyAmount.clamp(perParallel * getEnergyMultiplier() * match.parallel());
+    }
+
+    public double getEnergyMultiplier() {
+        return UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, cardEnergyBase(), 0, null);
     }
 
     private void finishJob() {
@@ -923,7 +979,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected double baseSpeedMultiplier() {
-        return 1.0;
+        return Math.min(Integer.MAX_VALUE, Math.max(1.0, cardSpeedBase() + speedBonus()));
+    }
+
+    protected double speedBonus() {
+        return 0.0;
     }
 
     protected boolean usesRecipeEnergy() {
@@ -933,46 +993,47 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected void collectBaseStatSources(FormulaUpgradeType type, List<MachineStat.Source> sources) {
         if (type == FormulaUpgradeType.PARALLEL && parallelBonus() != 0) {
             sources.add(new MachineStat.Source(
-                    Component.translatable("gui.ae2pr.multiblock.data.structure"),
-                    definition.maxParallel(),
-                    baseParallel()));
+                    Component.translatable("gui.ae2pr.multiblock.data.structure"), cardParallelBase(), baseParallel()));
         }
     }
 
+    private Component baseSourceName() {
+        ItemStack baseStack = getBaseUpgradeStack();
+        return baseStack.isEmpty()
+                ? Component.translatable("gui.ae2pr.multiblock.data.base_default")
+                : Component.translatable("gui.ae2pr.multiblock.data.base_card", baseStack.getHoverName());
+    }
+
     public MachineStats getMachineStats() {
+        Component baseName = baseSourceName();
+        double speedCardBase = cardSpeedBase();
         double speedBase = baseSpeedMultiplier();
         List<MachineStat.Source> speedSources = new ArrayList<>();
-        speedSources.add(new MachineStat.Source(Component.translatable("gui.ae2pr.multiblock.data.base"), 1, 1));
+        speedSources.add(new MachineStat.Source(baseName, speedCardBase, speedCardBase));
         collectBaseStatSources(FormulaUpgradeType.SPEED, speedSources);
         double speed = UpgradeModifier.apply(
                 upgrades, FormulaUpgradeType.SPEED, speedBase, speedBase * MachineTuning.speedPerCard(), speedSources);
 
+        int parallelCardBase = cardParallelBase();
         List<MachineStat.Source> parallelSources = new ArrayList<>();
-        parallelSources.add(new MachineStat.Source(
-                Component.translatable("gui.ae2pr.multiblock.data.base"),
-                definition.maxParallel(),
-                definition.maxParallel()));
+        parallelSources.add(new MachineStat.Source(baseName, parallelCardBase, parallelCardBase));
         collectBaseStatSources(FormulaUpgradeType.PARALLEL, parallelSources);
         double parallel =
                 UpgradeModifier.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, parallelSources);
 
-        MultiblockRecipe recipe = currentRecipe();
-        boolean recipeBasis = recipe != null && recipe.getEnergyPerParallel() > 0;
-        MachineStats.EnergyMode energyMode = !usesRecipeEnergy()
-                ? MachineStats.EnergyMode.PASSIVE
-                : recipeBasis ? MachineStats.EnergyMode.RECIPE : MachineStats.EnergyMode.FIXED;
-        double energyBase = energyMode == MachineStats.EnergyMode.RECIPE ? recipe.getEnergyPerParallel() : 1;
+        MachineStats.EnergyMode energyMode =
+                usesRecipeEnergy() ? MachineStats.EnergyMode.FIXED : MachineStats.EnergyMode.PASSIVE;
+        double energyBase = cardEnergyBase();
         List<MachineStat.Source> energySources = new ArrayList<>();
-        energySources.add(new MachineStat.Source(
-                Component.translatable("gui.ae2pr.multiblock.data.base"), energyBase, energyBase));
+        energySources.add(new MachineStat.Source(baseName, energyBase, energyBase));
         double energy = energyMode == MachineStats.EnergyMode.PASSIVE
                 ? energyBase
                 : UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, energySources);
         return new MachineStats(
                 new MachineStat(speed, speedSources),
-                new MachineStat(energy / energyBase, energySources),
+                new MachineStat(energy, energySources),
                 new MachineStat(parallel, parallelSources),
-                energyBase,
+                1.0,
                 energyMode);
     }
 
@@ -1108,9 +1169,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         // 按 片 → 行 → 列 排序，保证部件顺序稳定
         List<BlockPos> cells = new ArrayList<>(result.cells());
-        cells.sort(structureFacade
-                .pattern()
-                .posComparator(getFacing(), Direction.UP, result.mirror()));
+        cells.sort(structureFacade.pattern().posComparator(getFacing(), Direction.UP, result.mirror()));
         for (BlockPos pos : cells) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (!(entity instanceof MachinePart part)) {
@@ -1215,6 +1274,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         for (ItemStack upgrade : upgrades) {
             Block.popResource(level, worldPosition, upgrade);
         }
+        ItemStack baseCard = getBaseUpgradeStack();
+        if (!baseCard.isEmpty()) {
+            Block.popResource(level, worldPosition, baseCard);
+        }
         onControllerRemovedHook();
     }
 
@@ -1286,6 +1349,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 FORMED_CELLS_ID,
                 formedCells.stream().mapToLong(BlockPos::asLong).toArray());
         upgrades.writeToNBT(tag, TAG_UPGRADES);
+        if (baseUpgrade.getSlots() > 0 && !baseUpgrade.getStackInSlot(0).isEmpty()) {
+            tag.put(TAG_BASE_UPGRADE, baseUpgrade.serializeNBT());
+        }
         writeJob(tag);
         if (!meOutput.isEmpty()) {
             var queue = new ListTag();
@@ -1336,6 +1402,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         formedCells = loadedCells.isEmpty() ? List.of() : List.copyOf(loadedCells);
         upgrades.readFromNBT(tag, TAG_UPGRADES);
+        if (baseUpgrade.getSlots() > 0) {
+            if (tag.contains(TAG_BASE_UPGRADE, Tag.TAG_COMPOUND)) {
+                baseUpgrade.deserializeNBT(tag.getCompound(TAG_BASE_UPGRADE));
+                if (baseUpgrade.getSlots() != 1) {
+                    ItemStack preserved = baseUpgrade.getSlots() > 0 ? baseUpgrade.getStackInSlot(0) : ItemStack.EMPTY;
+                    baseUpgrade.setSize(1);
+                    baseUpgrade.setStackInSlot(0, preserved);
+                }
+            } else {
+                baseUpgrade.setStackInSlot(0, ItemStack.EMPTY);
+            }
+        }
         ResourceLocation loadedRecipe =
                 tag.contains(JOB_RECIPE_ID) ? ResourceLocation.tryParse(tag.getString(JOB_RECIPE_ID)) : null;
         int loadedParallel = Math.max(1, tag.getInt(JOB_PARALLEL_ID));

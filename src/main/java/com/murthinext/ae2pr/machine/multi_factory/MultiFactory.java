@@ -2,7 +2,6 @@ package com.murthinext.ae2pr.machine.multi_factory;
 
 import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
-import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 import net.minecraft.world.level.material.MapColor;
 
@@ -17,7 +16,6 @@ public final class MultiFactory {
                 .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_LIGHT_BLUE))
                 .structure(() -> Structure.INSTANCE)
-                .parallel(() -> ExtraConfig.MULTI_FACTORY_BASE_PARALLEL)
                 .modes(OperatingMode.class)
                 .register();
         return definition;

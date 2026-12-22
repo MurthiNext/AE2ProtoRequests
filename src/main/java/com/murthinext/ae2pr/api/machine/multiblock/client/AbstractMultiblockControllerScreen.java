@@ -168,6 +168,11 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     }
 
     @Override
+    protected boolean hasBaseUpgradeSlot() {
+        return upgradeMachine() != null;
+    }
+
+    @Override
     protected GuiTheme theme() {
         return MachineStyles.of(menu.definition()).theme();
     }
@@ -294,8 +299,9 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             if (row == 1) {
                 switch (stats.energyMode()) {
                     case PASSIVE -> lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.passive"));
-                    case RECIPE -> lines.add(Component.translatable(
-                            "gui.ae2pr.multiblock.data.energy.recipe", AmountText.exact(stats.energyBase(), 2)));
+                    case RECIPE ->
+                        lines.add(Component.translatable(
+                                "gui.ae2pr.multiblock.data.energy.recipe", AmountText.exact(stats.energyBase(), 2)));
                     case FIXED -> {}
                 }
             }

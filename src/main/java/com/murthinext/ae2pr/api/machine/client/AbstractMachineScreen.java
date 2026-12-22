@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.machine.client;
 import appeng.api.upgrades.Upgrades;
 import appeng.core.localization.GuiText;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.nextui.client.ContainerChrome;
 import com.murthinext.nextui.client.GuiExtraAreas;
 import com.murthinext.nextui.client.GuiSidebar;
@@ -29,6 +30,7 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
     private static final int TOOLBAR_X = -22;
     private static final int SIDEBAR_Y = 2;
     private static final int UPGRADE_PANEL_GAP = 2;
+    private static final int BASE_PANEL_GAP = 4;
     private static final int UPGRADE_SLOTS = 4;
 
     protected static final int ARROW_WIDTH = 10;
@@ -72,11 +74,18 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         return null;
     }
 
+    protected boolean hasBaseUpgradeSlot() {
+        return false;
+    }
+
     @Override
     public List<Rect2i> getGuiExtraAreas() {
-        List<Rect2i> areas = new ArrayList<>(2);
+        List<Rect2i> areas = new ArrayList<>(3);
         areas.add(toolbar().bounds());
         if (upgradeMachine() != null) {
+            if (hasBaseUpgradeSlot()) {
+                areas.add(baseUpgradePanel().bounds());
+            }
             areas.add(upgradePanel().bounds());
         }
         return areas;
@@ -91,8 +100,15 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         return new GuiSidebar(leftPos + TOOLBAR_X, topPos + SIDEBAR_Y, toolbarButtons());
     }
 
+    private GuiSidebar baseUpgradePanel() {
+        return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, topPos + SIDEBAR_Y, 1);
+    }
+
     private GuiSidebar upgradePanel() {
-        return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, topPos + SIDEBAR_Y, UPGRADE_SLOTS);
+        int y = hasBaseUpgradeSlot()
+                ? topPos + SIDEBAR_Y + baseUpgradePanel().bounds().getHeight() + BASE_PANEL_GAP
+                : topPos + SIDEBAR_Y;
+        return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, y, UPGRADE_SLOTS);
     }
 
     protected GuiTheme theme() {
@@ -156,6 +172,17 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
     }
 
     protected void renderUpgradeSlots(GuiGraphics graphics) {
+        if (hasBaseUpgradeSlot()) {
+            GuiSidebar basePanel = baseUpgradePanel();
+            basePanel.draw(graphics);
+            int x = basePanel.cellX() + 1;
+            int y = basePanel.cellY(0) + 1;
+            drawSlot(graphics, x, y);
+            Slot slot = slotAt(x - leftPos, y - topPos);
+            if (slot == null || slot.getItem().isEmpty()) {
+                GuiTextures.watermark(graphics, GuiTextures.BASE_UPGRADE_WATERMARK, x, y);
+            }
+        }
         GuiSidebar panel = upgradePanel();
         panel.draw(graphics);
         for (int i = 0; i < UPGRADE_SLOTS; i++) {
@@ -185,11 +212,24 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
 
     protected boolean renderUpgradeTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         ItemLike machine = upgradeMachine();
-        if (machine == null || !GuiExtraAreas.contains(upgradePanel().bounds(), mouseX, mouseY)) {
+        if (machine == null) {
             return false;
         }
         Slot slot = getSlotUnderMouse();
         if (slot != null && !slot.getItem().isEmpty()) {
+            return false;
+        }
+        if (hasBaseUpgradeSlot() && GuiExtraAreas.contains(baseUpgradePanel().bounds(), mouseX, mouseY)) {
+            List<Component> lines = new ArrayList<>();
+            lines.add(Component.translatable("gui.ae2pr.multiblock.base_upgrade.title"));
+            lines.add(Component.translatable("gui.ae2pr.multiblock.base_upgrade.hint"));
+            for (ItemLike card : BaseUpgradeCard.Registry.all()) {
+                lines.add(Component.literal(" - ").append(card.asItem().getDescription()));
+            }
+            GuiTooltips.render(graphics, font, lines, mouseX, mouseY);
+            return true;
+        }
+        if (!GuiExtraAreas.contains(upgradePanel().bounds(), mouseX, mouseY)) {
             return false;
         }
         List<Component> lines = new ArrayList<>(Upgrades.getTooltipLinesForMachine(machine));

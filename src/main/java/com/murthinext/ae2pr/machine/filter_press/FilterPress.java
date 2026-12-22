@@ -17,7 +17,6 @@ public final class FilterPress {
         definition = MultiblockMachineDefinition.builder("filter_press")
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
-                .parallel(() -> ExtraConfig.FILTER_PRESS_BASE_PARALLEL)
                 .parallelPerRepeatSlice(() -> ExtraConfig.FILTER_PRESS_PARALLEL_PER_REPEAT_SLICE)
                 .recipe(RecipeSpec.simple(200, RecipeConstraints.ENERGY_ONLY))
                 .register();

@@ -22,7 +22,6 @@ public final class AppliedEnergyBatteryStation {
                 .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_LIGHT_BLUE))
                 .structure(() -> Structure.INSTANCE)
-                .parallel(() -> 1)
                 .speedUpgrades(0)
                 .menu(() -> Menu.TYPE, Menu::new)
                 .register();
