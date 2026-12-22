@@ -249,6 +249,24 @@ tasks.register('formatJson', Exec) {
     commandLine 'python', 'tools/format_json.py'
 }
 
+tasks.register('sortLang', Exec) {
+    group = 'formatting'
+    description = 'Sorts all language JSON files alphabetically by key.'
+    workingDir projectDir
+    commandLine 'python', 'tools/sort_lang.py'
+}
+
+tasks.register('checkLang', Exec) {
+    group = 'verification'
+    description = 'Checks language JSON consistency, placeholders, and tracked Java references.'
+    workingDir projectDir
+    commandLine 'python', 'tools/check_lang.py'
+}
+
+tasks.named('check').configure {
+    dependsOn 'checkLang'
+}
+
 tasks.matching { it.name == 'runData' }.configureEach {
     finalizedBy 'formatJson'
 }
