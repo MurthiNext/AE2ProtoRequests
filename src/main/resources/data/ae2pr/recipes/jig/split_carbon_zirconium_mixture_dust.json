@@ -1,0 +1,26 @@
+{
+    "type": "ae2pr:jig",
+    "energy": 100000,
+    "item_inputs": [
+        {
+            "tag": "forge:dusts/carbon_zirconium_mixture",
+            "count": 32
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "minecraft:water",
+            "amount": 32000
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:zirconium_carbide_dust",
+            "count": 8
+        },
+        {
+            "item": "ae2pr:zirconium_dust",
+            "count": 24
+        }
+    ]
+}

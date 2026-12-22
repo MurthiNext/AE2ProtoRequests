@@ -1,0 +1,23 @@
+{
+    "type": "ae2pr:high_reactivity_lava_smelter",
+    "duration": 200,
+    "durability_cost": 2,
+    "item_inputs": [
+        {
+            "item": "ae2pr:crystal_glass",
+            "count": 4
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:liquid_zirconium_carbide",
+            "amount": 72
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:reinforced_glass",
+            "count": 4
+        }
+    ]
+}

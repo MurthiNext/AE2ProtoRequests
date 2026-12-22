@@ -1,6 +1,6 @@
 {
     "type": "ae2pr:jig",
-    "energy": 1000,
+    "energy": 100000,
     "item_inputs": [
         {
             "item": "ae2:sky_dust",

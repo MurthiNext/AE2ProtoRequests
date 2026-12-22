@@ -1,0 +1,21 @@
+{
+    "type": "ae2pr:high_reactivity_lava_smelter",
+    "duration": 200,
+    "durability_cost": 2,
+    "item_inputs": [
+        {
+            "tag": "forge:dusts/zirconium",
+            "count": 4
+        },
+        {
+            "tag": "forge:dusts/carbon",
+            "count": 4
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:zirconium_carbide_ingot",
+            "count": 4
+        }
+    ]
+}

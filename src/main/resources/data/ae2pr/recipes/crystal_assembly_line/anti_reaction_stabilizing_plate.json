@@ -1,0 +1,31 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 640000,
+    "item_inputs": [
+        {
+            "tag": "forge:plates/crystal_steel",
+            "count": 4
+        },
+        {
+            "tag": "forge:plates/silicon_carbide",
+            "count": 4
+        },
+        {
+            "tag": "forge:plates/dense_alloy",
+            "count": 1
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:crystal_adhesive",
+            "amount": 720
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:anti_reaction_stabilizing_plate",
+            "count": 1
+        }
+    ]
+}
