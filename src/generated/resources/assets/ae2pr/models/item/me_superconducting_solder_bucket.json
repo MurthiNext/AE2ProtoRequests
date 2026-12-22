@@ -1,0 +1,5 @@
+{
+    "parent": "forge:item/bucket",
+    "fluid": "ae2pr:me_superconducting_solder",
+    "loader": "forge:fluid_container"
+}

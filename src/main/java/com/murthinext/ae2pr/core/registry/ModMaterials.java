@@ -21,6 +21,8 @@ public final class ModMaterials {
     public static Material CRYSTAL_STEEL;
     public static Material STRONTIUM;
     public static Material BARIUM;
+    public static Material ZIRCONIUM_CARBIDE;
+    public static Material SILICON_CARBIDE;
     public static Material AMETHYST;
     public static Material COAL;
     public static Material CARBON;
@@ -37,11 +39,14 @@ public final class ModMaterials {
     public static Material SCULK_CRYSTAL;
     public static Material LIQUID_SCULK;
     public static Material LIQUID_ECHO;
+    public static Material RESONANT_ECHO;
+    public static Material QUANTUM_ENTANGLED_ECHO;
     public static Material CRYSTALINE;
     public static Material CRYSTAL_ADHESIVE;
     public static Material CERTUS_SOLUTION;
     public static Material MATTER_GLUE;
     public static Material REBIRTH_CATALYST;
+    public static Material ME_SUPERCONDUCTING_SOLDER;
     public static Material DENSE_ALLOY;
     public static Material ENTANGLED_ALLOY;
     public static Material MATTER;
@@ -111,6 +116,22 @@ public final class ModMaterials {
                 .dust()
                 .color(0xF5FCFF)
                 .fluid(FluidSpec.lava("liquid_barium", 8, 2600, 5000, 293))
+                .register();
+        ZIRCONIUM_CARBIDE = MATERIALS
+                .define("zirconium_carbide")
+                .ingot()
+                .plate()
+                .dust()
+                .color(0x555F68)
+                .fluid(FluidSpec.lava("liquid_zirconium_carbide", 8, 2800, 5200, 293))
+                .register();
+        SILICON_CARBIDE = MATERIALS
+                .define("silicon_carbide")
+                .ingot()
+                .plate()
+                .dust()
+                .color(0x3A5854)
+                .fluid(FluidSpec.lava("liquid_silicon_carbide", 8, 2800, 5200, 293))
                 .register();
         AMETHYST = MATERIALS
                 .define("amethyst")
@@ -193,6 +214,20 @@ public final class ModMaterials {
                 .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
                 .fluidBlock(BlockSpec.fluid(MapColor.COLOR_BLUE, 4), EchoLiquidBlock::new)
                 .register();
+        RESONANT_ECHO = MATERIALS
+                .define("resonant_echo")
+                .color(0x3BD6B5)
+                .fluid(FluidSpec.water("resonant_echo", 7, 2200, 3200, 293))
+                .fluidTextures("block/fluid/resonant_echo_still", "block/fluid/resonant_echo_flow")
+                .register();
+        QUANTUM_ENTANGLED_ECHO = MATERIALS
+                .define("quantum_entangled_echo")
+                .color(0x7D4CE0)
+                .fluid(FluidSpec.water("quantum_entangled_echo", 9, 2400, 2800, 293))
+                .fluidTextures(
+                        "block/fluid/quantum_entangled_echo_still",
+                        "block/fluid/quantum_entangled_echo_flow")
+                .register();
         CRYSTALINE = MATERIALS
                 .define("crystaline")
                 .color(0x94CDFF)
@@ -221,6 +256,14 @@ public final class ModMaterials {
                 .color(0xD6F7FF)
                 .fluid(FluidSpec.water("rebirth_catalyst", 6, 2000, 3000, 293))
                 .fluidExtraLayer("ae2pr:block/material_overlays/rebirth_glint")
+                .register();
+        ME_SUPERCONDUCTING_SOLDER = MATERIALS
+                .define("me_superconducting_solder")
+                .color(0x7EC8F8)
+                .fluid(FluidSpec.lava("me_superconducting_solder", 10, 3200, 4200, 620))
+                .fluidTextures(
+                        "block/fluid/me_superconducting_solder_still",
+                        "block/fluid/me_superconducting_solder_flow")
                 .register();
 
         DENSE_ALLOY = MATERIALS

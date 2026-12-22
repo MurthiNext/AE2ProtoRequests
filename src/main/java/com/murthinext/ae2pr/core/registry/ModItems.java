@@ -108,6 +108,9 @@ public final class ModItems {
     public static final RegistryObject<Item> CARBON_FIBER_PLATE =
             ITEMS.register("carbon_fiber_plate", () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<Item> ANTI_REACTION_STABILIZING_PLATE =
+            ITEMS.register("anti_reaction_stabilizing_plate", () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<Item> SINGLE_PLATE_PRESS =
             ITEMS.register("single_plate_press", () -> new Item(new Item.Properties()));
 

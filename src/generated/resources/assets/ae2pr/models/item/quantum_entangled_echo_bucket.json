@@ -1,0 +1,5 @@
+{
+    "parent": "forge:item/bucket",
+    "fluid": "ae2pr:quantum_entangled_echo",
+    "loader": "forge:fluid_container"
+}

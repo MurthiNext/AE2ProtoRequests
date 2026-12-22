@@ -49,6 +49,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ZIRCON_PRINTED_CIRCUIT_BOARD.get());
                         output.accept(ModItems.CARBON_FIBER.get());
                         output.accept(ModItems.CARBON_FIBER_PLATE.get());
+                        output.accept(ModItems.ANTI_REACTION_STABILIZING_PLATE.get());
                         output.accept(ModItems.DIAMOND_WAFER.get());
                         output.accept(ModItems.DIAMOND_SOC_WAFER.get());
                         output.accept(ModItems.DIAMOND_SOC.get());
