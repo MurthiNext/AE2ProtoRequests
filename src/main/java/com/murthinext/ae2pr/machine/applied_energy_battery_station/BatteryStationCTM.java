@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.addition;
+package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
 import com.murthinext.ae2pr.api.ctm.CTMMeshBuilder;
 import com.murthinext.ae2pr.api.ctm.CTMTextures;

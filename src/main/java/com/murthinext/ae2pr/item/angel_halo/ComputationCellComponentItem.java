@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.item;
+package com.murthinext.ae2pr.item.angel_halo;
 
 import com.murthinext.ae2pr.api.text.Voltage;
 import java.util.List;

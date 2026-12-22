@@ -10,7 +10,7 @@ import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
-import com.murthinext.ae2pr.client.addition.BatteryStationCTM;
+import com.murthinext.ae2pr.machine.applied_energy_battery_station.BatteryStationCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;

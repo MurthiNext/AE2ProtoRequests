@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.addition;
+package com.murthinext.ae2pr.item.angel_halo;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.ae2pr;

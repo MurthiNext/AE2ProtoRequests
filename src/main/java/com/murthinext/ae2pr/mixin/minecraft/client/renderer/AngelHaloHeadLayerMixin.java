@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.mixin.minecraft.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.murthinext.ae2pr.client.addition.AngelHaloMotion;
+import com.murthinext.ae2pr.item.angel_halo.AngelHaloMotion;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HeadedModel;
 import net.minecraft.client.player.AbstractClientPlayer;
