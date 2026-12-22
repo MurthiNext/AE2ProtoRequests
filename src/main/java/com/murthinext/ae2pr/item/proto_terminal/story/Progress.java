@@ -48,6 +48,8 @@ public final class Progress {
 
     public record Line(String id, String speaker, String text, int delay, boolean option, boolean reply) {
 
+        public static final int UNSET_DELAY = -1;
+
         public String prefix() {
             return speaker.isBlank() ? "" : "<" + speaker + "> ";
         }
@@ -162,7 +164,7 @@ public final class Progress {
                 || line.id().length() > 256
                 || line.speaker().length() > 256
                 || line.text().length() > 16384
-                || line.delay() < 0
+                || line.delay() < Line.UNSET_DELAY
                 || line.delay() > 60000) {
             throw new IllegalArgumentException("Invalid story line");
         }

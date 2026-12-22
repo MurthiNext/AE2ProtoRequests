@@ -29,7 +29,7 @@ public record Tree(List<Node> nodes, String program) {
     public record Node(
             String id,
             String entry,
-            int position,
+            int depth,
             List<String> links,
             int x,
             int y,
@@ -42,6 +42,8 @@ public record Tree(List<Node> nodes, String program) {
             int imageHeight) {}
 
     private record Layout(Integer x, Integer y, String relativeTo, int dx, int dy) {}
+
+    private record Placed(int x, int y, int depth) {}
 
     public static Tree load() throws IOException {
         Minecraft minecraft = Minecraft.getInstance();
@@ -109,7 +111,7 @@ public record Tree(List<Node> nodes, String program) {
                         new Node(
                                 id,
                                 knot,
-                                GsonHelper.getAsInt(json, "position", 0),
+                                0,
                                 List.copyOf(links),
                                 0,
                                 0,
@@ -128,7 +130,7 @@ public record Tree(List<Node> nodes, String program) {
         if (definitions.isEmpty() || definitions.size() > 128) {
             throw new IOException("Story node directory must contain 1-128 nodes");
         }
-        Map<String, int[]> positions = new HashMap<>();
+        Map<String, Placed> positions = new HashMap<>();
         List<Node> nodes = new ArrayList<>();
         for (Node node : definitions.values()) {
             for (String link : node.links()) {
@@ -138,14 +140,14 @@ public record Tree(List<Node> nodes, String program) {
             }
             node.visibleWhen().validate(definitions.keySet(), runner);
             node.availableWhen().validate(definitions.keySet(), runner);
-            int[] position = resolve(node.id(), layouts, positions, new HashSet<>());
+            Placed placed = resolve(node.id(), layouts, positions, new HashSet<>());
             nodes.add(new Node(
                     node.id(),
                     node.entry(),
-                    node.position(),
+                    placed.depth(),
                     node.links(),
-                    position[0],
-                    position[1],
+                    placed.x(),
+                    placed.y(),
                     node.title(),
                     node.visibleWhen(),
                     node.availableWhen(),
@@ -154,7 +156,10 @@ public record Tree(List<Node> nodes, String program) {
                     node.imageWidth(),
                     node.imageHeight()));
         }
-        nodes.sort(Comparator.comparingInt(Node::position).thenComparing(Node::id));
+        nodes.sort(Comparator.comparingInt(Node::x)
+                .thenComparingInt(Node::depth)
+                .thenComparingInt(Node::y)
+                .thenComparing(Node::id));
         Tree tree = new Tree(List.copyOf(nodes), program);
         if (tree.inventoryKeys().size() > 128) {
             throw new IOException("Inventory conditions must not exceed 128 entries");
@@ -215,8 +220,8 @@ public record Tree(List<Node> nodes, String program) {
         return distance;
     }
 
-    private static int[] resolve(
-            String id, Map<String, Layout> layouts, Map<String, int[]> positions, Set<String> visiting) {
+    private static Placed resolve(
+            String id, Map<String, Layout> layouts, Map<String, Placed> positions, Set<String> visiting) {
         if (positions.containsKey(id)) {
             return positions.get(id);
         }
@@ -224,20 +229,20 @@ public record Tree(List<Node> nodes, String program) {
         if (layout == null || !visiting.add(id)) {
             throw new IllegalArgumentException("Layout reference is missing or cyclic: " + id);
         }
-        int[] position;
+        Placed placed;
         if (layout.x() != null) {
-            position = new int[] {layout.x(), layout.y()};
+            placed = new Placed(layout.x(), layout.y(), 0);
         } else if (layout.relativeTo().isBlank()) {
-            position = new int[] {42, 140};
+            placed = new Placed(42, 140, 0);
         } else {
-            int[] parent = resolve(layout.relativeTo(), layouts, positions, visiting);
-            position = new int[] {parent[0] + layout.dx(), parent[1] + layout.dy()};
+            Placed parent = resolve(layout.relativeTo(), layouts, positions, visiting);
+            placed = new Placed(parent.x() + layout.dx(), parent.y() + layout.dy(), parent.depth() + 1);
         }
-        if (Math.abs((long) position[0]) > 4096 || Math.abs((long) position[1]) > 4096) {
+        if (Math.abs((long) placed.x()) > 4096 || Math.abs((long) placed.y()) > 4096) {
             throw new IllegalArgumentException("Layout coordinates out of range: " + id);
         }
         visiting.remove(id);
-        positions.put(id, position);
-        return position;
+        positions.put(id, placed);
+        return placed;
     }
 }

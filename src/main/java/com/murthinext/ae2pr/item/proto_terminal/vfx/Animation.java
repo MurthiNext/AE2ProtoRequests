@@ -41,7 +41,7 @@ public final class Animation {
         }
         List<Tree.Node> ordered = new ArrayList<>(nodes);
         ordered.sort(Comparator.comparingInt(Tree.Node::x)
-                .thenComparingInt(Tree.Node::position)
+                .thenComparingInt(Tree.Node::depth)
                 .thenComparingInt(Tree.Node::y)
                 .thenComparing(Tree.Node::id));
         int column = 0;

@@ -15,6 +15,7 @@ final class Text {
     private static final float GLYPHS_PER_SECOND = 34;
     private static final Pattern DELAY =
             Pattern.compile("<delay\\s*=\\s*(\\d{1,5})\\s*/?\\s*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LINE_BREAK = Pattern.compile("<br\\s*/?\\s*>", Pattern.CASE_INSENSITIVE);
     private static final int MAX_DELAY = 60000;
     // 断行时优先落在这些标点之后
     private static final String BREAK_PUNCTUATION = "，。、；：！？…～·,.;:!?)]}\"'》」』】〕〉”）’";
@@ -24,6 +25,8 @@ final class Text {
     private final String plain;
     // timeline[i] 为显示完前 i 个字符所需的秒数
     private final double[] timeline;
+    private final double totalDuration;
+    private final boolean hasTrailingDelay;
 
     private Text(String raw) {
         StringBuilder visible = new StringBuilder(raw.length());
@@ -42,6 +45,9 @@ final class Text {
         for (int i = 0; i < plain.length(); i++) {
             timeline[i + 1] = timeline[i] + 1.0 / GLYPHS_PER_SECOND + Math.min(MAX_DELAY, pauses[i]) / 1000.0;
         }
+        int trailingPause = pauses[plain.length()];
+        hasTrailingDelay = trailingPause > 0;
+        totalDuration = timeline[plain.length()] + trailingPause / 1000.0;
     }
 
     static Text of(String raw) {
@@ -56,7 +62,7 @@ final class Text {
     }
 
     static String plainOf(String raw) {
-        return DELAY.matcher(raw).replaceAll("");
+        return LINE_BREAK.matcher(DELAY.matcher(raw).replaceAll("")).replaceAll("");
     }
 
     static List<String> wrap(Font font, String text, int width) {
@@ -119,5 +125,13 @@ final class Text {
     // 显示完指定字符数的时间点
     double durationAt(int glyphs) {
         return timeline[Mth.clamp(glyphs, 0, plain.length())];
+    }
+
+    double totalDuration() {
+        return totalDuration;
+    }
+
+    boolean hasTrailingDelay() {
+        return hasTrailingDelay;
     }
 }

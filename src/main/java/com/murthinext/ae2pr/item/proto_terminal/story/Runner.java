@@ -14,6 +14,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 单玩家的 Ink 运行器。
@@ -27,6 +28,7 @@ public final class Runner {
     // 决策 token：a<N> 连续推进 N 句，c<选项 ID> 选择某个选项
     private static final String ADVANCE = "a";
     private static final String CHOOSE = "c";
+    private static final Pattern LINE_BREAK = Pattern.compile("<br\\s*/?\\s*>", Pattern.CASE_INSENSITIVE);
 
     public record Choice(String id, String text, int index) {}
 
@@ -239,14 +241,15 @@ public final class Runner {
                 output = output.substring(separator + 1).stripLeading();
             }
             boolean reply = hasTag(tags, "reply");
-            int delay = Integer.parseInt(tag(tags, "delay", reply ? "1000" : "0"));
-            if (delay < 0 || delay > 60000) {
+            String rawDelay = tag(tags, "delay", null);
+            int delay = rawDelay != null ? Integer.parseInt(rawDelay) : reply ? 1000 : Line.UNSET_DELAY;
+            if (rawDelay != null && (delay < 0 || delay > 60000)) {
                 throw new IllegalArgumentException("Story delay must be between 0 and 60000 ms");
             }
             Line line = new Line(
                     id == null ? activeNode + "/end" : id,
                     speaker,
-                    output.replace("<br/>", "\n"),
+                    LINE_BREAK.matcher(output).replaceAll("\n"),
                     delay,
                     hasTag(tags, "option"),
                     reply);

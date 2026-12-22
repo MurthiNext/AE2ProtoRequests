@@ -102,6 +102,14 @@ final class Playback {
         long durationAt(int glyphs) {
             return Math.round(text.durationAt(glyphs - prefixLength()) * 1000);
         }
+
+        long totalDuration() {
+            return Math.round(text.totalDuration() * 1000);
+        }
+
+        boolean hasTrailingDelay() {
+            return text.hasTrailingDelay();
+        }
     }
 
     Playback(Runner runner, Tree.Node node, Consumer<String> narrator) {
@@ -117,7 +125,9 @@ final class Playback {
             var playback = progress.playback;
             Entry current = current();
             typedGlyphs = current == null ? 0 : Mth.clamp(playback.typed, current.prefixLength(), current.length());
-            typing = current != null && playback.typing && typedGlyphs < current.length();
+            typing = current != null
+                    && playback.typing
+                    && (typedGlyphs < current.length() || current.hasTrailingDelay());
             if (typing) {
                 typingStarted = now - current.durationAt(typedGlyphs);
             }
@@ -181,8 +191,9 @@ final class Playback {
             }
             Entry current = current();
             if (typing && current != null) {
-                typedGlyphs = Math.min(current.length(), Math.max(typedGlyphs, current.glyphsAt(now - typingStarted)));
-                if (typedGlyphs >= current.length()) {
+                long elapsed = now - typingStarted;
+                typedGlyphs = Math.min(current.length(), Math.max(typedGlyphs, current.glyphsAt(elapsed)));
+                if (typedGlyphs >= current.length() && elapsed >= current.totalDuration()) {
                     finishTyping(now);
                 }
             }
@@ -284,7 +295,7 @@ final class Playback {
     }
 
     /**
-     * 选项之后的下一句话：带 {@code reply} 标签或显式 delay 时按 delay 自己出现，
+     * 选项之后的下一句话：带 {@code reply} 标签或显式 delay（含 0）时按 delay 自己出现，
      * 否则先取下来挂起，等玩家点击才显示。
      */
     private void queueAfterOption(long now) {
@@ -294,8 +305,9 @@ final class Playback {
             persist(now);
             return;
         }
-        pendingLine =
-                line.reply() || line.delay() > 0 ? new PendingLine(line, now + line.delay()) : PendingLine.held(line);
+        pendingLine = line.reply() || line.delay() >= 0
+                ? new PendingLine(line, now + Math.max(0, line.delay()))
+                : PendingLine.held(line);
         persist(now);
     }
 
