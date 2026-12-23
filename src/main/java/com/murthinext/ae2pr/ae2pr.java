@@ -40,6 +40,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
+import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
@@ -120,6 +121,7 @@ public class ae2pr {
             Upgrades.add(AEItems.CRAFTING_CARD, multiLevelEmitterItem, 1);
             Upgrades.add(AEItems.FUZZY_CARD, multiThresholdLevelEmitterItem, 1);
             Upgrades.add(AEItems.CRAFTING_CARD, multiThresholdLevelEmitterItem, 1);
+            DenseMatterCannonItem.registerSupport(ModItems.DENSE_MATTER_CANNON.get());
             BaseUpgradeCard.Registry.register(ModItems.AEV_BASE_CARD.get());
             for (var machine : ModMachines.all()) {
                 if (machine.speedUpgrades() > 0) {

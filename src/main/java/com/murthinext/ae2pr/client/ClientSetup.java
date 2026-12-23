@@ -25,6 +25,7 @@ import com.murthinext.ae2pr.device.energy_cell.AECellRenderer;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterScreen;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterScreen;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
+import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -41,6 +42,7 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.model.DynamicFluidContainerModel;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -176,6 +178,16 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onBakingCompleted(ModelEvent.BakingCompleted event) {
         NamingFactoryClient.onBakingCompleted(event);
+    }
+
+    @SubscribeEvent
+    public static void registerParticles(RegisterParticleProvidersEvent event) {
+        DenseMatterCannonClient.registerParticles(event);
+    }
+
+    @SubscribeEvent
+    public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
+        DenseMatterCannonClient.registerLayers(event);
     }
 
     @SubscribeEvent

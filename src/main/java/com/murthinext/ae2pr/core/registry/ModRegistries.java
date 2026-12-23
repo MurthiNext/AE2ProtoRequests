@@ -18,6 +18,7 @@ public final class ModRegistries {
             ModRecipes.RECIPE_TYPES,
             ModRecipes.SERIALIZERS,
             ModSounds.SOUNDS,
+            ModParticles.PARTICLE_TYPES,
             ModEffects.EFFECTS,
             ModCreativeTabs.CREATIVE_TABS);
 

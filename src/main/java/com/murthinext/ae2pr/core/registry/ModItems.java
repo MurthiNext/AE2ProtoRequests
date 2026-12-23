@@ -14,6 +14,7 @@ import com.murthinext.ae2pr.item.CrystalineItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
+import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.item.upgrade.BaseUpgradeCardItem;
@@ -42,6 +43,9 @@ public final class ModItems {
 
     public static final RegistryObject<AngelHaloItem> ANGEL_HALO =
             ITEMS.register("angel_halo", () -> new AngelHaloItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<DenseMatterCannonItem> DENSE_MATTER_CANNON = ITEMS.register(
+            "dense_matter_cannon", () -> new DenseMatterCannonItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));

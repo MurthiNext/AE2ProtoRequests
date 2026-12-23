@@ -7,6 +7,7 @@ import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderState;
+import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import net.minecraft.client.Minecraft;
@@ -62,5 +63,6 @@ public final class ClientEvents {
         ClientRepeatOrderFailures.clear();
         ClientRepeatOrderRounds.clear();
         ProgressCache.reset();
+        DenseMatterCannonClient.reset();
     }
 }

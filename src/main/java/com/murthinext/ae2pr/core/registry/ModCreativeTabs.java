@@ -30,6 +30,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ADVANCED_FILTER_CELL.get());
                         output.accept(ModItems.PROTO_TERMINAL.get());
                         output.accept(ModItems.ANGEL_HALO.get());
+                        ModItems.DENSE_MATTER_CANNON.get().addToMainCreativeTab(output);
                         output.accept(ModItems.SUPER_STACK_CARD.get());
                         output.accept(ModItems.AEV_BASE_CARD.get());
                         output.accept(ModItems.AEV_SPEED_CARD.get());
