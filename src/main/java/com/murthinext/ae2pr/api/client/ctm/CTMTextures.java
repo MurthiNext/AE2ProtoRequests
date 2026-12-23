@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.ctm;
+package com.murthinext.ae2pr.api.client.ctm;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,17 +24,24 @@ import org.jetbrains.annotations.Nullable;
  * <li>{@link #registerQuadrant} —— 4×4 图集，一个面拆四象限取块（{@link QuadrantCTMMeshBuilder}）</li>
  * </ul>
  */
+@OnlyIn(Dist.CLIENT)
 public final class CTMTextures {
 
     public static final String ATLAS_SUFFIX = "_ctm";
 
     private static final String BLOCK_PREFIX = "block/";
 
+    private record Snapshot(
+            Map<ResourceLocation, TextureAtlasSprite> bases,
+            Map<ResourceLocation, TextureAtlasSprite> atlases,
+            Map<ResourceLocation, CTMLayout> layoutsBySprite) {
+
+        private static final Snapshot EMPTY = new Snapshot(Map.of(), Map.of(), Map.of());
+    }
+
     // 底图 → 图集布局
     private static final Map<ResourceLocation, CTMLayout> LAYOUTS = new LinkedHashMap<>();
-    private static final Map<ResourceLocation, TextureAtlasSprite> BASES = new HashMap<>();
-    private static final Map<ResourceLocation, TextureAtlasSprite> ATLASES = new HashMap<>();
-    private static final Map<ResourceLocation, CTMLayout> LAYOUTS_BY_SPRITE = new HashMap<>();
+    private static volatile Snapshot snapshot = Snapshot.EMPTY;
 
     private CTMTextures() {}
 
@@ -41,7 +50,7 @@ public final class CTMTextures {
         registerTile47(Ids.of(basePath));
     }
 
-    public static void registerTile47(ResourceLocation base) {
+    public static synchronized void registerTile47(ResourceLocation base) {
         LAYOUTS.putIfAbsent(base, CTMLayout.TILE_47);
     }
 
@@ -50,7 +59,7 @@ public final class CTMTextures {
         registerQuadrant(Ids.of(basePath));
     }
 
-    public static void registerQuadrant(ResourceLocation base) {
+    public static synchronized void registerQuadrant(ResourceLocation base) {
         LAYOUTS.putIfAbsent(base, CTMLayout.QUADRANT);
     }
 
@@ -59,7 +68,7 @@ public final class CTMTextures {
         registerSprite(Ids.of(basePath));
     }
 
-    public static void registerSprite(ResourceLocation base) {
+    public static synchronized void registerSprite(ResourceLocation base) {
         LAYOUTS.putIfAbsent(base, CTMLayout.SPRITE_ONLY);
     }
 
@@ -71,20 +80,24 @@ public final class CTMTextures {
         return ResourceLocation.fromNamespaceAndPath(base.getNamespace(), "ctm/" + path + ATLAS_SUFFIX);
     }
 
-    // 图集拼接完成后缓存基础与图集 sprite
+    // 图集拼接完成后以不可变快照原子发布，避免与后台区块构建线程并发读写
     public static void stitch(TextureAtlas atlas) {
-        BASES.clear();
-        ATLASES.clear();
-        LAYOUTS_BY_SPRITE.clear();
+        List<Map.Entry<ResourceLocation, CTMLayout>> entries;
+        synchronized (CTMTextures.class) {
+            entries = List.copyOf(LAYOUTS.entrySet());
+        }
+        Map<ResourceLocation, TextureAtlasSprite> bases = new HashMap<>();
+        Map<ResourceLocation, TextureAtlasSprite> atlases = new HashMap<>();
+        Map<ResourceLocation, CTMLayout> layoutsBySprite = new HashMap<>();
         List<ResourceLocation> missing = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, CTMLayout> entry : LAYOUTS.entrySet()) {
+        for (Map.Entry<ResourceLocation, CTMLayout> entry : entries) {
             ResourceLocation base = entry.getKey();
             TextureAtlasSprite baseSprite = spriteOrNull(atlas, base);
             if (baseSprite == null) {
                 missing.add(base);
                 continue;
             }
-            BASES.put(base, baseSprite);
+            bases.put(base, baseSprite);
             CTMLayout layout = entry.getValue();
             if (!layout.connected()) {
                 continue;
@@ -94,9 +107,10 @@ public final class CTMTextures {
                 missing.add(base);
                 continue;
             }
-            ATLASES.put(baseSprite.contents().name(), atlasSprite);
-            LAYOUTS_BY_SPRITE.put(baseSprite.contents().name(), layout);
+            atlases.put(baseSprite.contents().name(), atlasSprite);
+            layoutsBySprite.put(baseSprite.contents().name(), layout);
         }
+        snapshot = new Snapshot(Map.copyOf(bases), Map.copyOf(atlases), Map.copyOf(layoutsBySprite));
         if (!missing.isEmpty()) {
             Log.LOGGER.warn("Connected texture atlas is missing, affected blocks will use plain textures: {}", missing);
         }
@@ -120,17 +134,17 @@ public final class CTMTextures {
 
     @Nullable
     public static TextureAtlasSprite baseSprite(ResourceLocation base) {
-        return BASES.get(base);
+        return snapshot.bases().get(base);
     }
 
     @Nullable
     public static TextureAtlasSprite atlasFor(TextureAtlasSprite base) {
-        return ATLASES.get(base.contents().name());
+        return snapshot.atlases().get(base.contents().name());
     }
 
     // 未登记或未成功拼接图集的底图返回 null
     @Nullable
     public static CTMLayout layoutFor(TextureAtlasSprite base) {
-        return LAYOUTS_BY_SPRITE.get(base.contents().name());
+        return snapshot.layoutsBySprite().get(base.contents().name());
     }
 }

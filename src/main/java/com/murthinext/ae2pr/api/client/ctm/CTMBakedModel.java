@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.ctm;
+package com.murthinext.ae2pr.api.client.ctm;
 
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
@@ -9,11 +9,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
 // 连接纹理的模型包装：注入方块位置，并按绑定规则重写 UV
+@OnlyIn(Dist.CLIENT)
 public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
 
     private final CTMBinding binding;

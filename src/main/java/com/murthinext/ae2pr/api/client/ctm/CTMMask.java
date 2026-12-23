@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.ctm;
+package com.murthinext.ae2pr.api.client.ctm;
 
 import java.util.Arrays;
 import java.util.List;
@@ -6,9 +6,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 // 连接掩码：bit 0-5 六面，bit 6-17 十二棱
+@OnlyIn(Dist.CLIENT)
 public final class CTMMask {
 
     public static final int NONE = 0;

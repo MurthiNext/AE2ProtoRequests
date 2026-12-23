@@ -11,8 +11,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
+@OnlyIn(Dist.CLIENT)
 final class FormulaLayout {
     private static final int COLOR = 0xFF80E5EE;
     private static final Style ROMAN = Style.EMPTY.withFont(Ids.of("latex_roman"));

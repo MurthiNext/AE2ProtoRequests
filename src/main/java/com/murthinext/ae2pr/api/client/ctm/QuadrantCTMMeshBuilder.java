@@ -1,10 +1,12 @@
-package com.murthinext.ae2pr.api.ctm;
+package com.murthinext.ae2pr.api.client.ctm;
 
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -17,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
  * <li>(2..3, 2..3) 两邻边相连但缺对角 —— 凹角</li>
  * </ul>
  */
+@OnlyIn(Dist.CLIENT)
 public final class QuadrantCTMMeshBuilder {
 
     // 图集每边的格数

@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.block.machine_part;
 
-import com.murthinext.ae2pr.api.machine.client.DisplaySlot;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartFluidPacket;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartStackPacket;
 import com.murthinext.ae2pr.core.network.ModNetwork;

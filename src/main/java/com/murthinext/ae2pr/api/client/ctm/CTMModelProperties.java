@@ -1,11 +1,14 @@
-package com.murthinext.ae2pr.api.ctm;
+package com.murthinext.ae2pr.api.client.ctm;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelProperty;
 
 // 连接纹理使用的模型数据属性
+@OnlyIn(Dist.CLIENT)
 public final class CTMModelProperties {
 
     public static final ModelProperty<BlockAndTintGetter> LEVEL = new ModelProperty<>();

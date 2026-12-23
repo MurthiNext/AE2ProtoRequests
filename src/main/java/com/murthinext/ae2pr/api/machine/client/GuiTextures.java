@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.machine.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.machine.side.AutoTransfer;
 import com.murthinext.nextui.client.IconButton;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +44,13 @@ public final class GuiTextures {
     public static final int COLOR_NONE = 0xFF6E7381;
 
     private GuiTextures() {}
+
+    public static ResourceLocation autoTransferIcon(AutoTransfer transfer, boolean enabled) {
+        return switch (transfer) {
+            case PULL -> enabled ? PULL_ON : PULL_OFF;
+            case PUSH -> enabled ? PUSH_ON : PUSH_OFF;
+        };
+    }
 
     // 纯色立体块：深色描边 + 顶面亮边 + 底部压边，配色由调用方按语义给定
     public static void solidBlock(GuiGraphics graphics, int x, int y, int color, boolean hovered) {

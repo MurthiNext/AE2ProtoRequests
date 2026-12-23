@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
-import com.murthinext.ae2pr.api.ctm.CTMMeshBuilder;
-import com.murthinext.ae2pr.api.ctm.CTMTextures;
-import com.murthinext.ae2pr.api.ctm.QuadrantCTMMeshBuilder;
+import com.murthinext.ae2pr.api.client.ctm.CTMMeshBuilder;
+import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
+import com.murthinext.ae2pr.api.client.ctm.QuadrantCTMMeshBuilder;
 import com.murthinext.ae2pr.client.ctm.MachineCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;

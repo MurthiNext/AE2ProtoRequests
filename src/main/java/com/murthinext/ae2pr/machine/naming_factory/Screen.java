@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.naming_factory;
 
-import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineScreen;
+import com.murthinext.ae2pr.api.machine.singleblock.client.AbstractSingleblockMachineScreen;
 import com.murthinext.nextui.client.GuiProgressBar;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;

@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.block.machine_part;
 
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
-import com.murthinext.ae2pr.api.machine.client.DisplaySlot;
 import com.murthinext.ae2pr.api.machine.client.FluidStackDisplay;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.block.machine_part.network.BusSlotClickPacket;

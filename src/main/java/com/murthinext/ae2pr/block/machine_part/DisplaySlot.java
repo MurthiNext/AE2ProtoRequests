@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.machine.client;
+package com.murthinext.ae2pr.block.machine_part;
 
 import java.util.function.Supplier;
 import net.minecraft.world.SimpleContainer;
@@ -6,11 +6,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-public class DisplaySlot extends Slot {
+class DisplaySlot extends Slot {
 
     private final Supplier<ItemStack> source;
 
-    public DisplaySlot(Supplier<ItemStack> source, int x, int y) {
+    DisplaySlot(Supplier<ItemStack> source, int x, int y) {
         super(new SimpleContainer(1), 0, x, y);
         this.source = source;
     }

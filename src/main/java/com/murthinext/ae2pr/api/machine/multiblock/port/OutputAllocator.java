@@ -130,11 +130,14 @@ final class OutputAllocator {
         }
 
         long[] sameSpace = new long[kindCount];
+        long[] kindEmpty = new long[kindCount];
         int totalSlots = 0;
         for (MachinePart.ItemPart bus : outputBuses) {
             totalSlots += bus.slotCount();
         }
         int[] emptyLimits = new int[totalSlots];
+        boolean[][] emptyAccepts = null;
+        boolean[] slotMask = new boolean[kindCount];
         int emptyCount = 0;
         long totalEmpty = 0;
         for (MachinePart.ItemPart bus : outputBuses) {
@@ -144,10 +147,34 @@ final class OutputAllocator {
                 ItemStack existing = storage.getStackInSlot(slot);
                 int limit = storage.getSlotLimit(slot);
                 if (existing.isEmpty()) {
-                    if (limit > 0) {
-                        emptyLimits[emptyCount++] = limit;
-                        totalEmpty = satAdd(totalEmpty, limit);
+                    if (limit <= 0) {
+                        continue;
                     }
+                    int accepted = 0;
+                    for (int k = 0; k < kindCount; k++) {
+                        boolean valid = storage.isItemValid(slot, kinds.get(k));
+                        slotMask[k] = valid;
+                        if (valid) {
+                            accepted++;
+                        }
+                    }
+                    if (accepted == 0) {
+                        continue;
+                    }
+                    emptyLimits[emptyCount] = limit;
+                    if (accepted < kindCount) {
+                        if (emptyAccepts == null) {
+                            emptyAccepts = new boolean[totalSlots][];
+                        }
+                        emptyAccepts[emptyCount] = Arrays.copyOf(slotMask, kindCount);
+                    }
+                    for (int k = 0; k < kindCount; k++) {
+                        if (slotMask[k]) {
+                            kindEmpty[k] = satAdd(kindEmpty[k], limit);
+                        }
+                    }
+                    emptyCount++;
+                    totalEmpty = satAdd(totalEmpty, limit);
                 } else {
                     int matched = findSameItem(kinds, kindCount, existing);
                     if (matched >= 0) {
@@ -158,6 +185,10 @@ final class OutputAllocator {
                     }
                 }
             }
+        }
+        if (emptyAccepts != null) {
+            return searchFilteredPackableParallel(
+                    perParallel, sameSpace, kindEmpty, kindCount, emptyLimits, emptyAccepts, emptyCount, totalEmpty, maximum);
         }
         return searchPackableParallel(perParallel, sameSpace, kindCount, emptyLimits, emptyCount, totalEmpty, maximum);
     }
@@ -213,11 +244,14 @@ final class OutputAllocator {
         }
 
         long[] sameSpace = new long[kindCount];
+        long[] kindEmpty = new long[kindCount];
         int totalTanks = 0;
         for (MachinePart.FluidPart hatch : outputHatches) {
             totalTanks += hatch.tankCount();
         }
         int[] emptyCapacities = new int[totalTanks];
+        boolean[][] emptyAccepts = null;
+        boolean[] tankMask = new boolean[kindCount];
         int emptyCount = 0;
         long totalEmpty = 0;
         for (MachinePart.FluidPart hatch : outputHatches) {
@@ -227,13 +261,37 @@ final class OutputAllocator {
                 FluidStack existing = tank.getFluid();
                 int capacity = tank.getCapacity();
                 if (existing.isEmpty()) {
-                    if (capacity > 0) {
-                        emptyCapacities[emptyCount++] = capacity;
-                        totalEmpty = satAdd(totalEmpty, capacity);
+                    if (capacity <= 0) {
+                        continue;
                     }
+                    int accepted = 0;
+                    for (int k = 0; k < kindCount; k++) {
+                        boolean valid = tank.isFluidValid(kinds.get(k));
+                        tankMask[k] = valid;
+                        if (valid) {
+                            accepted++;
+                        }
+                    }
+                    if (accepted == 0) {
+                        continue;
+                    }
+                    emptyCapacities[emptyCount] = capacity;
+                    if (accepted < kindCount) {
+                        if (emptyAccepts == null) {
+                            emptyAccepts = new boolean[totalTanks][];
+                        }
+                        emptyAccepts[emptyCount] = Arrays.copyOf(tankMask, kindCount);
+                    }
+                    for (int k = 0; k < kindCount; k++) {
+                        if (tankMask[k]) {
+                            kindEmpty[k] = satAdd(kindEmpty[k], capacity);
+                        }
+                    }
+                    emptyCount++;
+                    totalEmpty = satAdd(totalEmpty, capacity);
                 } else {
                     int matched = findSameFluid(kinds, kindCount, existing);
-                    if (matched >= 0) {
+                    if (matched >= 0 && tank.isFluidValid(kinds.get(matched))) {
                         int space = capacity - existing.getAmount();
                         if (space > 0) {
                             sameSpace[matched] = satAdd(sameSpace[matched], space);
@@ -241,6 +299,18 @@ final class OutputAllocator {
                     }
                 }
             }
+        }
+        if (emptyAccepts != null) {
+            return searchFilteredPackableParallel(
+                    perParallel,
+                    sameSpace,
+                    kindEmpty,
+                    kindCount,
+                    emptyCapacities,
+                    emptyAccepts,
+                    emptyCount,
+                    totalEmpty,
+                    maximum);
         }
         return searchPackableParallel(
                 perParallel, sameSpace, kindCount, emptyCapacities, emptyCount, totalEmpty, maximum);
@@ -322,6 +392,116 @@ final class OutputAllocator {
                     return false;
                 }
                 remaining -= emptyDesc[emptyIdx++];
+            }
+        }
+        return true;
+    }
+
+    private static int searchFilteredPackableParallel(
+            long[] perParallel,
+            long[] sameSpace,
+            long[] kindEmpty,
+            int kindCount,
+            int[] emptyCaps,
+            boolean[][] emptyAccepts,
+            int emptyCount,
+            long totalEmpty,
+            int maximum) {
+        int high = maximum;
+        long totalPerParallel = 0;
+        long totalSameSpace = 0;
+        for (int k = 0; k < kindCount; k++) {
+            long maxForKind = satAdd(sameSpace[k], kindEmpty[k]) / perParallel[k];
+            high = (int) Math.min(high, maxForKind);
+            totalPerParallel = satAdd(totalPerParallel, perParallel[k]);
+            totalSameSpace = satAdd(totalSameSpace, sameSpace[k]);
+        }
+        if (totalPerParallel > 0) {
+            high = (int) Math.min(high, satAdd(totalSameSpace, totalEmpty) / totalPerParallel);
+        }
+        if (high <= 0) {
+            return 0;
+        }
+        int[] slotOrder = new int[emptyCount];
+        long[] slotKeys = new long[emptyCount];
+        for (int i = 0; i < emptyCount; i++) {
+            slotOrder[i] = i;
+            slotKeys[i] = emptyCaps[i];
+        }
+        sortIndicesDesc(slotOrder, slotKeys, emptyCount);
+
+        int[] kindOrder = new int[kindCount];
+        long[] overflow = new long[kindCount];
+        boolean[] used = new boolean[emptyCount];
+        if (canPackFiltered(
+                perParallel, sameSpace, kindCount, emptyCaps, emptyAccepts, slotOrder, emptyCount, high, kindOrder, overflow, used)) {
+            return high;
+        }
+        if (high == 1
+                || !canPackFiltered(
+                        perParallel, sameSpace, kindCount, emptyCaps, emptyAccepts, slotOrder, emptyCount, 1, kindOrder, overflow, used)) {
+            return 0;
+        }
+        int low = 1;
+        high--;
+        while (low < high) {
+            int middle = low + (int) (((long) high - low + 1) / 2);
+            if (canPackFiltered(
+                    perParallel, sameSpace, kindCount, emptyCaps, emptyAccepts, slotOrder, emptyCount, middle, kindOrder, overflow, used)) {
+                low = middle;
+            } else {
+                high = middle - 1;
+            }
+        }
+        return low;
+    }
+
+    private static boolean canPackFiltered(
+            long[] perParallel,
+            long[] sameSpace,
+            int kindCount,
+            int[] emptyCaps,
+            boolean[][] emptyAccepts,
+            int[] slotOrder,
+            int emptyCount,
+            int parallel,
+            int[] kindOrder,
+            long[] overflow,
+            boolean[] used) {
+        int count = 0;
+        for (int k = 0; k < kindCount; k++) {
+            long need = satMul(perParallel[k], parallel);
+            if (need > sameSpace[k]) {
+                kindOrder[count] = k;
+                overflow[count] = need - sameSpace[k];
+                count++;
+            }
+        }
+        if (count == 0) {
+            return true;
+        }
+        if (count > emptyCount) {
+            return false;
+        }
+        sortIndicesDesc(kindOrder, overflow, count);
+        Arrays.fill(used, 0, emptyCount, false);
+        for (int i = 0; i < count; i++) {
+            int kind = kindOrder[i];
+            long remaining = overflow[i];
+            for (int e = 0; e < emptyCount && remaining > 0; e++) {
+                if (used[e]) {
+                    continue;
+                }
+                int slot = slotOrder[e];
+                boolean[] accepts = emptyAccepts[slot];
+                if (accepts != null && !accepts[kind]) {
+                    continue;
+                }
+                remaining -= emptyCaps[slot];
+                used[e] = true;
+            }
+            if (remaining > 0) {
+                return false;
             }
         }
         return true;

@@ -500,7 +500,10 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
 
         @Override
         public void clearContent() {
-            AbstractSingleblockMachineBlockEntity.this.clearContent();
+            for (int slot = 0; slot < slotCount; slot++) {
+                items.set(slot, ItemStack.EMPTY);
+            }
+            setChanged();
         }
     }
 

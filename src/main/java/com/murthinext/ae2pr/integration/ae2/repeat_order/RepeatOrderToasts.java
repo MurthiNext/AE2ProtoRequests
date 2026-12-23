@@ -7,7 +7,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AmountFormat;
 import appeng.core.localization.GuiText;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.api.toast.ToastNotifier;
+import com.murthinext.ae2pr.api.client.toast.ToastNotifier;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import java.util.List;
 import net.minecraft.network.chat.Component;

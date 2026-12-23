@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,7 +26,9 @@ public final class MultiblockPattern {
     private final RelativeDirection charDir;
     private final List<Slice> slices;
     private final Map<Character, StructurePredicate> predicates;
-    private final List<StructurePredicate> leaves;
+    private final List<StructurePredicate> counted;
+    private final Map<StructurePredicate, Integer> countIndex;
+    private final boolean hasNeighborWatched;
     private final int rows;
     private final int cols;
     private final int originSlice;
@@ -40,7 +43,7 @@ public final class MultiblockPattern {
             RelativeDirection charDir,
             List<Slice> slices,
             Map<Character, StructurePredicate> predicates,
-            List<StructurePredicate> leaves,
+            List<StructurePredicate> counted,
             int rows,
             int cols,
             int originSlice,
@@ -51,7 +54,16 @@ public final class MultiblockPattern {
         this.charDir = charDir;
         this.slices = slices;
         this.predicates = predicates;
-        this.leaves = leaves;
+        Map<StructurePredicate, Integer> index = new IdentityHashMap<>();
+        List<StructurePredicate> uniqueCounted = new ArrayList<>(counted.size());
+        for (StructurePredicate node : counted) {
+            if (index.putIfAbsent(node, uniqueCounted.size()) == null) {
+                uniqueCounted.add(node);
+            }
+        }
+        this.counted = List.copyOf(uniqueCounted);
+        this.countIndex = index;
+        this.hasNeighborWatched = predicates.values().stream().anyMatch(StructurePredicate::watchesNeighbors);
         this.rows = rows;
         this.cols = cols;
         this.originSlice = originSlice;
@@ -82,6 +94,24 @@ public final class MultiblockPattern {
 
     public StructurePredicate predicate(char symbol) {
         return predicates.get(symbol);
+    }
+
+    boolean hasNeighborWatched() {
+        return hasNeighborWatched;
+    }
+
+    List<BlockPos> neighborWatchedCells(
+            BlockPos controllerPos, Direction front, Direction up, Mirror mirror, int repeatSlices) {
+        if (!hasNeighborWatched) {
+            return List.of();
+        }
+        List<BlockPos> result = new ArrayList<>();
+        for (PatternCell cell : patternCells(controllerPos, front, up, mirror, repeatSlices)) {
+            if (predicates.get(cell.symbol()).watchesNeighbors()) {
+                result.add(cell.pos());
+            }
+        }
+        return result;
     }
 
     public Comparator<BlockPos> posComparator(Direction front, Direction up, Mirror mirror) {
@@ -226,9 +256,8 @@ public final class MultiblockPattern {
             int[] repeats,
             int repeatSlices,
             Attempt attempt) {
-        for (StructurePredicate leaf : leaves) {
-            leaf.resetCount();
-        }
+        int[] counts = new int[counted.size()];
+        List<StructurePredicate> trail = new ArrayList<>(4);
         Direction sliceFacing = orientation.direction(sliceDir);
         Direction stringFacing = orientation.direction(stringDir);
         Direction charFacing = orientation.direction(charDir);
@@ -252,10 +281,19 @@ public final class MultiblockPattern {
                         }
                         BlockPos pos = cell(controllerPos, sliceFacing, stringFacing, charFacing, sliceIndex, r, c);
                         BlockState state = level.getBlockState(pos);
-                        StructurePredicate matched = predicate.test(level, pos, state, orientation);
+                        trail.clear();
+                        StructurePredicate matched = predicate.match(level, pos, state, orientation, trail);
                         if (matched != null) {
-                            matched.incrementCount();
-                            if (matched.maxCount() >= 0 && matched.count() > matched.maxCount()) {
+                            boolean exceeded = false;
+                            for (StructurePredicate node : trail) {
+                                int idx = countIndex.get(node);
+                                if (node.maxCount() >= 0 && ++counts[idx] > node.maxCount()) {
+                                    exceeded = true;
+                                } else if (node.maxCount() < 0) {
+                                    counts[idx]++;
+                                }
+                            }
+                            if (exceeded) {
                                 matched = null;
                             } else {
                                 matched.collectModules(pos, state, modules);
@@ -275,8 +313,9 @@ public final class MultiblockPattern {
                 }
             }
         }
-        for (StructurePredicate leaf : leaves) {
-            if (leaf.minCount() > 0 && leaf.count() < leaf.minCount()) {
+        for (int idx = 0; idx < counted.size(); idx++) {
+            StructurePredicate node = counted.get(idx);
+            if (node.minCount() > 0 && counts[idx] < node.minCount()) {
                 mismatches++;
                 if (firstPos == null) {
                     firstPos = controllerPos;
@@ -446,9 +485,9 @@ public final class MultiblockPattern {
             if (axes != 0b111) {
                 throw new IllegalStateException("The three axes must each occupy a distinct direction");
             }
-            List<StructurePredicate> leaves = new ArrayList<>();
+            List<StructurePredicate> counted = new ArrayList<>();
             for (StructurePredicate predicate : predicates.values()) {
-                leaves.addAll(predicate.leaves());
+                predicate.collectCounted(counted);
             }
             return new MultiblockPattern(
                     sliceDir,
@@ -456,7 +495,7 @@ public final class MultiblockPattern {
                     charDir,
                     List.copyOf(slices),
                     Map.copyOf(predicates),
-                    List.copyOf(leaves),
+                    counted,
                     rows,
                     cols,
                     originSlice,

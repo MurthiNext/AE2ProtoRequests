@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
 import appeng.api.upgrades.Upgrades;
+import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineStatsSender;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
@@ -42,15 +43,18 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     protected static final int DATA_DURATION_LO = 4;
     protected static final int DATA_DURATION_HI = 5;
     protected static final int DATA_NETWORK_CONNECTED = 6;
-    protected static final int DATA_POWER_LO = 7;
-    protected static final int DATA_POWER_HI = 8;
-    protected static final int DATA_PARALLEL_LO = 9;
-    protected static final int DATA_PARALLEL_HI = 10;
-    protected static final int DATA_ALLOCATED_CHANNELS = 11;
-    protected static final int DATA_REQUIRED_CHANNELS_LO = 12;
-    protected static final int DATA_CHANNEL_CAPACITY = 14;
-    private static final int DATA_CHANNEL_SUPPLY = 15;
-    protected static final int DATA_COUNT = 16;
+    protected static final int DATA_POWER_0 = 7;
+    protected static final int DATA_POWER_1 = 8;
+    protected static final int DATA_POWER_2 = 9;
+    protected static final int DATA_POWER_3 = 10;
+    protected static final int DATA_PARALLEL_LO = 11;
+    protected static final int DATA_PARALLEL_HI = 12;
+    protected static final int DATA_ALLOCATED_CHANNELS = 13;
+    protected static final int DATA_REQUIRED_CHANNELS_LO = 14;
+    protected static final int DATA_REQUIRED_CHANNELS_HI = 15;
+    protected static final int DATA_CHANNEL_CAPACITY = 16;
+    private static final int DATA_CHANNEL_SUPPLY = 17;
+    protected static final int DATA_COUNT = 18;
 
     private static final int FLAG_FORMED = 1;
     private static final int FLAG_RUNNING = 2;
@@ -153,6 +157,21 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
         return (data.get(index) & 0xFFFF) | ((data.get(index + 1) & 0xFFFF) << 16);
     }
 
+    // 写入一个跨越四个 16 位容器的 64 位整数
+    protected static void setLongData(SimpleContainerData data, int index, long value) {
+        data.set(index, (int) (value & 0xFFFFL));
+        data.set(index + 1, (int) ((value >>> 16) & 0xFFFFL));
+        data.set(index + 2, (int) ((value >>> 32) & 0xFFFFL));
+        data.set(index + 3, (int) ((value >>> 48) & 0xFFFFL));
+    }
+
+    protected static long getLongData(SimpleContainerData data, int index) {
+        return (data.get(index) & 0xFFFFL)
+                | ((data.get(index + 1) & 0xFFFFL) << 16)
+                | ((data.get(index + 2) & 0xFFFFL) << 32)
+                | ((data.get(index + 3) & 0xFFFFL) << 48);
+    }
+
     @Override
     public void broadcastChanges() {
         if (!clientSide && controller != null) {
@@ -173,9 +192,8 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
             setIntData(data, DATA_REQUIRED_CHANNELS_LO, channels.required());
             data.set(DATA_CHANNEL_CAPACITY, channels.capacity());
             data.set(DATA_CHANNEL_SUPPLY, channels.supply().id());
-            long power = (long) Math.min(Math.max(controller.getNetworkStoredPower(), 0), Long.MAX_VALUE);
-            data.set(DATA_POWER_LO, (int) (power & 0xFFFFFFFFL));
-            data.set(DATA_POWER_HI, (int) (power >>> 32));
+            long power = EnergyAmount.toLong(controller.getNetworkStoredPower());
+            setLongData(data, DATA_POWER_0, power);
             setIntData(data, DATA_PARALLEL_LO, controller.maxParallel());
             writeExtraData(data);
             if (owner instanceof ServerPlayer player) {
@@ -272,7 +290,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     }
 
     public long getNetworkStoredPower() {
-        return (data.get(DATA_POWER_LO) & 0xFFFFFFFFL) | ((long) data.get(DATA_POWER_HI) << 32);
+        return getLongData(data, DATA_POWER_0);
     }
 
     public int getMaxParallel() {

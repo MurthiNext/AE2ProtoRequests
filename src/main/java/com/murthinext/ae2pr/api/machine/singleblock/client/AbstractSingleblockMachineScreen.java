@@ -1,10 +1,11 @@
-package com.murthinext.ae2pr.api.machine.singleblock;
+package com.murthinext.ae2pr.api.machine.singleblock.client;
 
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.client.MachineStyles;
-import com.murthinext.ae2pr.api.machine.client.SideConfigButton;
-import com.murthinext.ae2pr.api.machine.client.SideConfigPanel;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
+import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlock;
+import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
+import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineMenu;
 import com.murthinext.nextui.client.GuiSidebar;
 import com.murthinext.nextui.client.GuiTheme;
 import java.util.ArrayList;
@@ -18,9 +19,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.ItemLike;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+@OnlyIn(Dist.CLIENT)
 public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleblockMachineMenu<?>>
         extends AbstractMachineScreen<M> {
 

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.toast;
+package com.murthinext.ae2pr.api.client.toast;
 
 import appeng.api.stacks.AEKey;
 import appeng.client.gui.me.common.MEStorageScreen;

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.ctm;
+package com.murthinext.ae2pr.api.client.ctm;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,9 +7,12 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 // 连接纹理的面重写：按邻居掩码选图块并重写 UV
+@OnlyIn(Dist.CLIENT)
 public final class CTMMeshBuilder {
 
     private static final int STRIDE = 8;

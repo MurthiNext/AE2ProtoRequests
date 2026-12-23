@@ -1,5 +1,6 @@
-package com.murthinext.ae2pr.api.machine.client;
+package com.murthinext.ae2pr.api.machine.singleblock.client;
 
+import com.murthinext.ae2pr.api.machine.client.GuiTextures;
 import com.murthinext.nextui.client.GuiTooltips;
 import com.murthinext.nextui.client.IconButton;
 import java.util.List;
@@ -7,10 +8,13 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
-public class SideConfigButton extends IconButton {
+@OnlyIn(Dist.CLIENT)
+final class SideConfigButton extends IconButton {
 
-    public SideConfigButton(int x, int y, BooleanSupplier selected, Runnable onPress) {
+    SideConfigButton(int x, int y, BooleanSupplier selected, Runnable onPress) {
         super(
                 x,
                 y,

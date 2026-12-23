@@ -23,7 +23,6 @@ public abstract class StructurePredicate {
 
     private int minCount;
     private int maxCount = -1;
-    private int count;
     private final List<RelativeDirection> facings = new ArrayList<>();
     private final List<RelativeDirection> axes = new ArrayList<>();
 
@@ -46,16 +45,18 @@ public abstract class StructurePredicate {
         return maxCount;
     }
 
-    int count() {
-        return count;
+    boolean hasCountConstraint() {
+        return minCount > 0 || maxCount >= 0;
     }
 
-    void resetCount() {
-        count = 0;
+    void collectCounted(List<StructurePredicate> result) {
+        if (hasCountConstraint()) {
+            result.add(this);
+        }
     }
 
-    void incrementCount() {
-        count++;
+    boolean watchesNeighbors() {
+        return false;
     }
 
     // 方块朝向必须是这些相对方向之一
@@ -83,6 +84,21 @@ public abstract class StructurePredicate {
     public StructurePredicate test(Level level, BlockPos pos, BlockState state, StructureOrientation orientation) {
         StructurePredicate matched = testBlock(level, pos, state);
         return matched != null && oriented(state, orientation) ? matched : null;
+    }
+
+    // 匹配并记录路径上带数量约束的节点，避免在共享谓词实例上写可变状态
+    @Nullable
+    StructurePredicate match(
+            Level level,
+            BlockPos pos,
+            BlockState state,
+            StructureOrientation orientation,
+            List<StructurePredicate> countedTrail) {
+        StructurePredicate matched = test(level, pos, state, orientation);
+        if (matched != null && matched.hasCountConstraint()) {
+            countedTrail.add(matched);
+        }
+        return matched;
     }
 
     public void collectModules(BlockPos pos, BlockState state, List<ModuleInstance> modules) {}
@@ -313,6 +329,11 @@ public abstract class StructurePredicate {
         }
 
         @Override
+        boolean watchesNeighbors() {
+            return true;
+        }
+
+        @Override
         public List<Block> previewBlocks() {
             return List.of(pipe);
         }
@@ -420,6 +441,53 @@ public abstract class StructurePredicate {
             return null;
         }
 
+        @Nullable
+        @Override
+        StructurePredicate match(
+                Level level,
+                BlockPos pos,
+                BlockState state,
+                StructureOrientation orientation,
+                List<StructurePredicate> countedTrail) {
+            if (!oriented(state, orientation)) {
+                return null;
+            }
+            for (StructurePredicate part : parts) {
+                StructurePredicate matched = part.match(level, pos, state, orientation, countedTrail);
+                if (matched != null) {
+                    if (hasCountConstraint()) {
+                        countedTrail.add(this);
+                    }
+                    return matched;
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public StructurePredicate or(StructurePredicate other) {
+            if (!hasCountConstraint() && facings().isEmpty() && axes().isEmpty()) {
+                List<StructurePredicate> combined = new ArrayList<>(parts.size() + 1);
+                combined.addAll(parts);
+                combined.add(other);
+                return new Or(List.copyOf(combined));
+            }
+            return super.or(other);
+        }
+
+        @Override
+        void collectCounted(List<StructurePredicate> result) {
+            super.collectCounted(result);
+            for (StructurePredicate part : parts) {
+                part.collectCounted(result);
+            }
+        }
+
+        @Override
+        boolean watchesNeighbors() {
+            return parts.stream().anyMatch(StructurePredicate::watchesNeighbors);
+        }
+
         @Override
         public List<StructurePredicate> leaves() {
             List<StructurePredicate> result = new ArrayList<>();
@@ -466,6 +534,26 @@ public abstract class StructurePredicate {
     private static final class Any extends StructurePredicate {
 
         private static final Any INSTANCE = new Any();
+
+        @Override
+        public StructurePredicate minCount(int minCount) {
+            throw new UnsupportedOperationException("Any predicate cannot be constrained");
+        }
+
+        @Override
+        public StructurePredicate maxCount(int maxCount) {
+            throw new UnsupportedOperationException("Any predicate cannot be constrained");
+        }
+
+        @Override
+        public StructurePredicate facing(RelativeDirection... allowed) {
+            throw new UnsupportedOperationException("Any predicate cannot be constrained");
+        }
+
+        @Override
+        public StructurePredicate axis(RelativeDirection... allowed) {
+            throw new UnsupportedOperationException("Any predicate cannot be constrained");
+        }
 
         @Nullable
         @Override

@@ -1,5 +1,6 @@
-package com.murthinext.ae2pr.api.machine.client;
+package com.murthinext.ae2pr.api.machine.singleblock.client;
 
+import com.murthinext.ae2pr.api.machine.client.GuiTextures;
 import com.murthinext.ae2pr.api.machine.side.AutoTransfer;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.side.SideMode;
@@ -15,13 +16,16 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 // 主界面左侧独立弹出的面配置窗口
-public final class SideConfigPanel {
+@OnlyIn(Dist.CLIENT)
+final class SideConfigPanel {
 
-    public static final int WIDTH = 104;
-    public static final int HEIGHT = 84;
+    static final int WIDTH = 104;
+    static final int HEIGHT = 84;
 
     private static final int STEP = 22;
     private static final int ORIGIN_X = 6;
@@ -34,7 +38,7 @@ public final class SideConfigPanel {
     private final Direction facing;
     private final Consumer<SideConfig.Button> clickHandler;
 
-    public SideConfigPanel(SideConfig config, Direction facing, Consumer<SideConfig.Button> clickHandler) {
+    SideConfigPanel(SideConfig config, Direction facing, Consumer<SideConfig.Button> clickHandler) {
         this.config = config;
         this.facing = facing;
         this.clickHandler = clickHandler;
@@ -205,7 +209,7 @@ public final class SideConfigPanel {
             if (transfer == null) {
                 return GuiTextures.CLEAR;
             }
-            return AutoTransferButton.icon(transfer, config.isAutoTransfer(transfer));
+            return GuiTextures.autoTransferIcon(transfer, config.isAutoTransfer(transfer));
         }
 
         private List<Component> tooltip(SideConfig config) {

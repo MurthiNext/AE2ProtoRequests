@@ -22,6 +22,15 @@ public final class StructureValidator {
     @Nullable
     private StructureResult lastFormed;
 
+    @Nullable
+    private BlockPos lastControllerPos;
+
+    @Nullable
+    private Direction lastFront;
+
+    @Nullable
+    private Direction lastUp;
+
     // 成型时的方块快照：类型 + 朝向，忽略成型换装会改动的其它属性
     private record Snapshot(
             Block block,
@@ -75,13 +84,21 @@ public final class StructureValidator {
     // 验证结构；{@link StructureResult#fromCache()} 为 true 时无需刷新外观与部件引用
     public StructureResult validate(
             Level level, BlockPos controllerPos, Direction front, Direction up, int maxRepeatSlices) {
-        if (lastFormed != null && lastFormed.repeatSlices() <= maxRepeatSlices && verified(level)) {
+        if (lastFormed != null
+                && controllerPos.equals(lastControllerPos)
+                && front == lastFront
+                && up == lastUp
+                && lastFormed.repeatSlices() <= maxRepeatSlices
+                && verified(level)) {
             return lastFormed.asCached();
         }
         StructureResult result = pattern.match(level, controllerPos, front, up, maxRepeatSlices);
         if (result.formed()) {
             lastFormed = result;
-            capture(level, result.cells());
+            lastControllerPos = controllerPos.immutable();
+            lastFront = front;
+            lastUp = up;
+            capture(level, controllerPos, front, up, result);
         } else {
             invalidate();
         }
@@ -90,18 +107,32 @@ public final class StructureValidator {
 
     public void invalidate() {
         lastFormed = null;
+        lastControllerPos = null;
+        lastFront = null;
+        lastUp = null;
         blocks.clear();
         blockEntities.clear();
     }
 
-    private void capture(Level level, List<BlockPos> cells) {
+    private void capture(
+            Level level, BlockPos controllerPos, Direction front, Direction up, StructureResult result) {
         blocks.clear();
         blockEntities.clear();
-        for (BlockPos pos : cells) {
+        for (BlockPos pos : result.cells()) {
             blocks.put(pos, Snapshot.of(level.getBlockState(pos)));
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity != null) {
                 blockEntities.put(pos, blockEntity);
+            }
+        }
+        // 管道等依赖外部邻居连接的谓词需要连带监听邻格快照
+        if (pattern.hasNeighborWatched()) {
+            for (BlockPos cellPos : pattern.neighborWatchedCells(
+                    controllerPos, front, up, result.mirror(), result.repeatSlices())) {
+                for (Direction dir : Direction.values()) {
+                    BlockPos neighbor = cellPos.relative(dir);
+                    blocks.computeIfAbsent(neighbor, key -> Snapshot.of(level.getBlockState(key)));
+                }
             }
         }
     }

@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.api.ctm.CTMMeshBuilder;
-import com.murthinext.ae2pr.api.ctm.CTMTextures;
+import com.murthinext.ae2pr.api.client.ctm.CTMMeshBuilder;
+import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;

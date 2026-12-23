@@ -23,7 +23,10 @@ import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.multiblock.StructureValidator;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.api.recipe.ChancedOutput;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
@@ -144,6 +147,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private static final String MIRROR_SIDE_ID = "mirrorSide";
     private static final String MIRROR_FRONT_ID = "mirrorFront";
     private static final String FORMED_CELLS_ID = "formedCells";
+    private static final String MODULES_ID = "modules";
+    private static final String MODULE_POS_ID = "pos";
+    private static final String MODULE_BLOCK_ID = "block";
+    private static final String MODULE_TYPE_ID = "type";
+    private static final String MODULE_LEVEL_ID = "level";
     private static final String TAG_UPGRADES = "upgrades";
     private static final String TAG_BASE_UPGRADE = "baseUpgrade";
     private static final String WORK_PAUSED_ID = "workPaused";
@@ -1127,7 +1135,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         boolean wasFormed = isFormed();
         repeatSlices = result.repeatSlices();
+        ModuleSnapshot previousModules = modules;
         modules = result.formed() ? result.modules() : ModuleSnapshot.EMPTY;
+        boolean modulesChanged = !modules.modules().equals(previousModules.modules());
         if (hasJob() && currentRecipe() == null) {
             cancelJob();
         }
@@ -1141,8 +1151,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         boolean active = shouldShowRunning(result.formed());
         formedCells = structureFacade.updateFormed(level, result, formedCells, active);
         applyControllerState(result.formed());
-        // 镜像状态变化时通知客户端更新渲染基准
-        if (mirrorChanged) {
+        // 镜像或模块状态变化时通知客户端更新渲染与作业信息
+        if (mirrorChanged || modulesChanged) {
             markStateChanged();
         }
     }
@@ -1348,6 +1358,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         tag.putLongArray(
                 FORMED_CELLS_ID,
                 formedCells.stream().mapToLong(BlockPos::asLong).toArray());
+        writeModules(tag);
         upgrades.writeToNBT(tag, TAG_UPGRADES);
         if (baseUpgrade.getSlots() > 0 && !baseUpgrade.getStackInSlot(0).isEmpty()) {
             tag.put(TAG_BASE_UPGRADE, baseUpgrade.serializeNBT());
@@ -1363,6 +1374,52 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             tag.putBoolean(PAUSE_AFTER_ROUND_ID, true);
         }
         tag.putString(ERROR_ID, error.name());
+    }
+
+    private void writeModules(CompoundTag tag) {
+        List<ModuleInstance> installed = modules.modules();
+        if (installed.isEmpty()) {
+            return;
+        }
+        ListTag list = new ListTag();
+        for (ModuleInstance module : installed) {
+            CompoundTag entry = new CompoundTag();
+            entry.putLong(MODULE_POS_ID, module.pos().asLong());
+            entry.putString(
+                    MODULE_BLOCK_ID, BuiltInRegistries.BLOCK.getKey(module.block()).toString());
+            entry.putString(
+                    MODULE_TYPE_ID, module.definition().type().id().toString());
+            entry.putInt(MODULE_LEVEL_ID, module.definition().level());
+            list.add(entry);
+        }
+        tag.put(MODULES_ID, list);
+    }
+
+    private static ModuleSnapshot readModules(CompoundTag tag) {
+        if (!tag.contains(MODULES_ID, Tag.TAG_LIST)) {
+            return ModuleSnapshot.EMPTY;
+        }
+        ListTag list = tag.getList(MODULES_ID, Tag.TAG_COMPOUND);
+        if (list.isEmpty()) {
+            return ModuleSnapshot.EMPTY;
+        }
+        List<ModuleInstance> loaded = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            ResourceLocation blockId = ResourceLocation.tryParse(entry.getString(MODULE_BLOCK_ID));
+            ResourceLocation typeId = ResourceLocation.tryParse(entry.getString(MODULE_TYPE_ID));
+            int level = entry.getInt(MODULE_LEVEL_ID);
+            if (blockId == null || typeId == null || level < 1) {
+                continue;
+            }
+            Block block = BuiltInRegistries.BLOCK.getOptional(blockId).orElse(null);
+            ModuleType type = ModuleType.byId(typeId);
+            if (block != null && type != null) {
+                loaded.add(new ModuleInstance(
+                        BlockPos.of(entry.getLong(MODULE_POS_ID)), block, ModuleDefinition.of(type, level)));
+            }
+        }
+        return ModuleSnapshot.of(loaded);
     }
 
     private void writeJob(CompoundTag tag) {
@@ -1401,6 +1458,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             loadedCells.add(BlockPos.of(packed));
         }
         formedCells = loadedCells.isEmpty() ? List.of() : List.copyOf(loadedCells);
+        modules = readModules(tag);
         upgrades.readFromNBT(tag, TAG_UPGRADES);
         if (baseUpgrade.getSlots() > 0) {
             if (tag.contains(TAG_BASE_UPGRADE, Tag.TAG_COMPOUND)) {

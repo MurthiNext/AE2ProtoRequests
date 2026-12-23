@@ -4,7 +4,6 @@ import com.murthinext.ae2pr.api.text.ColorfulText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
@@ -110,68 +109,6 @@ public record ColorfulComponent(List<Segment> segments) implements TooltipCompon
             return lineFeed;
         }
         return Math.min(lineFeed, carriageReturn);
-    }
-
-    // 先按换行拆行，再按可用宽度折行
-    public static List<List<Segment>> wrap(List<Segment> segments, Font font, int maxWidth) {
-        List<List<Segment>> lines = new ArrayList<>();
-        for (List<Segment> line : split(segments)) {
-            lines.addAll(wrapLine(line, font, maxWidth));
-        }
-        return lines;
-    }
-
-    private static List<List<Segment>> wrapLine(List<Segment> segments, Font font, int maxWidth) {
-        String plain = plainText(segments);
-        if (maxWidth <= 0 || plain.isEmpty() || font.width(plain) <= maxWidth) {
-            return List.of(segments);
-        }
-        List<List<Segment>> lines = new ArrayList<>();
-        int start = 0;
-        while (start < plain.length()) {
-            int end = breakIndex(plain, start, font, maxWidth);
-            lines.add(slice(segments, start, end));
-            start = end;
-            // 断行处的前导空格不再显示
-            while (start < plain.length() && plain.charAt(start) == ' ') {
-                start++;
-            }
-        }
-        return lines;
-    }
-
-    private static int breakIndex(String plain, int start, Font font, int maxWidth) {
-        String rest = plain.substring(start);
-        int count = font.getSplitter().plainIndexAtWidth(rest, maxWidth, Style.EMPTY);
-        if (start + count >= plain.length()) {
-            return plain.length();
-        }
-        // 优先在空格处断开，否则硬断
-        int space = plain.lastIndexOf(' ', start + count - 1);
-        return space > start ? space : start + Math.max(count, 1);
-    }
-
-    private static List<Segment> slice(List<Segment> segments, int from, int to) {
-        List<Segment> result = new ArrayList<>();
-        int offset = 0;
-        for (Segment segment : segments) {
-            int length = segment.text().length();
-            int begin = Math.max(from, offset);
-            int end = Math.min(to, offset + length);
-            if (begin < end) {
-                result.add(segment.slice(begin - offset, end - offset));
-            }
-            offset += length;
-        }
-        return result;
-    }
-
-    private static String plainText(List<Segment> segments) {
-        StringBuilder builder = new StringBuilder();
-        for (Segment segment : segments) {
-            builder.append(segment.text());
-        }
-        return builder.toString();
     }
 
     public static Component toComponent(List<Segment> segments) {
