@@ -1,0 +1,109 @@
+{
+    "parent": "minecraft:block/block",
+    "elements": [
+        {
+            "faces": {
+                "down": {
+                    "cullface": "down",
+                    "texture": "#all"
+                },
+                "east": {
+                    "cullface": "east",
+                    "texture": "#all"
+                },
+                "north": {
+                    "cullface": "north",
+                    "texture": "#all"
+                },
+                "south": {
+                    "cullface": "south",
+                    "texture": "#all"
+                },
+                "up": {
+                    "cullface": "up",
+                    "texture": "#all"
+                },
+                "west": {
+                    "cullface": "west",
+                    "texture": "#all"
+                }
+            },
+            "from": [
+                0,
+                0,
+                0
+            ],
+            "to": [
+                16,
+                16,
+                16
+            ]
+        },
+        {
+            "faces": {
+                "north": {
+                    "cullface": "north",
+                    "texture": "#overlay_pipe"
+                }
+            },
+            "from": [
+                0,
+                0,
+                -0.01
+            ],
+            "to": [
+                16,
+                16,
+                -0.01
+            ]
+        },
+        {
+            "faces": {
+                "north": {
+                    "cullface": "north",
+                    "texture": "#overlay"
+                }
+            },
+            "from": [
+                0,
+                0,
+                -0.02
+            ],
+            "to": [
+                16,
+                16,
+                -0.02
+            ]
+        },
+        {
+            "faces": {
+                "north": {
+                    "cullface": "north",
+                    "texture": "#overlay_emissive"
+                }
+            },
+            "forge_data": {
+                "block_light": 15,
+                "sky_light": 15
+            },
+            "from": [
+                0,
+                0,
+                -0.03
+            ],
+            "shade": false,
+            "to": [
+                16,
+                16,
+                -0.03
+            ]
+        }
+    ],
+    "render_type": "minecraft:cutout_mipped",
+    "textures": {
+        "overlay": "ae2pr:block/overlay/item_hatch_input",
+        "overlay_emissive": "ae2pr:block/overlay/pipe_in_emissive",
+        "overlay_pipe": "ae2pr:block/overlay/pipe",
+        "particle": "#all"
+    }
+}

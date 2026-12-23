@@ -1,7 +1,0 @@
-{
-    "parent": "block/cube_all",
-    "textures": {
-        "all": "ae2pr:block/crystal_reinforced_composite_machine_casing"
-    },
-    "ambientocclusion": true
-}

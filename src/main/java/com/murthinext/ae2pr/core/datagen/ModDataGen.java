@@ -28,8 +28,9 @@ public final class ModDataGen {
         if (event.includeClient()) {
             generator.addProvider(true, new MaterialModelProvider(output, ae2pr.MODID, existingFileHelper));
             generator.addProvider(true, new MaterialFluidTextureProvider(output, ae2pr.MODID, existingFileHelper));
-            generator.addProvider(true, new ModItemModelProvider(output, ae2pr.MODID, existingFileHelper));
+            generator.addProvider(true, new ModBlockModelProvider(output, ae2pr.MODID, existingFileHelper));
             generator.addProvider(true, new ModBlockStateProvider(output, ae2pr.MODID, existingFileHelper));
+            generator.addProvider(true, new ModItemModelProvider(output, ae2pr.MODID, existingFileHelper));
         }
     }
 

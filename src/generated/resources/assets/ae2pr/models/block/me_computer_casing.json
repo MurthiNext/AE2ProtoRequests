@@ -1,0 +1,13 @@
+{
+    "parent": "minecraft:block/cube",
+    "textures": {
+        "down": "ae2pr:block/me_computer_casing/bottom",
+        "east": "#side",
+        "north": "ae2pr:block/me_computer_casing/front",
+        "particle": "#side",
+        "side": "ae2pr:block/me_computer_casing/side",
+        "south": "ae2pr:block/me_computer_casing/back",
+        "up": "ae2pr:block/me_computer_casing/top",
+        "west": "#side"
+    }
+}

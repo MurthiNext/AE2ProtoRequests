@@ -1,6 +1,0 @@
-{
-    "parent": "block/cube_all",
-    "textures": {
-        "all": "ae2pr:block/energy_cell/stable_applied_energy_cell"
-    }
-}

@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.material.FluidTextures;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
@@ -61,6 +62,16 @@ public final class MaterialFluidTextureProvider implements DataProvider {
                         textures.extraLayers().stream().map(this::read).toList();
                 addTexture(tasks, cache, directory, textures.fluidId() + "_still", still, overlays, material.argb(0));
                 addTexture(tasks, cache, directory, textures.fluidId() + "_flow", flowing, overlays, material.argb(0));
+                existingFileHelper.trackGenerated(
+                        Ids.of("block/fluid/" + textures.fluidId() + "_still"),
+                        PackType.CLIENT_RESOURCES,
+                        ".png",
+                        "textures");
+                existingFileHelper.trackGenerated(
+                        Ids.of("block/fluid/" + textures.fluidId() + "_flow"),
+                        PackType.CLIENT_RESOURCES,
+                        ".png",
+                        "textures");
             });
         }
         return CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new));

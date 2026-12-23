@@ -1,0 +1,9 @@
+{
+    "parent": "minecraft:block/cube_bottom_top",
+    "textures": {
+        "bottom": "ae2pr:block/budding_accelerator/back",
+        "particle": "ae2pr:block/budding_accelerator/side",
+        "side": "ae2pr:block/budding_accelerator/side",
+        "top": "ae2pr:block/budding_accelerator/front"
+    }
+}

@@ -1,9 +1,0 @@
-{
-    "render_type": "cutout_mipped",
-    "parent": "ae2pr:block/energy_cell/energy_cell_overlay",
-    "textures": {
-        "particle": "#all",
-        "all": "ae2pr:block/energy_cell/sequence_folding_applied_energy_cell",
-        "overlay": "ae2pr:block/energy_cell/sequence_folding_applied_energy_cell_overlay_2"
-    }
-}

@@ -1,8 +1,0 @@
-{
-    "render_type": "cutout_mipped",
-    "parent": "block/cube_all",
-    "textures": {
-        "all": "ae2pr:block/force_field_glass"
-    },
-    "ambientocclusion": false
-}

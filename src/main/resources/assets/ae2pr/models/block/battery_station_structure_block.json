@@ -1,7 +1,0 @@
-{
-    "parent": "block/cube_all",
-    "textures": {
-        "all": "ae2pr:block/battery_station_structure_block"
-    },
-    "ambientocclusion": true
-}

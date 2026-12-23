@@ -1,0 +1,89 @@
+{
+    "parent": "minecraft:block/block",
+    "elements": [
+        {
+            "faces": {
+                "down": {
+                    "cullface": "down",
+                    "texture": "#l0_end",
+                    "tintindex": 0
+                },
+                "east": {
+                    "cullface": "east",
+                    "texture": "#l0_side",
+                    "tintindex": 0
+                },
+                "north": {
+                    "cullface": "north",
+                    "texture": "#l0_side",
+                    "tintindex": 0
+                },
+                "south": {
+                    "cullface": "south",
+                    "texture": "#l0_side",
+                    "tintindex": 0
+                },
+                "up": {
+                    "cullface": "up",
+                    "texture": "#l0_end",
+                    "tintindex": 0
+                },
+                "west": {
+                    "cullface": "west",
+                    "texture": "#l0_side",
+                    "tintindex": 0
+                }
+            },
+            "from": [
+                0,
+                0,
+                0
+            ],
+            "to": [
+                16,
+                16,
+                16
+            ]
+        },
+        {
+            "faces": {
+                "east": {
+                    "cullface": "east",
+                    "texture": "#l1_side",
+                    "tintindex": 2
+                },
+                "north": {
+                    "cullface": "north",
+                    "texture": "#l1_side",
+                    "tintindex": 2
+                },
+                "south": {
+                    "cullface": "south",
+                    "texture": "#l1_side",
+                    "tintindex": 2
+                },
+                "west": {
+                    "cullface": "west",
+                    "texture": "#l1_side",
+                    "tintindex": 2
+                }
+            },
+            "from": [
+                -0.01,
+                -0.01,
+                -0.01
+            ],
+            "to": [
+                16.01,
+                16.01,
+                16.01
+            ]
+        }
+    ],
+    "textures": {
+        "l0_end": "ae2pr:block/pipe/meteor_steel/end",
+        "l0_side": "ae2pr:block/pipe/meteor_steel/side",
+        "l1_side": "ae2pr:block/pipe/overlay/meteor_steel",
+        "particle": "ae2pr:block/pipe/particle/meteor_steel"
+    }
+}

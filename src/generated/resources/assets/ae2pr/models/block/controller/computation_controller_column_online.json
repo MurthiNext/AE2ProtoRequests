@@ -1,0 +1,9 @@
+{
+    "parent": "ae2pr:block/controller/computation_controller_column_lights",
+    "textures": {
+        "block": "ae2pr:block/controller/controller_column_powered",
+        "end_block": "ae2pr:block/controller/controller_powered",
+        "end_lights": "ae2pr:block/controller/controller_lights",
+        "lights": "ae2pr:block/controller/controller_column_lights"
+    }
+}

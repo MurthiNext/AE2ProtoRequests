@@ -1,0 +1,6 @@
+{
+    "parent": "minecraft:block/cube_all",
+    "textures": {
+        "all": "ae2pr:block/energy_cell/sequence_folding_applied_energy_cell"
+    }
+}
