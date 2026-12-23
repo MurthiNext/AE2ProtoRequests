@@ -31,11 +31,14 @@ final class BuddingGrowth {
             }
             BlockState buddingState = level.getBlockState(buddingPos);
             BuddingTable.Clusters clusters = BuddingTable.clusters(buddingState.getBlock());
+            if (clusters == null) {
+                clusters = LearnedBudding.clusters(buddingState.getBlock());
+            }
             if (clusters != null) {
                 for (Direction face : DIRECTIONS) {
                     advance(level, buddingPos, face, clusters, random);
                 }
-            } else if (BuddingTable.isBudding(buddingState)) {
+            } else if (LearnedBudding.isBudding(buddingState)) {
                 probe(level, buddingPos, buddingState, random);
             }
         }
@@ -56,12 +59,12 @@ final class BuddingGrowth {
             if (after == before[index] || after.isCollisionShapeFullBlock(level, targetPos)) {
                 continue;
             }
-            BuddingTable.observe(buddingState.getBlock(), before[index], after, face);
+            LearnedBudding.observe(buddingState.getBlock(), before[index], after, face);
         }
         // 非无瑕母岩可能因这次生长降级，链条随材质继承
         BlockState current = level.getBlockState(buddingPos);
-        if (current.getBlock() != buddingState.getBlock() && BuddingTable.isBudding(current)) {
-            BuddingTable.inherit(buddingState.getBlock(), current.getBlock());
+        if (current.getBlock() != buddingState.getBlock() && LearnedBudding.isBudding(current)) {
+            LearnedBudding.inherit(buddingState.getBlock(), current.getBlock());
         }
     }
 

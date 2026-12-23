@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -139,7 +140,7 @@ final class Core extends BlockEntity {
                     0.6F,
                     0.8F + random.nextFloat() * 0.4F);
         }
-        level.setBlock(pos, BuddingTable.roll(random), Block.UPDATE_ALL);
+        level.setBlock(pos, rollBudding(random), Block.UPDATE_ALL);
         return soundBudget;
     }
 
@@ -148,7 +149,35 @@ final class Core extends BlockEntity {
         setChanged();
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
         // 反应结束：核心自身也转为母岩
-        level.setBlock(worldPosition, BuddingTable.roll(random), Block.UPDATE_ALL);
+        level.setBlock(worldPosition, rollBudding(random), Block.UPDATE_ALL);
+    }
+
+    // 全部权重为 0 或目标档位无可用母岩时兜底无瑕赛特斯
+    private static BlockState rollBudding(RandomSource random) {
+        Block block = BuddingTable.roll(random, Core::tierWeight, Core::materialWeight);
+        if (block == null) {
+            block = BuddingTable.budding(BuddingTable.Material.CERTUS, BuddingTable.Tier.FLAWLESS);
+        }
+        return (block != null ? block : Blocks.BUDDING_AMETHYST).defaultBlockState();
+    }
+
+    private static int tierWeight(BuddingTable.Tier tier) {
+        return switch (tier) {
+            case FLAWLESS -> ExtraConfig.CRYSTAL_REACTOR_FLAWLESS_WEIGHT;
+            case FLAWED -> ExtraConfig.CRYSTAL_REACTOR_FLAWED_WEIGHT;
+            case CHIPPED -> ExtraConfig.CRYSTAL_REACTOR_CHIPPED_WEIGHT;
+            case DAMAGED -> ExtraConfig.CRYSTAL_REACTOR_DAMAGED_WEIGHT;
+        };
+    }
+
+    private static int materialWeight(BuddingTable.Material material) {
+        return switch (material) {
+            case AMETHYST -> ExtraConfig.CRYSTAL_REACTOR_AMETHYST_WEIGHT;
+            case CERTUS -> ExtraConfig.CRYSTAL_REACTOR_CERTUS_WEIGHT;
+            case ENERGIZED -> ExtraConfig.CRYSTAL_REACTOR_ENERGIZED_WEIGHT;
+            case OVERLOAD -> ExtraConfig.CRYSTAL_REACTOR_OVERLOAD_WEIGHT;
+            case SCULK -> 0;
+        };
     }
 
     @Override
