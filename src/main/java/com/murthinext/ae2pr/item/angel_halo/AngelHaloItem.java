@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.item;
+package com.murthinext.ae2pr.item.angel_halo;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;

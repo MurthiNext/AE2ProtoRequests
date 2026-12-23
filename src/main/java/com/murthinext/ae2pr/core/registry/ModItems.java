@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePartItem;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePartItem;
-import com.murthinext.ae2pr.item.AngelHaloItem;
+import com.murthinext.ae2pr.item.angel_halo.AngelHaloItem;
 import com.murthinext.ae2pr.item.angel_halo.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.CrystalineItem;
