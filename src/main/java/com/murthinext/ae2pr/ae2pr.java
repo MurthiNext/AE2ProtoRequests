@@ -22,6 +22,7 @@ import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
 import com.murthinext.ae2pr.core.config.ClientConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
@@ -71,7 +72,8 @@ public class ae2pr {
                 ModBlocks.BLOCKS, ModItems.ITEMS,
                 ModBlockEntities.BLOCK_ENTITIES, ModMenus.MENUS,
                 ModRecipes.RECIPE_TYPES, ModRecipes.SERIALIZERS);
-        MachineTuning.install(ServerConfig::lossySpeedPerCard, ServerConfig::lossyEnergyMultiplierPerCard);
+        MachineTuning.install(
+                () -> ExtraConfig.LOSSY_SPEED_PER_CARD, () -> ExtraConfig.LOSSY_ENERGY_MULTIPLIER_PER_CARD);
 
         ModModules.register();
         ModBlocks.register();

@@ -9,6 +9,7 @@ public final class ClientConfig {
 
     private static final ForgeConfigSpec.BooleanValue NOTIFY_WHEN_REPEAT_ORDER_FAILED;
     private static final ForgeConfigSpec.DoubleValue ECHO_STEP_VOLUME_MULTIPLIER;
+    private static final ForgeConfigSpec.BooleanValue UPGRADE_CARD_SHIFT_FOR_SUPPORTED;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -20,6 +21,11 @@ public final class ClientConfig {
         BUILDER.push("effect");
         ECHO_STEP_VOLUME_MULTIPLIER =
                 BUILDER.comment("回声效果下脚步声的音量倍率").defineInRange("echoStepVolumeMultiplier", 6.0, 1.0, 64.0);
+        BUILDER.pop();
+
+        BUILDER.push("tooltip");
+        UPGRADE_CARD_SHIFT_FOR_SUPPORTED =
+                BUILDER.comment("是否仅在按住 Shift 时显示升级卡的可用机器列表").define("upgradeCardShiftForSupported", true);
         BUILDER.pop();
 
         SPEC = BUILDER.build();
@@ -38,5 +44,9 @@ public final class ClientConfig {
 
     public static double echoStepVolumeMultiplier() {
         return read(ECHO_STEP_VOLUME_MULTIPLIER);
+    }
+
+    public static boolean upgradeCardShiftForSupported() {
+        return read(UPGRADE_CARD_SHIFT_FOR_SUPPORTED);
     }
 }

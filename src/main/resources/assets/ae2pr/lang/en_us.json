@@ -496,6 +496,7 @@
     "tooltip.ae2pr.idle": "§2Idling",
     "tooltip.ae2pr.idle_desc": "The requester is idling until it receives a redstone signal.",
     "tooltip.ae2pr.integrated_mass_fabricator.desc": "Multiblock controller for the Integrated Mass Fabricator.",
+    "tooltip.ae2pr.item_disabled": "This item has been disabled by the server",
     "tooltip.ae2pr.jig.desc": "Gravity beneficiation, preliminary screening.",
     "tooltip.ae2pr.link": "§eCrafting",
     "tooltip.ae2pr.link_desc": "The system is currently crafting the requested item or fluid.",

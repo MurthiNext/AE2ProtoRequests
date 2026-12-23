@@ -2,15 +2,15 @@ package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePartItem;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePartItem;
-import com.murthinext.ae2pr.item.angel_halo.AngelHaloItem;
-import com.murthinext.ae2pr.item.angel_halo.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.CrystalineItem;
+import com.murthinext.ae2pr.item.angel_halo.AngelHaloItem;
+import com.murthinext.ae2pr.item.angel_halo.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
@@ -44,23 +44,23 @@ public final class ModItems {
     public static final RegistryObject<AngelHaloItem> ANGEL_HALO =
             ITEMS.register("angel_halo", () -> new AngelHaloItem(new Item.Properties().stacksTo(1)));
 
-    public static final RegistryObject<DenseMatterCannonItem> DENSE_MATTER_CANNON = ITEMS.register(
-            "dense_matter_cannon", () -> new DenseMatterCannonItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<DenseMatterCannonItem> DENSE_MATTER_CANNON =
+            ITEMS.register("dense_matter_cannon", () -> new DenseMatterCannonItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));
 
-    public static final RegistryObject<BaseUpgradeCardItem> AEV_BASE_CARD = ITEMS.register(
-            "aev_base_card", () -> new BaseUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_BASE));
+    public static final RegistryObject<BaseUpgradeCardItem> AEV_BASE_CARD =
+            ITEMS.register("aev_base_card", () -> new BaseUpgradeCardItem(new Item.Properties(), ExtraConfig.AEV_BASE));
 
     public static final RegistryObject<FormulaUpgradeCardItem> AEV_SPEED_CARD = ITEMS.register(
-            "aev_speed_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_SPEED));
+            "aev_speed_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ExtraConfig.AEV_SPEED));
 
     public static final RegistryObject<FormulaUpgradeCardItem> AEV_PARALLEL_CARD = ITEMS.register(
-            "aev_parallel_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_PARALLEL));
+            "aev_parallel_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ExtraConfig.AEV_PARALLEL));
 
     public static final RegistryObject<FormulaUpgradeCardItem> AEV_ENERGY_CARD = ITEMS.register(
-            "aev_energy_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ServerConfig.AEV_ENERGY));
+            "aev_energy_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ExtraConfig.AEV_ENERGY));
 
     public static final RegistryObject<CollapsedCellItem> COLLAPSED_ITEM_STORAGE_CELL = ITEMS.register(
             "collapsed_item_storage_cell", () -> new CollapsedCellItem(new Item.Properties().stacksTo(1)));

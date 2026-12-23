@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.device.sky_dome;
 
 import appeng.api.parts.IPartHost;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
@@ -19,8 +19,8 @@ final class SkyDomePlaneGroup {
 
     // 相连的板超过 MAX_PLANES 后效率已经饱和，只需收集到这个数量。
     static double efficiency(SkyDomeAnnihilationPlanePart origin) {
-        double min = ServerConfig.skyDomeMinEfficiency();
-        double max = Math.max(min, ServerConfig.skyDomeMaxEfficiency());
+        double min = ExtraConfig.SKY_DOME_MIN_EFFICIENCY;
+        double max = Math.max(min, ExtraConfig.SKY_DOME_MAX_EFFICIENCY);
         double terminal = Math.max(min, max * TERMINAL_RATIO);
 
         var level = origin.getLevel();

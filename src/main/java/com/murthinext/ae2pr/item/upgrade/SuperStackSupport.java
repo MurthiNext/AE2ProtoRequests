@@ -10,6 +10,7 @@ import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEParts;
 import appeng.helpers.InterfaceLogic;
 import appeng.helpers.externalstorage.GenericStackInv;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -211,7 +212,9 @@ public final class SuperStackSupport {
     }
 
     public static boolean isCardInstalled(@Nullable IUpgradeInventory upgrades) {
-        return upgrades != null && upgrades.isInstalled(ModItems.SUPER_STACK_CARD.get());
+        return ServerConfig.superStackCardEnabled()
+                && upgrades != null
+                && upgrades.isInstalled(ModItems.SUPER_STACK_CARD.get());
     }
 
     public static boolean hasCard(@Nullable Object owner) {

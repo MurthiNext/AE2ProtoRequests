@@ -21,7 +21,7 @@ import appeng.parts.PartModel;
 import appeng.parts.automation.PlaneConnectionHelper;
 import appeng.parts.automation.PlaneModelData;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -100,7 +100,7 @@ public class SkyDomeAnnihilationPlanePart extends AEBasePart implements IGridTic
         }
         efficiencyCooldown -= elapsedTicks;
 
-        pendingDust += ServerConfig.skyDomeStandardYieldPerMinute() * efficiency * elapsedTicks / TICKS_PER_MINUTE;
+        pendingDust += ExtraConfig.SKY_DOME_STANDARD_YIELD_PER_MINUTE * efficiency * elapsedTicks / TICKS_PER_MINUTE;
         long amount = (long) pendingDust;
         if (amount > 0) {
             var grid = node.getGrid();

@@ -1,5 +1,10 @@
 package com.murthinext.ae2pr.core.config;
 
+import com.murthinext.ae2pr.api.math.LatexFormula;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
+
 // 硬编码的平衡性数值
 public final class ExtraConfig {
 
@@ -52,5 +57,27 @@ public final class ExtraConfig {
     public static final int CRYSTAL_REACTOR_ENERGIZED_WEIGHT = 1;
     public static final int CRYSTAL_REACTOR_OVERLOAD_WEIGHT = 1;
 
+    // 穹顶破坏面板
+    public static final double SKY_DOME_MIN_EFFICIENCY = 0.25;
+    public static final double SKY_DOME_MAX_EFFICIENCY = 1.0;
+    public static final int SKY_DOME_STANDARD_YIELD_PER_MINUTE = 256;
+
+    // 升级卡
+    public static final double LOSSY_SPEED_PER_CARD = 0.5;
+    public static final double LOSSY_ENERGY_MULTIPLIER_PER_CARD = 4.0;
+    public static final BaseUpgradeDefinition AEV_BASE =
+            new BaseUpgradeDefinition("aev_base_card", () -> 64, () -> 2.0, () -> 1.0);
+    public static final FormulaUpgradeDefinition AEV_SPEED =
+            formula("aev_speed_card", FormulaUpgradeType.SPEED, "f(x)=\\lceil \\sqrt{x}\\cdot\\log_2(x+1) \\rceil");
+    public static final FormulaUpgradeDefinition AEV_PARALLEL =
+            formula("aev_parallel_card", FormulaUpgradeType.PARALLEL, "f(x)=\\lfloor x\\cdot\\log_2(x+1) \\rfloor");
+    public static final FormulaUpgradeDefinition AEV_ENERGY =
+            formula("aev_energy_card", FormulaUpgradeType.ENERGY, "f(x)=\\frac{3}{20}x");
+
     private ExtraConfig() {}
+
+    private static FormulaUpgradeDefinition formula(String id, FormulaUpgradeType type, String source) {
+        LatexFormula.parse(source);
+        return new FormulaUpgradeDefinition(id, type, source, () -> source);
+    }
 }

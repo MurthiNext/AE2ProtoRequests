@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.mixin.ae2.items.materials;
 import appeng.items.materials.UpgradeCardItem;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import java.util.List;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -23,7 +24,7 @@ public abstract class UpgradeCardItemMixin {
                             remap = false))
     private List<Component> ae2pr$collapseSupportedBy(
             List<Component> original, @Local(argsOnly = true) List<Component> lines) {
-        if (!original.isEmpty() && !Screen.hasShiftDown()) {
+        if (ClientConfig.upgradeCardShiftForSupported() && !original.isEmpty() && !Screen.hasShiftDown()) {
             lines.add(Component.translatable("tooltip.ae2pr.upgrade_card.shift_for_supported"));
             return List.of();
         }

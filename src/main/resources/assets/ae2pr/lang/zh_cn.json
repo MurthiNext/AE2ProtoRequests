@@ -496,6 +496,7 @@
     "tooltip.ae2pr.idle": "§2空闲",
     "tooltip.ae2pr.idle_desc": "在接收到红石信号前，请求器保持空闲。",
     "tooltip.ae2pr.integrated_mass_fabricator.desc": "集成式质量发生器的多方块主机。",
+    "tooltip.ae2pr.item_disabled": "此物品已被服务器禁用",
     "tooltip.ae2pr.jig.desc": "重力选矿，初步筛分。",
     "tooltip.ae2pr.link": "§e合成中",
     "tooltip.ae2pr.link_desc": "系统正在合成所请求的物品/流体。",
