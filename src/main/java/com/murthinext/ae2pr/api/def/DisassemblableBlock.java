@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.def.type;
+package com.murthinext.ae2pr.api.def;
 
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;

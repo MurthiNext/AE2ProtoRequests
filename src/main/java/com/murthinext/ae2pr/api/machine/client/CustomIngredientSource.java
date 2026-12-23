@@ -20,9 +20,5 @@ public interface CustomIngredientSource {
         public static Area ofFluid(FluidStack fluid, Rect2i bounds) {
             return new Area(null, fluid, bounds);
         }
-
-        public boolean isEmpty() {
-            return (item == null || item.isEmpty()) && (fluid == null || fluid.isEmpty());
-        }
     }
 }

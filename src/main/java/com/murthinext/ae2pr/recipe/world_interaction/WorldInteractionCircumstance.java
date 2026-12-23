@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.recipe;
+package com.murthinext.ae2pr.recipe.world_interaction;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;

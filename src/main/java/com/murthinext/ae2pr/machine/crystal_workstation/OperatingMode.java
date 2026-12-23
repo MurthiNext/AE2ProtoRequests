@@ -3,15 +3,13 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
-import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 
 enum OperatingMode implements MultiblockMode {
     ETCHING,
     CUTTING;
 
-    private static final RecipeSpec<SimpleMultiblockRecipe> RECIPE =
-            RecipeSpec.simple(200, workstationConstraints());
+    private static final RecipeSpec RECIPE = RecipeSpec.simple(200, workstationConstraints());
 
     @Override
     public String machineId() {
@@ -19,7 +17,7 @@ enum OperatingMode implements MultiblockMode {
     }
 
     @Override
-    public RecipeSpec<SimpleMultiblockRecipe> recipe() {
+    public RecipeSpec recipe() {
         return RECIPE;
     }
 

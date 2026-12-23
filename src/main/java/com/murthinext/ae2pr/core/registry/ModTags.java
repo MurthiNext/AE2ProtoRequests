@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.api.Ids;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -10,6 +11,9 @@ import net.minecraft.world.level.material.Fluid;
 public final class ModTags {
 
     private ModTags() {}
+
+    public static final TagKey<Item> KNIFE =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("ae2", "knife"));
 
     public static final TagKey<Fluid> ALIEN_LAVA = TagKey.create(Registries.FLUID, Ids.of("alien_lava"));
 

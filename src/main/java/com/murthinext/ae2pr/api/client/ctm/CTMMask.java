@@ -48,21 +48,21 @@ public final class CTMMask {
 
     private CTMMask() {}
 
-    public static int face(Direction direction) {
+    static int face(Direction direction) {
         return 1 << direction.ordinal();
     }
 
-    public static int edge(Direction a, Direction b) {
+    static int edge(Direction a, Direction b) {
         int bit = EDGE_BIT[a.ordinal()][b.ordinal()];
         return bit < 0 ? NONE : 1 << (6 + bit);
     }
 
-    public static boolean connected(int mask, Direction direction) {
+    static boolean connected(int mask, Direction direction) {
         return (mask & face(direction)) != 0;
     }
 
     // 棱方向是否连接，a、b 需为不同轴的面方向
-    public static boolean connected(int mask, Direction a, Direction b) {
+    static boolean connected(int mask, Direction a, Direction b) {
         return (mask & edge(a, b)) != 0;
     }
 

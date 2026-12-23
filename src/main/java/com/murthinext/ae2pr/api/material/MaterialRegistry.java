@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 材料注册上下文：绑定物品与流体注册表，并维护声明顺序。
@@ -31,12 +32,9 @@ public final class MaterialRegistry {
         return List.copyOf(all);
     }
 
+    @Nullable
     public Material byId(String id) {
-        Material material = byId.get(id);
-        if (material == null) {
-            throw new IllegalArgumentException("Unknown material: " + id);
-        }
-        return material;
+        return byId.get(id);
     }
 
     Material add(Material material) {

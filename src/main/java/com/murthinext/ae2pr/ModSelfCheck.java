@@ -1,7 +1,13 @@
 package com.murthinext.ae2pr;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
+import com.murthinext.ae2pr.api.machine.MachineRegistries;
+import com.murthinext.ae2pr.api.machine.MachineStatsSender;
+import com.murthinext.ae2pr.api.machine.MachineTuning;
+import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.multiblock.StructureHooks;
+import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
+import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import java.util.ArrayList;
@@ -18,11 +24,32 @@ public final class ModSelfCheck {
             return;
         }
         List<String> missing = new ArrayList<>();
+        if (!MachineRegistries.isInstalled()) {
+            missing.add("MachineRegistries");
+        }
+        if (!MachineTuning.isInstalled()) {
+            missing.add("MachineTuning");
+        }
+        if (!MachineStatsSender.isInstalled()) {
+            missing.add("MachineStatsSender");
+        }
+        if (!CollapseSink.isInstalled()) {
+            missing.add("CollapseSink");
+        }
+        if (!UpgradeModifier.isInstalled()) {
+            missing.add("UpgradeModifier");
+        }
+        if (!StructureHooks.isInstalled()) {
+            missing.add("StructureHooks");
+        }
+        if (BaseUpgradeCard.Registry.all().isEmpty()) {
+            missing.add("BaseUpgradeCard.Registry");
+        }
         List<MachineDefinition<?>> machines = ModMachines.all();
         if (machines.isEmpty()) {
             missing.add("ModMachines.all()");
         }
-        for (var machine : machines) {
+        for (MachineDefinition<?> machine : machines) {
             if (!machine.blockHolder().isPresent()) {
                 missing.add(machine.id() + ".block");
             }

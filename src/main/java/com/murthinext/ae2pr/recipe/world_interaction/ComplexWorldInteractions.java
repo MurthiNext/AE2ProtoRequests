@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.recipe.world_interaction;
 import appeng.core.definitions.AEEntities;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
-import com.murthinext.ae2pr.api.recipe.WorldInteractionCircumstance;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import java.util.List;
 import net.minecraft.core.BlockPos;

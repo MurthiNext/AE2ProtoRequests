@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.machine.naming_factory;
 
-import com.murthinext.ae2pr.api.wrench.WrenchTags;
+import com.murthinext.ae2pr.core.registry.ModTags;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -45,7 +45,7 @@ record RenamePacket(BlockPos pos, String name) {
     }
 
     private static boolean holdsKnife(ServerPlayer player) {
-        return player.getItemInHand(InteractionHand.MAIN_HAND).is(WrenchTags.KNIFE)
-                || player.getItemInHand(InteractionHand.OFF_HAND).is(WrenchTags.KNIFE);
+        return player.getItemInHand(InteractionHand.MAIN_HAND).is(ModTags.KNIFE)
+                || player.getItemInHand(InteractionHand.OFF_HAND).is(ModTags.KNIFE);
     }
 }

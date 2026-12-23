@@ -40,11 +40,6 @@ public enum RelativeDirection {
         };
     }
 
-    public Comparator<BlockPos> getPosComparator(
-            Direction front, Direction up, boolean flipSide, boolean flipFront) {
-        return getPosComparator(front, up, Mirror.of(flipSide, flipFront));
-    }
-
     int axisIndex() {
         return ordinal() / 2;
     }

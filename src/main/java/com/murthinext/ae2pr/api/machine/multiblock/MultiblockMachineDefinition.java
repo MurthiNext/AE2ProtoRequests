@@ -33,9 +33,9 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     private final List<MultiblockMode> modes;
 
     @Nullable
-    private final RecipeSpec.Binding<?> recipe;
+    private final RecipeSpec.Binding recipe;
 
-    private final Map<MultiblockMode, RecipeSpec.Binding<?>> modeRecipes;
+    private final Map<MultiblockMode, RecipeSpec.Binding> modeRecipes;
 
     @Nullable
     private final CoreLight coreLight;
@@ -49,7 +49,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             Supplier<Block.Properties> properties,
             Supplier<? extends AbstractStructureFacade> structure,
             IntSupplier parallelPerRepeatSlice,
-            @Nullable RecipeSpec<?> recipeSpec,
+            @Nullable RecipeSpec recipeSpec,
             List<MultiblockMode> modes,
             Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
             @Nullable CoreLight coreLight,
@@ -67,9 +67,9 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         this.modes = modes;
         this.coreLight = coreLight;
         this.recipe = recipeSpec == null ? null : recipeSpec.register(id);
-        Map<MultiblockMode, RecipeSpec.Binding<?>> registeredModeRecipes = new HashMap<>();
+        Map<MultiblockMode, RecipeSpec.Binding> registeredModeRecipes = new HashMap<>();
         for (MultiblockMode mode : modes) {
-            RecipeSpec<?> modeRecipe = mode.recipe();
+            RecipeSpec modeRecipe = mode.recipe();
             if (modeRecipe == null) {
                 continue;
             }
@@ -154,8 +154,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return requireModeRecipe(mode).serializer();
     }
 
-    private RecipeSpec.Binding<?> requireModeRecipe(MultiblockMode mode) {
-        RecipeSpec.Binding<?> registered = modeRecipes.get(mode);
+    private RecipeSpec.Binding requireModeRecipe(MultiblockMode mode) {
+        RecipeSpec.Binding registered = modeRecipes.get(mode);
         if (registered == null) {
             throw new IllegalStateException("Mode has no recipe: " + id() + "/" + mode.id());
         }
@@ -195,7 +195,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         private Supplier<? extends AbstractStructureFacade> structure;
         private IntSupplier parallelPerRepeatSlice = () -> 0;
         private List<MultiblockMode> modes = List.of();
-        private RecipeSpec<?> recipe;
+        private RecipeSpec recipe;
         private Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menu =
                 MultiblockMachineDefinition::defaultMenu;
         private CoreLight coreLight;
@@ -235,7 +235,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             return this;
         }
 
-        public Builder<E> recipe(RecipeSpec<?> recipe) {
+        public Builder<E> recipe(RecipeSpec recipe) {
             this.recipe = recipe;
             return this;
         }

@@ -3,8 +3,7 @@ package com.murthinext.ae2pr.api.def;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
-
-import com.murthinext.ae2pr.api.def.type.SimpleFluidType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.MapColor;
@@ -16,6 +15,8 @@ import net.minecraftforge.registries.RegistryObject;
  * 流体构建器：类型、源、流动、桶与可选方块态在同一条链上完成。
  */
 public final class FluidBuilder {
+
+    public static final int NO_TINT = SimpleFluidType.NO_TINT;
 
     private final FluidRegistry registry;
     private final String id;
@@ -65,6 +66,22 @@ public final class FluidBuilder {
 
     public FluidBuilder waterLike(int lightLevel, int density, int viscosity, int temperature) {
         return type(() -> SimpleFluidType.waterLike(id, lightLevel, density, viscosity, temperature));
+    }
+
+    public FluidBuilder simpleType(
+            boolean lavaLike,
+            int lightLevel,
+            int density,
+            int viscosity,
+            int temperature,
+            ResourceLocation still,
+            ResourceLocation flowing,
+            int tint) {
+        return type(() -> SimpleFluidType.of(
+                SimpleFluidType.fluidProperties(lavaLike, lightLevel, density, viscosity, temperature),
+                still,
+                flowing,
+                tint));
     }
 
     public FluidBuilder source(Function<ForgeFlowingFluid.Properties, ForgeFlowingFluid> sourceFactory) {

@@ -38,7 +38,7 @@ enum OperatingMode implements MultiblockMode {
 
     @Override
     @Nullable
-    public RecipeSpec<?> recipe() {
+    public RecipeSpec recipe() {
         return null;
     }
 

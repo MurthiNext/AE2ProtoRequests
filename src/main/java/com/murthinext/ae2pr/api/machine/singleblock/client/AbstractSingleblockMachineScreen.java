@@ -45,7 +45,7 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
 
     @Override
     protected ResourceLocation guidePage() {
-        return MachineStyles.guidePage(menu.definition());
+        return MachineStyles.of(menu.definition()).guidePage();
     }
 
     @Override

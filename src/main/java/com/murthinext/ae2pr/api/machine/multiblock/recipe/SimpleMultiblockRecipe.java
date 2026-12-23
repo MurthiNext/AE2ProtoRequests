@@ -9,10 +9,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 
 public final class SimpleMultiblockRecipe extends AbstractMultiblockRecipe {
 
-    private final RecipeRegistration<SimpleMultiblockRecipe> registration;
+    private final RecipeRegistration registration;
 
-    private SimpleMultiblockRecipe(
-            RecipeRegistration<SimpleMultiblockRecipe> registration, ResourceLocation id, RecipeDraft draft) {
+    private SimpleMultiblockRecipe(RecipeRegistration registration, ResourceLocation id, RecipeDraft draft) {
         super(id, draft);
         this.registration = registration;
     }
@@ -29,12 +28,12 @@ public final class SimpleMultiblockRecipe extends AbstractMultiblockRecipe {
 
     static final class Serializer extends AbstractMultiblockRecipeSerializer<SimpleMultiblockRecipe> {
 
-        private final RecipeRegistration<SimpleMultiblockRecipe> registration;
+        private final RecipeRegistration registration;
         private final RecipeConstraints constraints;
         private final List<ExtraRequirement> requirements;
 
         Serializer(
-                RecipeRegistration<SimpleMultiblockRecipe> registration,
+                RecipeRegistration registration,
                 int defaultDuration,
                 RecipeConstraints constraints,
                 List<ExtraRequirement> requirements) {

@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 @OnlyIn(Dist.CLIENT)
 public final class CTMTextures {
 
-    public static final String ATLAS_SUFFIX = "_ctm";
+    private static final String ATLAS_SUFFIX = "_ctm";
 
     private static final String BLOCK_PREFIX = "block/";
 
@@ -144,7 +144,7 @@ public final class CTMTextures {
 
     // 未登记或未成功拼接图集的底图返回 null
     @Nullable
-    public static CTMLayout layoutFor(TextureAtlasSprite base) {
+    static CTMLayout layoutFor(TextureAtlasSprite base) {
         return snapshot.layoutsBySprite().get(base.contents().name());
     }
 }

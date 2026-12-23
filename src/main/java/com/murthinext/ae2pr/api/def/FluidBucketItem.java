@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.def.type;
+package com.murthinext.ae2pr.api.def;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -18,13 +18,13 @@ import org.jetbrains.annotations.Nullable;
  * 流体桶物品，名称由流体类型名套用统一模板生成，tooltip 显示该流体是否存在方块态。
  * BucketItem 只给自身类型补流体 capability，子类必须自己提供。
  */
-public class FluidBucketItem extends BucketItem {
+class FluidBucketItem extends BucketItem {
 
     private static final String NAME_KEY = "item.ae2pr.fluid_bucket";
 
     private final boolean placeable;
 
-    public FluidBucketItem(Supplier<? extends Fluid> fluid, Properties properties, boolean placeable) {
+    FluidBucketItem(Supplier<? extends Fluid> fluid, Properties properties, boolean placeable) {
         super(fluid, properties);
         this.placeable = placeable;
     }

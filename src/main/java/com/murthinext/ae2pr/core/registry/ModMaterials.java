@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.core.registry;
 
-import com.murthinext.ae2pr.api.material.BlockSpec;
 import com.murthinext.ae2pr.api.material.FluidSpec;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
@@ -204,7 +203,7 @@ public final class ModMaterials {
                 .fluid(FluidSpec.water("liquid_sculk", 2, 2000, 3000, 293)
                         .flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_sculk_still", "block/fluid/liquid_sculk_flow")
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_CYAN, 2), EchoLiquidBlock::new)
+                .fluidBlock(MapColor.COLOR_CYAN, 2, EchoLiquidBlock::new)
                 .register();
         LIQUID_ECHO = MATERIALS
                 .define("liquid_echo")
@@ -212,7 +211,7 @@ public final class ModMaterials {
                 .fluid(FluidSpec.water("liquid_echo", 4, 2200, 3500, 293)
                         .flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_BLUE, 4), EchoLiquidBlock::new)
+                .fluidBlock(MapColor.COLOR_BLUE, 4, EchoLiquidBlock::new)
                 .register();
         RESONANT_ECHO = MATERIALS
                 .define("resonant_echo")
@@ -243,13 +242,13 @@ public final class ModMaterials {
                 .color(0xA9C4FF)
                 .modelSet("fluid")
                 .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 293).flow(1, 6, 1))
-                .fluidBlock(BlockSpec.fluid(MapColor.COLOR_LIGHT_BLUE, 0))
+                .fluidBlock(MapColor.COLOR_LIGHT_BLUE, 0)
                 .register();
         MATTER_GLUE = MATERIALS
                 .define("matter_glue")
                 .color(0xFFFFFF)
                 .fluid(FluidSpec.water("matter_glue", 0, 2400, 12000, 293).flow(60, 1, 3))
-                .fluidBlock(BlockSpec.fluid(MapColor.SNOW, 0), MatterGlueBlock::new)
+                .fluidBlock(MapColor.SNOW, 0, MatterGlueBlock::new)
                 .register();
         REBIRTH_CATALYST = MATERIALS
                 .define("rebirth_catalyst")

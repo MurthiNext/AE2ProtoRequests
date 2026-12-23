@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
+import com.murthinext.ae2pr.item.CircuitTooltips;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
@@ -67,19 +68,19 @@ public final class ModItems {
 
     public static final RegistryObject<ComputationCellComponentItem> COMPUTATION_CELL_COMPONENT_1TOPS = ITEMS.register(
             "computation_cell_component_1tops",
-            () -> new ComputationCellComponentItem(new Item.Properties(), Voltage.pastTier(0), Voltage.PAST));
+            () -> new ComputationCellComponentItem(new Item.Properties(), CircuitTooltips.pastTier(0), Voltage.PAST));
 
     public static final RegistryObject<ComputationCellComponentItem> COMPUTATION_CELL_COMPONENT_4TOPS = ITEMS.register(
             "computation_cell_component_4tops",
-            () -> new ComputationCellComponentItem(new Item.Properties(), Voltage.pastTier(1), Voltage.PAST));
+            () -> new ComputationCellComponentItem(new Item.Properties(), CircuitTooltips.pastTier(1), Voltage.PAST));
 
     public static final RegistryObject<ComputationCellComponentItem> COMPUTATION_CELL_COMPONENT_16TOPS = ITEMS.register(
             "computation_cell_component_16tops",
-            () -> new ComputationCellComponentItem(new Item.Properties(), Voltage.pastTier(2), Voltage.PAST));
+            () -> new ComputationCellComponentItem(new Item.Properties(), CircuitTooltips.pastTier(2), Voltage.PAST));
 
     public static final RegistryObject<ComputationCellComponentItem> COMPUTATION_CELL_COMPONENT_64TOPS = ITEMS.register(
             "computation_cell_component_64tops",
-            () -> new ComputationCellComponentItem(new Item.Properties(), Voltage.pastTier(3), Voltage.PAST));
+            () -> new ComputationCellComponentItem(new Item.Properties(), CircuitTooltips.pastTier(3), Voltage.PAST));
 
     public static final RegistryObject<ComputationCellComponentItem> COMPUTATION_CELL_COMPONENT_256TOPS =
             ITEMS.register(
@@ -138,11 +139,11 @@ public final class ModItems {
 
     public static final RegistryObject<CrystalProcessorItem> CRYSTAL_PROCESSOR = ITEMS.register(
             "crystal_processor",
-            () -> new CrystalProcessorItem(new Item.Properties(), Voltage.pastTier(2), Voltage.XPV));
+            () -> new CrystalProcessorItem(new Item.Properties(), CircuitTooltips.pastTier(2), Voltage.XPV));
 
     public static final RegistryObject<CrystalProcessorItem> CRYSTAL_PROCESSOR_ASSEMBLY = ITEMS.register(
             "crystal_processor_assembly",
-            () -> new CrystalProcessorItem(new Item.Properties(), Voltage.pastTier(3), Voltage.XPV));
+            () -> new CrystalProcessorItem(new Item.Properties(), CircuitTooltips.pastTier(3), Voltage.XPV));
 
     public static final RegistryObject<CrystalProcessorItem> CRYSTAL_PROCESSOR_COMPUTER = ITEMS.register(
             "crystal_processor_computer",

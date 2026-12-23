@@ -17,7 +17,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
-import com.murthinext.ae2pr.api.wrench.WrenchInteractions;
+import com.murthinext.ae2pr.core.WrenchInteractions;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;

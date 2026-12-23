@@ -6,7 +6,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
-import com.murthinext.ae2pr.api.recipe.WorldInteractionCircumstance;
+import com.murthinext.ae2pr.recipe.world_interaction.WorldInteractionCircumstance;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.integration.jei.render.ChancedRenderer;
 import com.murthinext.ae2pr.integration.jei.render.FluidBlockIngredientRenderer;

@@ -64,7 +64,7 @@ public final class GuiTextures {
     }
 
     // 把颜色朝白色提亮，amount 为 0~1
-    public static int lighten(int color, float amount) {
+    private static int lighten(int color, float amount) {
         int r = (int) (((color >> 16) & 0xFF) + (0xFF - ((color >> 16) & 0xFF)) * amount);
         int g = (int) (((color >> 8) & 0xFF) + (0xFF - ((color >> 8) & 0xFF)) * amount);
         int b = (int) ((color & 0xFF) + (0xFF - (color & 0xFF)) * amount);
@@ -72,7 +72,7 @@ public final class GuiTextures {
     }
 
     // 把颜色朝黑色压暗，amount 为 0~1
-    public static int darken(int color, float amount) {
+    private static int darken(int color, float amount) {
         float k = 1.0F - amount;
         int r = (int) (((color >> 16) & 0xFF) * k);
         int g = (int) (((color >> 8) & 0xFF) * k);

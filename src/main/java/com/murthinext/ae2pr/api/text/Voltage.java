@@ -17,16 +17,16 @@ public enum Voltage {
     AEV(ColorfulText.Mode.GRADIENT, 0x00FFFF),
     XPV(ColorfulText.Mode.GRADIENT, 0xB8E4FF, 0x6FA2F2, 0x22409E);
 
-    private static final String SUFFIX = "tooltip.ae2pr.circuit.suffix";
-    private static final String PAST_LABEL = "tooltip.ae2pr.circuit.past";
-    private static final String PAST_PREFIX = "past_ex";
-
-    private final ColorfulText.Mode circuitMode;
+    private final ColorfulText.Mode effectMode;
     private final int[] colors;
 
-    Voltage(ColorfulText.Mode circuitMode, int... colors) {
-        this.circuitMode = circuitMode;
+    Voltage(ColorfulText.Mode effectMode, int... colors) {
+        this.effectMode = effectMode;
         this.colors = colors;
+    }
+
+    public ColorfulText.Mode effectMode() {
+        return effectMode;
     }
 
     public int[] colors() {
@@ -50,27 +50,8 @@ public enum Voltage {
         return ColorfulText.component(name(), mode, mode.speed(), colors);
     }
 
-    // 电路 Tooltip 行：档位文字与配色特效分开给定，整行（含后缀）套用特效
-    public static MutableComponent circuit(String tier, Voltage effect) {
-        String name = circuitName(tier);
-        if (name.isEmpty()) {
-            return Component.translatable(SUFFIX);
-        }
-        return effect.circuitLine(name + Component.translatable(SUFFIX).getString());
-    }
-
-    private MutableComponent circuitLine(String text) {
-        return ColorfulText.component(text, circuitMode, circuitMode.speed(), colors);
-    }
-
-    private static String circuitName(String tier) {
-        String path = path(tier);
-        if (path.startsWith(PAST_PREFIX)) {
-            return Component.translatable(PAST_LABEL, path.substring(PAST_PREFIX.length()))
-                    .getString();
-        }
-        Voltage voltage = of(path);
-        return voltage == null ? "" : voltage.name();
+    public MutableComponent styledText(String text) {
+        return ColorfulText.component(text, effectMode, effectMode.speed(), colors);
     }
 
     public static MutableComponent name(String descriptionId) {
@@ -78,11 +59,6 @@ public enum Voltage {
         return voltage == null
                 ? Component.translatable(descriptionId)
                 : Component.translatable(descriptionId, voltage.label());
-    }
-
-    // PAST 的额外等级，0 为最低档
-    public static String pastTier(int extra) {
-        return PAST_PREFIX + extra;
     }
 
     @Nullable

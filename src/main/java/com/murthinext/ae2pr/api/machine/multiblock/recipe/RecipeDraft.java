@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
-public record RecipeDraft(
+record RecipeDraft(
         List<ItemInput> itemInputs,
         List<FluidInput> fluidInputs,
         List<ItemOutput> itemOutputs,
@@ -19,7 +19,7 @@ public record RecipeDraft(
         List<ModuleRequirement> moduleRequirements,
         Map<String, Integer> extraRequirements) {
 
-    public RecipeDraft {
+    RecipeDraft {
         itemInputs = List.copyOf(itemInputs);
         fluidInputs = List.copyOf(fluidInputs);
         itemOutputs = List.copyOf(itemOutputs);

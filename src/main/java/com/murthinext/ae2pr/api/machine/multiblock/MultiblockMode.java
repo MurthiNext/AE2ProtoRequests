@@ -35,7 +35,7 @@ public interface MultiblockMode {
     }
 
     @Nullable
-    RecipeSpec<?> recipe();
+    RecipeSpec recipe();
 
     // RecipeSpec 型模式由所属机器定义绑定，原生配方型模式直接返回 AE2 配方类型
     RecipeType<?> recipeType();

@@ -7,7 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
-public abstract class AbstractMultiblockRecipeSerializer<T extends AbstractMultiblockRecipe>
+abstract class AbstractMultiblockRecipeSerializer<T extends AbstractMultiblockRecipe>
         implements RecipeSerializer<T> {
 
     private final int defaultDuration;

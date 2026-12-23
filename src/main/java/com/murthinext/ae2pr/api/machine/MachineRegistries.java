@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.machine;
 
 import com.murthinext.ae2pr.api.Ids;
+import java.util.Objects;
 import java.util.function.Supplier;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
@@ -15,14 +16,15 @@ import net.minecraftforge.registries.RegistryObject;
 // 机器模板使用的延迟注册表，由模组侧在构造时注入
 public final class MachineRegistries {
 
-    private static DeferredRegister<Block> blocks;
-    private static DeferredRegister<Item> items;
-    private static DeferredRegister<BlockEntityType<?>> blockEntities;
-    private static DeferredRegister<MenuType<?>> menus;
-    private static DeferredRegister<RecipeType<?>> recipeTypes;
-    private static DeferredRegister<RecipeSerializer<?>> recipeSerializers;
+    private record Registries(
+            DeferredRegister<Block> blocks,
+            DeferredRegister<Item> items,
+            DeferredRegister<BlockEntityType<?>> blockEntities,
+            DeferredRegister<MenuType<?>> menus,
+            DeferredRegister<RecipeType<?>> recipeTypes,
+            DeferredRegister<RecipeSerializer<?>> recipeSerializers) {}
 
-    private static boolean installed;
+    private static volatile Registries registries;
 
     private MachineRegistries() {}
 
@@ -33,21 +35,25 @@ public final class MachineRegistries {
             DeferredRegister<MenuType<?>> menus,
             DeferredRegister<RecipeType<?>> recipeTypes,
             DeferredRegister<RecipeSerializer<?>> recipeSerializers) {
-        if (installed) {
+        if (registries != null) {
             throw new IllegalStateException("Machine registries already installed");
         }
-        installed = true;
-        MachineRegistries.blocks = blocks;
-        MachineRegistries.items = items;
-        MachineRegistries.blockEntities = blockEntities;
-        MachineRegistries.menus = menus;
-        MachineRegistries.recipeTypes = recipeTypes;
-        MachineRegistries.recipeSerializers = recipeSerializers;
+        registries = new Registries(
+                Objects.requireNonNull(blocks, "blocks"),
+                Objects.requireNonNull(items, "items"),
+                Objects.requireNonNull(blockEntities, "blockEntities"),
+                Objects.requireNonNull(menus, "menus"),
+                Objects.requireNonNull(recipeTypes, "recipeTypes"),
+                Objects.requireNonNull(recipeSerializers, "recipeSerializers"));
+    }
+
+    public static boolean isInstalled() {
+        return registries != null;
     }
 
     @SuppressWarnings("unchecked")
     public static <R extends Recipe<?>> RegistryObject<RecipeType<R>> registerRecipeType(String id) {
-        DeferredRegister<RecipeType<?>> registry = require(recipeTypes, "recipeTypes");
+        DeferredRegister<RecipeType<?>> registry = require().recipeTypes();
         return (RegistryObject<RecipeType<R>>) (RegistryObject<?>)
                 registry.register(id, (Supplier<RecipeType<?>>) (Supplier<?>) () -> RecipeType.simple(Ids.of(id)));
     }
@@ -55,31 +61,32 @@ public final class MachineRegistries {
     @SuppressWarnings("unchecked")
     public static <R extends Recipe<?>> RegistryObject<RecipeSerializer<R>> registerRecipeSerializer(
             String id, Supplier<RecipeSerializer<R>> factory) {
-        DeferredRegister<RecipeSerializer<?>> registry = require(recipeSerializers, "recipeSerializers");
+        DeferredRegister<RecipeSerializer<?>> registry = require().recipeSerializers();
         return (RegistryObject<RecipeSerializer<R>>)
                 (RegistryObject<?>) registry.register(id, (Supplier<RecipeSerializer<?>>) (Supplier<?>) factory);
     }
 
     static DeferredRegister<Block> blocks() {
-        return require(blocks, "blocks");
+        return require().blocks();
     }
 
     static DeferredRegister<Item> items() {
-        return require(items, "items");
+        return require().items();
     }
 
     static DeferredRegister<BlockEntityType<?>> blockEntities() {
-        return require(blockEntities, "blockEntities");
+        return require().blockEntities();
     }
 
     static DeferredRegister<MenuType<?>> menus() {
-        return require(menus, "menus");
+        return require().menus();
     }
 
-    private static <T> T require(T registry, String name) {
-        if (registry == null) {
-            throw new IllegalStateException("Machine registries not installed: " + name);
+    private static Registries require() {
+        Registries installed = registries;
+        if (installed == null) {
+            throw new IllegalStateException("Machine registries not installed");
         }
-        return registry;
+        return installed;
     }
 }

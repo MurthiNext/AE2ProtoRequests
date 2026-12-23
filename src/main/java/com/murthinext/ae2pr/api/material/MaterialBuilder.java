@@ -3,39 +3,59 @@ package com.murthinext.ae2pr.api.material;
 import com.murthinext.ae2pr.api.def.FluidBlockFactory;
 import com.murthinext.ae2pr.api.def.FluidBuilder;
 import com.murthinext.ae2pr.api.def.FluidSet;
-import com.murthinext.ae2pr.api.def.type.SimpleFluidType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
+import java.util.Objects;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraftforge.fluids.FluidType;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.RegistryObject;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 材料构建器：所有标准形态在链式调用中直接注册物品，{@link #register()} 为唯一终点。
+ * 材料构建器：所有标准形态在 {@link #register()} 统一注册物品与流体，避免链式中间步骤产生注册副作用。
  */
 public final class MaterialBuilder {
 
     private static final String TEXTURE_ROOT = "block/material_sets/";
 
+    private sealed interface PendingForm
+            permits PendingForm.OwnGenerated, PendingForm.Direct, PendingForm.StorageBlock {
+
+        record OwnGenerated() implements PendingForm {}
+
+        record Direct(MaterialForm form) implements PendingForm {}
+
+        record StorageBlock(MaterialForm.Origin origin) implements PendingForm {}
+    }
+
     private final MaterialRegistry registry;
     private final String id;
-    private final Map<Form, MaterialForm> forms = new LinkedHashMap<>();
+    private final Map<Form, PendingForm> pendingForms = new LinkedHashMap<>();
     private final Map<Form, List<ResourceLocation>> extraLayers = new LinkedHashMap<>();
     private final Map<Form, String> formModelSets = new LinkedHashMap<>();
     private final List<ResourceLocation> fluidExtraLayers = new ArrayList<>();
     private int color = 0xFFFFFF;
     private String modelSet = "metallic";
+
+    @Nullable
     private FluidSpec fluidSpec;
-    private BlockSpec fluidBlockSpec;
+
+    @Nullable
+    private MapColor fluidBlockColor;
+
+    private int fluidBlockLight;
     private FluidBlockFactory fluidBlockFactory = LiquidBlock::new;
+
+    @Nullable
     private String stillTexture;
+
+    @Nullable
     private String flowingTexture;
 
     private Material material;
@@ -88,18 +108,8 @@ public final class MaterialBuilder {
                 TagKey.create(Registries.ITEM, ResourceLocation.parse(tagId)), optional));
     }
 
-    // 宝石 4 件、锭 9 件一块，流体量随基础形态自动推导
     private MaterialBuilder storageBlock(MaterialForm.Origin origin) {
-        MaterialForm unit = forms.get(Form.GEM);
-        int itemsPerBlock = 4;
-        if (unit == null) {
-            unit = forms.get(Form.INGOT);
-            itemsPerBlock = 9;
-        }
-        if (unit == null) {
-            throw new IllegalStateException("Storage block requires a gem or ingot form: " + id);
-        }
-        return addForm(new MaterialForm(Form.BLOCK, origin, itemsPerBlock * unit.amountMb()));
+        return addPending(Form.BLOCK, new PendingForm.StorageBlock(origin));
     }
 
     public MaterialBuilder item(Form form, String itemId) {
@@ -136,18 +146,20 @@ public final class MaterialBuilder {
     }
 
     public MaterialBuilder color(int rgb) {
+        ensureNotRegistered();
         color = rgb & 0xFFFFFF;
         return this;
     }
 
     public MaterialBuilder modelSet(String modelSet) {
-        this.modelSet = modelSet;
+        ensureNotRegistered();
+        this.modelSet = Objects.requireNonNull(modelSet, "modelSet");
         return this;
     }
 
     public MaterialBuilder modelSet(Form form, String modelSet) {
         ensureNotRegistered();
-        formModelSets.put(form, modelSet);
+        formModelSets.put(form, Objects.requireNonNull(modelSet, "modelSet"));
         return this;
     }
 
@@ -169,38 +181,63 @@ public final class MaterialBuilder {
     }
 
     public MaterialBuilder fluid(FluidSpec fluidSpec) {
-        this.fluidSpec = fluidSpec;
+        ensureNotRegistered();
+        this.fluidSpec = Objects.requireNonNull(fluidSpec, "fluidSpec");
         return this;
     }
 
     public MaterialBuilder fluidTextures(String still, String flowing) {
-        this.stillTexture = still;
-        this.flowingTexture = flowing;
+        ensureNotRegistered();
+        this.stillTexture = Objects.requireNonNull(still, "still");
+        this.flowingTexture = Objects.requireNonNull(flowing, "flowing");
         return this;
     }
 
-    public MaterialBuilder fluidBlock(BlockSpec blockSpec) {
-        this.fluidBlockSpec = blockSpec;
-        return this;
+    public MaterialBuilder fluidBlock(MapColor mapColor, int lightLevel) {
+        return fluidBlock(mapColor, lightLevel, LiquidBlock::new);
     }
 
-    public MaterialBuilder fluidBlock(BlockSpec blockSpec, FluidBlockFactory blockFactory) {
-        this.fluidBlockSpec = blockSpec;
-        this.fluidBlockFactory = blockFactory;
+    public MaterialBuilder fluidBlock(MapColor mapColor, int lightLevel, FluidBlockFactory blockFactory) {
+        ensureNotRegistered();
+        this.fluidBlockColor = Objects.requireNonNull(mapColor, "mapColor");
+        this.fluidBlockLight = lightLevel;
+        this.fluidBlockFactory = Objects.requireNonNull(blockFactory, "blockFactory");
         return this;
     }
 
     public Material register() {
         ensureNotRegistered();
         registered = true;
-        if (forms.isEmpty() && fluidSpec == null) {
+        if (pendingForms.isEmpty() && fluidSpec == null) {
             throw new IllegalStateException("Material must declare at least one form or fluid: " + id);
         }
-        if (fluidBlockSpec != null && fluidSpec == null) {
+        if (fluidBlockColor != null && fluidSpec == null) {
             throw new IllegalStateException("Fluid block requires a fluid: " + id);
         }
         if (!fluidExtraLayers.isEmpty() && fluidSpec == null) {
             throw new IllegalStateException("Fluid extra layers require a fluid: " + id);
+        }
+
+        // 先校验存储块的基础形态（宝石 4 件、锭 9 件一块），不依赖链式声明顺序
+        int storageBlockAmountMb = 0;
+        if (pendingForms.containsKey(Form.BLOCK)) {
+            storageBlockAmountMb = resolveStorageBlockAmountMb();
+        }
+
+        Map<Form, MaterialForm> resolvedForms = new LinkedHashMap<>();
+        for (Map.Entry<Form, PendingForm> entry : pendingForms.entrySet()) {
+            Form form = entry.getKey();
+            PendingForm pending = entry.getValue();
+            if (pending instanceof PendingForm.Direct direct) {
+                resolvedForms.put(form, direct.form());
+            } else if (pending instanceof PendingForm.OwnGenerated) {
+                RegistryObject<Item> item = registry.items()
+                        .register(form.itemId(id), () -> new MaterialItem(new Item.Properties(), requireMaterial()));
+                resolvedForms.put(
+                        form, new MaterialForm(form, new MaterialForm.Origin.Own(item, form.tag(id)), form.defaultAmountMb()));
+            } else if (pending instanceof PendingForm.StorageBlock storageBlock) {
+                resolvedForms.put(form, new MaterialForm(Form.BLOCK, storageBlock.origin(), storageBlockAmountMb));
+            }
         }
 
         FluidTextures fluidTextures = null;
@@ -212,25 +249,23 @@ public final class MaterialBuilder {
                     flowingTexture != null ? flowingTexture : defaultTexture,
                     fluidExtraLayers);
         }
-        material = new Material(id, forms, color, modelSet, extraLayers, formModelSets, fluidTextures);
+        material = new Material(id, resolvedForms, color, modelSet, extraLayers, formModelSets, fluidTextures);
         if (fluidTextures != null) {
-            FluidTextures textures = fluidTextures;
-            int tint = textures.layered() || stillTexture != null ? SimpleFluidType.NO_TINT : material.argb(0);
-            String fluidId = fluidSpec.id();
-            Supplier<FluidType> typeFactory = () -> SimpleFluidType.of(
-                    SimpleFluidType.fluidProperties(
+            int tint = fluidTextures.layered() || stillTexture != null ? FluidBuilder.NO_TINT : material.argb(0);
+            FluidBuilder fluidBuilder = registry.fluids()
+                    .define(fluidSpec.id())
+                    .simpleType(
                             fluidSpec.lavaLike(),
                             fluidSpec.lightLevel(),
                             fluidSpec.density(),
                             fluidSpec.viscosity(),
-                            fluidSpec.temperature()),
-                    textures.still(),
-                    textures.flowing(),
-                    tint);
-            FluidBuilder fluidBuilder =
-                    registry.fluids().define(fluidId).type(typeFactory).flow(fluidSpec.flow());
-            if (fluidBlockSpec != null) {
-                fluidBuilder.block(fluidBlockSpec.mapColor(), fluidBlockSpec.lightLevel(), fluidBlockFactory);
+                            fluidSpec.temperature(),
+                            fluidTextures.still(),
+                            fluidTextures.flowing(),
+                            tint)
+                    .flow(fluidSpec.flow());
+            if (fluidBlockColor != null) {
+                fluidBuilder.block(fluidBlockColor, fluidBlockLight, fluidBlockFactory);
             }
             FluidSet fluidSet = fluidBuilder.register();
             material.attachFluid(fluidSet);
@@ -238,18 +273,37 @@ public final class MaterialBuilder {
         return registry.add(material);
     }
 
+    private int resolveStorageBlockAmountMb() {
+        PendingForm unit = pendingForms.get(Form.GEM);
+        int itemsPerBlock = 4;
+        Form unitForm = Form.GEM;
+        if (unit == null) {
+            unit = pendingForms.get(Form.INGOT);
+            itemsPerBlock = 9;
+            unitForm = Form.INGOT;
+        }
+        if (unit == null) {
+            throw new IllegalStateException("Storage block requires a gem or ingot form: " + id);
+        }
+        int unitAmount = unit instanceof PendingForm.Direct direct
+                ? direct.form().amountMb()
+                : unitForm.defaultAmountMb();
+        return itemsPerBlock * unitAmount;
+    }
+
     private MaterialBuilder own(Form form) {
-        ensureNotRegistered();
-        RegistryObject<Item> item = registry.items()
-                .register(form.itemId(id), () -> new MaterialItem(new Item.Properties(), requireMaterial()));
-        return addForm(new MaterialForm(form, new MaterialForm.Origin.Own(item, form.tag(id)), form.defaultAmountMb()));
+        return addPending(form, new PendingForm.OwnGenerated());
     }
 
     private MaterialBuilder addForm(MaterialForm form) {
+        return addPending(form.form(), new PendingForm.Direct(form));
+    }
+
+    private MaterialBuilder addPending(Form form, PendingForm pending) {
         ensureNotRegistered();
-        if (forms.putIfAbsent(form.form(), form) != null) {
+        if (pendingForms.putIfAbsent(form, pending) != null) {
             throw new IllegalArgumentException(
-                    "Duplicate material form %s for %s".formatted(form.form().suffix(), id));
+                    "Duplicate material form %s for %s".formatted(form.suffix(), id));
         }
         return this;
     }

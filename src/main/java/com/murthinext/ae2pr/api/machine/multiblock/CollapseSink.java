@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.machine.multiblock;
 import appeng.api.stacks.AEKey;
 import java.math.BigInteger;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -15,22 +16,27 @@ public final class CollapseSink {
         void dropBufferedContents(Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys);
     }
 
-    private static Sink sink = (level, pos, id, keys) -> {};
-
-    private static boolean installed;
+    private static volatile Sink sink;
 
     private CollapseSink() {}
 
     public static synchronized void install(Sink value) {
-        if (installed) {
+        if (sink != null) {
             throw new IllegalStateException("Collapse sink already installed");
         }
-        installed = true;
-        sink = value;
+        sink = Objects.requireNonNull(value, "value");
+    }
+
+    public static boolean isInstalled() {
+        return sink != null;
     }
 
     public static void dropBufferedContents(
             Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys) {
-        sink.dropBufferedContents(level, pos, id, keys);
+        Sink installed = sink;
+        if (installed == null) {
+            throw new IllegalStateException("Collapse sink not installed");
+        }
+        installed.dropBufferedContents(level, pos, id, keys);
     }
 }

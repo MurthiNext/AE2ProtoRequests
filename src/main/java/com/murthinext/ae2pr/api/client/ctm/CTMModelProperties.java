@@ -9,11 +9,11 @@ import net.minecraftforge.client.model.data.ModelProperty;
 
 // 连接纹理使用的模型数据属性
 @OnlyIn(Dist.CLIENT)
-public final class CTMModelProperties {
+final class CTMModelProperties {
 
-    public static final ModelProperty<BlockAndTintGetter> LEVEL = new ModelProperty<>();
-    public static final ModelProperty<BlockPos> POS = new ModelProperty<>();
-    public static final ModelProperty<ModelData> PARENT = new ModelProperty<>();
+    static final ModelProperty<BlockAndTintGetter> LEVEL = new ModelProperty<>();
+    static final ModelProperty<BlockPos> POS = new ModelProperty<>();
+    static final ModelProperty<ModelData> PARENT = new ModelProperty<>();
 
     private CTMModelProperties() {}
 }

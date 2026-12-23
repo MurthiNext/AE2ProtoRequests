@@ -2,11 +2,10 @@ package com.murthinext.ae2pr.item.upgrade;
 
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.core.definitions.AEItems;
-import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
-import java.util.List;
+import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -14,16 +13,12 @@ import org.jetbrains.annotations.Nullable;
 public final class FormulaUpgrades {
     private FormulaUpgrades() {}
 
-    public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double base) {
-        return apply(inventory, type, base, base * MachineTuning.speedPerCard(), null);
-    }
-
     public static double apply(
             IUpgradeInventory inventory,
             FormulaUpgradeType type,
             double base,
             double speedPerCard,
-            @Nullable List<MachineStat.Source> sources) {
+            @Nullable UpgradeModifier.StatRecorder recorder) {
         double totalDelta = 0.0;
         double current = type.combine(base, 0.0);
         int lossyEnergyCards = 0;
@@ -49,14 +44,14 @@ public final class FormulaUpgrades {
             }
             totalDelta += slotDelta;
             current = type.combine(base, totalDelta);
-            if (sources != null) {
-                sources.add(new MachineStat.Source(
+            if (recorder != null) {
+                recorder.record(
                         Component.translatable(
                                 "gui.ae2pr.multiblock.data.slot",
                                 AmountText.exact(slot + 1),
                                 stack.getHoverName()),
                         before,
-                        current));
+                        current);
             }
         }
 
@@ -64,14 +59,14 @@ public final class FormulaUpgrades {
             double before = current;
             double multiplier = Math.pow(MachineTuning.energyMultiplierPerCard(), lossyEnergyCards);
             current = Double.isFinite(multiplier) ? Math.max(0.0, current * multiplier) : before;
-            if (sources != null) {
-                sources.add(new MachineStat.Source(
+            if (recorder != null) {
+                recorder.record(
                         Component.translatable(
                                 "gui.ae2pr.multiblock.data.speed_card_penalty",
                                 AEItems.SPEED_CARD.stack().getHoverName(),
                                 AmountText.exact(lossyEnergyCards)),
                         before,
-                        current));
+                        current);
             }
         }
         return current;

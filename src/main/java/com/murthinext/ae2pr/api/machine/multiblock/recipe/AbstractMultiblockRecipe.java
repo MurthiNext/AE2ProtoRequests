@@ -10,7 +10,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class AbstractMultiblockRecipe extends AbstractRecipe implements MultiblockRecipe {
+abstract class AbstractMultiblockRecipe extends AbstractRecipe implements MultiblockRecipe {
 
     private final List<FluidInput> fluidInputs;
     private final List<ItemOutput> itemOutputs;
@@ -38,7 +38,7 @@ public abstract class AbstractMultiblockRecipe extends AbstractRecipe implements
         return getId();
     }
 
-    public final RecipeDraft toDraft() {
+    final RecipeDraft toDraft() {
         return new RecipeDraft(
                 getItemInputs(),
                 fluidInputs,

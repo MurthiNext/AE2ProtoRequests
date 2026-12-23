@@ -24,8 +24,8 @@ public final class BlockRegistry {
         this.items = items;
     }
 
-    public BlockBuilder define(String id) {
-        return new BlockBuilder(this, id);
+    public BlockBuilder<Block> define(String id) {
+        return new BlockBuilder<>(this, id);
     }
 
     public List<BlockSet<?>> all() {

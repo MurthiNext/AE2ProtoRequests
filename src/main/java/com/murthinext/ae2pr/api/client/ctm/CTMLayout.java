@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 // 连接纹理的图集布局：grid 为图集每边格数
 @OnlyIn(Dist.CLIENT)
-public enum CTMLayout {
+enum CTMLayout {
     // 仅登记底图，不参与连接
     SPRITE_ONLY(0),
     TILE_47(8),
@@ -17,11 +17,11 @@ public enum CTMLayout {
         this.grid = grid;
     }
 
-    public int grid() {
+    int grid() {
         return grid;
     }
 
-    public boolean connected() {
+    boolean connected() {
         return this != SPRITE_ONLY;
     }
 }

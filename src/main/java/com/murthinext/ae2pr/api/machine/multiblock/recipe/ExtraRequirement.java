@@ -17,7 +17,7 @@ public record ExtraRequirement(String key, int defaultValue) {
         }
     }
 
-    public int read(JsonObject json) {
+    int read(JsonObject json) {
         int value = GsonHelper.getAsInt(json, key, defaultValue);
         if (value < 0) {
             throw new JsonSyntaxException(key + " must be >= 0");

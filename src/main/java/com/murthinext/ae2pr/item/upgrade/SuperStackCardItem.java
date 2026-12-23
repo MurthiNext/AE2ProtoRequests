@@ -2,9 +2,9 @@ package com.murthinext.ae2pr.item.upgrade;
 
 import appeng.items.materials.UpgradeCardItem;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.api.text.CommonTooltips;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +23,7 @@ public class SuperStackCardItem extends UpgradeCardItem {
         lines.add(Component.translatable("tooltip.ae2pr.super_stack_card.desc", AmountText.exact(Integer.MAX_VALUE)));
         super.appendHoverText(stack, level, lines, flag);
         if (!ServerConfig.superStackCardEnabled()) {
-            lines.add(CommonTooltips.disabledByServer());
+            lines.add(Component.translatable("tooltip.ae2pr.item_disabled").withStyle(ChatFormatting.RED));
         }
     }
 }

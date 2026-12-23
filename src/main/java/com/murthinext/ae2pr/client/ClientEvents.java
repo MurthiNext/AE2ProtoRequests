@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.client;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
@@ -39,7 +40,15 @@ public final class ClientEvents {
             return;
         }
         if (ours && !stack.hasCustomHoverName()) {
-            ColorfulTooltips.animateTitle(elements, stack.getDescriptionId());
+            String descriptionId = stack.getDescriptionId();
+            Voltage voltage = Voltage.of(descriptionId);
+            if (voltage != null) {
+                ColorfulTooltips.replaceTitle(
+                        elements,
+                        Component.translatable(descriptionId, voltage.label()).getContents(),
+                        Component.translatable(descriptionId, voltage.gradientLabel())
+                                .getContents());
+            }
         }
         // 特效行由自定义组件渲染，需在此处自行折行
         int maxWidth = event.getMaxWidth() > 0 ? event.getMaxWidth() : event.getScreenWidth() - 32;

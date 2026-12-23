@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.datafixers.util.Either;
-import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent.Segment;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,17 +21,13 @@ public final class ColorfulTooltips {
 
     private ColorfulTooltips() {}
 
-    public static void animateTitle(List<Either<FormattedText, TooltipComponent>> elements, String descriptionId) {
-        Voltage voltage = Voltage.of(descriptionId);
-        if (voltage == null
-                || elements.isEmpty()
-                || !(elements.get(0).left().orElse(null) instanceof Component title)) {
+    public static void replaceTitle(
+            List<Either<FormattedText, TooltipComponent>> elements,
+            ComponentContents original,
+            ComponentContents animated) {
+        if (elements.isEmpty() || !(elements.get(0).left().orElse(null) instanceof Component title)) {
             return;
         }
-        ComponentContents original =
-                Component.translatable(descriptionId, voltage.label()).getContents();
-        ComponentContents animated =
-                Component.translatable(descriptionId, voltage.gradientLabel()).getContents();
         Component result = replaceTitleName(title, original, animated);
         if (result != title) {
             elements.set(0, Either.left(result));

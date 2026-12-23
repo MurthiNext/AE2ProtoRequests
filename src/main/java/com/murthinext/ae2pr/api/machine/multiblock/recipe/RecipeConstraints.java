@@ -21,7 +21,7 @@ public record RecipeConstraints(
         return new Builder();
     }
 
-    public void validate(RecipeDraft draft) {
+    void validate(RecipeDraft draft) {
         check("item_inputs", draft.itemInputs().size(), minItemInputs, maxItemInputs);
         check("fluid_inputs", draft.fluidInputs().size(), minFluidInputs, maxFluidInputs);
         check("item_outputs", draft.itemOutputs().size(), minItemOutputs, maxItemOutputs);

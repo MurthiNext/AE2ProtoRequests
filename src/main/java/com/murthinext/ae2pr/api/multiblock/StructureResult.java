@@ -26,7 +26,7 @@ public record StructureResult(
         Objects.requireNonNull(mirror, "mirror");
     }
 
-    public StructureResult asCached() {
+    StructureResult asCached() {
         return new StructureResult(
                 formed,
                 repeatSlices,

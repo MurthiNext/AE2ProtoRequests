@@ -84,8 +84,8 @@ public final class ModBlocks {
     public static BlockSet<CarbonFiberMachineFrameBlock> CARBON_FIBER_MACHINE_FRAME;
     public static BlockSet<Block> CRYSTAL_ENERGY_CASING;
     public static BlockSet<Block> CRYSTAL_ENERGY_INJECTION_CASING;
-    public static BlockSet<Block> STABILITY_CASING;
-    public static BlockSet<Block> ENTANGLED_CASING;
+    public static BlockSet<StabilityCasingBlock> STABILITY_CASING;
+    public static BlockSet<EntangledCasingBlock> ENTANGLED_CASING;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> BATTERY_STATION_STRUCTURE_BLOCK;
     public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;

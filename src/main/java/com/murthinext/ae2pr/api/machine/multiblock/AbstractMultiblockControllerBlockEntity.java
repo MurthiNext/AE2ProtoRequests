@@ -1020,14 +1020,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         speedSources.add(new MachineStat.Source(baseName, speedCardBase, speedCardBase));
         collectBaseStatSources(FormulaUpgradeType.SPEED, speedSources);
         double speed = UpgradeModifier.apply(
-                upgrades, FormulaUpgradeType.SPEED, speedBase, speedBase * MachineTuning.speedPerCard(), speedSources);
+                upgrades,
+                FormulaUpgradeType.SPEED,
+                speedBase,
+                speedBase * MachineTuning.speedPerCard(),
+                statRecorder(speedSources));
 
         int parallelCardBase = cardParallelBase();
         List<MachineStat.Source> parallelSources = new ArrayList<>();
         parallelSources.add(new MachineStat.Source(baseName, parallelCardBase, parallelCardBase));
         collectBaseStatSources(FormulaUpgradeType.PARALLEL, parallelSources);
-        double parallel =
-                UpgradeModifier.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, parallelSources);
+        double parallel = UpgradeModifier.apply(
+                upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, statRecorder(parallelSources));
 
         MachineStats.EnergyMode energyMode =
                 usesRecipeEnergy() ? MachineStats.EnergyMode.FIXED : MachineStats.EnergyMode.PASSIVE;
@@ -1036,13 +1040,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         energySources.add(new MachineStat.Source(baseName, energyBase, energyBase));
         double energy = energyMode == MachineStats.EnergyMode.PASSIVE
                 ? energyBase
-                : UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, energySources);
+                : UpgradeModifier.apply(
+                        upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, statRecorder(energySources));
         return new MachineStats(
                 new MachineStat(speed, speedSources),
                 new MachineStat(energy, energySources),
                 new MachineStat(parallel, parallelSources),
                 1.0,
                 energyMode);
+    }
+
+    private static UpgradeModifier.StatRecorder statRecorder(List<MachineStat.Source> sources) {
+        return (label, before, after) -> sources.add(new MachineStat.Source(label, before, after));
     }
 
     // 速度倍率封顶 INT MAX，单次作业至少 1 tick

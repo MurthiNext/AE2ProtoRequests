@@ -7,9 +7,9 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-public class GuideButton extends IconButton {
+final class GuideButton extends IconButton {
 
-    public GuideButton(int x, int y, Runnable onPress) {
+    GuideButton(int x, int y, Runnable onPress) {
         super(
                 x,
                 y,
@@ -20,7 +20,7 @@ public class GuideButton extends IconButton {
                 onPress);
     }
 
-    public boolean renderTooltipIfTarget(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+    boolean renderTooltipIfTarget(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         if (!GuiTooltips.isTooltipTarget(this)) {
             return false;
         }

@@ -26,6 +26,6 @@ public class CrystalProcessorItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(DESC).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Voltage.circuit(tier, effect));
+        tooltip.add(CircuitTooltips.circuit(tier, effect));
     }
 }

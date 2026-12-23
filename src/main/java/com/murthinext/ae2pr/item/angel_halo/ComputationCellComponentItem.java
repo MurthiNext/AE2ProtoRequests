@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.angel_halo;
 
 import com.murthinext.ae2pr.api.text.Voltage;
+import com.murthinext.ae2pr.item.CircuitTooltips;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -30,6 +31,6 @@ public class ComputationCellComponentItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(
                 Component.translatable(AEV.equals(circuit) ? LIMIT_DESC : DESC).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Voltage.circuit(circuit, effect));
+        tooltip.add(CircuitTooltips.circuit(circuit, effect));
     }
 }

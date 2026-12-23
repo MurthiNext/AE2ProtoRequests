@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api.def.type;
+package com.murthinext.ae2pr.api.def;
 
 import com.murthinext.ae2pr.api.Ids;
 import java.util.function.Consumer;
@@ -14,16 +14,16 @@ import net.minecraftforge.fluids.FluidType;
  * 流体类型模板：贴图默认为 block/fluid/&lt;id&gt;_still 与 _flow；
  * 材质流体则显式传入共用的灰度贴图与材质色，由 {@link IClientFluidTypeExtensions#getTintColor()} 染色。
  */
-public class SimpleFluidType extends FluidType {
+class SimpleFluidType extends FluidType {
 
     private static final String TEXTURE_ROOT = "block/fluid/";
-    public static final int NO_TINT = 0xFFFFFFFF;
+    static final int NO_TINT = 0xFFFFFFFF;
 
     private final ResourceLocation stillTexture;
     private final ResourceLocation flowingTexture;
     private final int tint;
 
-    protected SimpleFluidType(
+    private SimpleFluidType(
             Properties properties, ResourceLocation stillTexture, ResourceLocation flowingTexture, int tint) {
         super(properties);
         this.stillTexture = stillTexture;
@@ -31,12 +31,12 @@ public class SimpleFluidType extends FluidType {
         this.tint = tint;
     }
 
-    public static SimpleFluidType of(
+    static SimpleFluidType of(
             Properties properties, ResourceLocation stillTexture, ResourceLocation flowingTexture, int tint) {
         return new SimpleFluidType(properties, stillTexture, flowingTexture, tint);
     }
 
-    public static SimpleFluidType waterLike(String id, int lightLevel, int density, int viscosity, int temperature) {
+    static SimpleFluidType waterLike(String id, int lightLevel, int density, int viscosity, int temperature) {
         return of(
                 fluidProperties(false, lightLevel, density, viscosity, temperature),
                 Ids.of(TEXTURE_ROOT + id + "_still"),
@@ -44,7 +44,7 @@ public class SimpleFluidType extends FluidType {
                 NO_TINT);
     }
 
-    public static Properties fluidProperties(
+    static Properties fluidProperties(
             boolean lavaLike, int lightLevel, int density, int viscosity, int temperature) {
         return common(
                 lavaLike ? BlockPathTypes.LAVA : BlockPathTypes.WATER,

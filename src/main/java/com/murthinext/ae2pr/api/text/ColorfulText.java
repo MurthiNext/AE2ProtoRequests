@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.api.text;
 
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.FormattedText;
@@ -43,6 +45,29 @@ public record ColorfulText(String text, Mode mode, int[] colors, float speed) im
     public ColorfulText {
         colors = normalize(colors);
         speed = speed > 0.0F ? speed : DEFAULT_SPEED;
+    }
+
+    @Override
+    public int[] colors() {
+        return colors.clone();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        return obj instanceof ColorfulText other
+                && Float.compare(speed, other.speed) == 0
+                && mode == other.mode
+                && Objects.equals(text, other.text)
+                && Arrays.equals(colors, other.colors);
+    }
+
+    @Override
+    public int hashCode() {
+        int result = Objects.hash(text, mode, speed);
+        return 31 * result + Arrays.hashCode(colors);
     }
 
     // 统一出口：按模式生成可放进 Tooltip 的特效文本
@@ -108,30 +133,6 @@ public record ColorfulText(String text, Mode mode, int[] colors, float speed) im
 
     public int fallbackColor() {
         return colors[0];
-    }
-
-    // 字符位置与时间步共同决定噪声，保证同一帧内互不相关、跨帧持续变化
-    public long noiseSeed(int index, long step) {
-        long seed = index * 0x9E3779B97F4A7C15L ^ step * 0xBF58476D1CE4E5B9L;
-        seed ^= seed >>> 31;
-        seed *= 0x94D049BB133111EBL;
-        return seed ^ (seed >>> 29);
-    }
-
-    // 雪花屏：色表内连续取色，叠加移动高光带与少量明暗尖峰
-    public int snowColor(int index, long step) {
-        long seed = noiseSeed(index, step);
-        int color = mix(colors, (seed >>> 40) * 0x1.0p-24F);
-        float wave = 0.5F + 0.5F * (float) Math.sin(index * 0.85F - step * 0.6F);
-        color = blend(color, 0xFFFFFF, wave * 0.18F);
-        int roll = (int) seed & 0xFF;
-        if (roll < 3) {
-            return blend(color, 0xFFFFFF, 0.85F);
-        }
-        if (roll < 9) {
-            return blend(color, 0x303030, 0.5F);
-        }
-        return color;
     }
 
     @Override

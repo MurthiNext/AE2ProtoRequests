@@ -1,46 +1,36 @@
 package com.murthinext.ae2pr.api.machine.multiblock.recipe;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import org.jetbrains.annotations.Nullable;
 
-public record RecipeSpec<R extends AbstractMultiblockRecipe>(
-        @Nullable String id,
-        int defaultDuration,
-        RecipeConstraints constraints,
-        List<ExtraRequirement> requirements,
-        @Nullable Supplier<RecipeSerializer<R>> customSerializer) {
+public record RecipeSpec(int defaultDuration, RecipeConstraints constraints, List<ExtraRequirement> requirements) {
 
-    public static RecipeSpec<SimpleMultiblockRecipe> simple(
-            int duration, RecipeConstraints constraints, ExtraRequirement... requirements) {
-        return new RecipeSpec<>(null, duration, constraints, List.of(requirements), null);
+    public RecipeSpec {
+        Objects.requireNonNull(constraints, "constraints");
+        requirements = List.copyOf(requirements);
     }
 
-    public static <R extends AbstractMultiblockRecipe> RecipeSpec<R> custom(
-            String id, Supplier<RecipeSerializer<R>> serializer) {
-        return new RecipeSpec<>(id, 0, RecipeConstraints.NONE, List.of(), serializer);
+    public static RecipeSpec simple(int duration, RecipeConstraints constraints, ExtraRequirement... requirements) {
+        return new RecipeSpec(duration, constraints, List.of(requirements));
     }
 
-    @SuppressWarnings("unchecked") // 简单配方恒为 SimpleMultiblockRecipe，与 R 一致
-    public Binding<R> register(String defaultId) {
-        String recipeId = id != null ? id : defaultId;
-        RecipeRegistration<R> registration = customSerializer != null
-                ? RecipeRegistration.custom(recipeId, customSerializer)
-                : (RecipeRegistration<R>)
-                        RecipeRegistration.simple(recipeId, defaultDuration, constraints, requirements);
-        return new Binding<>(registration::type, registration::serializer);
+    public Binding register(String id) {
+        RecipeRegistration registration = RecipeRegistration.simple(id, defaultDuration, constraints, requirements);
+        return new Binding(registration::type, registration::serializer);
     }
 
-    public record Binding<R extends AbstractMultiblockRecipe>(
-            Supplier<RecipeType<R>> typeSupplier, Supplier<RecipeSerializer<R>> serializerSupplier) {
+    public record Binding(
+            Supplier<RecipeType<SimpleMultiblockRecipe>> typeSupplier,
+            Supplier<RecipeSerializer<SimpleMultiblockRecipe>> serializerSupplier) {
 
-        public RecipeType<R> type() {
+        public RecipeType<SimpleMultiblockRecipe> type() {
             return typeSupplier.get();
         }
 
-        public RecipeSerializer<R> serializer() {
+        public RecipeSerializer<SimpleMultiblockRecipe> serializer() {
             return serializerSupplier.get();
         }
     }

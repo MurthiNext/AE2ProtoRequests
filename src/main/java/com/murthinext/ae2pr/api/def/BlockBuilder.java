@@ -1,34 +1,35 @@
 package com.murthinext.ae2pr.api.def;
 
+import com.murthinext.ae2pr.api.text.Voltage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
-
-import com.murthinext.ae2pr.api.def.type.DisassemblableBlock;
-import com.murthinext.ae2pr.api.def.type.DisassemblableGlassBlock;
-import com.murthinext.ae2pr.api.def.type.VoltageBlockItem;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.GlassBlock;
 import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * 方块构建器：声明、注册与 datagen 元数据在同一条链上完成。
  */
-public final class BlockBuilder {
+public final class BlockBuilder<T extends Block> {
 
     private final BlockRegistry registry;
     private final String id;
 
     private BlockGroup group = BlockGroup.NONE;
     private Supplier<Block.Properties> properties;
-    private Function<Block.Properties, ? extends Block> propertiesFactory;
-    private Supplier<? extends Block> factory;
-    private Function<Block, BlockItem> itemFactory = block -> new VoltageBlockItem(block, new Item.Properties());
+    private Function<Block.Properties, T> propertiesFactory;
+    private Supplier<T> factory;
+
+    @Nullable
+    private Function<Block, BlockItem> itemFactory;
+
     private boolean noItem;
 
     private BlockModel model = BlockModel.SIMPLE;
@@ -54,90 +55,109 @@ public final class BlockBuilder {
         this.id = id;
     }
 
-    public BlockBuilder group(BlockGroup group) {
+    private BlockBuilder(
+            BlockBuilder<?> source,
+            @Nullable Supplier<T> factory,
+            @Nullable Function<Block.Properties, T> propertiesFactory) {
+        this.registry = source.registry;
+        this.id = source.id;
+        this.group = source.group;
+        this.properties = source.properties;
+        this.factory = factory;
+        this.propertiesFactory = propertiesFactory;
+        this.itemFactory = source.itemFactory;
+        this.noItem = source.noItem;
+        this.model = source.model;
+        this.modelPath = source.modelPath;
+        this.itemModel = source.itemModel;
+        this.itemParent = source.itemParent;
+        this.toolTier = source.toolTier;
+        this.loot = source.loot;
+        this.tags.addAll(source.tags);
+        this.automaticToolTags = source.automaticToolTags;
+        this.uvLock = source.uvLock;
+    }
+
+    public BlockBuilder<T> group(BlockGroup group) {
         ensureNotRegistered();
         this.group = Objects.requireNonNull(group, "group");
         return this;
     }
 
-    public BlockBuilder properties(Supplier<Block.Properties> properties) {
+    public BlockBuilder<T> properties(Supplier<Block.Properties> properties) {
         ensureNotRegistered();
         this.properties = Objects.requireNonNull(properties, "properties");
         return this;
     }
 
-    public BlockBuilder block(Supplier<? extends Block> factory) {
+    public <U extends Block> BlockBuilder<U> block(Supplier<U> factory) {
         ensureNotRegistered();
-        this.factory = Objects.requireNonNull(factory, "factory");
-        this.propertiesFactory = null;
-        return this;
+        return new BlockBuilder<>(this, Objects.requireNonNull(factory, "factory"), null);
     }
 
-    public BlockBuilder block(Function<Block.Properties, ? extends Block> factory) {
+    public <U extends Block> BlockBuilder<U> block(Function<Block.Properties, U> factory) {
         ensureNotRegistered();
-        this.propertiesFactory = Objects.requireNonNull(factory, "factory");
-        this.factory = null;
-        return this;
+        return new BlockBuilder<>(this, null, Objects.requireNonNull(factory, "factory"));
     }
 
-    public BlockBuilder disassemblable() {
-        return block(DisassemblableBlock::new);
+    public BlockBuilder<Block> disassemblable() {
+        return block((Function<Block.Properties, Block>) DisassemblableBlock::new);
     }
 
-    public BlockBuilder disassemblableGlass() {
-        return block(DisassemblableGlassBlock::new);
+    public BlockBuilder<GlassBlock> disassemblableGlass() {
+        return block((Function<Block.Properties, GlassBlock>) DisassemblableGlassBlock::new);
     }
 
-    public BlockBuilder item(Function<Block, BlockItem> itemFactory) {
+    public BlockBuilder<T> item(Function<Block, BlockItem> itemFactory) {
         ensureNotRegistered();
         this.itemFactory = Objects.requireNonNull(itemFactory, "itemFactory");
         this.noItem = false;
         return this;
     }
 
-    public BlockBuilder noItem() {
+    public BlockBuilder<T> noItem() {
         ensureNotRegistered();
         this.noItem = true;
         return this;
     }
 
-    public BlockBuilder model(BlockModel model) {
+    public BlockBuilder<T> model(BlockModel model) {
         ensureNotRegistered();
         this.model = Objects.requireNonNull(model, "model");
         return this;
     }
 
-    public BlockBuilder modelPath(String modelPath) {
+    public BlockBuilder<T> modelPath(String modelPath) {
         ensureNotRegistered();
         this.modelPath = Objects.requireNonNull(modelPath, "modelPath");
         return this;
     }
 
-    public BlockBuilder itemModel(ItemModel itemModel) {
+    public BlockBuilder<T> itemModel(ItemModel itemModel) {
         ensureNotRegistered();
         this.itemModel = Objects.requireNonNull(itemModel, "itemModel");
         return this;
     }
 
-    public BlockBuilder itemParent(String itemParent) {
+    public BlockBuilder<T> itemParent(String itemParent) {
         ensureNotRegistered();
         this.itemParent = Objects.requireNonNull(itemParent, "itemParent");
         return this;
     }
 
-    public BlockBuilder toolTier(ToolTier toolTier) {
+    public BlockBuilder<T> toolTier(ToolTier toolTier) {
         ensureNotRegistered();
         this.toolTier = Objects.requireNonNull(toolTier, "toolTier");
         return this;
     }
 
-    public BlockBuilder loot(LootSpec loot) {
+    public BlockBuilder<T> loot(LootSpec loot) {
         ensureNotRegistered();
         this.loot = Objects.requireNonNull(loot, "loot");
         return this;
     }
 
-    public BlockBuilder tag(TagKey<Block> tag) {
+    public BlockBuilder<T> tag(TagKey<Block> tag) {
         ensureNotRegistered();
         Objects.requireNonNull(tag, "tag");
         if (!tags.contains(tag)) {
@@ -146,20 +166,19 @@ public final class BlockBuilder {
         return this;
     }
 
-    public BlockBuilder automaticToolTags(boolean automaticToolTags) {
+    public BlockBuilder<T> automaticToolTags(boolean automaticToolTags) {
         ensureNotRegistered();
         this.automaticToolTags = automaticToolTags;
         return this;
     }
 
-    public BlockBuilder uvLock(boolean uvLock) {
+    public BlockBuilder<T> uvLock(boolean uvLock) {
         ensureNotRegistered();
         this.uvLock = uvLock;
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public <T extends Block> BlockSet<T> register() {
+    public BlockSet<T> register() {
         ensureNotRegistered();
         registered = true;
         if (propertiesFactory != null && properties == null) {
@@ -172,9 +191,10 @@ public final class BlockBuilder {
             throw new IllegalStateException("Block properties cannot be used with a plain factory: " + id);
         }
 
-        RegistryObject<T> block = (RegistryObject<T>) registry.blocks().register(id, this::createBlock);
+        RegistryObject<T> block = registry.blocks().register(id, this::createBlock);
+        Function<Block, BlockItem> resolvedItemFactory = resolveItemFactory();
         RegistryObject<BlockItem> item =
-                noItem ? null : registry.items().register(id, () -> itemFactory.apply(block.get()));
+                noItem ? null : registry.items().register(id, () -> resolvedItemFactory.apply(block.get()));
         BlockAssets assets = new BlockAssets(
                 model,
                 modelPath,
@@ -188,7 +208,16 @@ public final class BlockBuilder {
         return registry.add(new BlockSet<>(id, group, block, item, assets));
     }
 
-    private Block createBlock() {
+    private Function<Block, BlockItem> resolveItemFactory() {
+        if (itemFactory != null) {
+            return itemFactory;
+        }
+        return Voltage.of(id) != null
+                ? block -> new VoltageBlockItem(block, new Item.Properties())
+                : block -> new BlockItem(block, new Item.Properties());
+    }
+
+    private T createBlock() {
         if (factory != null) {
             return factory.get();
         }

@@ -40,27 +40,33 @@ public final class StructureHooks {
         hooks = new Hooks(Objects.requireNonNull(parts, "parts"), networkAccessHatch, partAppearance);
     }
 
+    public static boolean isInstalled() {
+        return hooks != null;
+    }
+
     public static List<Block> parts() {
-        var value = hooks;
+        return require().parts().get();
+    }
+
+    @Nullable
+    static Block networkAccessHatch() {
+        Supplier<Block> hatch = require().networkAccessHatch();
+        return hatch == null ? null : hatch.get();
+    }
+
+    static void applyPartAppearance(Level level, BlockPos pos, boolean formed, int style, boolean active) {
+        PartAppearance appearance = require().partAppearance();
+        if (appearance != null) {
+            appearance.apply(level, pos, formed, style, active);
+        }
+    }
+
+    private static Hooks require() {
+        Hooks value = hooks;
         if (value == null) {
             throw new IllegalStateException(
                     "StructureHooks must be installed before any structure pattern is initialized");
         }
-        return value.parts().get();
-    }
-
-    @Nullable
-    public static Block networkAccessHatch() {
-        var value = hooks;
-        return value == null || value.networkAccessHatch() == null
-                ? null
-                : value.networkAccessHatch().get();
-    }
-
-    public static void applyPartAppearance(Level level, BlockPos pos, boolean formed, int style, boolean active) {
-        var value = hooks;
-        if (value != null && value.partAppearance() != null) {
-            value.partAppearance().apply(level, pos, formed, style, active);
-        }
+        return value;
     }
 }
