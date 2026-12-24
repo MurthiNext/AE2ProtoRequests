@@ -35,8 +35,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DenseMatterCannonClient {
 
-    private static final float HAND_RECOIL_DURATION = 12.0F;
-    private static final float CAMERA_RECOIL_DURATION = 10.0F;
+    private static final float HAND_RECOIL_DURATION = 14.0F;
+    private static final float CAMERA_RECOIL_DURATION = 12.0F;
 
     private static final float MUZZLE_LOCAL_X = 0.0F;
     private static final float MUZZLE_LOCAL_Y = 0.04F;
@@ -243,11 +243,11 @@ public final class DenseMatterCannonClient {
 
         LocalPlayer localPlayer = mc.player;
         if (localPlayer != null && packet.shooterId() == localPlayer.getId()) {
-            recoilStrength = 0.65F + 0.85F * packet.chargeProgress();
+            recoilStrength = 0.95F + 1.05F * packet.chargeProgress();
             handRecoilElapsed = 0.0F;
             cameraRecoilElapsed = 0.0F;
             recoilYawSign = localPlayer.getRandom().nextBoolean() ? 1.0F : -1.0F;
-            pendingPitchKick += 3.2F + 5.8F * packet.chargeProgress();
+            pendingPitchKick += 4.5F + 8.0F * packet.chargeProgress();
         }
     }
 
@@ -289,9 +289,9 @@ public final class DenseMatterCannonClient {
         float norm =
                 Mth.clamp((cameraRecoilElapsed + (float) event.getPartialTick()) / CAMERA_RECOIL_DURATION, 0.0F, 1.0F);
         float impulse = recoilCurve(norm) * recoilStrength;
-        event.setPitch(event.getPitch() - 3.0F * impulse);
-        event.setYaw(event.getYaw() + recoilYawSign * 0.75F * impulse);
-        event.setRoll(event.getRoll() + recoilYawSign * 1.9F * impulse);
+        event.setPitch(event.getPitch() - 3.8F * impulse);
+        event.setYaw(event.getYaw() + recoilYawSign * 1.0F * impulse);
+        event.setRoll(event.getRoll() + recoilYawSign * 2.4F * impulse);
     }
 
     @SubscribeEvent

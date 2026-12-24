@@ -25,6 +25,7 @@ import com.murthinext.ae2pr.device.energy_cell.AECellRenderer;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterScreen;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterScreen;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
+import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
@@ -188,6 +189,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
         DenseMatterCannonClient.registerLayers(event);
+        BetterMatterCannonClient.registerLayers(event);
     }
 
     @SubscribeEvent

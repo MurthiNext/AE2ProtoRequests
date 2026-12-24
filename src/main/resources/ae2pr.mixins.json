@@ -20,6 +20,7 @@
         "ae2.helpers.externalstorage.GenericStackInvMixin",
         "ae2.helpers.patternprovider.PatternProviderLogicUpgradesMixin",
         "ae2.items.materials.UpgradeCardItemUseMixin",
+        "ae2.items.tools.powered.MatterCannonItemMixin",
         "ae2.menu.AEBaseMenuSuperStackMixin",
         "ae2.menu.AEBaseMenuUpgradesMixin",
         "ae2.menu.MenuOpenerMixin",
@@ -55,7 +56,8 @@
         "ae2.client.gui.widgets.CPUSelectionListMixin",
         "ae2.items.materials.UpgradeCardItemMixin",
         "minecraft.client.player.LocalPlayerEchoMixin",
-        "minecraft.client.renderer.AngelHaloHeadLayerMixin"
+        "minecraft.client.renderer.AngelHaloHeadLayerMixin",
+        "minecraft.client.renderer.ItemInHandRendererMixin"
     ],
     "injectors": {
         "defaultRequire": 1

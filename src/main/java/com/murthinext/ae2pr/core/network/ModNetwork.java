@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.block.machine_part.network.MachinePartFluidPacket;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartStackPacket;
 import com.murthinext.ae2pr.block.machine_part.network.PatternBufferFluidPacket;
 import com.murthinext.ae2pr.effect.screen_corruption.network.ScreenCorruptionImpactPacket;
+import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.MatterCannonShotPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFailedPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFinishedPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderRoundPacket;
@@ -187,6 +188,14 @@ public final class ModNetwork {
                 DenseMatterCannonShotPacket::encode,
                 DenseMatterCannonShotPacket::decode,
                 DenseMatterCannonShotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(
+                nextMessageId++,
+                MatterCannonShotPacket.class,
+                MatterCannonShotPacket::encode,
+                MatterCannonShotPacket::decode,
+                MatterCannonShotPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 

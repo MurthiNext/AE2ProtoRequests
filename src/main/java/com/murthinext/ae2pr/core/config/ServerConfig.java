@@ -60,8 +60,7 @@ public final class ServerConfig {
         public final ConfigEntry<Integer> slots = CONFIG.intRange("slots", 5, 1, 63, "ME 红石请求器可标记的物品数量");
         public final ConfigEntry<Double> idleEnergy =
                 CONFIG.doubleRange("idleEnergy", 5.0, 0.0, EnergyAmount.MAX, "ME 红石请求器空闲时从网络抽取的能量（AE）");
-        public final ConfigEntry<Boolean> requireChannel =
-                CONFIG.bool("requireChannel", true, "ME 红石请求器是否需要占用一个网络频道");
+        public final ConfigEntry<Boolean> requireChannel = CONFIG.bool("requireChannel", true, "ME 红石请求器是否需要占用一个网络频道");
 
         private RedstoneRequester() {}
     }
@@ -74,8 +73,7 @@ public final class ServerConfig {
     }
 
     public static final class CrystalAssemblyLine {
-        public final ConfigEntry<Boolean> itemInputsOrdered =
-                CONFIG.bool("itemInputsOrdered", true, "水晶装配线物品输入是否有序");
+        public final ConfigEntry<Boolean> itemInputsOrdered = CONFIG.bool("itemInputsOrdered", true, "水晶装配线物品输入是否有序");
         public final ConfigEntry<Boolean> fluidInputsOrdered =
                 CONFIG.bool("fluidInputsOrdered", false, "水晶装配线流体输入是否有序");
 
@@ -85,8 +83,8 @@ public final class ServerConfig {
     public static final class Sculk {
         public final ConfigEntry<Boolean> shriekerRequiresCanSummon =
                 CONFIG.bool("shriekerRequiresCanSummon", false, "通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）");
-        public final ConfigEntry<Double> echoListenerRadiusMultiplier =
-                CONFIG.doubleRange("echoListenerRadiusMultiplier", 1.75, 1.0, 2.0, "回声效果下幽匿感测体等振动监听范围的倍率，上限受振动事件派发半径限制");
+        public final ConfigEntry<Double> echoListenerRadiusMultiplier = CONFIG.doubleRange(
+                "echoListenerRadiusMultiplier", 1.75, 1.0, 2.0, "回声效果下幽匿感测体等振动监听范围的倍率，上限受振动事件派发半径限制");
 
         private Sculk() {}
     }
@@ -116,8 +114,10 @@ public final class ServerConfig {
     public static final class Change {
         public final ConfigEntry<Boolean> enableUsableFluixPearl =
                 CONFIG.bool("enableUsableFluixPearl", true, "是否启用福鲁伊克斯珍珠的使用特性");
-        public final ConfigEntry<Boolean> enableSpecialMeteorite = CONFIG.bool(
-                "enableSpecialMeteorite", true, "是否启用本模组提供的特殊陨石替换原版陨石");
+        public final ConfigEntry<Boolean> enableSpecialMeteorite =
+                CONFIG.bool("enableSpecialMeteorite", true, "是否启用本模组提供的特殊陨石替换原版陨石");
+        public final ConfigEntry<Boolean> enableBetterMatterCannon =
+                CONFIG.bool("enableBetterMatterCannon", true, "是否启用物质炮的手感优化特性");
 
         private Change() {}
     }
