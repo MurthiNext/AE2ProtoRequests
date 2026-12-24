@@ -13,16 +13,21 @@ import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrde
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
+import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientEvents {
@@ -30,14 +35,17 @@ public final class ClientEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGatherTooltip(RenderTooltipEvent.GatherComponents event) {
-        var stack = event.getItemStack();
+        ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) {
             return;
         }
-        var elements = event.getTooltipElements();
+        List<Either<FormattedText, TooltipComponent>> elements = event.getTooltipElements();
         // 本模组物品沿用折行处理，其余仅在有特效时接管
-        boolean ours = ae2pr.MODID.equals(
-                BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace());
+        ResourceLocation item = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        boolean ours = false;
+        if (item != null) {
+            ours = ae2pr.MODID.equals(item.getNamespace());
+        }
         if (!ours && !ColorfulTooltips.containsEffect(elements)) {
             return;
         }
@@ -63,7 +71,8 @@ public final class ClientEvents {
                     ? Either.right(new FormulaComponent(card.definition().formula(), maxWidth))
                     : element);
         }
-        var prepared = ColorfulTooltips.prepareElements(elements, Minecraft.getInstance().font, maxWidth);
+        List<Either<FormattedText, TooltipComponent>> prepared =
+                ColorfulTooltips.prepareElements(elements, Minecraft.getInstance().font, maxWidth);
         elements.clear();
         elements.addAll(prepared);
     }

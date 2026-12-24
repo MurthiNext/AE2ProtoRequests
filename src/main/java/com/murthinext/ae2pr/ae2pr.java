@@ -33,7 +33,9 @@ import com.murthinext.ae2pr.device.computation_controller.ComputationControllerB
 import com.murthinext.ae2pr.device.computation_controller.ComputationGridService;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
+import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
+import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePart;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
@@ -85,10 +87,12 @@ public class ae2pr {
         ModFluids.register();
         ModMaterials.register();
         ModMachines.register();
+
         CollapseSink.install(CollapseHandler::dropBufferedContents);
         UpgradeModifier.install(FormulaUpgrades::apply);
         ModBlocks.installStructureHooks();
         StructureHooks.installExternalParts(GtceuCompat.externalParts());
+
         ModRegistries.registerAll(modEventBus);
 
         context.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
@@ -124,16 +128,12 @@ public class ae2pr {
     private void commonSetup(final FMLCommonSetupEvent event) {
         LOGGER.info("AE2 Proto Requests initialized");
         event.enqueueWork(() -> {
-            var multiLevelEmitterItem = ModItems.MULTI_LEVEL_EMITTER.get();
-            var multiThresholdLevelEmitterItem = ModItems.MULTI_THRESHOLD_LEVEL_EMITTER.get();
-            var networkAccessHatchType = ModBlockEntities.ME_NETWORK_ACCESS_HATCH.get();
+            MultiLevelEmitterPartItem.registerUpgrades(ModItems.MULTI_LEVEL_EMITTER.get());
+            MultiThresholdLevelEmitterPartItem.registerUpgrades(ModItems.MULTI_THRESHOLD_LEVEL_EMITTER.get());
             Upgrades.add(AEItems.FUZZY_CARD, ModItems.FILTER_CELL.get(), 1);
-            Upgrades.add(AEItems.FUZZY_CARD, multiLevelEmitterItem, 1);
-            Upgrades.add(AEItems.CRAFTING_CARD, multiLevelEmitterItem, 1);
-            Upgrades.add(AEItems.FUZZY_CARD, multiThresholdLevelEmitterItem, 1);
-            Upgrades.add(AEItems.CRAFTING_CARD, multiThresholdLevelEmitterItem, 1);
             DenseMatterCannonItem.registerSupport(ModItems.DENSE_MATTER_CANNON.get());
             BaseUpgradeCard.Registry.register(ModItems.AEV_BASE_CARD.get());
+
             for (var machine : ModMachines.all()) {
                 if (machine.speedUpgrades() > 0) {
                     Upgrades.add(AEItems.SPEED_CARD, machine.block(), machine.speedUpgrades());
@@ -157,6 +157,7 @@ public class ae2pr {
             AlienLavaInteractions.register();
             RebirthCauldronInteractions.register();
 
+            var networkAccessHatchType = ModBlockEntities.ME_NETWORK_ACCESS_HATCH.get();
             ModBlocks.ME_NETWORK_ACCESS_HATCH
                     .get()
                     .setBlockEntity(
