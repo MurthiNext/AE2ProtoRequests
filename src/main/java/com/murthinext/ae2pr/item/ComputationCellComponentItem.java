@@ -1,7 +1,7 @@
-package com.murthinext.ae2pr.item.angel_halo;
+package com.murthinext.ae2pr.item;
 
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.item.CircuitTooltips;
+
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

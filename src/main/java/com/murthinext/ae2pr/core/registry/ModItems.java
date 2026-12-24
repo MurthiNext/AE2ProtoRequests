@@ -11,7 +11,7 @@ import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePartItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.CrystalineItem;
 import com.murthinext.ae2pr.item.angel_halo.AngelHaloItem;
-import com.murthinext.ae2pr.item.angel_halo.ComputationCellComponentItem;
+import com.murthinext.ae2pr.item.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
