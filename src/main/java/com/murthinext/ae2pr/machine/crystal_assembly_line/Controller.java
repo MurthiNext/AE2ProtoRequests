@@ -133,7 +133,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         if (inputs.isEmpty()) {
             return matched;
         }
-        if (ServerConfig.assemblyItemsOrdered()) {
+        if (ServerConfig.MACHINE.crystalAssemblyLine.itemInputsOrdered.get()) {
             // 有序模式沿用绝对索引，并要求该部件属于候选组
             if (inputBuses.size() < inputs.size()) {
                 return null;
@@ -178,7 +178,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         if (inputs.isEmpty()) {
             return matched;
         }
-        if (ServerConfig.assemblyFluidsOrdered()) {
+        if (ServerConfig.MACHINE.crystalAssemblyLine.fluidInputsOrdered.get()) {
             if (inputHatches.size() < inputs.size()) {
                 return null;
             }

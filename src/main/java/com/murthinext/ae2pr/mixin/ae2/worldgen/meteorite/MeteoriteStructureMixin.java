@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.mixin.ae2.worldgen.meteorite;
 
 import appeng.worldgen.meteorite.MeteoriteStructure;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
@@ -11,11 +12,11 @@ public abstract class MeteoriteStructureMixin {
 
     @ModifyConstant(method = "generatePieces", constant = @Constant(floatValue = 6.0F))
     private static float ae2pr$enlargeRadiusRange(float original) {
-        return 8.0F;
+        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? 8.0F : original;
     }
 
     @ModifyConstant(method = "generatePieces", constant = @Constant(floatValue = 2.0F, ordinal = 0))
     private static float ae2pr$raiseRadiusBase(float original) {
-        return 8.0F;
+        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? 8.0F : original;
     }
 }

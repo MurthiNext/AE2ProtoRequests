@@ -5,6 +5,7 @@ import appeng.worldgen.meteorite.MeteoritePlacer;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -59,22 +60,22 @@ public abstract class MeteoritePlacerMixin {
 
     @ModifyConstant(method = "placeMeteoriteSkyStone", constant = @Constant(intValue = 8))
     private int ae2pr$expandMeteoriteBody(int original) {
-        return Math.max(8, ae2pr$bodyBound());
+        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(8, ae2pr$bodyBound()) : original;
     }
 
     @ModifyConstant(method = "placeCrater", constant = @Constant(intValue = 5))
     private int ae2pr$deepenCraterLoop(int original) {
-        return Math.max(5, ae2pr$bodyBound());
+        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(5, ae2pr$bodyBound()) : original;
     }
 
     @ModifyConstant(method = "placeCraterLake", constant = @Constant(intValue = 5))
     private int ae2pr$deepenCraterLakeLoop(int original) {
-        return Math.max(5, ae2pr$bodyBound());
+        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(5, ae2pr$bodyBound()) : original;
     }
 
     @ModifyConstant(method = "decay", constant = @Constant(intValue = 9))
     private int ae2pr$deepenDecayLoop(int original) {
-        return Math.max(9, ae2pr$bodyBound());
+        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(9, ae2pr$bodyBound()) : original;
     }
 
     @WrapOperation(
@@ -92,6 +93,9 @@ public abstract class MeteoritePlacerMixin {
             BlockPos pos,
             BlockState skyStone,
             Operation<Boolean> original) {
+        if (!ServerConfig.CHANGE.enableSpecialMeteorite.get()) {
+            return original.call(putter, level, pos, skyStone);
+        }
         ae2pr$oreCredit += ORE_FRACTION;
         BlockState ore = ae2pr$pendingOres.remove(pos);
         if (ore == null) {

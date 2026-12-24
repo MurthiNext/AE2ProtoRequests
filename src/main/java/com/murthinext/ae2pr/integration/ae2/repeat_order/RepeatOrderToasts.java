@@ -47,7 +47,7 @@ public final class RepeatOrderToasts {
             return;
         }
         ToastNotifier.notify(
-                ClientConfig.notifyWhenRepeatOrderFailed(),
+                ClientConfig.NOTIFICATION.notifyOnFailure.get(),
                 what,
                 Component.translatable("gui.ae2pr.repeat_order.failed.title"),
                 FAILED_TITLE_COLOR,

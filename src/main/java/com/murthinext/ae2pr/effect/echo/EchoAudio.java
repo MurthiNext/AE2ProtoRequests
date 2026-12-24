@@ -23,7 +23,7 @@ public final class EchoAudio {
         if (!STEPPING.get() || !(entity instanceof LivingEntity living) || !living.hasEffect(ModEffects.ECHO.get())) {
             return volume;
         }
-        float amplified = volume * (float) ClientConfig.echoStepVolumeMultiplier();
+        float amplified = volume * (float) ClientConfig.EFFECT.echoStepVolumeMultiplier.get().doubleValue();
         return Math.min(amplified, Math.max(volume, MAX_ECHO_STEP_VOLUME));
     }
 }

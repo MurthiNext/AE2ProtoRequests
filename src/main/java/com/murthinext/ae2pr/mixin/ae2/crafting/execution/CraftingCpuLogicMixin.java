@@ -304,7 +304,7 @@ public abstract class CraftingCpuLogicMixin implements RepeatOrderHost {
     @Unique
     private void ae2pr$retryOrFail(RepeatOrderContext context, FailureReason reason) {
         context.recalc = null;
-        if (++context.retryCount > ServerConfig.retryCount()) {
+        if (++context.retryCount > ServerConfig.REPEAT_ORDER.retryCount.get()) {
             ae2pr.LOGGER.info(
                     "Repeat order failed: {}x{} after {} retries (reason: {})",
                     context.amountPerRound,
@@ -317,7 +317,7 @@ public abstract class CraftingCpuLogicMixin implements RepeatOrderHost {
             this.ae2pr$context = null;
             return;
         }
-        context.retryCooldownTicks = ServerConfig.retryIntervalTicks();
+        context.retryCooldownTicks = ServerConfig.REPEAT_ORDER.retryIntervalTicks.get();
         context.state = RepeatOrderState.RETRY_WAIT;
     }
 

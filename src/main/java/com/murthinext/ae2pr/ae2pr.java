@@ -17,10 +17,10 @@ import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
-import com.murthinext.ae2pr.core.WrenchInteractions;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
+import com.murthinext.ae2pr.core.WrenchInteractions;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
@@ -42,6 +42,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
+import com.murthinext.ae2pr.integration.ae2.item_feat.FluixPearlHandler;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
@@ -106,6 +107,10 @@ public class ae2pr {
         MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onBlockBreak);
         MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onExplosionDetonate);
         MinecraftForge.EVENT_BUS.addListener(ItemEffect::onPlayerTick);
+        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onRightClickItem);
+        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onPlayerLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerStopped);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ModGuide.init();

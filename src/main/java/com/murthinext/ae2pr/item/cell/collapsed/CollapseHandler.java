@@ -67,7 +67,7 @@ public final class CollapseHandler {
 
     private static boolean collapseBufferedItems(
             ResourceLocation id, Map<AEKey, BigInteger> keys, Consumer<ItemStack> drop) {
-        if (!ServerConfig.collapseEnabled() || !Matcher.allows(id)) {
+        if (!ServerConfig.COLLAPSE.enableCollapse.get() || !Matcher.allows(id)) {
             return false;
         }
         BigInteger total = BigInteger.ZERO;
@@ -76,7 +76,7 @@ public final class CollapseHandler {
                 total = total.add(entry.getValue());
             }
         }
-        if (total.compareTo(BigInteger.valueOf(ServerConfig.collapseThreshold())) < 0) {
+        if (total.compareTo(BigInteger.valueOf(ServerConfig.COLLAPSE.threshold.get())) < 0) {
             return false;
         }
         var contents = new ArrayList<GenericStack>();
@@ -126,7 +126,7 @@ public final class CollapseHandler {
 
     @Nullable
     private static ItemStack collapse(List<Source> sources) {
-        if (!ServerConfig.collapseEnabled() || sources.isEmpty()) {
+        if (!ServerConfig.COLLAPSE.enableCollapse.get() || sources.isEmpty()) {
             return null;
         }
         var stacks = new ArrayList<GenericStack>();
@@ -154,7 +154,7 @@ public final class CollapseHandler {
         for (var stack : merged) {
             total += stack.amount();
         }
-        return total >= ServerConfig.collapseThreshold() ? CollapsedCellItem.create(merged) : null;
+        return total >= ServerConfig.COLLAPSE.threshold.get() ? CollapsedCellItem.create(merged) : null;
     }
 
     private static List<GenericStack> mergeItems(List<GenericStack> stacks) {

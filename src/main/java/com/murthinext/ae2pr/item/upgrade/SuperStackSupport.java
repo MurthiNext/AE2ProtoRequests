@@ -212,7 +212,7 @@ public final class SuperStackSupport {
     }
 
     public static boolean isCardInstalled(@Nullable IUpgradeInventory upgrades) {
-        return ServerConfig.superStackCardEnabled()
+        return ServerConfig.BALANCE.enableSuperStackCard.get()
                 && upgrades != null
                 && upgrades.isInstalled(ModItems.SUPER_STACK_CARD.get());
     }

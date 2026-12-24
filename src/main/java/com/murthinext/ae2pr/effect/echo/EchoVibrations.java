@@ -28,6 +28,6 @@ public final class EchoVibrations {
         if (!Boolean.TRUE.equals(ECHO_SOURCES.get().peek())) {
             return radius;
         }
-        return Math.round(radius * (float) ServerConfig.echoListenerRadiusMultiplier());
+        return Math.round(radius * (float) ServerConfig.SCULK.echoListenerRadiusMultiplier.get().doubleValue());
     }
 }
