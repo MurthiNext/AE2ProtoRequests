@@ -21,21 +21,34 @@ public final class ServerConfig {
     private static final ConfigBuilder CONFIG =
             new ConfigBuilder("Server config not loaded yet, falling back to defaults");
 
-    // repeatOrder
-    public static final Supplier<Integer> REPEAT_ORDER_MAX_ROUNDS =
-            CONFIG.range("repeatOrder.maxRounds", Integer.MAX_VALUE, 1, Integer.MAX_VALUE, "单次重复下单允许的最大轮数");
+    // integration
+    // .ae2
+    // ..repeatOrder
+    public static final Supplier<Integer> REPEAT_ORDER_MAX_ROUNDS = CONFIG.range(
+            "integration.ae2.repeatOrder.maxRounds", Integer.MAX_VALUE, 1, Integer.MAX_VALUE, "单次重复下单允许的最大轮数");
     public static final Supplier<Integer> REPEAT_ORDER_RETRY_COUNT =
-            CONFIG.range("repeatOrder.retryCount", 3, 0, 100, "开始下一轮失败后的重试次数");
+            CONFIG.range("integration.ae2.repeatOrder.retryCount", 3, 0, 100, "开始下一轮失败后的重试次数");
     public static final Supplier<Integer> REPEAT_ORDER_RETRY_INTERVAL_TICKS =
-            CONFIG.range("repeatOrder.retryIntervalTicks", 20, 1, 72000, "相邻两次重试之间的间隔（ticks）");
+            CONFIG.range("integration.ae2.repeatOrder.retryIntervalTicks", 20, 1, 72000, "相邻两次重试之间的间隔（ticks）");
 
-    // redstoneRequester
+    // .gtceu
+    public static final Supplier<Boolean> ALLOW_GT_HATCHES = CONFIG.bool(
+            "integration.gtceu.allowGtHatches",
+            true,
+            "是否允许本模组多方块使用 GTCEu 常规物品总线、流体仓（1x/4x/9x）与双仓");
+    public static final Supplier<Boolean> ENABLE_GT_POLLUTION = CONFIG.bool(
+            "integration.gtceu.enableGtPollution",
+            false,
+            "是否允许本模组产生 GTCEu 环境污染（熔岩冶炼炉按电力高炉标准排放，需同时开启 GTM 本身的 environmentalHazards）");
+
+    // device
+    // .redstoneRequester
     public static final Supplier<Integer> REDSTONE_REQUESTER_SLOTS =
-            CONFIG.range("redstoneRequester.slots", 5, 1, 63, "ME 红石请求器可标记的物品数量");
-    public static final Supplier<Double> REDSTONE_REQUESTER_IDLE_ENERGY =
-            CONFIG.range("redstoneRequester.idleEnergy", 5.0, 0.0, EnergyAmount.MAX, "ME 红石请求器空闲时从网络抽取的能量（AE）");
+            CONFIG.range("device.redstoneRequester.slots", 5, 1, 63, "ME 红石请求器可标记的物品数量");
+    public static final Supplier<Double> REDSTONE_REQUESTER_IDLE_ENERGY = CONFIG.range(
+            "device.redstoneRequester.idleEnergy", 5.0, 0.0, EnergyAmount.MAX, "ME 红石请求器空闲时从网络抽取的能量（AE）");
     public static final Supplier<Boolean> REDSTONE_REQUESTER_REQUIRE_CHANNEL =
-            CONFIG.bool("redstoneRequester.requireChannel", true, "ME 红石请求器是否需要占用一个网络频道");
+            CONFIG.bool("device.redstoneRequester.requireChannel", true, "ME 红石请求器是否需要占用一个网络频道");
 
     // machine
     // .crystalAssemblyLine

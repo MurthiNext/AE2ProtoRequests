@@ -33,6 +33,7 @@ public final class ExtraConfig {
     public static final double HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_LOSS_CHANCE = 0.5;
     public static final int HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY = 128;
     public static final int HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_PER_DUST = 32;
+    public static final float HIGH_REACTIVITY_LAVA_SMELTER_POLLUTION_STRENGTH = 2.5F;
 
     // 压滤机
     public static final int FILTER_PRESS_PARALLEL_PER_REPEAT_SLICE = 8;

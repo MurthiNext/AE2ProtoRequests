@@ -43,6 +43,16 @@ final class Structure extends AbstractStructureFacade {
         super(PATTERN, MachinePartFacade.ZIRCONIA);
     }
 
+    // 烟囱顶部管道格的世界坐标，用于排放污染
+    static BlockPos chimneyTopPos(BlockPos controllerPos, Direction facing, boolean mirrorSide, boolean mirrorFront) {
+        Direction sliceFacing = RelativeDirection.RIGHT.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
+        Direction charFacing = RelativeDirection.BACK.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
+        return controllerPos
+                .relative(sliceFacing, 1)
+                .relative(Direction.UP, 7)
+                .relative(charFacing, 1);
+    }
+
     // 炉膛底面 2×2 池面的世界坐标，用于假熔岩渲染与伤害判定
     static List<BlockPos> poolCells(BlockPos controllerPos, Direction facing, boolean mirrorSide, boolean mirrorFront) {
         Direction sliceFacing = RelativeDirection.RIGHT.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);

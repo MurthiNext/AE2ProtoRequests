@@ -21,6 +21,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.port.PartInventory;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
+import com.murthinext.ae2pr.api.multiblock.StructureHooks;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.multiblock.StructureValidator;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
@@ -342,6 +343,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected void onJobStarted(Match match) {}
+
+    protected void onJobFinished(MultiblockRecipe recipe, int parallel) {}
 
     protected void outputProducts(MultiblockRecipe recipe, int parallel) {
         if (level == null) {
@@ -665,6 +668,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             } else {
                 outputProducts(recipe, parallel);
             }
+            onJobFinished(recipe, parallel);
         }
         boolean holdPaused = phase.workPaused;
         if (isFormed() && !holdPaused) {
@@ -1191,7 +1195,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         cells.sort(structureFacade.pattern().posComparator(getFacing(), Direction.UP, result.mirror()));
         for (BlockPos pos : cells) {
             BlockEntity entity = level.getBlockEntity(pos);
-            if (!(entity instanceof MachinePart part)) {
+            MachinePart part = entity instanceof MachinePart own ? own : StructureHooks.adaptExternalPart(entity);
+            if (part == null) {
                 collectExtraPart(pos, entity);
                 continue;
             }

@@ -1,0 +1,60 @@
+package com.murthinext.ae2pr.integration.gtceu;
+
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.multiblock.StructureHooks;
+import com.murthinext.ae2pr.core.config.ServerConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.fml.ModList;
+import org.jetbrains.annotations.Nullable;
+
+public final class GtceuCompat {
+
+    private static final String MOD_ID = "gtceu";
+    private static final StructureHooks.ExternalParts EXTERNAL_PARTS = new StructureHooks.ExternalParts() {
+        @Override
+        public boolean enabled() {
+            return allowsHatches();
+        }
+
+        @Override
+        public boolean matches(Level level, BlockPos pos, BlockState state) {
+            return allowsHatches() && state.hasBlockEntity() && GtceuHatchBridge.matches(level, pos);
+        }
+
+        @Nullable
+        @Override
+        public MachinePart adapt(BlockEntity entity) {
+            return allowsHatches() ? GtceuHatchBridge.adapt(entity) : null;
+        }
+    };
+
+    private GtceuCompat() {}
+
+    public static boolean isLoaded() {
+        ModList modList = ModList.get();
+        return modList != null && modList.isLoaded(MOD_ID);
+    }
+
+    public static boolean allowsHatches() {
+        return isLoaded() && ServerConfig.ALLOW_GT_HATCHES.get();
+    }
+
+    public static boolean allowsPollution() {
+        return isLoaded() && ServerConfig.ENABLE_GT_POLLUTION.get();
+    }
+
+    public static StructureHooks.ExternalParts externalParts() {
+        return EXTERNAL_PARTS;
+    }
+
+    public static void emitPollution(ServerLevel level, BlockPos pos, float strength) {
+        if (!allowsPollution() || strength <= 0.0F) {
+            return;
+        }
+        GtceuPollutionBridge.emit(level, pos, strength);
+    }
+}

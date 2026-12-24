@@ -243,9 +243,10 @@ public abstract class StructurePredicate {
             predicate = predicate.or(blocks(part));
         }
         Block networkAccessHatch = StructureHooks.networkAccessHatch();
-        return networkAccessHatch == null
-                ? predicate
-                : predicate.or(blocks(networkAccessHatch).maxCount(1));
+        if (networkAccessHatch != null) {
+            predicate = predicate.or(blocks(networkAccessHatch).maxCount(1));
+        }
+        return predicate.or(ExternalPart.INSTANCE);
     }
 
     // 管道格：按实际连接纹理判定相邻管段是否连通，朝向提示仅用于搭建与预览摆姿
@@ -527,6 +528,18 @@ public abstract class StructurePredicate {
                 }
             }
             return state;
+        }
+    }
+
+    // 外部模组仓室谓词：不参与预览与摆放，运行期按挂钩判定
+    private static final class ExternalPart extends StructurePredicate {
+
+        private static final ExternalPart INSTANCE = new ExternalPart();
+
+        @Nullable
+        @Override
+        public StructurePredicate testBlock(Level level, BlockPos pos, BlockState state) {
+            return StructureHooks.matchesExternalPart(level, pos, state) ? this : null;
         }
     }
 

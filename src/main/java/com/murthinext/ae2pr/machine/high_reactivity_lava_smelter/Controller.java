@@ -4,10 +4,12 @@ import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerB
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
+import com.murthinext.ae2pr.integration.gtceu.GtceuCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -91,6 +93,15 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         int cost = match.recipe().getExtraRequirement(HighReactivityLavaSmelter.DURABILITY_COST);
         durability -= cost * match.parallel();
         setChanged();
+    }
+
+    @Override
+    protected void onJobFinished(MultiblockRecipe recipe, int parallel) {
+        if (level instanceof ServerLevel serverLevel) {
+            BlockPos chimney = Structure.chimneyTopPos(worldPosition, getFacing(), mirror.side(), mirror.front());
+            GtceuCompat.emitPollution(
+                    serverLevel, chimney, ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_POLLUTION_STRENGTH);
+        }
     }
 
     // 配方耐久

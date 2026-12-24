@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.api.multiblock;
 
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +20,7 @@ public final class StructureValidator {
     private final MultiblockPattern pattern;
     private final Map<BlockPos, Snapshot> blocks = new HashMap<>();
     private final Map<BlockPos, BlockEntity> blockEntities = new HashMap<>();
+    private final List<BlockPos> externalParts = new ArrayList<>();
 
     @Nullable
     private StructureResult lastFormed;
@@ -112,17 +115,22 @@ public final class StructureValidator {
         lastUp = null;
         blocks.clear();
         blockEntities.clear();
+        externalParts.clear();
     }
 
     private void capture(
             Level level, BlockPos controllerPos, Direction front, Direction up, StructureResult result) {
         blocks.clear();
         blockEntities.clear();
+        externalParts.clear();
         for (BlockPos pos : result.cells()) {
             blocks.put(pos, Snapshot.of(level.getBlockState(pos)));
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity != null) {
                 blockEntities.put(pos, blockEntity);
+                if (!(blockEntity instanceof MachinePart) && StructureHooks.adaptExternalPart(blockEntity) != null) {
+                    externalParts.add(pos);
+                }
             }
         }
         // 管道等依赖外部邻居连接的谓词需要连带监听邻格快照
@@ -138,6 +146,9 @@ public final class StructureValidator {
     }
 
     private boolean verified(Level level) {
+        if (!externalParts.isEmpty() && !StructureHooks.externalPartsEnabled()) {
+            return false;
+        }
         for (Map.Entry<BlockPos, Snapshot> entry : blocks.entrySet()) {
             if (!entry.getValue().matches(level.getBlockState(entry.getKey()))) {
                 return false;

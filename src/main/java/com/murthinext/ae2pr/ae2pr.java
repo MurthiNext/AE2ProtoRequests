@@ -15,6 +15,7 @@ import com.murthinext.ae2pr.api.machine.MachineRegistries;
 import com.murthinext.ae2pr.api.machine.MachineTuning;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.multiblock.StructureHooks;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
@@ -39,6 +40,7 @@ import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.effect.ItemEffect;
 import com.murthinext.ae2pr.integration.ae2.item_feat.FluixPearlHandler;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
+import com.murthinext.ae2pr.integration.gtceu.GtceuCompat;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
@@ -86,6 +88,7 @@ public class ae2pr {
         CollapseSink.install(CollapseHandler::dropBufferedContents);
         UpgradeModifier.install(FormulaUpgrades::apply);
         ModBlocks.installStructureHooks();
+        StructureHooks.installExternalParts(GtceuCompat.externalParts());
         ModRegistries.registerAll(modEventBus);
 
         context.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
