@@ -74,6 +74,11 @@ public final class ExtraConfig {
     public static final FormulaUpgradeDefinition AEV_ENERGY =
             formula("aev_energy_card", FormulaUpgradeType.ENERGY, "f(x)=\\frac{3}{20}x");
 
+    // 爆炸
+    public static final float AE_CELL_DETONATION_RADIUS = 2.0F;
+    public static final float COLLAPSED_CELL_EXPLOSION_POWER = 6.0F;
+    public static final float COLLAPSED_CELL_EXPLOSION_DAMAGE_RATIO = 0.5F;
+
     private ExtraConfig() {}
 
     private static FormulaUpgradeDefinition formula(String id, FormulaUpgradeType type, String source) {

@@ -18,7 +18,7 @@ public abstract class OversizeConfigInventoryMixin {
         if (key != null
                 && (Object) this instanceof SuperStackSupport.Target target
                 && target.ae2pr$isBoosted(key.getType())) {
-            return SuperStackSupport.BOOSTED_AMOUNT;
+            return Math.max(original, SuperStackSupport.boostedAmount());
         }
         return original;
     }

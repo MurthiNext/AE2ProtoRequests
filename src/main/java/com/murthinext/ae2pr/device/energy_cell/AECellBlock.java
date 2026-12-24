@@ -3,6 +3,8 @@ package com.murthinext.ae2pr.device.energy_cell;
 import appeng.block.AEBaseEntityBlock;
 import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
+import com.murthinext.ae2pr.core.ModExplosions;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,7 +42,6 @@ public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
 
     private static final float FLUID_STATE_HARDNESS = 55.0F;
     private static final float FLUID_STATE_EXPLOSION_RESISTANCE = 1200.0F;
-    private static final float DETONATION_RADIUS = 2.0F;
     static final int MAX_CLUSTER_CELLS = 256;
 
     private final AECellTier tier;
@@ -200,13 +201,8 @@ public class AECellBlock extends AEBaseEntityBlock<AECellBlockEntity> {
     }
 
     private static void explodeCell(Level level, BlockPos pos) {
-        level.explode(
-                null,
-                pos.getX() + 0.5,
-                pos.getY() + 0.5,
-                pos.getZ() + 0.5,
-                DETONATION_RADIUS,
-                Level.ExplosionInteraction.TNT);
+        ModExplosions.explode(
+                level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, ExtraConfig.AE_CELL_DETONATION_RADIUS);
     }
 
     private static boolean isFluidState(BlockState state, BlockGetter level, BlockPos pos) {

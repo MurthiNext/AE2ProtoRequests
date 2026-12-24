@@ -53,12 +53,14 @@ public abstract class GenericStackInvMixin implements SuperStackSupport.Target {
 
     @ModifyReturnValue(method = "getMaxAmount", at = @At("RETURN"), remap = false)
     private long ae2pr$boostMaxAmount(long original, @Local(argsOnly = true) AEKey key) {
-        return key != null && ae2pr$isBoosted(key.getType()) ? SuperStackSupport.BOOSTED_AMOUNT : original;
+        return key != null && ae2pr$isBoosted(key.getType())
+                ? Math.max(original, SuperStackSupport.boostedAmount())
+                : original;
     }
 
     @ModifyReturnValue(method = "getCapacity", at = @At("RETURN"), remap = false)
     private long ae2pr$boostCapacity(long original, @Local(argsOnly = true) AEKeyType type) {
-        return ae2pr$isBoosted(type) ? SuperStackSupport.BOOSTED_AMOUNT : original;
+        return ae2pr$isBoosted(type) ? Math.max(original, SuperStackSupport.boostedAmount()) : original;
     }
 
     /** setStack 的两处容量判定改为 max(真实上限, 同槽同 key 的原存量)，移卡后不把超量截回原值。 */

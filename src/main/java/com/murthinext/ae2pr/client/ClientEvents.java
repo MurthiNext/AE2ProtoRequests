@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
@@ -40,7 +41,7 @@ public final class ClientEvents {
         if (!ours && !ColorfulTooltips.containsEffect(elements)) {
             return;
         }
-        if (ours && !stack.hasCustomHoverName()) {
+        if (ours && !stack.hasCustomHoverName() && ClientConfig.ENABLE_COLORFUL_TOOLTIP.get()) {
             String descriptionId = stack.getDescriptionId();
             Voltage voltage = Voltage.of(descriptionId);
             if (voltage != null) {

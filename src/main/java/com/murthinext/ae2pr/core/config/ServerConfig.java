@@ -50,8 +50,11 @@ public final class ServerConfig {
     public static final Supplier<Double> ECHO_LISTENER_RADIUS_MULTIPLIER =
             CONFIG.range("sculk.echoListenerRadiusMultiplier", 1.75, 1.0, 2.0, "回声效果下幽匿感测体等振动监听范围的倍率，上限受振动事件派发半径限制");
 
+    // balance
     public static final Supplier<Boolean> ENABLE_SUPER_STACK_CARD =
             CONFIG.bool("balance.enableSuperStackCard", true, "是否启用超级堆叠卡的效果");
+    public static final Supplier<Integer> SUPER_STACK_AMOUNT =
+            CONFIG.range("balance.superStackAmount", Integer.MAX_VALUE, 1, Integer.MAX_VALUE, "超级堆叠卡将槽位堆叠上限提升到的目标值");
 
     // collapse
     public static final Supplier<Boolean> ENABLE_COLLAPSE = CONFIG.bool(
@@ -75,6 +78,12 @@ public final class ServerConfig {
             CONFIG.bool("change.enableSpecialMeteorite", true, "是否启用本模组提供的特殊陨石替换原版陨石");
     public static final Supplier<Boolean> ENABLE_BETTER_MATTER_CANNON =
             CONFIG.bool("change.enableBetterMatterCannon", true, "是否启用物质炮的手感优化特性");
+
+    // explode
+    public static final Supplier<Boolean> ENABLE_EXPLODE_HURT =
+            CONFIG.bool("explode.enableHurt", true, "本模组引发的爆炸是否对实体造成伤害与击退");
+    public static final Supplier<Boolean> ENABLE_EXPLODE_DESTROY =
+            CONFIG.bool("explode.enableDestroy", true, "本模组引发的爆炸是否破坏方块（本身不会破坏方块的爆炸不受此控制）");
 
     public static final ForgeConfigSpec SPEC = CONFIG.build();
 

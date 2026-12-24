@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent.Segment;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -85,11 +86,11 @@ public final class ColorfulTooltips {
             FormattedText text, List<Either<FormattedText, TooltipComponent>> result, Font font, int maxWidth) {
         if (ColorfulComponent.containsEffect(text)) {
             List<Segment> segments = ColorfulComponent.collect(text);
-            List<List<Segment>> lines = font == null
-                    ? ColorfulComponent.split(segments)
-                    : wrap(segments, font, maxWidth);
+            List<List<Segment>> lines =
+                    font == null ? ColorfulComponent.split(segments) : wrap(segments, font, maxWidth);
+            boolean colorful = ClientConfig.ENABLE_COLORFUL_TOOLTIP.get();
             for (List<Segment> line : lines) {
-                if (ColorfulComponent.hasEffect(line)) {
+                if (colorful && ColorfulComponent.hasEffect(line)) {
                     result.add(Either.right(new ColorfulComponent(line)));
                 } else {
                     result.add(Either.left(ColorfulComponent.toComponent(line)));

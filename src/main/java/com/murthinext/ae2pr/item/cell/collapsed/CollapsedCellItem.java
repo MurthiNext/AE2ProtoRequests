@@ -5,6 +5,8 @@ import appeng.core.localization.PlayerMessages;
 import appeng.items.AEBaseItem;
 import appeng.items.storage.StorageCellTooltipComponent;
 import appeng.util.InteractionUtil;
+import com.murthinext.ae2pr.core.ModExplosions;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.ModDamageTypes;
 import com.murthinext.ae2pr.core.registry.ModEffects;
@@ -36,10 +38,6 @@ public class CollapsedCellItem extends AEBaseItem {
     private static final String DISASSEMBLY_TAG = "disassembly";
     private static final int DISASSEMBLY_TIMEOUT = 20 * 10;
     private static final int TOOLTIP_LINES = 6;
-
-    // 普通 TNT 的威力为 4.0
-    static final float EXPLOSION_POWER = 6.0F;
-    static final float EXPLOSION_DAMAGE_RATIO = 0.5F;
 
     public CollapsedCellItem(Properties properties) {
         super(properties);
@@ -94,9 +92,9 @@ public class CollapsedCellItem extends AEBaseItem {
                     player.getX(),
                     player.getY() + 0.5,
                     player.getZ(),
-                    EXPLOSION_POWER,
+                    ExtraConfig.COLLAPSED_CELL_EXPLOSION_POWER,
                     false,
-                    Level.ExplosionInteraction.TNT);
+                    ModExplosions.interaction());
         }
         return InteractionResult.CONSUME;
     }

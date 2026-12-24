@@ -33,9 +33,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SuperStackSupport {
 
-    // 目标上限
-    public static final long BOOSTED_AMOUNT = Integer.MAX_VALUE;
     public static final String NBT_PROVIDER_UPGRADES = "ae2pr_upgrades";
+
+    public static long boostedAmount() {
+        return ServerConfig.SUPER_STACK_AMOUNT.get();
+    }
 
     private static final String INTERFACE_GROUP = "group.ae2pr.interface.name";
     private static final String PROVIDER_GROUP = "group.ae2pr.pattern_provider.name";

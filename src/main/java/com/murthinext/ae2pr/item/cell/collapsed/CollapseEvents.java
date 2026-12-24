@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.cell.collapsed;
 
 import appeng.blockentity.AEBaseBlockEntity;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModDamageTypes;
 import net.minecraft.world.entity.player.Player;
@@ -64,16 +65,17 @@ public final class CollapseEvents {
         }
         // 除拆解者外的生物不受伤害，也不受击退
         event.getAffectedEntities().clear();
-        if (!(explosion.getDirectSourceEntity() instanceof Player player)) {
+        if (!ServerConfig.ENABLE_EXPLODE_HURT.get() || !(explosion.getDirectSourceEntity() instanceof Player player)) {
             return;
         }
         knockbackPlayer(explosion, player);
-        player.hurt(explosion.getDamageSource(), player.getMaxHealth() * CollapsedCellItem.EXPLOSION_DAMAGE_RATIO);
+        player.hurt(
+                explosion.getDamageSource(), player.getMaxHealth() * ExtraConfig.COLLAPSED_CELL_EXPLOSION_DAMAGE_RATIO);
     }
 
     private static void knockbackPlayer(Explosion explosion, Player player) {
         Vec3 center = explosion.getPosition();
-        double distance = Math.sqrt(player.distanceToSqr(center)) / (CollapsedCellItem.EXPLOSION_POWER * 2.0);
+        double distance = Math.sqrt(player.distanceToSqr(center)) / (ExtraConfig.COLLAPSED_CELL_EXPLOSION_POWER * 2.0);
         if (distance > 1.0) {
             return;
         }

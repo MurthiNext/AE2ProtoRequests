@@ -19,6 +19,8 @@ public final class ClientConfig {
     // tooltip
     public static final Supplier<Boolean> UPGRADE_CARD_SHIFT_FOR_SUPPORTED =
             CONFIG.bool("tooltip.upgradeCardShiftForSupported", true, "是否仅在按住 Shift 时显示升级卡的可用机器列表");
+    public static final Supplier<Boolean> ENABLE_COLORFUL_TOOLTIP =
+            CONFIG.bool("tooltip.enableColorfulTooltip", true, "是否启用动态彩色 Tooltip，关闭后回退到静态 Tooltip");
 
     public static final ForgeConfigSpec SPEC = CONFIG.build();
 
