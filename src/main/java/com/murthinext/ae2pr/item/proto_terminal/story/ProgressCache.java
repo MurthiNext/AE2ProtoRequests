@@ -2,14 +2,20 @@ package com.murthinext.ae2pr.item.proto_terminal.story;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.core.network.ModNetwork;
+import com.murthinext.ae2pr.item.proto_terminal.network.StoryFunctionQueryPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryRequestPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUpdatePacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryWatchPacket;
 import com.murthinext.ae2pr.item.proto_terminal.screen.TerminalScreen;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctionCall;
 import java.io.IOException;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -19,9 +25,12 @@ public final class ProgressCache {
 
     private static final int SUMMARY_LOG_LINES = 64;
     private static final Set<String> satisfiedUnlocks = new LinkedHashSet<>();
+    private static final Map<String, Object> runtimeValues = new HashMap<>();
+    private static final Set<String> queriedDynamicCalls = new HashSet<>();
     private static Progress progress = new Progress();
     private static boolean synced;
     private static boolean unlocksSynced;
+    private static boolean runtimeSynced;
     private static boolean saveErrorReported;
 
     private ProgressCache() {}
@@ -34,6 +43,22 @@ public final class ProgressCache {
         return satisfiedUnlocks.contains(key);
     }
 
+    public static Optional<Object> runtimeValue(StoryFunctionCall call) {
+        if (!runtimeValues.containsKey(call.key())) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(runtimeValues.get(call.key()));
+    }
+
+    public static void requestDynamicFunction(StoryFunctionCall call) {
+        if (Minecraft.getInstance().getConnection() == null) {
+            return;
+        }
+        if (queriedDynamicCalls.add(call.key())) {
+            ModNetwork.sendToServer(new StoryFunctionQueryPacket(call));
+        }
+    }
+
     public static boolean isSynced() {
         return synced;
     }
@@ -42,27 +67,38 @@ public final class ProgressCache {
         return unlocksSynced;
     }
 
+    public static boolean isRuntimeSynced() {
+        return runtimeSynced;
+    }
+
     public static void reset() {
         progress = new Progress();
         satisfiedUnlocks.clear();
+        runtimeValues.clear();
+        queriedDynamicCalls.clear();
         synced = false;
         unlocksSynced = false;
+        runtimeSynced = false;
         saveErrorReported = false;
+        StorySyncGuard.reset();
     }
 
-    public static void request(Collection<String> conditions) {
+    public static void request(String language, boolean needsUnlocks, boolean needsRuntime) {
         synced = false;
-        unlocksSynced = conditions.isEmpty();
+        unlocksSynced = !needsUnlocks;
+        runtimeSynced = !needsRuntime;
         satisfiedUnlocks.clear();
+        runtimeValues.clear();
+        queriedDynamicCalls.clear();
         if (Minecraft.getInstance().getConnection() != null) {
             ModNetwork.sendToServer(StoryRequestPacket.INSTANCE);
-            ModNetwork.sendToServer(new StoryWatchPacket(List.copyOf(conditions)));
+            ModNetwork.sendToServer(StoryWatchPacket.start(language));
         }
     }
 
     public static void stopWatching() {
         if (Minecraft.getInstance().getConnection() != null) {
-            ModNetwork.sendToServer(new StoryWatchPacket(List.of()));
+            ModNetwork.sendToServer(StoryWatchPacket.stop());
         }
     }
 
@@ -70,6 +106,18 @@ public final class ProgressCache {
         unlocksSynced = true;
         satisfiedUnlocks.clear();
         satisfiedUnlocks.addAll(conditions);
+        if (Minecraft.getInstance().screen instanceof TerminalScreen screen) {
+            screen.onUnlocksSynced();
+        }
+    }
+
+    public static void applyRuntimeValues(boolean incremental, Map<String, Object> values) {
+        runtimeSynced = true;
+        if (!incremental) {
+            runtimeValues.clear();
+            queriedDynamicCalls.clear();
+        }
+        runtimeValues.putAll(values);
         if (Minecraft.getInstance().screen instanceof TerminalScreen screen) {
             screen.onUnlocksSynced();
         }

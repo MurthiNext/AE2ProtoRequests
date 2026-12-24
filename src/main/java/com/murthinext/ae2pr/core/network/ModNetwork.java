@@ -14,7 +14,12 @@ import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFini
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderRoundPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderStatusPacket;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonShotPacket;
+import com.murthinext.ae2pr.item.proto_terminal.network.StoryDigestCheckPacket;
+import com.murthinext.ae2pr.item.proto_terminal.network.StoryFunctionQueryPacket;
+import com.murthinext.ae2pr.item.proto_terminal.network.StoryHandshakeAckPacket;
+import com.murthinext.ae2pr.item.proto_terminal.network.StoryHandshakePacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryRequestPacket;
+import com.murthinext.ae2pr.item.proto_terminal.network.StoryRuntimeSyncPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StorySyncPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUnlockPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryUpdatePacket;
@@ -23,13 +28,14 @@ import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergy
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.HandshakeHandler;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder.named(Ids.of("main"))
             .networkProtocolVersion(() -> PROTOCOL_VERSION)
@@ -157,6 +163,45 @@ public final class ModNetwork {
                 StoryUnlockPacket::decode,
                 StoryUnlockPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.messageBuilder(StoryHandshakePacket.class, nextMessageId++, NetworkDirection.LOGIN_TO_CLIENT)
+                .loginIndex(StoryHandshakePacket::getLoginIndex, StoryHandshakePacket::setLoginIndex)
+                .encoder(StoryHandshakePacket::encode)
+                .decoder(StoryHandshakePacket::decode)
+                .consumerNetworkThread(StoryHandshakePacket::handle)
+                .buildLoginPacketList(StoryHandshakePacket::buildLoginPacketList)
+                .add();
+
+        CHANNEL.messageBuilder(StoryHandshakeAckPacket.class, nextMessageId++, NetworkDirection.LOGIN_TO_SERVER)
+                .loginIndex(StoryHandshakeAckPacket::getLoginIndex, StoryHandshakeAckPacket::setLoginIndex)
+                .encoder(StoryHandshakeAckPacket::encode)
+                .decoder(StoryHandshakeAckPacket::decode)
+                .consumerNetworkThread(HandshakeHandler.indexFirst(StoryHandshakeAckPacket::handle))
+                .add();
+
+        CHANNEL.registerMessage(
+                nextMessageId++,
+                StoryDigestCheckPacket.class,
+                StoryDigestCheckPacket::encode,
+                StoryDigestCheckPacket::decode,
+                StoryDigestCheckPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(
+                nextMessageId++,
+                StoryRuntimeSyncPacket.class,
+                StoryRuntimeSyncPacket::encode,
+                StoryRuntimeSyncPacket::decode,
+                StoryRuntimeSyncPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(
+                nextMessageId++,
+                StoryFunctionQueryPacket.class,
+                StoryFunctionQueryPacket::encode,
+                StoryFunctionQueryPacket::decode,
+                StoryFunctionQueryPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         CHANNEL.registerMessage(
                 nextMessageId++,

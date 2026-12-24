@@ -6,6 +6,9 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.murthinext.ae2pr.item.proto_terminal.story.Progress.Line;
 import com.murthinext.ae2pr.item.proto_terminal.story.Progress.NodeProgress;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctionCall;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -34,13 +37,20 @@ public final class Runner {
 
     private final Story story;
     private final Progress progress;
+    private final StoryRuntimeContext runtimeContext;
     private String activeNode;
     private boolean programChanged;
 
     public Runner(String program, Progress saved, String playerName) {
+        this(program, saved, StoryRuntimeContext.validation(playerName));
+    }
+
+    public Runner(String program, Progress saved, StoryRuntimeContext runtime) {
         try {
             story = new Story(program);
             progress = saved;
+            runtimeContext = runtime.withCompletedLookup(this::completed);
+            StoryFunctions.bindAll(story, runtimeContext);
             String programId = programId(program);
             boolean programDiffers = !saved.programId.isEmpty() && !saved.programId.equals(programId);
             if (!programDiffers && !saved.inkState.isEmpty()) {
@@ -51,7 +61,7 @@ public final class Runner {
             }
             progress.programId = programId;
             if (hasVariable("player_name")) {
-                story.getVariablesState().set("player_name", playerName);
+                story.getVariablesState().set("player_name", runtimeContext.playerName());
             }
             snapshot();
         } catch (Exception exception) {
@@ -59,7 +69,7 @@ public final class Runner {
         }
     }
 
-    private static String programId(String program) {
+    static String programId(String program) {
         try {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256").digest(program.getBytes(StandardCharsets.UTF_8)));
@@ -78,6 +88,12 @@ public final class Runner {
 
     Object variable(String name) {
         return story.getVariablesState().get(name);
+    }
+
+    Object evaluateFunction(StoryFunctionCall call) {
+        return StoryFunctions.get(call.name())
+                .map(function -> function.evaluateOnClient(runtimeContext, call.toArgs()))
+                .orElse(null);
     }
 
     boolean completed(String id) {

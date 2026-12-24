@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.item.proto_terminal.story.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
 import com.murthinext.ae2pr.item.proto_terminal.story.Runner;
 import com.murthinext.ae2pr.item.proto_terminal.story.Tree;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import com.murthinext.ae2pr.item.proto_terminal.vfx.Animation;
 import com.murthinext.ae2pr.item.proto_terminal.vfx.OpeningPixel;
 import com.murthinext.ae2pr.item.proto_terminal.vfx.Starfield;
@@ -16,7 +17,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -101,6 +105,8 @@ public final class TerminalScreen extends Screen {
     private float canvasTop;
     private int framebufferWidth;
     private int framebufferHeight;
+    private long lastRebuildEpoch = -1;
+    private String lastRebuildProgramId;
 
     private record Star(float x, float y, float phase, float speed, boolean cross) {}
 
@@ -127,7 +133,10 @@ public final class TerminalScreen extends Screen {
             FadeOut.clear();
             try {
                 Tree story = Tree.load();
-                ProgressCache.request(story.inventoryKeys());
+                ProgressCache.request(
+                        story.language(),
+                        !story.inventoryKeys().isEmpty(),
+                        !story.serverFunctionCalls().isEmpty());
                 minecraft.setScreen(new TerminalScreen(story));
             } catch (Exception exception) {
                 ae2pr.LOGGER.error("Failed to load proto terminal story", exception);
@@ -150,9 +159,25 @@ public final class TerminalScreen extends Screen {
         }
         revealAt.clear();
         Progress progress = ProgressCache.get();
+        String originalProgramId = progress.programId;
+        Set<String> validNodes = story.nodes().stream().map(Tree.Node::id).collect(Collectors.toSet());
+        if (progress.nodes.keySet().removeIf(id -> !validNodes.contains(id))) {
+            progress.inkState = "";
+        }
         try {
-            runner = new Runner(story.program(), progress, Text.playerName());
-            if (runner.programChanged()) {
+            StoryRuntimeContext runtime = StoryRuntimeContext.live(
+                    Text.playerName(),
+                    () -> minecraft.player,
+                    () -> minecraft.level,
+                    id -> false,
+                    ProgressCache::runtimeValue,
+                    ProgressCache::requestDynamicFunction);
+            runner = new Runner(story.program(), progress, runtime);
+            boolean alreadySubmitted =
+                    lastRebuildEpoch == progress.epoch && Objects.equals(lastRebuildProgramId, originalProgramId);
+            if (runner.programChanged() && !alreadySubmitted) {
+                lastRebuildEpoch = progress.epoch;
+                lastRebuildProgramId = originalProgramId;
                 ae2pr.LOGGER.info("Proto terminal story program changed, rebuilding reading progress");
                 if (minecraft.player != null) {
                     minecraft.player.sendSystemMessage(label("program_changed"));
@@ -643,6 +668,7 @@ public final class TerminalScreen extends Screen {
     private boolean isNodeVisible(Tree.Node node) {
         return runner != null
                 && (node.visibleWhen().inventoryKeys().isEmpty() || ProgressCache.areUnlocksSynced())
+                && (node.visibleWhen().serverFunctionCalls().isEmpty() || ProgressCache.isRuntimeSynced())
                 && node.visibleWhen().matches(runner, ProgressCache::isUnlocked);
     }
 
@@ -650,6 +676,7 @@ public final class TerminalScreen extends Screen {
     private boolean isNodeUnlocked(Tree.Node node) {
         return runner != null
                 && (node.availableWhen().inventoryKeys().isEmpty() || ProgressCache.areUnlocksSynced())
+                && (node.availableWhen().serverFunctionCalls().isEmpty() || ProgressCache.isRuntimeSynced())
                 && node.availableWhen().matches(runner, ProgressCache::isUnlocked);
     }
 
@@ -734,8 +761,12 @@ public final class TerminalScreen extends Screen {
             boolean locked = progress > 0 && !isNodeUnlocked(node);
             button.setLocked(locked);
             button.visible = progress > 0;
-            button.active =
-                    button.visible && !showingDetail && interactive && ProgressCache.isSynced() && runner != null;
+            button.active = button.visible
+                    && !showingDetail
+                    && interactive
+                    && ProgressCache.isSynced()
+                    && ProgressCache.isRuntimeSynced()
+                    && runner != null;
         }
         backButton.visible = detail != null;
         backButton.active = detail != null && interactive;

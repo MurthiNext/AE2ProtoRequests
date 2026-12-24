@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.ae2pr;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -20,16 +21,31 @@ public class ProgressStore extends SavedData {
     }
 
     public Progress get(UUID player) {
-        return players.getOrDefault(player, new Progress());
+        Progress progress = players.get(player);
+        if (progress == null) {
+            return new Progress();
+        }
+        pruneStaleNodes(player, progress);
+        return progress;
     }
 
     public boolean update(UUID player, Progress progress) throws IOException {
+        StoryPack serverPack = StoryPack.server();
+        if (!serverPack.isValidProgramId(progress.programId)) {
+            throw new IOException("Story snapshot programId does not match server story pack: " + progress.programId);
+        }
+        for (String nodeId : progress.nodes.keySet()) {
+            if (!serverPack.hasNode(nodeId)) {
+                throw new IOException("Story snapshot references unknown node: " + nodeId);
+            }
+        }
         Progress current = players.get(player);
         if (progress.epoch != (current == null ? 0 : current.epoch)) {
             return false;
         }
         // 上传只带当前块，其余块沿用存档
         if (current != null) {
+            pruneStaleNodes(player, current);
             Map<String, Progress.NodeProgress> nodes = new LinkedHashMap<>(current.nodes);
             nodes.putAll(progress.nodes);
             progress.nodes = nodes;
@@ -44,6 +60,20 @@ public class ProgressStore extends SavedData {
         players.put(player, progress);
         setDirty();
         return true;
+    }
+
+    private void pruneStaleNodes(UUID player, Progress progress) {
+        StoryPack serverPack = StoryPack.server();
+        List<String> stale = progress.nodes.keySet().stream()
+                .filter(nodeId -> !serverPack.hasNode(nodeId))
+                .toList();
+        if (stale.isEmpty()) {
+            return;
+        }
+        stale.forEach(progress.nodes::remove);
+        progress.inkState = "";
+        setDirty();
+        ae2pr.LOGGER.info("Pruned {} obsolete story node(s) from player {}: {}", stale.size(), player, stale);
     }
 
     public void resetAll(UUID player) {

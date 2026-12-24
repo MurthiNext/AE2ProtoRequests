@@ -1,11 +1,11 @@
 package com.murthinext.ae2pr.item.proto_terminal.story;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctionCall;
 import java.io.IOException;
-import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +23,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 
 // 剧情树
-public record Tree(List<Node> nodes, String program) {
+public record Tree(String language, List<Node> nodes, String program, List<StoryFunctionCall> scriptServerCalls) {
 
     private static final int STEP_X = 168;
     private static final int STEP_Y = 70;
@@ -50,55 +52,70 @@ public record Tree(List<Node> nodes, String program) {
         String playerName = minecraft.player == null
                 ? "?"
                 : minecraft.player.getGameProfile().getName();
-        return load(
-                minecraft.getResourceManager(), minecraft.getLanguageManager().getSelected(), playerName);
+        StoryPack pack = StoryPack.clientOrLoad(minecraft.getResourceManager());
+        StorySyncGuard.assertClientMatchesServer(pack);
+        StoryPack.LanguagePack selected =
+                pack.selectLanguage(minecraft.getLanguageManager().getSelected());
+        return fromLanguagePack(selected, minecraft.getResourceManager(), playerName);
     }
 
-    static Tree load(ResourceManager resources, String selectedLanguage, String playerName) throws IOException {
-        String language = null;
-        String program = null;
-        for (String candidate : List.of(selectedLanguage, "en_us", "zh_cn")) {
-            var resource = resources.getResource(Ids.of("story/" + candidate + "/main.ink.json"));
-            if (resource.isPresent()) {
-                try (Reader reader = resource.get().openAsReader()) {
-                    program = JsonParser.parseReader(reader).toString();
-                }
-                language = candidate;
-                break;
-            }
+    static Tree fromLanguagePack(
+            StoryPack.LanguagePack languagePack, @Nullable ResourceManager clientImages, String playerName)
+            throws IOException {
+        Map<String, JsonObject> parsedNodes = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : languagePack.nodes().entrySet()) {
+            parsedNodes.put(
+                    entry.getKey(), JsonParser.parseString(entry.getValue()).getAsJsonObject());
         }
-        if (program == null) {
-            throw new IOException("No compiled Ink story found, run compileStories first");
-        }
-        String nodeRoot = "story/" + language + "/nodes";
+        return build(
+                languagePack.language(),
+                languagePack.program(),
+                parsedNodes,
+                clientImages,
+                playerName,
+                languagePack.serverFunctionCalls());
+    }
+
+    static Tree build(
+            String language,
+            String program,
+            Map<String, JsonObject> rawNodes,
+            @Nullable ResourceManager clientImages,
+            String playerName)
+            throws IOException {
+        return build(language, program, rawNodes, clientImages, playerName, List.of());
+    }
+
+    static Tree build(
+            String language,
+            String program,
+            Map<String, JsonObject> rawNodes,
+            @Nullable ResourceManager clientImages,
+            String playerName,
+            List<StoryFunctionCall> scriptServerCalls)
+            throws IOException {
         Runner runner = new Runner(program, new Progress(), playerName);
         Map<String, Node> definitions = new LinkedHashMap<>();
         Map<String, Layout> layouts = new HashMap<>();
-        for (var entry : resources
-                .listResources(
-                        nodeRoot,
-                        id -> id.getPath().startsWith(nodeRoot + "/")
-                                && id.getPath().endsWith(".json"))
-                .entrySet()) {
-            String path = entry.getKey().getPath();
-            String id = ResourceLocation.fromNamespaceAndPath(
-                            entry.getKey().getNamespace(), path.substring(nodeRoot.length() + 1, path.length() - 5))
-                    .toString();
-            try (Reader reader = entry.getValue().openAsReader()) {
-                JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+        for (Map.Entry<String, JsonObject> entry : rawNodes.entrySet()) {
+            String id = entry.getKey();
+            JsonObject json = entry.getValue();
+            try {
                 String knot = GsonHelper.getAsString(json, "entry");
                 if (id.length() > 256 || knot.length() > 256 || !runner.hasEntry(knot)) {
                     throw new IllegalArgumentException("Story entry does not exist: " + knot);
                 }
                 List<String> links = new ArrayList<>();
                 if (json.has("links")) {
-                    for (var link : json.getAsJsonArray("links")) {
+                    for (JsonElement link : json.getAsJsonArray("links")) {
                         links.add(link.getAsString());
                     }
                 }
                 ResourceLocation image =
                         json.has("image") ? ResourceLocation.parse(GsonHelper.getAsString(json, "image")) : null;
-                if (image != null && resources.getResource(image).isEmpty()) {
+                if (image != null
+                        && clientImages != null
+                        && clientImages.getResource(image).isEmpty()) {
                     throw new IllegalArgumentException("Story image does not exist: " + image);
                 }
                 int imageWidth = GsonHelper.getAsInt(json, "image_width", 256);
@@ -124,7 +141,7 @@ public record Tree(List<Node> nodes, String program) {
                                 imageHeight));
                 layouts.put(id, parseLayout(GsonHelper.getAsJsonObject(json, "layout", new JsonObject())));
             } catch (RuntimeException exception) {
-                throw new IOException("Invalid story node: " + entry.getKey(), exception);
+                throw new IOException("Invalid story node: " + id, exception);
             }
         }
         if (definitions.isEmpty() || definitions.size() > 128) {
@@ -160,7 +177,7 @@ public record Tree(List<Node> nodes, String program) {
                 .thenComparingInt(Node::depth)
                 .thenComparingInt(Node::y)
                 .thenComparing(Node::id));
-        Tree tree = new Tree(List.copyOf(nodes), program);
+        Tree tree = new Tree(language, List.copyOf(nodes), program, List.copyOf(scriptServerCalls));
         if (tree.inventoryKeys().size() > 128) {
             throw new IOException("Inventory conditions must not exceed 128 entries");
         }
@@ -169,8 +186,19 @@ public record Tree(List<Node> nodes, String program) {
 
     public List<String> inventoryKeys() {
         return nodes.stream()
-                .flatMap(node -> java.util.stream.Stream.concat(
+                .flatMap(node -> Stream.concat(
                         node.visibleWhen().inventoryKeys().stream(), node.availableWhen().inventoryKeys().stream()))
+                .distinct()
+                .toList();
+    }
+
+    public List<StoryFunctionCall> serverFunctionCalls() {
+        return Stream.concat(
+                        scriptServerCalls.stream(),
+                        nodes.stream()
+                                .flatMap(node -> Stream.concat(
+                                        node.visibleWhen().serverFunctionCalls().stream(),
+                                        node.availableWhen().serverFunctionCalls().stream())))
                 .distinct()
                 .toList();
     }

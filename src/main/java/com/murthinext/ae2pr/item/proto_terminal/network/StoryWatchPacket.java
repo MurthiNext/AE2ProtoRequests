@@ -1,52 +1,55 @@
 package com.murthinext.ae2pr.item.proto_terminal.network;
 
-import com.murthinext.ae2pr.item.proto_terminal.story.UnlockCondition;
 import com.murthinext.ae2pr.item.proto_terminal.story.UnlockTracker;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 客户端 -> 服务端：登记终端当前用到的解锁条件，由服务端持续判定并推送结果；
- * 条件为空表示终端已关闭，停止跟踪。
+ * 客户端 -> 服务端：通知服务端按指定语言开始或停止跟踪终端解锁条件与服务端外部函数。
+ * 具体监听集合完全由服务端从权威 {@code StoryPack} 派生，不信任客户端上传的任意条件。
  */
-public class StoryWatchPacket {
+public final class StoryWatchPacket {
 
-    private static final int MAX_CONDITIONS = 256;
-    private static final int MAX_CONDITION_LENGTH = UnlockCondition.MAX_KEY_LENGTH;
+    private final boolean watching;
+    private final String language;
 
-    private final List<String> conditions;
+    private StoryWatchPacket(boolean watching, String language) {
+        this.watching = watching;
+        this.language = language == null ? "" : language;
+    }
 
-    public StoryWatchPacket(List<String> conditions) {
-        this.conditions = List.copyOf(conditions);
+    public static StoryWatchPacket start(String language) {
+        return new StoryWatchPacket(true, language);
+    }
+
+    public static StoryWatchPacket stop() {
+        return new StoryWatchPacket(false, "");
     }
 
     public static void encode(StoryWatchPacket packet, FriendlyByteBuf buffer) {
-        int count = Math.min(packet.conditions.size(), MAX_CONDITIONS);
-        buffer.writeVarInt(count);
-        for (int i = 0; i < count; i++) {
-            buffer.writeUtf(packet.conditions.get(i), MAX_CONDITION_LENGTH);
-        }
+        buffer.writeBoolean(packet.watching);
+        buffer.writeUtf(packet.language, 64);
     }
 
     public static StoryWatchPacket decode(FriendlyByteBuf buffer) {
-        int count = Math.min(buffer.readVarInt(), MAX_CONDITIONS);
-        List<String> conditions = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            conditions.add(buffer.readUtf(MAX_CONDITION_LENGTH));
-        }
-        return new StoryWatchPacket(conditions);
+        boolean watching = buffer.readBoolean();
+        String language = buffer.readUtf(64);
+        return new StoryWatchPacket(watching, language);
     }
 
     public static void handle(StoryWatchPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-        var context = contextSupplier.get();
+        NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
-            if (player != null) {
-                UnlockTracker.watch(player, packet.conditions);
+            if (player == null) {
+                return;
+            }
+            if (packet.watching) {
+                UnlockTracker.watch(player, packet.language);
+            } else {
+                UnlockTracker.unwatch(player);
             }
         });
         context.setPacketHandled(true);

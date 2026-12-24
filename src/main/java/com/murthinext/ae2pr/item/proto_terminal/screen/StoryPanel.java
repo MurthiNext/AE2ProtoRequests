@@ -432,6 +432,14 @@ final class StoryPanel {
             };
             return variable.name() + " " + operator + " " + variable.expected();
         }
+        if (condition instanceof Condition.Function function) {
+            String operator = switch (function.operator()) {
+                case "at_least" -> "≥";
+                case "at_most" -> "≤";
+                default -> "=";
+            };
+            return function.call().name() + " " + operator + " " + function.expected();
+        }
         if (condition instanceof Condition.Inventory inventory) {
             UnlockCondition unlock = UnlockCondition.parse(inventory.key());
             return Component.translatable(

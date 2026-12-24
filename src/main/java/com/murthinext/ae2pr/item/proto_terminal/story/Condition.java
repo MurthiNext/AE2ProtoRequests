@@ -1,8 +1,16 @@
 package com.murthinext.ae2pr.item.proto_terminal.story;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunction;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctionCall;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryValue;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -11,6 +19,10 @@ public sealed interface Condition {
     boolean matches(Runner runner, Predicate<String> inventory);
 
     default List<String> inventoryKeys() {
+        return List.of();
+    }
+
+    default List<StoryFunctionCall> serverFunctionCalls() {
         return List.of();
     }
 
@@ -42,6 +54,14 @@ public sealed interface Condition {
         }
 
         @Override
+        public List<StoryFunctionCall> serverFunctionCalls() {
+            return conditions.stream()
+                    .flatMap(condition -> condition.serverFunctionCalls().stream())
+                    .distinct()
+                    .toList();
+        }
+
+        @Override
         public void validate(Set<String> nodes, Runner runner) {
             conditions.forEach(condition -> condition.validate(nodes, runner));
         }
@@ -57,6 +77,11 @@ public sealed interface Condition {
         @Override
         public List<String> inventoryKeys() {
             return condition.inventoryKeys();
+        }
+
+        @Override
+        public List<StoryFunctionCall> serverFunctionCalls() {
+            return condition.serverFunctionCalls();
         }
 
         @Override
@@ -84,16 +109,7 @@ public sealed interface Condition {
 
         @Override
         public boolean matches(Runner runner, Predicate<String> inventory) {
-            Object value = runner.variable(name);
-            if (value instanceof Number actual && expected instanceof Number number) {
-                int compare = Double.compare(actual.doubleValue(), number.doubleValue());
-                return switch (operator) {
-                    case "at_least" -> compare >= 0;
-                    case "at_most" -> compare <= 0;
-                    default -> compare == 0;
-                };
-            }
-            return "equals".equals(operator) && expected.equals(value);
+            return compareValues(runner.variable(name), operator, expected);
         }
 
         @Override
@@ -103,6 +119,31 @@ public sealed interface Condition {
                     || (expected instanceof Number) != (value instanceof Number)
                     || (expected instanceof Boolean) != (value instanceof Boolean)) {
                 throw new IllegalArgumentException("Condition variable is undeclared or has mismatched type: " + name);
+            }
+        }
+    }
+
+    record Function(StoryFunctionCall call, String operator, Object expected) implements Condition {
+
+        @Override
+        public boolean matches(Runner runner, Predicate<String> inventory) {
+            return compareValues(runner.evaluateFunction(call), operator, expected);
+        }
+
+        @Override
+        public List<StoryFunctionCall> serverFunctionCalls() {
+            Optional<StoryFunction> fn = StoryFunctions.get(call.name());
+            return fn.isPresent() && fn.get().requiresServer() ? List.of(call) : List.of();
+        }
+
+        @Override
+        public void validate(Set<String> nodes, Runner runner) {
+            StoryFunction fn = StoryFunctions.get(call.name())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Condition references unregistered story function: " + call.name()));
+            if (!fn.acceptsArity(call.args().size())) {
+                throw new IllegalArgumentException("Condition function '" + call.name() + "' expects " + fn.arity()
+                        + " arguments, got " + call.args().size());
             }
         }
     }
@@ -120,6 +161,18 @@ public sealed interface Condition {
         }
     }
 
+    private static boolean compareValues(Object value, String operator, Object expected) {
+        if (value instanceof Number actual && expected instanceof Number number) {
+            int compare = Double.compare(actual.doubleValue(), number.doubleValue());
+            return switch (operator) {
+                case "at_least" -> compare >= 0;
+                case "at_most" -> compare <= 0;
+                default -> compare == 0;
+            };
+        }
+        return "equals".equals(operator) && expected.equals(value);
+    }
+
     static Condition parse(JsonElement element) {
         return parse(element, 0);
     }
@@ -135,7 +188,7 @@ public sealed interface Condition {
             return new Constant(element.getAsBoolean());
         }
         JsonObject json = element.getAsJsonObject();
-        long kinds = List.of("all", "any", "not", "completed", "variable", "item", "tag").stream()
+        long kinds = List.of("all", "any", "not", "completed", "variable", "function", "item", "tag").stream()
                 .filter(json::has)
                 .count();
         if (kinds != 1) {
@@ -143,7 +196,7 @@ public sealed interface Condition {
         }
         if (json.has("all") || json.has("any")) {
             boolean all = json.has("all");
-            var array = json.getAsJsonArray(all ? "all" : "any");
+            JsonArray array = json.getAsJsonArray(all ? "all" : "any");
             if (array.isEmpty() || array.size() > 32) {
                 throw new IllegalArgumentException("Condition group must contain 1-32 children");
             }
@@ -160,21 +213,10 @@ public sealed interface Condition {
             return new Completed(json.get("completed").getAsString());
         }
         if (json.has("variable")) {
-            List<String> operators = List.of("equals", "at_least", "at_most").stream()
-                    .filter(json::has)
-                    .toList();
-            if (operators.size() != 1) {
-                throw new IllegalArgumentException("Variable condition must specify equals, at_least or at_most");
-            }
-            String operator = operators.get(0);
-            var value = json.getAsJsonPrimitive(operator);
-            Object expected = value.isBoolean()
-                    ? value.getAsBoolean()
-                    : value.isNumber() ? value.getAsDouble() : value.getAsString();
-            if (!operator.equals("equals") && !(expected instanceof Number)) {
-                throw new IllegalArgumentException("Range conditions only support numeric variables");
-            }
-            return new Variable(json.get("variable").getAsString(), operator, expected);
+            return parseVariable(json);
+        }
+        if (json.has("function")) {
+            return parseFunction(json);
         }
         boolean tag = json.has("tag");
         String id = json.get(tag ? "tag" : "item").getAsString();
@@ -187,5 +229,44 @@ public sealed interface Condition {
             throw new IllegalArgumentException("Item condition key is too long");
         }
         return new Inventory(key);
+    }
+
+    private static Condition parseVariable(JsonObject json) {
+        String operator = parseOperator(json, "Variable");
+        Object expected = parseExpected(json, operator);
+        return new Variable(json.get("variable").getAsString(), operator, expected);
+    }
+
+    private static Condition parseFunction(JsonObject json) {
+        String operator = parseOperator(json, "Function");
+        Object expected = parseExpected(json, operator);
+        List<Object> args = new ArrayList<>();
+        if (json.has("args")) {
+            JsonArray rawArgs = json.getAsJsonArray("args");
+            for (JsonElement rawArg : rawArgs) {
+                args.add(StoryValue.fromJson(rawArg));
+            }
+        }
+        return new Function(new StoryFunctionCall(json.get("function").getAsString(), args), operator, expected);
+    }
+
+    private static String parseOperator(JsonObject json, String label) {
+        List<String> operators = List.of("equals", "at_least", "at_most").stream()
+                .filter(json::has)
+                .toList();
+        if (operators.size() != 1) {
+            throw new IllegalArgumentException(label + " condition must specify equals, at_least or at_most");
+        }
+        return operators.get(0);
+    }
+
+    private static Object parseExpected(JsonObject json, String operator) {
+        JsonPrimitive value = json.getAsJsonPrimitive(operator);
+        Object expected =
+                value.isBoolean() ? value.getAsBoolean() : value.isNumber() ? value.getAsDouble() : value.getAsString();
+        if (!operator.equals("equals") && !(expected instanceof Number)) {
+            throw new IllegalArgumentException("Range conditions only support numeric values");
+        }
+        return expected;
     }
 }

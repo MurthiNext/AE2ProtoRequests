@@ -17,4 +17,6 @@ hs_err_pid*
 .factorypath
 .project
 
+# temp, maybe i'll remove after released
 /src/main/resources/assets/ae2pr/story/zh_cn/
+docs/

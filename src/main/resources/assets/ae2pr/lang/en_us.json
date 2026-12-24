@@ -109,6 +109,7 @@
     "config.jade.plugin_ae2pr.multiblock": "Multiblock",
     "death.attack.ae2pr.collapse": "%1$s was swallowed by collapsing space",
     "death.attack.ae2pr.collapse.player": "%1$s was swallowed by collapsing space while fighting %2$s",
+    "disconnect.ae2pr.story_mismatch": "Story pack content does not match the server (server: %1$s, client: %2$s). Ensure client and server share the exact same mod version and story data/resource packs.",
     "effect.ae2pr.echo": "Echo",
     "effect.ae2pr.screen_corruption": "Data Corruption",
     "fluid_type.ae2.ae": "AE",
