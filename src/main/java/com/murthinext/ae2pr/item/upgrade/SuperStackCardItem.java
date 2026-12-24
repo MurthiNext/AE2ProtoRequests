@@ -22,7 +22,7 @@ public class SuperStackCardItem extends UpgradeCardItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.ae2pr.super_stack_card.desc", AmountText.exact(Integer.MAX_VALUE)));
         super.appendHoverText(stack, level, lines, flag);
-        if (!ServerConfig.BALANCE.enableSuperStackCard.get()) {
+        if (!ServerConfig.ENABLE_SUPER_STACK_CARD.get()) {
             lines.add(Component.translatable("tooltip.ae2pr.item_disabled").withStyle(ChatFormatting.RED));
         }
     }

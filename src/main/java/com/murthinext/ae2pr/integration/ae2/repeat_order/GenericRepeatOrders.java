@@ -264,7 +264,7 @@ public final class GenericRepeatOrders {
 
     private static void retryOrFail(GenericRepeatOrder order, FailureReason reason) {
         order.recalc = null;
-        if (++order.retryCount > ServerConfig.REPEAT_ORDER.retryCount.get()) {
+        if (++order.retryCount > ServerConfig.REPEAT_ORDER_RETRY_COUNT.get()) {
             ae2pr.LOGGER.info(
                     "Generic repeat order failed: {}x{} after {} retries (reason: {})",
                     order.amountPerRound,
@@ -283,7 +283,7 @@ public final class GenericRepeatOrders {
                     reason);
             return;
         }
-        order.retryCooldownTicks = ServerConfig.REPEAT_ORDER.retryIntervalTicks.get();
+        order.retryCooldownTicks = ServerConfig.REPEAT_ORDER_RETRY_INTERVAL_TICKS.get();
         order.state = RepeatOrderState.RETRY_WAIT;
     }
 

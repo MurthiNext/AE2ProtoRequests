@@ -24,7 +24,7 @@ public abstract class SculkShriekerBlockEntityMixin {
         if (!level.getBlockState(above).is(ModBlocks.FLAWED_BUDDING_SCULK_CRYSTAL.get())) {
             return;
         }
-        if (ServerConfig.SCULK.shriekerRequiresCanSummon.get()
+        if (ServerConfig.SHRIEKER_REQUIRES_CAN_SUMMON.get()
                 && !shrieker.getBlockState().getValue(SculkShriekerBlock.CAN_SUMMON)) {
             return;
         }

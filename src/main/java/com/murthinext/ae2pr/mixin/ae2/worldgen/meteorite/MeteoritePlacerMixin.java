@@ -60,22 +60,22 @@ public abstract class MeteoritePlacerMixin {
 
     @ModifyConstant(method = "placeMeteoriteSkyStone", constant = @Constant(intValue = 8))
     private int ae2pr$expandMeteoriteBody(int original) {
-        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(8, ae2pr$bodyBound()) : original;
+        return ServerConfig.ENABLE_SPECIAL_METEORITE.get() ? Math.max(8, ae2pr$bodyBound()) : original;
     }
 
     @ModifyConstant(method = "placeCrater", constant = @Constant(intValue = 5))
     private int ae2pr$deepenCraterLoop(int original) {
-        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(5, ae2pr$bodyBound()) : original;
+        return ServerConfig.ENABLE_SPECIAL_METEORITE.get() ? Math.max(5, ae2pr$bodyBound()) : original;
     }
 
     @ModifyConstant(method = "placeCraterLake", constant = @Constant(intValue = 5))
     private int ae2pr$deepenCraterLakeLoop(int original) {
-        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(5, ae2pr$bodyBound()) : original;
+        return ServerConfig.ENABLE_SPECIAL_METEORITE.get() ? Math.max(5, ae2pr$bodyBound()) : original;
     }
 
     @ModifyConstant(method = "decay", constant = @Constant(intValue = 9))
     private int ae2pr$deepenDecayLoop(int original) {
-        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? Math.max(9, ae2pr$bodyBound()) : original;
+        return ServerConfig.ENABLE_SPECIAL_METEORITE.get() ? Math.max(9, ae2pr$bodyBound()) : original;
     }
 
     @WrapOperation(
@@ -93,7 +93,7 @@ public abstract class MeteoritePlacerMixin {
             BlockPos pos,
             BlockState skyStone,
             Operation<Boolean> original) {
-        if (!ServerConfig.CHANGE.enableSpecialMeteorite.get()) {
+        if (!ServerConfig.ENABLE_SPECIAL_METEORITE.get()) {
             return original.call(putter, level, pos, skyStone);
         }
         ae2pr$oreCredit += ORE_FRACTION;

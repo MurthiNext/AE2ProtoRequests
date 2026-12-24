@@ -36,13 +36,13 @@ import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfac
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePart;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
 import com.murthinext.ae2pr.effect.ItemEffect;
+import com.murthinext.ae2pr.integration.ae2.item_feat.FluixPearlHandler;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
-import com.murthinext.ae2pr.integration.ae2.item_feat.FluixPearlHandler;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
@@ -50,6 +50,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -86,10 +87,8 @@ public class ae2pr {
         ModBlocks.installStructureHooks();
         ModRegistries.registerAll(modEventBus);
 
-        context.registerConfig(
-                net.minecraftforge.fml.config.ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
-        context.registerConfig(
-                net.minecraftforge.fml.config.ModConfig.Type.CLIENT, ClientConfig.SPEC, ClientConfig.FILE_NAME);
+        context.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
+        context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, ClientConfig.FILE_NAME);
 
         // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期
         ClientHooks.run(() -> () -> {

@@ -42,7 +42,7 @@ final class MuzzleLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
             float ageInTicks,
             float netHeadYaw,
             float headPitch) {
-        if (!ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             return;
         }
         if (player.getMainHandItem().getItem() instanceof MatterCannonItem) {

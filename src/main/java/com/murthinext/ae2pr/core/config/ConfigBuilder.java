@@ -2,7 +2,6 @@ package com.murthinext.ae2pr.core.config;
 
 import com.murthinext.ae2pr.ae2pr;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -24,39 +23,27 @@ final class ConfigBuilder {
         this.fallbackWarning = fallbackWarning;
     }
 
-    <T> T section(String path, Supplier<T> factory) {
-        builder.push(path);
-        try {
-            return factory.get();
-        } finally {
-            builder.pop();
-        }
-    }
-
-    ConfigEntry<Boolean> bool(String path, boolean defaultValue, String... comment) {
+    Supplier<Boolean> bool(String path, boolean defaultValue, String... comment) {
         return wrap(comment(comment).define(path, defaultValue));
     }
 
-    ConfigEntry<Integer> intRange(String path, int defaultValue, int min, int max, String... comment) {
+    Supplier<Integer> range(String path, int defaultValue, int min, int max, String... comment) {
         return wrap(comment(comment).defineInRange(path, defaultValue, min, max));
     }
 
-    ConfigEntry<Long> longRange(String path, long defaultValue, long min, long max, String... comment) {
+    Supplier<Long> range(String path, long defaultValue, long min, long max, String... comment) {
         return wrap(comment(comment).defineInRange(path, defaultValue, min, max));
     }
 
-    ConfigEntry<Double> doubleRange(String path, double defaultValue, double min, double max, String... comment) {
+    Supplier<Double> range(String path, double defaultValue, double min, double max, String... comment) {
         return wrap(comment(comment).defineInRange(path, defaultValue, min, max));
     }
 
-    ConfigEntry<List<String>> stringList(
+    Supplier<List<String>> stringList(
             String path, List<String> defaultValue, Predicate<Object> validator, String... comment) {
         ForgeConfigSpec.ConfigValue<List<? extends String>> value =
                 comment(comment).defineListAllowEmpty(path, defaultValue, validator);
-        return new ConfigEntry<>(() -> read(value).stream()
-                .filter(Objects::nonNull)
-                .map(String.class::cast)
-                .toList());
+        return () -> List.copyOf(read(value));
     }
 
     ForgeConfigSpec build() {
@@ -69,8 +56,8 @@ final class ConfigBuilder {
         return comment.length == 0 ? builder : builder.comment(comment);
     }
 
-    private <T> ConfigEntry<T> wrap(ForgeConfigSpec.ConfigValue<T> value) {
-        return new ConfigEntry<>(() -> read(value));
+    private <T> Supplier<T> wrap(ForgeConfigSpec.ConfigValue<T> value) {
+        return () -> read(value);
     }
 
     // 配置未加载时回退到默认值（如客户端进服同步前）

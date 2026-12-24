@@ -32,16 +32,17 @@ public abstract class MatterCannonItemMixin {
             Player player,
             InteractionHand hand,
             CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir) {
-        if (ServerConfig.CHANGE.enableBetterMatterCannon.get()
+        if (ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()
                 && cir.getReturnValue().getResult() == InteractionResult.SUCCESS) {
-            cir.setReturnValue(InteractionResultHolder.consume(cir.getReturnValue().getObject()));
+            cir.setReturnValue(
+                    InteractionResultHolder.consume(cir.getReturnValue().getObject()));
         }
     }
 
     @Inject(method = "fireCannon", at = @At("HEAD"), remap = false)
     private void ae2pr$beginShot(
             Level level, ItemStack stack, Player player, LookDirection dir, CallbackInfoReturnable<Boolean> cir) {
-        if (!level.isClientSide() && ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (!level.isClientSide() && ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             BetterMatterCannon.beginShot(player, stack);
         }
     }
@@ -75,7 +76,7 @@ public abstract class MatterCannonItemMixin {
             @Local(argsOnly = true) Player shooter,
             @Local(argsOnly = true, ordinal = 2) Vec3 direction,
             @Local HitResult hit) {
-        if (!ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             original.call(appEng, except, x, y, z, range, level, packet);
             return;
         }

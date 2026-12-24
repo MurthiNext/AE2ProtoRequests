@@ -28,7 +28,7 @@ public final class CollapseEvents {
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!ServerConfig.COLLAPSE.enableCollapse.get() || event.isCanceled()) {
+        if (!ServerConfig.ENABLE_COLLAPSE.get() || event.isCanceled()) {
             return;
         }
         var player = event.getPlayer();

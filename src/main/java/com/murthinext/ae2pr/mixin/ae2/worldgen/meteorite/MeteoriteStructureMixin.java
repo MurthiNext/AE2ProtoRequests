@@ -12,11 +12,11 @@ public abstract class MeteoriteStructureMixin {
 
     @ModifyConstant(method = "generatePieces", constant = @Constant(floatValue = 6.0F))
     private static float ae2pr$enlargeRadiusRange(float original) {
-        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? 8.0F : original;
+        return ServerConfig.ENABLE_SPECIAL_METEORITE.get() ? 8.0F : original;
     }
 
     @ModifyConstant(method = "generatePieces", constant = @Constant(floatValue = 2.0F, ordinal = 0))
     private static float ae2pr$raiseRadiusBase(float original) {
-        return ServerConfig.CHANGE.enableSpecialMeteorite.get() ? 8.0F : original;
+        return ServerConfig.ENABLE_SPECIAL_METEORITE.get() ? 8.0F : original;
     }
 }

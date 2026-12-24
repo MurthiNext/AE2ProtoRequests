@@ -17,15 +17,15 @@ public final class RequesterPlatform {
 
     // 单个请求器可标记的物品数量上限（可配置）
     public static int getRequestLimit() {
-        return ServerConfig.REDSTONE_REQUESTER.slots.get();
+        return ServerConfig.REDSTONE_REQUESTER_SLOTS.get();
     }
 
     public static double getIdleEnergy() {
-        return ServerConfig.REDSTONE_REQUESTER.idleEnergy.get();
+        return ServerConfig.REDSTONE_REQUESTER_IDLE_ENERGY.get();
     }
 
     public static boolean requireChannel() {
-        return ServerConfig.REDSTONE_REQUESTER.requireChannel.get();
+        return ServerConfig.REDSTONE_REQUESTER_REQUIRE_CHANNEL.get();
     }
 
     public static void sendRequestState(long requesterId, int requestIndex, boolean state) {

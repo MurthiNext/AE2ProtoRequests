@@ -140,7 +140,7 @@ public abstract class CraftAmountScreenMixin extends AEBaseScreen<CraftAmountMen
         if (rounds < 1) {
             return;
         }
-        rounds = Math.min(rounds, ServerConfig.REPEAT_ORDER.maxRounds.get());
+        rounds = Math.min(rounds, ServerConfig.REPEAT_ORDER_MAX_ROUNDS.get());
         this.ae2pr$rounds = rounds;
         this.ae2pr$syncRounds();
         this.ae2pr$updateButtonMessage();

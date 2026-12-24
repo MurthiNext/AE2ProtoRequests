@@ -23,7 +23,7 @@ public abstract class ItemInHandRendererMixin {
 
     @Inject(method = "itemUsed", at = @At("HEAD"), cancellable = true)
     private void ae2pr$skipMatterCannonItemUsed(InteractionHand hand, CallbackInfo ci) {
-        if (!ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             return;
         }
         ItemStack stack = hand == InteractionHand.MAIN_HAND ? this.mainHandItem : this.offHandItem;

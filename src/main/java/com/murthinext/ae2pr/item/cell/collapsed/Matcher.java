@@ -37,7 +37,7 @@ final class Matcher {
     }
 
     private static void refresh() {
-        List<String> raw = ServerConfig.COLLAPSE.extraEnableCollapse.get();
+        List<String> raw = ServerConfig.EXTRA_ENABLE_COLLAPSE.get();
         if (raw.equals(cachedRaw)) {
             return;
         }

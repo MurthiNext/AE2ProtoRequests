@@ -24,7 +24,7 @@ public abstract class UpgradeCardItemMixin {
                             remap = false))
     private List<Component> ae2pr$collapseSupportedBy(
             List<Component> original, @Local(argsOnly = true) List<Component> lines) {
-        if (ClientConfig.TOOLTIP.upgradeCardShiftForSupported.get() && !original.isEmpty() && !Screen.hasShiftDown()) {
+        if (ClientConfig.UPGRADE_CARD_SHIFT_FOR_SUPPORTED.get() && !original.isEmpty() && !Screen.hasShiftDown()) {
             lines.add(Component.translatable("tooltip.ae2pr.upgrade_card.shift_for_supported"));
             return List.of();
         }

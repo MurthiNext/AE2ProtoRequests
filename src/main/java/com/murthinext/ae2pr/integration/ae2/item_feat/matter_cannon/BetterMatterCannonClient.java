@@ -150,7 +150,7 @@ public final class BetterMatterCannonClient {
         if (event.phase != TickEvent.Phase.START || pendingPitchKick <= 0.01F) {
             return;
         }
-        if (!ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             pendingPitchKick = 0.0F;
             return;
         }
@@ -168,7 +168,7 @@ public final class BetterMatterCannonClient {
 
     @SubscribeEvent
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (cameraRecoilElapsed >= CAMERA_RECOIL_DURATION || !ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (cameraRecoilElapsed >= CAMERA_RECOIL_DURATION || !ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             return;
         }
         float norm =
@@ -181,7 +181,7 @@ public final class BetterMatterCannonClient {
 
     @SubscribeEvent
     public static void onRenderHand(RenderHandEvent event) {
-        if (!ServerConfig.CHANGE.enableBetterMatterCannon.get()) {
+        if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

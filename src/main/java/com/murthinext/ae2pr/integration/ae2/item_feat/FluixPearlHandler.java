@@ -54,7 +54,7 @@ public final class FluixPearlHandler {
     private FluixPearlHandler() {}
 
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (!ServerConfig.CHANGE.enableUsableFluixPearl.get()) {
+        if (!ServerConfig.ENABLE_USABLE_FLUIX_PEARL.get()) {
             return;
         }
         ItemStack stack = event.getItemStack();
