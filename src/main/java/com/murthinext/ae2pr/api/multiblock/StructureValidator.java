@@ -1,9 +1,7 @@
 package com.murthinext.ae2pr.api.multiblock;
 
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,7 +18,7 @@ public final class StructureValidator {
     private final MultiblockPattern pattern;
     private final Map<BlockPos, Snapshot> blocks = new HashMap<>();
     private final Map<BlockPos, BlockEntity> blockEntities = new HashMap<>();
-    private final List<BlockPos> externalParts = new ArrayList<>();
+    private boolean hasExternalParts;
 
     @Nullable
     private StructureResult lastFormed;
@@ -115,28 +113,30 @@ public final class StructureValidator {
         lastUp = null;
         blocks.clear();
         blockEntities.clear();
-        externalParts.clear();
+        hasExternalParts = false;
     }
 
-    private void capture(
-            Level level, BlockPos controllerPos, Direction front, Direction up, StructureResult result) {
+    private void capture(Level level, BlockPos controllerPos, Direction front, Direction up, StructureResult result) {
         blocks.clear();
         blockEntities.clear();
-        externalParts.clear();
+        hasExternalParts = false;
         for (BlockPos pos : result.cells()) {
-            blocks.put(pos, Snapshot.of(level.getBlockState(pos)));
+            BlockState state = level.getBlockState(pos);
+            blocks.put(pos, Snapshot.of(state));
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity != null) {
                 blockEntities.put(pos, blockEntity);
-                if (!(blockEntity instanceof MachinePart) && StructureHooks.adaptExternalPart(blockEntity) != null) {
-                    externalParts.add(pos);
+                if (!hasExternalParts
+                        && !(blockEntity instanceof MachinePart)
+                        && StructureHooks.matchesExternalPart(level, pos, state)) {
+                    hasExternalParts = true;
                 }
             }
         }
         // 管道等依赖外部邻居连接的谓词需要连带监听邻格快照
         if (pattern.hasNeighborWatched()) {
-            for (BlockPos cellPos : pattern.neighborWatchedCells(
-                    controllerPos, front, up, result.mirror(), result.repeatSlices())) {
+            for (BlockPos cellPos :
+                    pattern.neighborWatchedCells(controllerPos, front, up, result.mirror(), result.repeatSlices())) {
                 for (Direction dir : Direction.values()) {
                     BlockPos neighbor = cellPos.relative(dir);
                     blocks.computeIfAbsent(neighbor, key -> Snapshot.of(level.getBlockState(key)));
@@ -146,7 +146,7 @@ public final class StructureValidator {
     }
 
     private boolean verified(Level level) {
-        if (!externalParts.isEmpty() && !StructureHooks.externalPartsEnabled()) {
+        if (hasExternalParts && !StructureHooks.externalPartsEnabled()) {
             return false;
         }
         for (Map.Entry<BlockPos, Snapshot> entry : blocks.entrySet()) {

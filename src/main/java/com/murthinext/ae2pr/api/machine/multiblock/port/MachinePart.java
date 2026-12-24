@@ -4,6 +4,7 @@ import appeng.api.stacks.AEKey;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +34,8 @@ public interface MachinePart {
 
     boolean isRecipeIsolated();
 
+    default void detach() {}
+
     interface ItemPart {
 
         BlockPos getPartPos();
@@ -44,6 +47,19 @@ public interface MachinePart {
         boolean isOutput();
 
         boolean isRecipeIsolated();
+
+        default boolean respectsMaxStackSize() {
+            return false;
+        }
+
+        default int slotLimit(int slot, ItemStack stack) {
+            int limit = storage().getSlotLimit(slot);
+            return respectsMaxStackSize() ? Math.min(limit, stack.getMaxStackSize()) : limit;
+        }
+
+        default void beginBatch() {}
+
+        default void endBatch(boolean changed) {}
 
         default long contentRevision() {
             return 0L;
@@ -65,6 +81,8 @@ public interface MachinePart {
         boolean isRecipeIsolated();
 
         void markChanged();
+
+        default void beginBatch() {}
 
         default long contentRevision() {
             return 0L;

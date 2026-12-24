@@ -38,7 +38,7 @@ public final class PartInventory {
     public PartInventory(List<MachinePart.ItemPart> buses, List<MachinePart.FluidPart> hatches) {
         for (MachinePart.ItemPart bus : buses) {
             for (int slot = 0; slot < bus.slotCount(); slot++) {
-                items.add(new ItemSlot(bus.storage(), slot));
+                items.add(new ItemSlot(bus, bus.storage(), slot));
             }
         }
         for (MachinePart.FluidPart hatch : hatches) {
@@ -95,27 +95,54 @@ public final class PartInventory {
             return true;
         }
 
-        for (int j = 0; j < itemSlots.size(); j++) {
-            int deduct = itemDeduct[j];
-            if (deduct > 0) {
-                ItemSlotRef ref = itemSlots.get(j);
-                int left = ref.stack.getCount() - deduct;
-                ref.storage.setStackInSlot(ref.index, left > 0 ? ref.stack.copyWithCount(left) : ItemStack.EMPTY);
+        List<MachinePart.ItemPart> buses = group.buses();
+        if (!itemSlots.isEmpty()) {
+            boolean[] touchedBuses = new boolean[buses.size()];
+            for (MachinePart.ItemPart bus : buses) {
+                bus.beginBatch();
+            }
+            try {
+                for (int j = 0; j < itemSlots.size(); j++) {
+                    int deduct = itemDeduct[j];
+                    if (deduct > 0) {
+                        ItemSlotRef ref = itemSlots.get(j);
+                        int left = ref.stack.getCount() - deduct;
+                        ref.storage.setStackInSlot(
+                                ref.index, left > 0 ? ref.stack.copyWithCount(left) : ItemStack.EMPTY);
+                        touchedBuses[ref.busIndex] = true;
+                    }
+                }
+            } finally {
+                for (int i = 0; i < buses.size(); i++) {
+                    buses.get(i).endBatch(touchedBuses[i]);
+                }
             }
         }
-        for (int j = 0; j < fluidSlots.size(); j++) {
-            int deduct = fluidDeduct[j];
-            if (deduct > 0) {
-                TankSlotRef ref = fluidSlots.get(j);
-                int left = ref.stack.getAmount() - deduct;
-                if (left > 0) {
-                    FluidStack updated = ref.stack.copy();
-                    updated.setAmount(left);
-                    ref.tank.setFluid(updated);
-                } else {
-                    ref.tank.setFluid(FluidStack.EMPTY);
+        List<MachinePart.FluidPart> hatches = group.hatches();
+        if (!fluidSlots.isEmpty()) {
+            boolean[] touchedHatches = new boolean[hatches.size()];
+            for (MachinePart.FluidPart hatch : hatches) {
+                hatch.beginBatch();
+            }
+            for (int j = 0; j < fluidSlots.size(); j++) {
+                int deduct = fluidDeduct[j];
+                if (deduct > 0) {
+                    TankSlotRef ref = fluidSlots.get(j);
+                    int left = ref.stack.getAmount() - deduct;
+                    if (left > 0) {
+                        FluidStack updated = ref.stack.copy();
+                        updated.setAmount(left);
+                        ref.tank.setFluid(updated);
+                    } else {
+                        ref.tank.setFluid(FluidStack.EMPTY);
+                    }
+                    touchedHatches[ref.hatchIndex] = true;
                 }
-                ref.hatch.markChanged();
+            }
+            for (int i = 0; i < hatches.size(); i++) {
+                if (touchedHatches[i]) {
+                    hatches.get(i).markChanged();
+                }
             }
         }
         return true;
@@ -478,8 +505,7 @@ public final class PartInventory {
     }
 
     @Nullable
-    private static int[] planDisjointItemDeduction(
-            List<ItemInput> inputs, List<ItemSlotRef> slots, int parallel) {
+    private static int[] planDisjointItemDeduction(List<ItemInput> inputs, List<ItemSlotRef> slots, int parallel) {
         int slotCount = slots.size();
         int[] deduct = new int[slotCount];
         if (inputs.isEmpty()) {
@@ -518,8 +544,7 @@ public final class PartInventory {
     }
 
     @Nullable
-    private static int[] planDisjointFluidDeduction(
-            List<FluidInput> inputs, List<TankSlotRef> slots, int parallel) {
+    private static int[] planDisjointFluidDeduction(List<FluidInput> inputs, List<TankSlotRef> slots, int parallel) {
         int slotCount = slots.size();
         int[] deduct = new int[slotCount];
         if (inputs.isEmpty()) {
@@ -562,13 +587,14 @@ public final class PartInventory {
             return List.of();
         }
         List<ItemSlotRef> refs = new ArrayList<>();
-        for (MachinePart.ItemPart bus : buses) {
+        for (int busIndex = 0; busIndex < buses.size(); busIndex++) {
+            MachinePart.ItemPart bus = buses.get(busIndex);
             IItemHandlerModifiable storage = bus.storage();
             int slots = bus.slotCount();
             for (int slot = 0; slot < slots; slot++) {
                 ItemStack stack = storage.getStackInSlot(slot);
                 if (!stack.isEmpty()) {
-                    refs.add(new ItemSlotRef(storage, slot, stack));
+                    refs.add(new ItemSlotRef(busIndex, storage, slot, stack));
                 }
             }
         }
@@ -580,13 +606,14 @@ public final class PartInventory {
             return List.of();
         }
         List<TankSlotRef> refs = new ArrayList<>();
-        for (MachinePart.FluidPart hatch : hatches) {
+        for (int hatchIndex = 0; hatchIndex < hatches.size(); hatchIndex++) {
+            MachinePart.FluidPart hatch = hatches.get(hatchIndex);
             int tanks = hatch.tankCount();
             for (int index = 0; index < tanks; index++) {
                 FluidTank tank = hatch.tank(index);
                 FluidStack stack = tank.getFluid();
                 if (!stack.isEmpty()) {
-                    refs.add(new TankSlotRef(hatch, tank, stack));
+                    refs.add(new TankSlotRef(hatchIndex, tank, stack));
                 }
             }
         }
@@ -681,7 +708,10 @@ public final class PartInventory {
                     if (sameItem ? !ItemStack.isSameItemSameTags(slot.stack, stack) : !slot.stack.isEmpty()) {
                         continue;
                     }
-                    int capacity = slot.storage.getSlotLimit(slot.index);
+                    if (!slot.storage.isItemValid(slot.index, stack)) {
+                        continue;
+                    }
+                    int capacity = slot.bus.slotLimit(slot.index, stack);
                     int moved = (int) Math.min(remaining, Math.max(0, capacity - slot.stack.getCount()));
                     if (moved > 0) {
                         slot.stack = stack.copyWithCount(slot.stack.getCount() + moved);
@@ -705,6 +735,9 @@ public final class PartInventory {
                     if (sameFluid ? !slot.stack.isFluidEqual(stack) : !slot.stack.isEmpty()) {
                         continue;
                     }
+                    if (!slot.tank.isFluidValid(stack)) {
+                        continue;
+                    }
                     int moved =
                             (int) Math.min(remaining, Math.max(0, slot.tank.getCapacity() - slot.stack.getAmount()));
                     if (moved > 0) {
@@ -724,15 +757,51 @@ public final class PartInventory {
     }
 
     public void commit() {
+        List<MachinePart.ItemPart> dirtyBuses = null;
         for (ItemSlot slot : items) {
             if (slot.dirty) {
-                slot.storage.setStackInSlot(slot.index, slot.stack);
+                if (dirtyBuses == null) {
+                    dirtyBuses = new ArrayList<>();
+                }
+                if (!dirtyBuses.contains(slot.bus)) {
+                    dirtyBuses.add(slot.bus);
+                    slot.bus.beginBatch();
+                }
+            }
+        }
+        try {
+            for (ItemSlot slot : items) {
+                if (slot.dirty) {
+                    slot.storage.setStackInSlot(slot.index, slot.stack);
+                }
+            }
+        } finally {
+            if (dirtyBuses != null) {
+                for (MachinePart.ItemPart bus : dirtyBuses) {
+                    bus.endBatch(true);
+                }
+            }
+        }
+        List<MachinePart.FluidPart> dirtyHatches = null;
+        for (TankSlot slot : fluids) {
+            if (slot.dirty) {
+                if (dirtyHatches == null) {
+                    dirtyHatches = new ArrayList<>();
+                }
+                if (!dirtyHatches.contains(slot.hatch)) {
+                    dirtyHatches.add(slot.hatch);
+                    slot.hatch.beginBatch();
+                }
             }
         }
         for (TankSlot slot : fluids) {
             if (slot.dirty) {
                 slot.tank.setFluid(slot.stack);
-                slot.hatch.markChanged();
+            }
+        }
+        if (dirtyHatches != null) {
+            for (MachinePart.FluidPart hatch : dirtyHatches) {
+                hatch.markChanged();
             }
         }
     }
@@ -832,20 +901,23 @@ public final class PartInventory {
         }
     }
 
-    private record InputSlot<S>(S stack, long amount, @Nullable LongConsumer extract) {}
+    private record InputSlot<S>(
+            S stack, long amount, @Nullable LongConsumer extract) {}
 
-    private record ItemSlotRef(IItemHandlerModifiable storage, int index, ItemStack stack) {}
+    private record ItemSlotRef(int busIndex, IItemHandlerModifiable storage, int index, ItemStack stack) {}
 
-    private record TankSlotRef(MachinePart.FluidPart hatch, FluidTank tank, FluidStack stack) {}
+    private record TankSlotRef(int hatchIndex, FluidTank tank, FluidStack stack) {}
 
     private static final class ItemSlot {
 
+        private final MachinePart.ItemPart bus;
         private final IItemHandlerModifiable storage;
         private final int index;
         private ItemStack stack;
         private boolean dirty;
 
-        private ItemSlot(IItemHandlerModifiable storage, int index) {
+        private ItemSlot(MachinePart.ItemPart bus, IItemHandlerModifiable storage, int index) {
+            this.bus = bus;
             this.storage = storage;
             this.index = index;
             this.stack = storage.getStackInSlot(index).copy();

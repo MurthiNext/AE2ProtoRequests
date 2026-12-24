@@ -11,6 +11,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.Nullable;
 
 final class OutputAllocator {
 
@@ -41,11 +42,20 @@ final class OutputAllocator {
         List<ItemStack> merged = mergeItems(produced);
         boolean[] touched = new boolean[outputBuses.size()];
         List<ItemStack> leftovers;
-        if (merged.size() == 1) {
-            ItemStack remaining = insertSingleItem(outputBuses, merged.get(0), touched);
-            leftovers = remaining.isEmpty() ? List.of() : List.of(remaining);
-        } else {
-            leftovers = insertMultipleItems(outputBuses, merged, touched);
+        for (MachinePart.ItemPart bus : outputBuses) {
+            bus.beginBatch();
+        }
+        try {
+            if (merged.size() == 1) {
+                ItemStack remaining = insertSingleItem(outputBuses, merged.get(0), touched);
+                leftovers = remaining.isEmpty() ? List.of() : List.of(remaining);
+            } else {
+                leftovers = insertMultipleItems(outputBuses, merged, touched);
+            }
+        } finally {
+            for (int i = 0; i < outputBuses.size(); i++) {
+                outputBuses.get(i).endBatch(touched[i]);
+            }
         }
         for (int i = 0; i < outputBuses.size(); i++) {
             if (touched[i]) {
@@ -79,8 +89,7 @@ final class OutputAllocator {
         return leftovers;
     }
 
-    private static int maxItemParallel(
-            List<MachinePart.ItemPart> outputBuses, List<ItemOutput> outputs, int maximum) {
+    private static int maxItemParallel(List<MachinePart.ItemPart> outputBuses, List<ItemOutput> outputs, int maximum) {
         if (outputs.isEmpty()) {
             return maximum;
         }
@@ -131,17 +140,23 @@ final class OutputAllocator {
 
         long[] sameSpace = new long[kindCount];
         long[] kindEmpty = new long[kindCount];
+        int[] kindMaxStack = new int[kindCount];
+        for (int k = 0; k < kindCount; k++) {
+            kindMaxStack[k] = kinds.get(k).getMaxStackSize();
+        }
         int totalSlots = 0;
         for (MachinePart.ItemPart bus : outputBuses) {
             totalSlots += bus.slotCount();
         }
         int[] emptyLimits = new int[totalSlots];
         boolean[][] emptyAccepts = null;
+        boolean[] emptyRespectsStack = null;
         boolean[] slotMask = new boolean[kindCount];
         int emptyCount = 0;
         long totalEmpty = 0;
         for (MachinePart.ItemPart bus : outputBuses) {
             IItemHandlerModifiable storage = bus.storage();
+            boolean respectsStackLimit = bus.respectsMaxStackSize();
             int slots = bus.slotCount();
             for (int slot = 0; slot < slots; slot++) {
                 ItemStack existing = storage.getStackInSlot(slot);
@@ -151,11 +166,20 @@ final class OutputAllocator {
                         continue;
                     }
                     int accepted = 0;
+                    int maxCap = 0;
+                    boolean limitedForSlot = false;
                     for (int k = 0; k < kindCount; k++) {
-                        boolean valid = storage.isItemValid(slot, kinds.get(k));
+                        int capK = respectsStackLimit ? Math.min(limit, kindMaxStack[k]) : limit;
+                        boolean valid = capK > 0 && storage.isItemValid(slot, kinds.get(k));
                         slotMask[k] = valid;
                         if (valid) {
                             accepted++;
+                            if (capK > maxCap) {
+                                maxCap = capK;
+                            }
+                            if (capK < limit) {
+                                limitedForSlot = true;
+                            }
                         }
                     }
                     if (accepted == 0) {
@@ -168,17 +192,25 @@ final class OutputAllocator {
                         }
                         emptyAccepts[emptyCount] = Arrays.copyOf(slotMask, kindCount);
                     }
+                    if (limitedForSlot) {
+                        if (emptyRespectsStack == null) {
+                            emptyRespectsStack = new boolean[totalSlots];
+                        }
+                        emptyRespectsStack[emptyCount] = true;
+                    }
                     for (int k = 0; k < kindCount; k++) {
                         if (slotMask[k]) {
-                            kindEmpty[k] = satAdd(kindEmpty[k], limit);
+                            int capK = respectsStackLimit ? Math.min(limit, kindMaxStack[k]) : limit;
+                            kindEmpty[k] = satAdd(kindEmpty[k], capK);
                         }
                     }
                     emptyCount++;
-                    totalEmpty = satAdd(totalEmpty, limit);
+                    totalEmpty = satAdd(totalEmpty, maxCap);
                 } else {
                     int matched = findSameItem(kinds, kindCount, existing);
-                    if (matched >= 0) {
-                        int space = limit - existing.getCount();
+                    if (matched >= 0 && storage.isItemValid(slot, kinds.get(matched))) {
+                        int effectiveLimit = respectsStackLimit ? Math.min(limit, kindMaxStack[matched]) : limit;
+                        int space = effectiveLimit - existing.getCount();
                         if (space > 0) {
                             sameSpace[matched] = satAdd(sameSpace[matched], space);
                         }
@@ -186,9 +218,19 @@ final class OutputAllocator {
                 }
             }
         }
-        if (emptyAccepts != null) {
+        if (emptyAccepts != null || emptyRespectsStack != null) {
             return searchFilteredPackableParallel(
-                    perParallel, sameSpace, kindEmpty, kindCount, emptyLimits, emptyAccepts, emptyCount, totalEmpty, maximum);
+                    perParallel,
+                    sameSpace,
+                    kindEmpty,
+                    kindCount,
+                    emptyLimits,
+                    emptyAccepts,
+                    emptyRespectsStack,
+                    kindMaxStack,
+                    emptyCount,
+                    totalEmpty,
+                    maximum);
         }
         return searchPackableParallel(perParallel, sameSpace, kindCount, emptyLimits, emptyCount, totalEmpty, maximum);
     }
@@ -308,6 +350,8 @@ final class OutputAllocator {
                     kindCount,
                     emptyCapacities,
                     emptyAccepts,
+                    null,
+                    null,
                     emptyCount,
                     totalEmpty,
                     maximum);
@@ -403,7 +447,9 @@ final class OutputAllocator {
             long[] kindEmpty,
             int kindCount,
             int[] emptyCaps,
-            boolean[][] emptyAccepts,
+            @Nullable boolean[][] emptyAccepts,
+            @Nullable boolean[] emptyRespectsStack,
+            @Nullable int[] kindMaxStack,
             int emptyCount,
             long totalEmpty,
             int maximum) {
@@ -426,7 +472,8 @@ final class OutputAllocator {
         long[] slotKeys = new long[emptyCount];
         for (int i = 0; i < emptyCount; i++) {
             slotOrder[i] = i;
-            slotKeys[i] = emptyCaps[i];
+            boolean limited = emptyRespectsStack != null && emptyRespectsStack[i];
+            slotKeys[i] = ((long) emptyCaps[i] << 1) | (limited ? 0L : 1L);
         }
         sortIndicesDesc(slotOrder, slotKeys, emptyCount);
 
@@ -434,12 +481,36 @@ final class OutputAllocator {
         long[] overflow = new long[kindCount];
         boolean[] used = new boolean[emptyCount];
         if (canPackFiltered(
-                perParallel, sameSpace, kindCount, emptyCaps, emptyAccepts, slotOrder, emptyCount, high, kindOrder, overflow, used)) {
+                perParallel,
+                sameSpace,
+                kindCount,
+                emptyCaps,
+                emptyAccepts,
+                emptyRespectsStack,
+                kindMaxStack,
+                slotOrder,
+                emptyCount,
+                high,
+                kindOrder,
+                overflow,
+                used)) {
             return high;
         }
         if (high == 1
                 || !canPackFiltered(
-                        perParallel, sameSpace, kindCount, emptyCaps, emptyAccepts, slotOrder, emptyCount, 1, kindOrder, overflow, used)) {
+                        perParallel,
+                        sameSpace,
+                        kindCount,
+                        emptyCaps,
+                        emptyAccepts,
+                        emptyRespectsStack,
+                        kindMaxStack,
+                        slotOrder,
+                        emptyCount,
+                        1,
+                        kindOrder,
+                        overflow,
+                        used)) {
             return 0;
         }
         int low = 1;
@@ -447,7 +518,19 @@ final class OutputAllocator {
         while (low < high) {
             int middle = low + (int) (((long) high - low + 1) / 2);
             if (canPackFiltered(
-                    perParallel, sameSpace, kindCount, emptyCaps, emptyAccepts, slotOrder, emptyCount, middle, kindOrder, overflow, used)) {
+                    perParallel,
+                    sameSpace,
+                    kindCount,
+                    emptyCaps,
+                    emptyAccepts,
+                    emptyRespectsStack,
+                    kindMaxStack,
+                    slotOrder,
+                    emptyCount,
+                    middle,
+                    kindOrder,
+                    overflow,
+                    used)) {
                 low = middle;
             } else {
                 high = middle - 1;
@@ -461,7 +544,9 @@ final class OutputAllocator {
             long[] sameSpace,
             int kindCount,
             int[] emptyCaps,
-            boolean[][] emptyAccepts,
+            @Nullable boolean[][] emptyAccepts,
+            @Nullable boolean[] emptyRespectsStack,
+            @Nullable int[] kindMaxStack,
             int[] slotOrder,
             int emptyCount,
             int parallel,
@@ -493,11 +578,17 @@ final class OutputAllocator {
                     continue;
                 }
                 int slot = slotOrder[e];
-                boolean[] accepts = emptyAccepts[slot];
+                boolean[] accepts = emptyAccepts != null ? emptyAccepts[slot] : null;
                 if (accepts != null && !accepts[kind]) {
                     continue;
                 }
-                remaining -= emptyCaps[slot];
+                int cap = emptyRespectsStack != null && emptyRespectsStack[slot]
+                        ? Math.min(emptyCaps[slot], kindMaxStack[kind])
+                        : emptyCaps[slot];
+                if (cap <= 0) {
+                    continue;
+                }
+                remaining -= cap;
                 used[e] = true;
             }
             if (remaining > 0) {
@@ -591,6 +682,7 @@ final class OutputAllocator {
         for (int i = 0; i < busCount; i++) {
             MachinePart.ItemPart bus = outputBuses.get(i);
             IItemHandlerModifiable storage = bus.storage();
+            boolean respectsStackLimit = bus.respectsMaxStackSize();
             long busEmpty = 0;
             int slots = bus.slotCount();
             for (int slot = 0; slot < slots; slot++) {
@@ -598,7 +690,7 @@ final class OutputAllocator {
                     int limit = storage.getSlotLimit(slot);
                     if (limit > 0) {
                         busEmpty = satAdd(busEmpty, limit);
-                        emptySlots.add(new EmptySlot(i, slot, limit));
+                        emptySlots.add(new EmptySlot(i, slot, limit, respectsStackLimit));
                     }
                 }
             }
@@ -606,6 +698,10 @@ final class OutputAllocator {
         }
         emptySlots.sort((left, right) -> {
             int cmp = Integer.compare(right.capacity, left.capacity);
+            if (cmp != 0) {
+                return cmp;
+            }
+            cmp = Boolean.compare(left.respectsMaxStackSize, right.respectsMaxStackSize);
             if (cmp != 0) {
                 return cmp;
             }
@@ -625,7 +721,7 @@ final class OutputAllocator {
                 }
                 EmptySlot target = emptySlots.get(e);
                 MachinePart.ItemPart bus = outputBuses.get(target.partIndex);
-                int moved = insertIntoItemSlot(bus.storage(), target.slotIndex, remaining, false);
+                int moved = insertIntoItemSlot(bus, bus.storage(), target.slotIndex, remaining, false);
                 if (moved > 0) {
                     remaining.shrink(moved);
                     usedEmpty[e] = true;
@@ -730,7 +826,7 @@ final class OutputAllocator {
                 FluidTank tank = hatch.tank(index);
                 if (tank.isEmpty() && tank.getCapacity() > 0) {
                     hatchEmpty = satAdd(hatchEmpty, tank.getCapacity());
-                    emptyTanks.add(new EmptySlot(i, index, tank.getCapacity()));
+                    emptyTanks.add(new EmptySlot(i, index, tank.getCapacity(), false));
                 }
             }
             hatchEmptyTotals[i] = hatchEmpty;
@@ -778,7 +874,7 @@ final class OutputAllocator {
         IItemHandlerModifiable storage = bus.storage();
         int slots = bus.slotCount();
         for (int slot = 0; slot < slots && !remaining.isEmpty(); slot++) {
-            int moved = insertIntoItemSlot(storage, slot, remaining, sameItemOnly);
+            int moved = insertIntoItemSlot(bus, storage, slot, remaining, sameItemOnly);
             if (moved > 0) {
                 remaining.shrink(moved);
             }
@@ -786,11 +882,20 @@ final class OutputAllocator {
     }
 
     private static int insertIntoItemSlot(
-            IItemHandlerModifiable storage, int slot, ItemStack remaining, boolean sameItemOnly) {
+            MachinePart.ItemPart bus,
+            IItemHandlerModifiable storage,
+            int slot,
+            ItemStack remaining,
+            boolean sameItemOnly) {
         ItemStack current = storage.getStackInSlot(slot);
-        int limit = storage.getSlotLimit(slot);
+        int limit = bus.slotLimit(slot, remaining);
+        if (limit <= 0) {
+            return 0;
+        }
         if (sameItemOnly) {
-            if (current.isEmpty() || !ItemStack.isSameItemSameTags(current, remaining)) {
+            if (current.isEmpty()
+                    || !ItemStack.isSameItemSameTags(current, remaining)
+                    || !storage.isItemValid(slot, remaining)) {
                 return 0;
             }
             int space = limit - current.getCount();
@@ -833,12 +938,15 @@ final class OutputAllocator {
         long available = 0;
         for (int slot = 0; slot < slots; slot++) {
             ItemStack current = storage.getStackInSlot(slot);
-            int limit = storage.getSlotLimit(slot);
+            int limit = bus.slotLimit(slot, stack);
+            if (limit <= 0) {
+                continue;
+            }
             if (current.isEmpty()) {
-                if (limit > 0 && storage.isItemValid(slot, stack)) {
+                if (storage.isItemValid(slot, stack)) {
                     available = satAdd(available, limit);
                 }
-            } else if (ItemStack.isSameItemSameTags(current, stack)) {
+            } else if (ItemStack.isSameItemSameTags(current, stack) && storage.isItemValid(slot, stack)) {
                 int space = limit - current.getCount();
                 if (space > 0) {
                     available = satAdd(available, space);
@@ -854,8 +962,10 @@ final class OutputAllocator {
         long available = 0;
         for (int slot = 0; slot < slots; slot++) {
             ItemStack current = storage.getStackInSlot(slot);
-            if (!current.isEmpty() && ItemStack.isSameItemSameTags(current, stack)) {
-                int space = storage.getSlotLimit(slot) - current.getCount();
+            if (!current.isEmpty()
+                    && ItemStack.isSameItemSameTags(current, stack)
+                    && storage.isItemValid(slot, stack)) {
+                int space = bus.slotLimit(slot, stack) - current.getCount();
                 if (space > 0) {
                     available = satAdd(available, space);
                 }
@@ -875,7 +985,7 @@ final class OutputAllocator {
                 if (capacity > 0 && tank.isFluidValid(stack)) {
                     available = satAdd(available, capacity);
                 }
-            } else if (current.isFluidEqual(stack)) {
+            } else if (current.isFluidEqual(stack) && tank.isFluidValid(stack)) {
                 int space = capacity - current.getAmount();
                 if (space > 0) {
                     available = satAdd(available, space);
@@ -891,7 +1001,7 @@ final class OutputAllocator {
         for (int index = 0; index < tanks; index++) {
             FluidTank tank = hatch.tank(index);
             FluidStack current = tank.getFluid();
-            if (!current.isEmpty() && current.isFluidEqual(stack)) {
+            if (!current.isEmpty() && current.isFluidEqual(stack) && tank.isFluidValid(stack)) {
                 int space = tank.getCapacity() - current.getAmount();
                 if (space > 0) {
                     available = satAdd(available, space);
@@ -1004,5 +1114,5 @@ final class OutputAllocator {
         return a > Long.MAX_VALUE / b ? Long.MAX_VALUE : a * b;
     }
 
-    private record EmptySlot(int partIndex, int slotIndex, int capacity) {}
+    private record EmptySlot(int partIndex, int slotIndex, int capacity, boolean respectsMaxStackSize) {}
 }

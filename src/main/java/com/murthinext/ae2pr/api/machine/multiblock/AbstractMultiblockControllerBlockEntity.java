@@ -172,6 +172,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected final List<MachinePart.FluidPart> inputHatches = new ArrayList<>();
     protected final List<MachinePart.FluidPart> outputHatches = new ArrayList<>();
     private final List<MachinePart.PatternPart> patternBuffers = new ArrayList<>();
+    private final List<MachinePart> attachedParts = new ArrayList<>();
     private final ChannelRequest channelRequest;
     private final List<ChannelRequest> partChannelRequests = new ArrayList<>();
     private final List<GenericStack> meOutput = new ArrayList<>();
@@ -1172,7 +1173,15 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     protected void onPartsRefreshed(StructureResult result, boolean wasFormed) {}
 
+    private void detachParts() {
+        for (MachinePart part : attachedParts) {
+            part.detach();
+        }
+        attachedParts.clear();
+    }
+
     private void refreshParts(StructureResult result) {
+        detachParts();
         inputBuses.clear();
         outputBuses.clear();
         inputHatches.clear();
@@ -1200,6 +1209,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 collectExtraPart(pos, entity);
                 continue;
             }
+            attachedParts.add(part);
             MachinePart.ItemPart items = part.items();
             if (items != null) {
                 (items.isOutput() ? outputBuses : inputBuses).add(items);
@@ -1291,6 +1301,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         structure.invalidate();
         dropMEOutput();
+        detachParts();
         detachNetworkAccess();
         updateCoreLight(false);
         structureFacade.reset(level, formedCells);
@@ -1309,12 +1320,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     @Override
     public void setRemoved() {
+        detachParts();
         detachNetworkAccess();
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
+        detachParts();
         detachNetworkAccess();
         super.onChunkUnloaded();
     }
@@ -1400,9 +1413,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             CompoundTag entry = new CompoundTag();
             entry.putLong(MODULE_POS_ID, module.pos().asLong());
             entry.putString(
-                    MODULE_BLOCK_ID, BuiltInRegistries.BLOCK.getKey(module.block()).toString());
-            entry.putString(
-                    MODULE_TYPE_ID, module.definition().type().id().toString());
+                    MODULE_BLOCK_ID,
+                    BuiltInRegistries.BLOCK.getKey(module.block()).toString());
+            entry.putString(MODULE_TYPE_ID, module.definition().type().id().toString());
             entry.putInt(MODULE_LEVEL_ID, module.definition().level());
             list.add(entry);
         }

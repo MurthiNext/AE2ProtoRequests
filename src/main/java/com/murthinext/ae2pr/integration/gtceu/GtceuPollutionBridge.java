@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.integration.gtceu;
 
 import com.murthinext.ae2pr.ae2pr;
+import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import net.minecraft.core.BlockPos;
@@ -28,13 +29,12 @@ final class GtceuPollutionBridge {
             if (current.tryInsertIntoDuct(level, pos, strength)) {
                 return;
             }
-            Object savedData = current.getOrCreate.invoke(null, level);
+            Object savedData = current.getOrCreate(level);
             if (savedData != null) {
-                current.addZone.invoke(
-                        savedData, pos, strength, Boolean.TRUE, current.inhalationTrigger, current.carbonMonoxide);
+                current.addZone(savedData, pos, strength);
             }
-        } catch (ReflectiveOperationException exception) {
-            failOnce("Failed to emit GTCEu pollution at " + pos, exception);
+        } catch (Throwable throwable) {
+            failOnce("Failed to emit GTCEu pollution at " + pos, throwable);
         }
     }
 
@@ -63,7 +63,8 @@ final class GtceuPollutionBridge {
                     "com.gregtechceu.gtceu.api.data.chemical.material.properties.HazardProperty$HazardTrigger");
             Class<?> conditionClass =
                     GtceuReflection.findClass("com.gregtechceu.gtceu.api.data.medicalcondition.MedicalCondition");
-            Class<?> conditionsClass = GtceuReflection.findClass("com.gregtechceu.gtceu.common.data.GTMedicalConditions");
+            Class<?> conditionsClass =
+                    GtceuReflection.findClass("com.gregtechceu.gtceu.common.data.GTMedicalConditions");
 
             if (configClass == null
                     || savedDataClass == null
@@ -77,12 +78,19 @@ final class GtceuPollutionBridge {
             Field configInstanceField = GtceuReflection.findField(configClass, "INSTANCE");
             Method configGetInstance = GtceuReflection.findMethod(configClass, "getInstance");
             Field gameplayField = GtceuReflection.findField(configClass, "gameplay");
-            Field hazardsEnabledField =
-                    gameplayField != null ? GtceuReflection.findField(gameplayField.getType(), "environmentalHazards") : null;
+            Field hazardsEnabledField = gameplayField != null
+                    ? GtceuReflection.findField(gameplayField.getType(), "environmentalHazards")
+                    : null;
 
             Method getOrCreate = GtceuReflection.findMethod(savedDataClass, "getOrCreate", ServerLevel.class);
             Method addZone = GtceuReflection.findMethod(
-                    savedDataClass, "addZone", BlockPos.class, float.class, boolean.class, triggerClass, conditionClass);
+                    savedDataClass,
+                    "addZone",
+                    BlockPos.class,
+                    float.class,
+                    boolean.class,
+                    triggerClass,
+                    conditionClass);
             Field inhalationField = GtceuReflection.findField(triggerClass, "INHALATION");
             Field carbonMonoxideField = GtceuReflection.findField(conditionsClass, "CARBON_MONOXIDE_POISONING");
 
@@ -107,11 +115,17 @@ final class GtceuPollutionBridge {
             DuctAccess duct = createDuctAccess(conditionClass);
             return new Handles(
                     configInstanceField,
+                    GtceuReflection.unreflectGetter(configInstanceField),
                     configGetInstance,
+                    GtceuReflection.unreflect(configGetInstance),
                     gameplayField,
+                    GtceuReflection.unreflectGetter(gameplayField),
                     hazardsEnabledField,
+                    GtceuReflection.unreflectGetter(hazardsEnabledField),
                     getOrCreate,
+                    GtceuReflection.unreflect(getOrCreate),
                     addZone,
+                    GtceuReflection.unreflect(addZone),
                     inhalationTrigger,
                     carbonMonoxide,
                     duct);
@@ -140,7 +154,13 @@ final class GtceuPollutionBridge {
         if (getContainer == null || canInsert == null || addHazard == null) {
             return null;
         }
-        return new DuctAccess(getContainer, canInsert, addHazard);
+        return new DuctAccess(
+                getContainer,
+                GtceuReflection.unreflect(getContainer),
+                canInsert,
+                GtceuReflection.unreflect(canInsert),
+                addHazard,
+                GtceuReflection.unreflect(addHazard));
     }
 
     private static void failOnce(String message, @Nullable Throwable throwable) {
@@ -155,48 +175,94 @@ final class GtceuPollutionBridge {
         }
     }
 
-    private record DuctAccess(Method getContainer, Method canInsert, Method addHazard) {}
+    private record DuctAccess(
+            Method getContainerMethod,
+            @Nullable MethodHandle getContainerHandle,
+            Method canInsertMethod,
+            @Nullable MethodHandle canInsertHandle,
+            Method addHazardMethod,
+            @Nullable MethodHandle addHazardHandle) {}
 
     private record Handles(
             @Nullable Field configInstanceField,
+            @Nullable MethodHandle configInstanceHandle,
             @Nullable Method configGetInstance,
+            @Nullable MethodHandle configGetInstanceHandle,
             Field gameplayField,
+            @Nullable MethodHandle gameplayHandle,
             Field hazardsEnabledField,
-            Method getOrCreate,
-            Method addZone,
+            @Nullable MethodHandle hazardsEnabledHandle,
+            Method getOrCreateMethod,
+            @Nullable MethodHandle getOrCreateHandle,
+            Method addZoneMethod,
+            @Nullable MethodHandle addZoneHandle,
             Object inhalationTrigger,
             Object carbonMonoxide,
             @Nullable DuctAccess duct) {
 
         boolean isEnvironmentalHazardsEnabled() {
             try {
-                Object config = configInstanceField != null ? configInstanceField.get(null) : null;
-                if (config == null && configGetInstance != null) {
-                    config = configGetInstance.invoke(null);
+                Object config = null;
+                if (configInstanceHandle != null) {
+                    config = configInstanceHandle.invoke();
+                } else if (configInstanceField != null) {
+                    config = configInstanceField.get(null);
+                }
+                if (config == null) {
+                    if (configGetInstanceHandle != null) {
+                        config = configGetInstanceHandle.invoke();
+                    } else if (configGetInstance != null) {
+                        config = configGetInstance.invoke(null);
+                    }
                 }
                 if (config == null) {
                     return false;
                 }
-                Object gameplay = gameplayField.get(config);
-                return gameplay != null && hazardsEnabledField.getBoolean(gameplay);
-            } catch (ReflectiveOperationException exception) {
-                failOnce("Failed to read GTCEu environmentalHazards config", exception);
+                Object gameplay = gameplayHandle != null ? gameplayHandle.invoke(config) : gameplayField.get(config);
+                if (gameplay == null) {
+                    return false;
+                }
+                return hazardsEnabledHandle != null
+                        ? (boolean) hazardsEnabledHandle.invoke(gameplay)
+                        : hazardsEnabledField.getBoolean(gameplay);
+            } catch (Throwable throwable) {
+                failOnce("Failed to read GTCEu environmentalHazards config", throwable);
                 return false;
             }
         }
 
-        boolean tryInsertIntoDuct(ServerLevel level, BlockPos pos, float strength)
-                throws ReflectiveOperationException {
+        @Nullable
+        Object getOrCreate(ServerLevel level) throws Throwable {
+            return getOrCreateHandle != null ? getOrCreateHandle.invoke(level) : getOrCreateMethod.invoke(null, level);
+        }
+
+        void addZone(Object savedData, BlockPos pos, float strength) throws Throwable {
+            if (addZoneHandle != null) {
+                addZoneHandle.invoke(savedData, pos, strength, true, inhalationTrigger, carbonMonoxide);
+            } else {
+                addZoneMethod.invoke(savedData, pos, strength, Boolean.TRUE, inhalationTrigger, carbonMonoxide);
+            }
+        }
+
+        boolean tryInsertIntoDuct(ServerLevel level, BlockPos pos, float strength) throws Throwable {
             if (duct == null) {
                 return false;
             }
-            Object container = duct.getContainer.invoke(null, level, pos.above(), Direction.DOWN);
+            Object container = duct.getContainerHandle != null
+                    ? duct.getContainerHandle.invoke(level, pos.above(), Direction.DOWN)
+                    : duct.getContainerMethod.invoke(null, level, pos.above(), Direction.DOWN);
             if (container == null) {
                 return false;
             }
-            Object space = duct.canInsert.invoke(container, carbonMonoxide);
+            Object space = duct.canInsertHandle != null
+                    ? duct.canInsertHandle.invoke(container, carbonMonoxide)
+                    : duct.canInsertMethod.invoke(container, carbonMonoxide);
             if (space instanceof Number number && number.floatValue() > strength) {
-                duct.addHazard.invoke(container, carbonMonoxide, strength);
+                if (duct.addHazardHandle != null) {
+                    duct.addHazardHandle.invoke(container, carbonMonoxide, strength);
+                } else {
+                    duct.addHazardMethod.invoke(container, carbonMonoxide, strength);
+                }
                 return true;
             }
             return false;

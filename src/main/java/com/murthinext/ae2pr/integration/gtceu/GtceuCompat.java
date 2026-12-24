@@ -22,7 +22,7 @@ public final class GtceuCompat {
 
         @Override
         public boolean matches(Level level, BlockPos pos, BlockState state) {
-            return allowsHatches() && state.hasBlockEntity() && GtceuHatchBridge.matches(level, pos);
+            return allowsHatches() && state.hasBlockEntity() && GtceuHatchBridge.matches(level, pos, state);
         }
 
         @Nullable
@@ -32,11 +32,23 @@ public final class GtceuCompat {
         }
     };
 
+    @Nullable
+    private static volatile Boolean loaded;
+
     private GtceuCompat() {}
 
     public static boolean isLoaded() {
+        Boolean cached = loaded;
+        if (cached != null) {
+            return cached;
+        }
         ModList modList = ModList.get();
-        return modList != null && modList.isLoaded(MOD_ID);
+        if (modList == null) {
+            return false;
+        }
+        boolean present = modList.isLoaded(MOD_ID);
+        loaded = present;
+        return present;
     }
 
     public static boolean allowsHatches() {
