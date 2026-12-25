@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.core.datagen;
 
 import appeng.block.networking.EnergyCellBlock;
-import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.core.registry.MachinePartSet;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
@@ -10,7 +9,6 @@ import java.util.Map;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
 import net.minecraftforge.client.model.generators.BlockModelBuilder;
 import net.minecraftforge.client.model.generators.BlockModelProvider;
 import net.minecraftforge.client.model.generators.ModelBuilder;
@@ -42,11 +40,11 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             "high_energy_core",
             "hyper_energy_core",
             "logistics_control_casing",
+            "mass_aggregation_casing",
             "meteor_steel_block",
             "quantum_entanglement_interface",
             "redstone_requester",
             "sculk_crystal_block",
-            "stability_casing",
             "stellar_energy_core",
             "xpv_machine_casing",
             "zircon_block",
@@ -54,7 +52,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             "zirconium_iron_alloy_machine_casing");
 
     private static final List<String> GLASS_BLOCKS =
-            List.of("crystal_glass", "fireproof_crystal_glass", "force_field_glass", "reinforced_glass");
+            List.of("crystal_glass", "fireproof_crystal_glass", "quantum_containment_glass", "reinforced_glass");
 
     private static final List<String> METEORITE_ORES = List.of(
             "meteorite_copper_ore",
@@ -85,6 +83,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             new MachineSpec("crystal_workstation", "certus_process"),
             new MachineSpec("filter_press", "certus_process"),
             new MachineSpec("high_reactivity_lava_smelter", "lava_process"),
+            new MachineSpec("integrated_mass_fabricator", "mass_fabricator"),
             new MachineSpec("jig", "certus_process"),
             new MachineSpec("matter_phase_transformer", "lava_process"),
             new MachineSpec("matter_refining_pool", "lava_process"),
@@ -100,6 +99,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         registerSpecialParents();
         registerFluidModels();
         registerAssemblyLineModels();
+        registerFeatureStateModels();
         registerEnergyCellModels();
         registerControllerModels();
         registerMachinePartModels();
@@ -111,10 +111,6 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         for (String name : SIMPLE_CUBE_ALL) {
             cubeAll("block/" + name, modLoc("block/" + name));
         }
-        // entangled_casing_idle 由 atlases/blocks.json unstitch 生成，无独立 PNG
-        existingFileHelper.trackGenerated(
-                Ids.of("block/entangled_casing_idle"), PackType.CLIENT_RESOURCES, ".png", "textures");
-        cubeAll("block/entangled_casing", modLoc("block/entangled_casing_idle"));
 
         for (String name : GLASS_BLOCKS) {
             cubeAll("block/" + name, modLoc("block/" + name)).ao(false).renderType(CUTOUT_MIPPED);
@@ -194,6 +190,24 @@ public final class ModBlockModelProvider extends BlockModelProvider {
                         .texture("overlay", modLoc(prefix + unit + "_bloom"));
             }
         }
+    }
+
+    private void registerFeatureStateModels() {
+        for (String name : List.of("mass_conduit_frame", "mass_focusing_unit")) {
+            String base = "block/" + name;
+            cubeAll(base, modLoc(base)).renderType(CUTOUT_MIPPED);
+            emissiveOverlayCube(base + "_formed")
+                    .texture("all", modLoc(base))
+                    .texture("overlay", modLoc(base + "_formed_emissive"));
+            emissiveOverlayCube(base + "_active")
+                    .texture("all", modLoc(base))
+                    .texture("overlay", modLoc(base + "_active_emissive"));
+        }
+        String vent = "block/phase_change_heat_vent";
+        cubeAll(vent, modLoc(vent)).renderType(CUTOUT_MIPPED);
+        emissiveOverlayCube(vent + "_active")
+                .texture("all", modLoc(vent))
+                .texture("overlay", modLoc(vent + "_active_emissive"));
     }
 
     private void registerEnergyCellModels() {
@@ -360,11 +374,6 @@ public final class ModBlockModelProvider extends BlockModelProvider {
                     .texture("overlay_front_emissive", modLoc(front + "_emissive"));
             machineStateVariants(base, front);
         }
-        // integrated_mass_fabricator 平铺在 block/ 下，继承 multi_factory 的前面板几何
-        String flatBase = "block/integrated_mass_fabricator";
-        withExistingParent(flatBase, modLoc("block/multi_factory/multi_factory"))
-                .texture("all", modLoc("block/controller_casing/integrated_mass_fabricator"));
-        machineStateVariants(flatBase, "block/controller_front/amethyst_process");
     }
 
     private void machineStateVariants(String base, String front) {

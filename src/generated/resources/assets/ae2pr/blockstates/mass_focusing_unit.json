@@ -1,0 +1,16 @@
+{
+    "variants": {
+        "active=false,formed=false": {
+            "model": "ae2pr:block/mass_focusing_unit"
+        },
+        "active=false,formed=true": {
+            "model": "ae2pr:block/mass_focusing_unit_formed"
+        },
+        "active=true,formed=false": {
+            "model": "ae2pr:block/mass_focusing_unit"
+        },
+        "active=true,formed=true": {
+            "model": "ae2pr:block/mass_focusing_unit_active"
+        }
+    }
+}

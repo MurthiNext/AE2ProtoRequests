@@ -5,17 +5,16 @@ import com.murthinext.ae2pr.api.client.ctm.CTMBinding;
 import com.murthinext.ae2pr.api.client.ctm.CTMMask;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
-import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
-import com.murthinext.ae2pr.machine.applied_energy_battery_station.BatteryStationCTM;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreview;
+import com.murthinext.ae2pr.machine.applied_energy_battery_station.BatteryStationCTM;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -68,14 +67,18 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerTile47("block/crystal_glass");
         CTMTextures.registerTile47("block/fireproof_crystal_glass");
         CTMTextures.registerTile47("block/reinforced_glass");
-        CTMTextures.registerTile47("block/force_field_glass");
+        CTMTextures.registerTile47("block/quantum_containment_glass");
         CTMTextures.registerTile47(AEV_PART_CASING);
         CTMTextures.registerTile47(XPV_PART_CASING);
         CTMTextures.registerTile47("block/crystal_energy_casing");
         CTMTextures.registerTile47("block/zirconia_corundum_bricks");
         CTMTextures.registerQuadrant("block/zirconium_iron_alloy_machine_casing");
         CTMTextures.registerQuadrant("block/battery_station_structure_block");
-        CTMTextures.registerQuadrant(EntangledCasingPulseRenderer.BASE);
+        CTMTextures.registerQuadrant("block/mass_conduit_frame");
+        CTMTextures.registerQuadrant("block/mass_conduit_frame_formed_emissive");
+        CTMTextures.registerQuadrant("block/mass_conduit_frame_active_emissive");
+        CTMTextures.registerQuadrant("block/phase_change_heat_vent");
+        CTMTextures.registerQuadrant("block/phase_change_heat_vent_active_emissive");
         CTMTextures.registerQuadrant("block/high_energy_core");
         CTMTextures.registerQuadrant("block/hyper_energy_core");
         CTMTextures.registerQuadrant("block/stellar_energy_core");
@@ -110,7 +113,7 @@ public final class MachineCTM implements CTMBinding {
         }
         // 成型外观贴图随注册表自动登记
         for (MachinePartFacade facade : MachinePartFacade.all()) {
-            if (facade == MachinePartFacade.STABILITY || facade == MachinePartFacade.BATTERY_STATION) {
+            if (facade == MachinePartFacade.MASS_AGGREGATION || facade == MachinePartFacade.BATTERY_STATION) {
                 CTMTextures.registerQuadrant(facade.texture());
             } else if (facade.hasCtm()) {
                 CTMTextures.registerTile47(facade.texture());
@@ -227,7 +230,7 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.REINFORCED_GLASS.get()) {
             return 21;
         }
-        if (block == ModBlocks.FORCE_FIELD_GLASS.get()) {
+        if (block == ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()) {
             return 22;
         }
         if (block == ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get()) {
@@ -249,11 +252,14 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.ME_ADVANCED_COMPUTER_CASING.get()) {
             return 13;
         }
-        if (block == ModBlocks.STABILITY_CASING.get()) {
-            return MachinePartFacade.STABILITY.ctmFamily();
+        if (block == ModBlocks.MASS_AGGREGATION_CASING.get()) {
+            return MachinePartFacade.MASS_AGGREGATION.ctmFamily();
         }
-        if (block == ModBlocks.ENTANGLED_CASING.get()) {
+        if (block == ModBlocks.MASS_CONDUIT_FRAME.get()) {
             return 16;
+        }
+        if (block == ModBlocks.PHASE_CHANGE_HEAT_VENT.get()) {
+            return 24;
         }
         if (block == ModBlocks.HIGH_ENERGY_CORE.get()) {
             return 18;
@@ -293,7 +299,7 @@ public final class MachineCTM implements CTMBinding {
         }
         if (state.is(ModMachines.integratedMassFabricator().block())
                 && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.STABILITY;
+            return MachinePartFacade.MASS_AGGREGATION;
         }
         if ((state.is(ModMachines.crystalWorkstation().block())
                         || state.is(ModMachines.multiFactory().block()))

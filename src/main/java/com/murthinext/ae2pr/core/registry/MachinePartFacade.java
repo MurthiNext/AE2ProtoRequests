@@ -13,7 +13,7 @@ public enum MachinePartFacade implements StructureFacadeStyle {
     ZIRCONIA(2, "block/zirconia_corundum_bricks", 4),
     CRYSTAL_ENERGY(3, "block/crystal_energy_casing", 10),
     ZIRCONIUM_IRON(4, "block/zirconium_iron_alloy_machine_casing", 11),
-    STABILITY(5, "block/stability_casing", 15),
+    MASS_AGGREGATION(5, "block/mass_aggregation_casing", 15),
     BATTERY_STATION(6, "block/battery_station_structure_block", 23);
 
     public static final int MAX_STYLE =

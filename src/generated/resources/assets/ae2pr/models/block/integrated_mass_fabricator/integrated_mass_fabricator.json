@@ -1,0 +1,91 @@
+{
+    "parent": "minecraft:block/block",
+    "elements": [
+        {
+            "faces": {
+                "down": {
+                    "cullface": "down",
+                    "texture": "#all"
+                },
+                "east": {
+                    "cullface": "east",
+                    "texture": "#all"
+                },
+                "north": {
+                    "cullface": "north",
+                    "texture": "#all"
+                },
+                "south": {
+                    "cullface": "south",
+                    "texture": "#all"
+                },
+                "up": {
+                    "cullface": "up",
+                    "texture": "#all"
+                },
+                "west": {
+                    "cullface": "west",
+                    "texture": "#all"
+                }
+            },
+            "from": [
+                0,
+                0,
+                0
+            ],
+            "to": [
+                16,
+                16,
+                16
+            ]
+        },
+        {
+            "faces": {
+                "north": {
+                    "cullface": "north",
+                    "texture": "#overlay_front"
+                }
+            },
+            "from": [
+                0,
+                0,
+                -0.01
+            ],
+            "to": [
+                16,
+                16,
+                -0.01
+            ]
+        },
+        {
+            "faces": {
+                "north": {
+                    "cullface": "north",
+                    "texture": "#overlay_front_emissive"
+                }
+            },
+            "forge_data": {
+                "block_light": 15,
+                "sky_light": 15
+            },
+            "from": [
+                0,
+                0,
+                -0.02
+            ],
+            "shade": false,
+            "to": [
+                16,
+                16,
+                -0.02
+            ]
+        }
+    ],
+    "render_type": "minecraft:cutout_mipped",
+    "textures": {
+        "all": "ae2pr:block/controller_casing/integrated_mass_fabricator",
+        "overlay_front": "ae2pr:block/controller_front/mass_fabricator",
+        "overlay_front_emissive": "ae2pr:block/controller_front/mass_fabricator_emissive",
+        "particle": "#all"
+    }
+}

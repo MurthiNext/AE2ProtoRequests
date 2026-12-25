@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.client.ctm;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.client.ctm.CTMBakedModel;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
-import com.murthinext.ae2pr.block.casing.EntangledCasingPulseRenderer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraftforge.api.distmarker.Dist;
@@ -29,7 +28,6 @@ public final class ClientCTM {
             return;
         }
         CTMTextures.stitch(event.getAtlas());
-        EntangledCasingPulseRenderer.stitch(event.getAtlas());
     }
 
     @SubscribeEvent

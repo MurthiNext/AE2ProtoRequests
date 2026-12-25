@@ -14,10 +14,10 @@ import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
-import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
-import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
+import com.murthinext.ae2pr.block.feature.ActiveFeatureBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
@@ -74,7 +74,7 @@ public final class ModBlocks {
     public static BlockSet<GlassBlock> CRYSTAL_GLASS;
     public static BlockSet<GlassBlock> FIREPROOF_CRYSTAL_GLASS;
     public static BlockSet<GlassBlock> REINFORCED_GLASS;
-    public static BlockSet<GlassBlock> FORCE_FIELD_GLASS;
+    public static BlockSet<GlassBlock> QUANTUM_CONTAINMENT_GLASS;
     public static MachinePartSet QUARTZ_PARTS;
     public static MachinePartSet AEV_PARTS;
     public static MachinePartSet XPV_PARTS;
@@ -84,8 +84,10 @@ public final class ModBlocks {
     public static BlockSet<CarbonFiberMachineFrameBlock> CARBON_FIBER_MACHINE_FRAME;
     public static BlockSet<Block> CRYSTAL_ENERGY_CASING;
     public static BlockSet<Block> CRYSTAL_ENERGY_INJECTION_CASING;
-    public static BlockSet<StabilityCasingBlock> STABILITY_CASING;
-    public static BlockSet<EntangledCasingBlock> ENTANGLED_CASING;
+    public static BlockSet<Block> MASS_AGGREGATION_CASING;
+    public static BlockSet<FormedActiveBlock> MASS_CONDUIT_FRAME;
+    public static BlockSet<ActiveFeatureBlock> PHASE_CHANGE_HEAT_VENT;
+    public static BlockSet<FormedActiveBlock> MASS_FOCUSING_UNIT;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> BATTERY_STATION_STRUCTURE_BLOCK;
     public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
@@ -199,9 +201,9 @@ public final class ModBlocks {
                 .disassemblableGlass()
                 .register();
 
-        FORCE_FIELD_GLASS = REGISTRY.define("force_field_glass")
+        QUANTUM_CONTAINMENT_GLASS = REGISTRY.define("quantum_containment_glass")
                 .group(BlockGroup.GLASS)
-                .properties(() -> BlockProperties.glass(MapColor.COLOR_LIGHT_GRAY))
+                .properties(() -> BlockProperties.glass(MapColor.COLOR_BLACK))
                 .disassemblableGlass()
                 .register();
     }
@@ -253,17 +255,31 @@ public final class ModBlocks {
                 .disassemblable()
                 .register();
 
-        STABILITY_CASING = REGISTRY.define("stability_casing")
+        MASS_AGGREGATION_CASING = REGISTRY.define("mass_aggregation_casing")
                 .group(BlockGroup.CASING)
                 .properties(ModBlocks::casingProperties)
-                .block(StabilityCasingBlock::new)
+                .disassemblable()
                 .register();
 
-        ENTANGLED_CASING = REGISTRY.define("entangled_casing")
-                .group(BlockGroup.CASING)
+        MASS_CONDUIT_FRAME = REGISTRY.define("mass_conduit_frame")
+                .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
-                .block(EntangledCasingBlock::new)
-                .itemModel(ItemModel.NONE)
+                .block(properties -> new FormedActiveBlock(properties, 7, 13))
+                .model(BlockModel.FORMED_ACTIVE)
+                .register();
+
+        PHASE_CHANGE_HEAT_VENT = REGISTRY.define("phase_change_heat_vent")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .block(properties -> new ActiveFeatureBlock(properties, 5))
+                .model(BlockModel.ACTIVE)
+                .register();
+
+        MASS_FOCUSING_UNIT = REGISTRY.define("mass_focusing_unit")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .block(properties -> new FormedActiveBlock(properties, 9, 15))
+                .model(BlockModel.FORMED_ACTIVE)
                 .register();
 
         ZIRCONIUM_IRON_ALLOY_MACHINE_CASING = REGISTRY.define("zirconium_iron_alloy_machine_casing")

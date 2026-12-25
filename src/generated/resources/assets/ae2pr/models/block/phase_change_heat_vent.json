@@ -1,0 +1,7 @@
+{
+    "parent": "minecraft:block/cube_all",
+    "render_type": "minecraft:cutout_mipped",
+    "textures": {
+        "all": "ae2pr:block/phase_change_heat_vent"
+    }
+}

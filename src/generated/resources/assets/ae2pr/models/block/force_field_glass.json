@@ -1,8 +1,0 @@
-{
-    "parent": "minecraft:block/cube_all",
-    "ambientocclusion": false,
-    "render_type": "minecraft:cutout_mipped",
-    "textures": {
-        "all": "ae2pr:block/force_field_glass"
-    }
-}

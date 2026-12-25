@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "active=false": {
+            "model": "ae2pr:block/phase_change_heat_vent"
+        },
+        "active=true": {
+            "model": "ae2pr:block/phase_change_heat_vent_active"
+        }
+    }
+}

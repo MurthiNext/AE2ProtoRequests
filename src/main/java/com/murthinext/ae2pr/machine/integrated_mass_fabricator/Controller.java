@@ -3,25 +3,32 @@ package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
+import com.murthinext.ae2pr.core.registry.ModModules;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 final class Controller extends AbstractMultiblockControllerBlockEntity {
 
-    static final int FIELD_REVEAL_TICKS = 20;
-    private static final String FIELD_PHASE_ID = "fieldPhase";
-    private static final String FIELD_FORMED_AT = "fieldFormedAt";
+    static final int REVEAL_TICKS = 20;
+    private static final String CORE_PHASE_ID = "corePhase";
+    private static final String CORE_FORMED_AT = "coreFormedAt";
 
-    private enum FieldPhase {
+    private enum CorePhase {
         UNFORMED,
         ALREADY_FORMED,
         REVEALING;
 
-        static FieldPhase byName(String name) {
-            for (FieldPhase phase : values()) {
+        @Nullable
+        static CorePhase byName(String name) {
+            for (CorePhase phase : values()) {
                 if (phase.name().equals(name)) {
                     return phase;
                 }
@@ -30,22 +37,47 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         }
     }
 
-    private FieldPhase fieldPhase = FieldPhase.UNFORMED;
-    private long fieldFormedAt;
+    private final List<BlockPos> stateCells = new ArrayList<>();
+    private CorePhase corePhase = CorePhase.UNFORMED;
+    private long coreFormedAt;
+    private float clientActiveBlend;
+    private double lastBlendTime = -1.0;
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
     }
 
     @Override
+    protected void onPartsCleared() {
+        stateCells.clear();
+    }
+
+    @Override
+    protected void collectExtraPart(BlockPos pos, @Nullable BlockEntity blockEntity) {
+        if (level != null && Structure.isStateBlock(level.getBlockState(pos))) {
+            stateCells.add(pos.immutable());
+        }
+    }
+
+    @Override
+    protected void onControllerStateChanged(boolean formed, boolean running) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        for (BlockPos pos : stateCells) {
+            Structure.updateBlockState(level, pos, formed, running);
+        }
+    }
+
+    @Override
     protected void onStructureChanged(StructureResult result) {
         if (level != null && result.formed() != isFormed()) {
             if (result.formed()) {
-                fieldPhase = FieldPhase.REVEALING;
-                fieldFormedAt = level.getGameTime();
+                corePhase = CorePhase.REVEALING;
+                coreFormedAt = level.getGameTime();
             } else {
-                fieldPhase = FieldPhase.UNFORMED;
-                fieldFormedAt = 0L;
+                corePhase = CorePhase.UNFORMED;
+                coreFormedAt = 0L;
             }
         }
     }
@@ -53,63 +85,77 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = super.getUpdateTag();
-        FieldPhase phase = syncedPhase();
-        tag.putString(FIELD_PHASE_ID, phase.name());
-        if (phase == FieldPhase.REVEALING) {
-            tag.putLong(FIELD_FORMED_AT, fieldFormedAt);
+        CorePhase phase = syncedPhase();
+        tag.putString(CORE_PHASE_ID, phase.name());
+        if (phase == CorePhase.REVEALING) {
+            tag.putLong(CORE_FORMED_AT, coreFormedAt);
         }
         return tag;
     }
 
-    // 按方块成型状态校正同步给客户端的阶段，避免跨存档缺省状态在已成型机器上丢失力场
-    private FieldPhase syncedPhase() {
+    private CorePhase syncedPhase() {
         if (!isFormed()) {
-            return FieldPhase.UNFORMED;
+            return CorePhase.UNFORMED;
         }
-        return fieldPhase == FieldPhase.REVEALING ? FieldPhase.REVEALING : FieldPhase.ALREADY_FORMED;
+        return corePhase == CorePhase.REVEALING ? CorePhase.REVEALING : CorePhase.ALREADY_FORMED;
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        FieldPhase phase = tag.contains(FIELD_PHASE_ID, Tag.TAG_STRING)
-                ? FieldPhase.byName(tag.getString(FIELD_PHASE_ID))
-                : null;
-        if (phase == FieldPhase.REVEALING
-                && tag.contains(FIELD_FORMED_AT, Tag.TAG_LONG)
-                && tag.getLong(FIELD_FORMED_AT) >= 0L) {
-            fieldPhase = FieldPhase.REVEALING;
-            fieldFormedAt = tag.getLong(FIELD_FORMED_AT);
+        CorePhase phase =
+                tag.contains(CORE_PHASE_ID, Tag.TAG_STRING) ? CorePhase.byName(tag.getString(CORE_PHASE_ID)) : null;
+        if (phase == CorePhase.REVEALING
+                && tag.contains(CORE_FORMED_AT, Tag.TAG_LONG)
+                && tag.getLong(CORE_FORMED_AT) >= 0L) {
+            corePhase = CorePhase.REVEALING;
+            coreFormedAt = tag.getLong(CORE_FORMED_AT);
             return;
         }
-        if (phase == FieldPhase.UNFORMED || phase == FieldPhase.ALREADY_FORMED) {
-            fieldPhase = phase;
-            fieldFormedAt = 0L;
+        if (phase == CorePhase.UNFORMED || phase == CorePhase.ALREADY_FORMED) {
+            corePhase = phase;
+            coreFormedAt = 0L;
             return;
         }
-        // 缺省或非法的揭示阶段按当前成型状态兜底，避免已成型机器丢失力场
-        fieldPhase = isFormed() ? FieldPhase.ALREADY_FORMED : FieldPhase.UNFORMED;
-        fieldFormedAt = 0L;
+        corePhase = isFormed() ? CorePhase.ALREADY_FORMED : CorePhase.UNFORMED;
+        coreFormedAt = 0L;
     }
 
-    double fieldAnimationAge(float partialTick) {
+    double coreAnimationAge(float partialTick) {
         if (level == null) {
-            return FIELD_REVEAL_TICKS;
+            return REVEAL_TICKS;
         }
-        return switch (fieldPhase) {
+        return switch (corePhase) {
             case UNFORMED -> -1.0;
-            case ALREADY_FORMED -> (level.getGameTime() + FIELD_REVEAL_TICKS) + (double) partialTick;
-            case REVEALING -> (level.getGameTime() - fieldFormedAt) + (double) partialTick;
+            case ALREADY_FORMED -> (level.getGameTime() + REVEAL_TICKS) + (double) partialTick;
+            case REVEALING -> (level.getGameTime() - coreFormedAt) + (double) partialTick;
         };
     }
 
-    BlockPos floorCenter() {
-        return Structure.floorCenter(worldPosition, getFacing(), mirror.front());
+    float smoothActiveBlend(double time) {
+        float target = isRunning() ? 1.0F : 0.0F;
+        if (lastBlendTime < 0.0 || time < lastBlendTime) {
+            clientActiveBlend = target;
+            lastBlendTime = time;
+            return clientActiveBlend;
+        }
+        double delta = Math.min(2.0, time - lastBlendTime);
+        lastBlendTime = time;
+        float step = (float) (delta * 0.14);
+        clientActiveBlend = Mth.approach(clientActiveBlend, target, step);
+        return clientActiveBlend;
+    }
+
+    int energyCoreTier() {
+        return Math.max(1, modules.level(ModModules.ENERGY_CORE));
+    }
+
+    BlockPos coreCenter() {
+        return Structure.coreCenter(worldPosition, getFacing(), mirror.front());
     }
 
     @Override
     public AABB getRenderBoundingBox() {
-        int radius = Structure.FIELD_WIDTH / 2;
-        return new AABB(floorCenter()).inflate(radius, 0, radius).expandTowards(0, Structure.PLANE_SEPARATION, 0);
+        return new AABB(coreCenter()).inflate(Structure.RADIUS);
     }
 }

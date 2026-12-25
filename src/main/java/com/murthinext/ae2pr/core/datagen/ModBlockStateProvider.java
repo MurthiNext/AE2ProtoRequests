@@ -6,7 +6,9 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
+import com.murthinext.ae2pr.block.feature.ActiveFeatureBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
@@ -73,6 +75,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             case PIPE -> pipe(block, resolveModelPath(path, def));
             case MACHINE -> machine(block, path);
             case ASSEMBLY_UNIT -> active(block, path);
+            case FORMED_ACTIVE -> formedActive(block, resolveModelPath(path, def));
+            case ACTIVE -> activeFeature(block, resolveModelPath(path, def));
             case LIT -> lit(block, existing(resolveModelPath(path, def)));
             case ENERGY_CELL -> energyCell(block, resolveModelPath(path, def));
             case CONTROLLER -> controller(block, resolveModelPath(path, def));
@@ -109,22 +113,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     }
 
     private void machine(Block block, String path) {
-        boolean flat = path.equals("integrated_mass_fabricator");
-        String base = flat ? "block/" + path : "block/" + path + "/" + path;
+        String base = "block/" + path + "/" + path;
         ModelFile idle = existing(base);
         ModelFile active = existing(base + "_active");
         ModelFile paused = existing(base + "_paused");
         VariantBlockStateBuilder builder = getVariantBuilder(block);
         for (Direction facing : HORIZONTAL) {
             for (boolean running : BOOLEANS) {
-                // 运行中不区分 paused，键里不写 paused 属性
-                if (flat && running) {
-                    builder.partialState()
-                            .with(MultiblockControllerBlock.FACING, facing)
-                            .with(MultiblockControllerBlock.RUNNING, true)
-                            .setModels(rotated(active, facing));
-                    continue;
-                }
                 for (boolean isPaused : BOOLEANS) {
                     ModelFile model = running ? active : isPaused ? paused : idle;
                     builder.partialState()
@@ -214,6 +209,33 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         for (boolean isActive : BOOLEANS) {
             builder.partialState()
                     .with(CrystalAssemblyLine.UNIT_ACTIVE, isActive)
+                    .setModels(new ConfiguredModel(isActive ? active : idle));
+        }
+    }
+
+    private void formedActive(Block block, String base) {
+        ModelFile idle = existing(base);
+        ModelFile formed = existing(base + "_formed");
+        ModelFile active = existing(base + "_active");
+        VariantBlockStateBuilder builder = getVariantBuilder(block);
+        for (boolean isFormed : BOOLEANS) {
+            for (boolean isActive : BOOLEANS) {
+                ModelFile model = !isFormed ? idle : isActive ? active : formed;
+                builder.partialState()
+                        .with(FormedActiveBlock.FORMED, isFormed)
+                        .with(FormedActiveBlock.ACTIVE, isActive)
+                        .setModels(new ConfiguredModel(model));
+            }
+        }
+    }
+
+    private void activeFeature(Block block, String base) {
+        ModelFile idle = existing(base);
+        ModelFile active = existing(base + "_active");
+        VariantBlockStateBuilder builder = getVariantBuilder(block);
+        for (boolean isActive : BOOLEANS) {
+            builder.partialState()
+                    .with(ActiveFeatureBlock.ACTIVE, isActive)
                     .setModels(new ConfiguredModel(isActive ? active : idle));
         }
     }

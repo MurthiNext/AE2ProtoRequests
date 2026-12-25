@@ -33,6 +33,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "crystal_workstation",
             "filter_press",
             "high_reactivity_lava_smelter",
+            "integrated_mass_fabricator",
             "jig",
             "matter_phase_transformer",
             "matter_refining_pool",
