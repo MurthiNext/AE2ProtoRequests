@@ -111,6 +111,7 @@
     "death.attack.ae2pr.collapse.player": "%1$s 在 %2$s 面前被坍缩的空间吞没",
     "disconnect.ae2pr.story_mismatch": "剧情包内容与服务端不一致（服务端：%1$s，客户端：%2$s），请确保客户端与服务端安装相同的模组版本及剧情数据包/资源包。",
     "effect.ae2pr.echo": "回声",
+    "effect.ae2pr.ionization": "电离",
     "effect.ae2pr.screen_corruption": "数据损坏",
     "fluid_type.ae2.ae": "AE",
     "fluid_type.ae2pr.alien_lava": "异星熔岩",

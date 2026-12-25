@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,5 +69,17 @@ public final class GtceuCompat {
             return;
         }
         GtceuPollutionBridge.emit(level, pos, strength);
+    }
+
+    public static boolean hasElectricItem(ItemStack stack) {
+        return isLoaded() && GtceuElectricBridge.hasElectricItem(stack);
+    }
+
+    public static boolean canDrainElectricItem(ItemStack stack) {
+        return isLoaded() && GtceuElectricBridge.canDrain(stack);
+    }
+
+    public static boolean drainElectricItem(ItemStack stack, double fraction) {
+        return isLoaded() && GtceuElectricBridge.drain(stack, fraction);
     }
 }

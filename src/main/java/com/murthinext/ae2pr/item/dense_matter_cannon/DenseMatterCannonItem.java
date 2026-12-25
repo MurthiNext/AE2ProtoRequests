@@ -265,6 +265,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
             case STANDARD -> {
                 float penetration = ammo.baseDamage() * PENETRATION_PER_DAMAGE * shotPower * timeMultiplier;
                 fireStandardAmmo(
+                        ammo,
                         penetration,
                         MatterCannonConfig.canDamageBlocks(stack),
                         chargeProgress,
@@ -286,6 +287,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
     }
 
     private void fireStandardAmmo(
+            CannonAmmo ammo,
             float penetration,
             boolean allowBlockDamage,
             float chargeProgress,
@@ -310,11 +312,15 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
                 int dmg = getDamageFromPenetration(penetration);
                 if (target instanceof LivingEntity living) {
                     penetration -= dmg;
-                    if (living.hurt(dmgSrc, dmg)) {
+                    boolean hurt = living.hurt(dmgSrc, dmg);
+                    if (hurt) {
                         living.knockback(0, -direction.x, -direction.z);
-                        if (!living.isAlive()) {
-                            hasDestroyed = true;
-                        }
+                    }
+                    if (living.isAlive() && canApplyHitEffect(player, living)) {
+                        ammo.applyHitEffect(living);
+                    }
+                    if (hurt && !living.isAlive()) {
+                        hasDestroyed = true;
                     }
                 } else if (target.hurt(dmgSrc, dmg)) {
                     hasDestroyed = !target.isAlive();
@@ -330,6 +336,18 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         }
 
         broadcastShot(level, rayFrom, direction, maxWaveLength, chargeProgress, shooterId);
+    }
+
+    private static boolean canApplyHitEffect(@Nullable Player shooter, LivingEntity target) {
+        if (target instanceof Player targetPlayer) {
+            if (targetPlayer.isCreative() || targetPlayer.isSpectator()) {
+                return false;
+            }
+            if (shooter != null && !shooter.canHarmPlayer(targetPlayer)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void fireZeroDamageAmmo(
