@@ -55,6 +55,7 @@
         "ae2.client.gui.me.crafting.CraftAmountScreenMixin",
         "ae2.client.gui.widgets.CPUSelectionListMixin",
         "ae2.items.materials.UpgradeCardItemMixin",
+        "minecraft.accessor.SlotAccessor",
         "minecraft.client.player.LocalPlayerEchoMixin",
         "minecraft.client.renderer.AngelHaloHeadLayerMixin",
         "minecraft.client.renderer.ItemInHandRendererMixin"

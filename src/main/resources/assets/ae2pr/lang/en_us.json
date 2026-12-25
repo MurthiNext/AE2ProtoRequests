@@ -167,6 +167,8 @@
     "gui.ae2pr.machine_part.isolation.enabled": "Enabled",
     "gui.ae2pr.machine_part.isolation.title": "Chamber Isolation",
     "gui.ae2pr.machine_part.tank.empty": "Empty",
+    "gui.ae2pr.matter_cannon.config.block_damage": "Block Damage",
+    "gui.ae2pr.matter_cannon.config.title": "Configuration",
     "gui.ae2pr.matter_phase_transformer.mode.melting": "Melting",
     "gui.ae2pr.matter_phase_transformer.mode.mixing": "Mixing",
     "gui.ae2pr.me_pattern_buffer.offline": "Offline",

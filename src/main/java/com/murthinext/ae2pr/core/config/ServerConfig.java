@@ -94,6 +94,8 @@ public final class ServerConfig {
             CONFIG.bool("change.enableSpecialMeteorite", true, "是否启用本模组提供的特殊陨石替换原版陨石");
     public static final Supplier<Boolean> ENABLE_BETTER_MATTER_CANNON =
             CONFIG.bool("change.enableBetterMatterCannon", true, "是否启用物质炮的手感优化特性");
+    public static final Supplier<Boolean> ENABLE_EDITABLE_MATTER_CANNON =
+            CONFIG.bool("change.enableEditableMatterCannon", true, "是否启用物质炮在元件工作台中的编辑操作");
 
     // explode
     public static final Supplier<Boolean> ENABLE_EXPLODE_HURT =

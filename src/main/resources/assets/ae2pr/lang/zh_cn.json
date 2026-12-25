@@ -167,6 +167,8 @@
     "gui.ae2pr.machine_part.isolation.enabled": "已启用",
     "gui.ae2pr.machine_part.isolation.title": "仓室隔离",
     "gui.ae2pr.machine_part.tank.empty": "空",
+    "gui.ae2pr.matter_cannon.config.block_damage": "破坏方块",
+    "gui.ae2pr.matter_cannon.config.title": "配置",
     "gui.ae2pr.matter_phase_transformer.mode.melting": "熔化",
     "gui.ae2pr.matter_phase_transformer.mode.mixing": "混合",
     "gui.ae2pr.me_pattern_buffer.offline": "离线",

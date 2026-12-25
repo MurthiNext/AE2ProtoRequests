@@ -21,7 +21,6 @@ import appeng.me.helpers.PlayerSource;
 import appeng.util.ConfigInventory;
 import appeng.util.InteractionUtil;
 import appeng.util.LookDirection;
-import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.util.List;
@@ -271,7 +270,15 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
             case STANDARD -> {
                 float penetration = ammo.baseDamage() * PENETRATION_PER_DAMAGE * shotPower * timeMultiplier;
                 fireStandardAmmo(
-                        penetration, chargeProgress, shooterId, serverLevel, player, rayFrom, rayTo, direction);
+                        penetration,
+                        MatterCannonConfig.canDamageBlocks(stack),
+                        chargeProgress,
+                        shooterId,
+                        serverLevel,
+                        player,
+                        rayFrom,
+                        rayTo,
+                        direction);
             }
             case ZERO_DAMAGE ->
                 fireZeroDamageAmmo(chargeProgress, shooterId, serverLevel, player, rayFrom, rayTo, direction);
@@ -285,6 +292,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
 
     private void fireStandardAmmo(
             float penetration,
+            boolean allowBlockDamage,
             float chargeProgress,
             int shooterId,
             ServerLevel level,
@@ -317,7 +325,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
                     hasDestroyed = !target.isAlive();
                 }
             } else if (hit instanceof BlockHitResult blockResult) {
-                if (ServerConfig.DENSE_MATTER_CANNON_ENABLE_BLOCK_DAMAGE.get()) {
+                if (allowBlockDamage) {
                     float remainingPower = penetration / PENETRATION_PER_DAMAGE;
                     TunnelExcavator.enqueue(
                             level, player, blockResult.getBlockPos(), direction, remainingPower, penetration);
