@@ -44,14 +44,12 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 
 /**
@@ -113,10 +111,6 @@ public class ae2pr {
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerStopped);
         DenseMatterCannonItem.registerEvents(MinecraftForge.EVENT_BUS);
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            ModGuide.init();
-        }
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

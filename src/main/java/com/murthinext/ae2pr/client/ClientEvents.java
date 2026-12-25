@@ -5,7 +5,9 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
+import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
 import com.murthinext.ae2pr.core.config.ClientConfig;
+import com.murthinext.ae2pr.integration.guideme.GuidebookSceneBridge;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
@@ -85,5 +87,7 @@ public final class ClientEvents {
         ProgressCache.reset();
         DenseMatterCannonClient.reset();
         BetterMatterCannonClient.reset();
+        SceneMeshController.invalidateAll();
+        GuidebookSceneBridge.clear();
     }
 }

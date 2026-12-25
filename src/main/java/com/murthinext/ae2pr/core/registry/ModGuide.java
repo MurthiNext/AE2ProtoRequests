@@ -1,17 +1,16 @@
 package com.murthinext.ae2pr.core.registry;
 
+import appeng.core.AppEng;
 import com.murthinext.ae2pr.api.Ids;
-import com.murthinext.ae2pr.client.guide.MultiblockStructureElementCompiler;
-import guideme.Guide;
 import guideme.GuidesCommon;
 import guideme.PageAnchor;
-import guideme.scene.element.SceneElementTagCompiler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ModGuide {
 
-    public static final ResourceLocation GUIDE_ID = Ids.of("guide");
+    public static final ResourceLocation GUIDE_ID = AppEng.makeId("guide");
     public static final ResourceLocation INDEX_PAGE = Ids.of("index.md");
     public static final ResourceLocation EMITTER_PAGE = Ids.of("devices/multi_level_emitter.md");
     public static final ResourceLocation CRYSTAL_ASSEMBLY_LINE_PAGE = Ids.of("multiblocks/crystal_assembly_line.md");
@@ -34,22 +33,10 @@ public final class ModGuide {
     public static final ResourceLocation NAMING_FACTORY_PAGE = Ids.of("devices/naming_factory.md");
     public static final ResourceLocation CHAMBERS_PAGE = Ids.of("multiblocks/chambers.md");
 
-    private static Guide guide;
-
     private ModGuide() {}
 
-    public static void init() {
-        if (guide == null) {
-            guide = Guide.builder(GUIDE_ID)
-                    .folder("ae2guide")
-                    .defaultLanguage("zh_cn")
-                    .extension(SceneElementTagCompiler.EXTENSION_POINT, new MultiblockStructureElementCompiler())
-                    .build();
-        }
-    }
-
     public static void open(PageAnchor anchor) {
-        var player = Minecraft.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             GuidesCommon.openGuide(player, GUIDE_ID, anchor);
         }

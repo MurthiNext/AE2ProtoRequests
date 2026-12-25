@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -122,12 +124,98 @@ public final class MultiblockPattern {
 
     public record PatternCell(BlockPos pos, char symbol, int slice, int row, int col) {}
 
-    public List<PatternCell> patternCells(
+    @FunctionalInterface
+    public interface CellConsumer {
+        void accept(int x, int y, int z, char symbol);
+    }
+
+    public Set<Character> usedSymbols() {
+        Set<Character> result = new LinkedHashSet<>();
+        for (Slice slice : slices) {
+            for (int r = 0; r < rows; r++) {
+                String row = slice.rows()[r];
+                for (int c = 0; c < cols; c++) {
+                    char symbol = row.charAt(c);
+                    if (!predicates.get(symbol).isAny()) {
+                        result.add(symbol);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    public Map<Character, Integer> symbolCounts(int repeatSlices) {
+        int[] repeats = expandCounts(repeatSlices);
+        Map<Character, Integer> totals = new LinkedHashMap<>();
+        for (int i = 0; i < slices.size(); i++) {
+            int repeatCount = repeats[i];
+            if (repeatCount <= 0) {
+                continue;
+            }
+            Slice slice = slices.get(i);
+            for (int r = 0; r < rows; r++) {
+                String row = slice.rows()[r];
+                for (int c = 0; c < cols; c++) {
+                    char symbol = row.charAt(c);
+                    if (!predicates.get(symbol).isAny()) {
+                        totals.merge(symbol, repeatCount, Integer::sum);
+                    }
+                }
+            }
+        }
+        return totals;
+    }
+
+    public void forEachCell(
             BlockPos controllerPos,
             Direction front,
             Direction up,
             Mirror mirror,
-            int repeatSlices) {
+            int repeatSlices,
+            CellConsumer consumer) {
+        Direction sliceFacing = sliceDir.getFacing(front, up, mirror);
+        Direction stringFacing = stringDir.getFacing(front, up, mirror);
+        Direction charFacing = charDir.getFacing(front, up, mirror);
+        int sx = sliceFacing.getStepX();
+        int sy = sliceFacing.getStepY();
+        int sz = sliceFacing.getStepZ();
+        int rx = stringFacing.getStepX();
+        int ry = stringFacing.getStepY();
+        int rz = stringFacing.getStepZ();
+        int cx = charFacing.getStepX();
+        int cy = charFacing.getStepY();
+        int cz = charFacing.getStepZ();
+        int baseX = controllerPos.getX() - sx * originSlice - rx * originRow - cx * originCol;
+        int baseY = controllerPos.getY() - sy * originSlice - ry * originRow - cy * originCol;
+        int baseZ = controllerPos.getZ() - sz * originSlice - rz * originRow - cz * originCol;
+        int[] repeats = expandCounts(repeatSlices);
+        int sliceIndex = 0;
+        for (int i = 0; i < slices.size(); i++) {
+            Slice slice = slices.get(i);
+            for (int rep = 0; rep < repeats[i]; rep++, sliceIndex++) {
+                int sBaseX = baseX + sx * sliceIndex;
+                int sBaseY = baseY + sy * sliceIndex;
+                int sBaseZ = baseZ + sz * sliceIndex;
+                for (int r = 0; r < rows; r++) {
+                    String row = slice.rows()[r];
+                    int rBaseX = sBaseX + rx * r;
+                    int rBaseY = sBaseY + ry * r;
+                    int rBaseZ = sBaseZ + rz * r;
+                    for (int c = 0; c < cols; c++) {
+                        char symbol = row.charAt(c);
+                        if (predicates.get(symbol).isAny()) {
+                            continue;
+                        }
+                        consumer.accept(rBaseX + cx * c, rBaseY + cy * c, rBaseZ + cz * c, symbol);
+                    }
+                }
+            }
+        }
+    }
+
+    public List<PatternCell> patternCells(
+            BlockPos controllerPos, Direction front, Direction up, Mirror mirror, int repeatSlices) {
         Direction sliceFacing = sliceDir.getFacing(front, up, mirror);
         Direction stringFacing = stringDir.getFacing(front, up, mirror);
         Direction charFacing = charDir.getFacing(front, up, mirror);
@@ -169,12 +257,7 @@ public final class MultiblockPattern {
 
     // 单次尝试的命中最多方块数，用于在多个镜像方案中挑选最接近成型的一组
     public int score(
-            Level level,
-            BlockPos controllerPos,
-            Direction front,
-            Direction up,
-            Mirror mirror,
-            int repeatSlices) {
+            Level level, BlockPos controllerPos, Direction front, Direction up, Mirror mirror, int repeatSlices) {
         StructureOrientation orientation = new StructureOrientation(front, up, mirror);
         Direction sliceFacing = sliceDir.getFacing(front, up, mirror);
         Direction stringFacing = stringDir.getFacing(front, up, mirror);
@@ -386,10 +469,22 @@ public final class MultiblockPattern {
             int sliceIndex,
             int row,
             int col) {
-        return controllerPos
-                .relative(sliceFacing, sliceIndex - originSlice)
-                .relative(stringFacing, row - originRow)
-                .relative(charFacing, col - originCol);
+        int ds = sliceIndex - originSlice;
+        int dr = row - originRow;
+        int dc = col - originCol;
+        return new BlockPos(
+                controllerPos.getX()
+                        + sliceFacing.getStepX() * ds
+                        + stringFacing.getStepX() * dr
+                        + charFacing.getStepX() * dc,
+                controllerPos.getY()
+                        + sliceFacing.getStepY() * ds
+                        + stringFacing.getStepY() * dr
+                        + charFacing.getStepY() * dc,
+                controllerPos.getZ()
+                        + sliceFacing.getStepZ() * ds
+                        + stringFacing.getStepZ() * dr
+                        + charFacing.getStepZ() * dc);
     }
 
     private static final class Attempt {

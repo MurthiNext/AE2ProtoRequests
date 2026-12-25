@@ -43,6 +43,8 @@ final class PlanarInteractionDiagram {
     private static final int BACKGROUND_COLOR = 0xFFDFE6EB;
     private static final int HOVER_COLOR = 0x45FFFFFF;
 
+    private static MultiBufferSource.BufferSource sharedBuffers;
+
     private final int columns;
     private final int rows;
     private final float pitch;
@@ -50,16 +52,10 @@ final class PlanarInteractionDiagram {
     private final List<ItemCell> items;
     private final List<ArrowPath> arrows;
 
-    private final MultiBufferSource.BufferSource buffers = MultiBufferSource.immediate(new BufferBuilder(65536));
     private final RandomSource random = RandomSource.create();
 
     private PlanarInteractionDiagram(
-            int columns,
-            int rows,
-            float pitch,
-            List<BlockCell> blocks,
-            List<ItemCell> items,
-            List<ArrowPath> arrows) {
+            int columns, int rows, float pitch, List<BlockCell> blocks, List<ItemCell> items, List<ArrowPath> arrows) {
         this.columns = columns;
         this.rows = rows;
         this.pitch = pitch;
@@ -81,13 +77,7 @@ final class PlanarInteractionDiagram {
     record GridPoint(float col, float row) {}
 
     void render(
-            GuiGraphics graphics,
-            int areaX,
-            int areaY,
-            int areaWidth,
-            int areaHeight,
-            double mouseX,
-            double mouseY) {
+            GuiGraphics graphics, int areaX, int areaY, int areaWidth, int areaHeight, double mouseX, double mouseY) {
         graphics.fill(areaX - 1, areaY - 1, areaX + areaWidth + 1, areaY + areaHeight + 1, BORDER_COLOR);
         graphics.fill(areaX, areaY, areaX + areaWidth, areaY + areaHeight, BACKGROUND_COLOR);
 
@@ -132,13 +122,7 @@ final class PlanarInteractionDiagram {
     }
 
     private void renderBlocks(
-            GuiGraphics graphics,
-            int areaX,
-            int areaY,
-            int areaWidth,
-            int areaHeight,
-            int originX,
-            int originY) {
+            GuiGraphics graphics, int areaX, int areaY, int areaWidth, int areaHeight, int originX, int originY) {
         if (blocks.isEmpty()) {
             return;
         }
@@ -180,6 +164,7 @@ final class PlanarInteractionDiagram {
                         .mul(new Matrix3f().scaling(1.0F, -1.0F, 1.0F).rotateX(pitch * Mth.DEG_TO_RAD));
 
                 BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+                MultiBufferSource.BufferSource buffers = sharedBuffers();
                 for (RenderType layer : RenderType.chunkBufferLayers()) {
                     for (BlockPos pos : scene.positions()) {
                         BlockState state = scene.getBlockState(pos);
@@ -239,8 +224,7 @@ final class PlanarInteractionDiagram {
         }
     }
 
-    private void renderHoverHighlight(
-            GuiGraphics graphics, int originX, int originY, double mouseX, double mouseY) {
+    private void renderHoverHighlight(GuiGraphics graphics, int originX, int originY, double mouseX, double mouseY) {
         for (ItemCell cell : items) {
             if (isInCell(cell.col(), cell.row(), originX, originY, mouseX, mouseY)) {
                 fillCell(graphics, cell.col(), cell.row(), originX, originY);
@@ -276,6 +260,14 @@ final class PlanarInteractionDiagram {
         int x = originX + col * CELL_SIZE;
         int y = originY + row * CELL_SIZE;
         return mouseX >= x && mouseX < x + CELL_SIZE && mouseY >= y && mouseY < y + CELL_SIZE;
+    }
+
+    private static MultiBufferSource.BufferSource sharedBuffers() {
+        RenderSystem.assertOnRenderThread();
+        if (sharedBuffers == null) {
+            sharedBuffers = MultiBufferSource.immediate(new BufferBuilder(65536));
+        }
+        return sharedBuffers;
     }
 
     private static BlockState currentState(BlockCell cell) {

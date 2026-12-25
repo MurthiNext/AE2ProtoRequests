@@ -14,6 +14,12 @@ final class CTMModelProperties {
     static final ModelProperty<BlockAndTintGetter> LEVEL = new ModelProperty<>();
     static final ModelProperty<BlockPos> POS = new ModelProperty<>();
     static final ModelProperty<ModelData> PARENT = new ModelProperty<>();
+    static final ModelProperty<MaskCache> MASK_CACHE = new ModelProperty<>();
+
+    static final class MaskCache {
+        static final int UNCOMPUTED = -1;
+        int mask = UNCOMPUTED;
+    }
 
     private CTMModelProperties() {}
 }

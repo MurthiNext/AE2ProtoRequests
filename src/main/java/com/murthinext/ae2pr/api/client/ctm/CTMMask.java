@@ -69,8 +69,9 @@ public final class CTMMask {
     // 六面 + 十二棱的连接掩码，棱仅当两条邻面均已连接时判定
     public static int compute(BlockAndTintGetter level, BlockPos pos, Joiner join) {
         int mask = NONE;
+        BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         for (Direction direction : Direction.values()) {
-            BlockPos neighbor = pos.relative(direction);
+            neighbor.setWithOffset(pos, direction);
             if (join.test(direction, neighbor, level.getBlockState(neighbor))) {
                 mask |= face(direction);
             }
@@ -79,7 +80,7 @@ public final class CTMMask {
             if (!connected(mask, edge.a()) || !connected(mask, edge.b())) {
                 continue;
             }
-            BlockPos neighbor = pos.relative(edge.a()).relative(edge.b());
+            neighbor.setWithOffset(pos, edge.a()).move(edge.b());
             if (join.test(null, neighbor, level.getBlockState(neighbor))) {
                 mask |= edge(edge.a(), edge.b());
             }

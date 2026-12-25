@@ -20,12 +20,21 @@ public final class VirtualWorldScene implements VirtualWorld {
     private final List<BlockPos> positions;
     private final AABB bounds;
     private final LevelLightEngine lightEngine;
+    private final boolean hasFluids;
 
     public VirtualWorldScene(Map<BlockPos, BlockState> blocks, AABB bounds, LevelLightEngine lightEngine) {
         this.blocks = Map.copyOf(blocks);
         this.positions = List.copyOf(this.blocks.keySet());
         this.bounds = bounds;
         this.lightEngine = lightEngine;
+        boolean fluids = false;
+        for (BlockState state : this.blocks.values()) {
+            if (!state.getFluidState().isEmpty()) {
+                fluids = true;
+                break;
+            }
+        }
+        this.hasFluids = fluids;
     }
 
     @Override
@@ -36,6 +45,16 @@ public final class VirtualWorldScene implements VirtualWorld {
     @Override
     public List<BlockPos> positions() {
         return positions;
+    }
+
+    @Override
+    public boolean isPreviewWorld() {
+        return true;
+    }
+
+    @Override
+    public boolean hasFluidBlocks() {
+        return hasFluids;
     }
 
     @Override

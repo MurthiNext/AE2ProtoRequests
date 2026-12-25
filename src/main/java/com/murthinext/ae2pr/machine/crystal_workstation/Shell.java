@@ -123,7 +123,7 @@ final class Shell {
                     }
                 }
             }
-            cache.looks.put(pos, Optional.empty());
+            cache.looks.put(pos.immutable(), Optional.empty());
             return null;
         }
     }

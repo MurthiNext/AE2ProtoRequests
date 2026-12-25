@@ -13,6 +13,7 @@ import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiGuiEventListener;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -61,10 +62,26 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
     private boolean rotating;
     private double dragDistance;
 
+    private double cachedHoverMouseX = Double.NaN;
+    private double cachedHoverMouseY = Double.NaN;
+    private long cachedHoverViewVersion = Long.MIN_VALUE;
+    private long cachedHoverPreviewRevision = Long.MIN_VALUE;
+
+    @Nullable
+    private MultiblockPreview.Cell cachedHovered;
+
+    @Nullable
+    private MultiblockPreview.Cell cachedReplacementCell;
+
+    private long cachedReplacementRevision = Long.MIN_VALUE;
+    private boolean[] cachedCanReplace = new boolean[0];
+    private ItemStack[] cachedReplacementStacks = new ItemStack[0];
+
     public MultiblockPreviewWidget(MultiblockPreviewRecipe recipe) {
         this.recipe = recipe;
+        Minecraft minecraft = Minecraft.getInstance();
         preview = new MultiblockPreview(
-                recipe.pattern(), Minecraft.getInstance().level.getLightEngine());
+                recipe.pattern(), minecraft.level == null ? null : minecraft.level.getLightEngine());
         renderer = new MultiblockPreviewRenderer(preview, VIEW.left(), VIEW.top(), VIEW.width(), VIEW.height());
         OPEN_WIDGETS.put(recipe.id(), new WeakReference<>(this));
     }
@@ -92,7 +109,7 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
 
     @Override
     public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
-        var font = Minecraft.getInstance().font;
+        Font font = Minecraft.getInstance().font;
         OPEN_WIDGETS.put(recipe.id(), new WeakReference<>(this));
         drawButton(graphics, RESET, "R", true, mouseX, mouseY);
         drawButton(graphics, LAYER, preview.layer() < 0 ? "L: *" : "L:" + (preview.layer() + 1), true, mouseX, mouseY);
@@ -107,20 +124,22 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
 
         graphics.fill(VIEW.left() - 1, VIEW.top() - 1, VIEW.right() + 1, VIEW.bottom() + 1, 0xFF8B9AA6);
         graphics.fill(VIEW.left(), VIEW.top(), VIEW.right(), VIEW.bottom(), 0xFFDFE6EB);
-        MultiblockPreview.Cell hovered = renderer.pick(mouseX, mouseY);
+        MultiblockPreview.Cell hovered = pickHovered(mouseX, mouseY);
         renderer.render(graphics, selected == null ? null : selected.pos(), hovered == null ? null : hovered.pos());
 
         drawCentered(graphics, text("replace"), REPLACEMENTS.left() - 2, VIEW.top(), 30);
+        ensureReplacementCache();
         List<Block> replacements = replacements();
         for (int i = 0; i < REPLACEMENT_ROWS && replacementOffset + i < replacements.size(); i++) {
-            Block block = replacements.get(replacementOffset + i);
+            int index = replacementOffset + i;
+            Block block = replacements.get(index);
             int x = REPLACEMENTS.left() + 2;
             int y = REPLACEMENTS.top() + i * SLOT;
             boolean current =
                     selected != null && preview.getBlockState(selected.pos()).is(block);
             graphics.fill(x, y, x + SLOT, y + SLOT, current ? ACCENT : 0xFFC2CCD4);
-            graphics.renderItem(new ItemStack(block), x + 1, y + 1);
-            if (selected != null && !preview.canReplace(selected, block)) {
+            graphics.renderItem(cachedReplacementStacks[index], x + 1, y + 1);
+            if (selected != null && !cachedCanReplace[index]) {
                 graphics.fill(x, y, x + SLOT, y + SLOT, 0x99838A91);
             }
         }
@@ -186,11 +205,12 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
         }
         int replacement = replacementIndex(mouseX, mouseY);
         if (replacement >= 0 && selected != null) {
-            addItemTooltip(tooltip, new ItemStack(replacements().get(replacement)));
+            ensureReplacementCache();
+            addItemTooltip(tooltip, cachedReplacementStacks[replacement]);
             tooltip.add(text("apply"));
             return;
         }
-        MultiblockPreview.Cell hovered = renderer.pick(mouseX, mouseY);
+        MultiblockPreview.Cell hovered = pickHovered(mouseX, mouseY);
         if (hovered != null) {
             addItemTooltip(
                     tooltip, new ItemStack(preview.getBlockState(hovered.pos()).getBlock()));
@@ -297,6 +317,45 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
         return true;
     }
 
+    @Nullable
+    private MultiblockPreview.Cell pickHovered(double mouseX, double mouseY) {
+        if (rotating && dragDistance > 3.0) {
+            return null;
+        }
+        long viewVersion = renderer.viewVersion();
+        long previewRevision = preview.revision();
+        if (mouseX == cachedHoverMouseX
+                && mouseY == cachedHoverMouseY
+                && viewVersion == cachedHoverViewVersion
+                && previewRevision == cachedHoverPreviewRevision) {
+            return cachedHovered;
+        }
+        cachedHoverMouseX = mouseX;
+        cachedHoverMouseY = mouseY;
+        cachedHoverViewVersion = viewVersion;
+        cachedHoverPreviewRevision = previewRevision;
+        cachedHovered = renderer.pick(mouseX, mouseY);
+        return cachedHovered;
+    }
+
+    private void ensureReplacementCache() {
+        long previewRevision = preview.revision();
+        if (cachedReplacementCell == selected && cachedReplacementRevision == previewRevision) {
+            return;
+        }
+        cachedReplacementCell = selected;
+        cachedReplacementRevision = previewRevision;
+        List<Block> replacements = replacements();
+        int count = replacements.size();
+        cachedCanReplace = new boolean[count];
+        cachedReplacementStacks = new ItemStack[count];
+        for (int i = 0; i < count; i++) {
+            Block block = replacements.get(i);
+            cachedReplacementStacks[i] = new ItemStack(block);
+            cachedCanReplace[i] = selected != null && preview.canReplace(selected, block);
+        }
+    }
+
     private void changeLayer(int delta) {
         int layer = preview.layer() + delta;
         preview.setLayer(layer < -1 ? preview.getHeight() - 1 : layer >= preview.getHeight() ? -1 : layer);
@@ -362,7 +421,7 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
             color = 0xFFE4E8EB;
         }
         graphics.fill(area.left(), area.top(), area.right(), area.bottom(), color);
-        var font = Minecraft.getInstance().font;
+        Font font = Minecraft.getInstance().font;
         graphics.drawString(
                 font,
                 label,
@@ -373,13 +432,13 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
     }
 
     private static void drawCentered(GuiGraphics graphics, Component label, int x, int y, int width) {
-        var font = Minecraft.getInstance().font;
-        var clipped = font.plainSubstrByWidth(label.getString(), width);
+        Font font = Minecraft.getInstance().font;
+        String clipped = font.plainSubstrByWidth(label.getString(), width);
         graphics.drawString(font, clipped, x + (width - font.width(clipped)) / 2, y, TEXT, false);
     }
 
     private static void addItemTooltip(ITooltipBuilder tooltip, ItemStack stack) {
-        var minecraft = Minecraft.getInstance();
+        Minecraft minecraft = Minecraft.getInstance();
         tooltip.addAll(stack.getTooltipLines(
                 minecraft.player,
                 minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));

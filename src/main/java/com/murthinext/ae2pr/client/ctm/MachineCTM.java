@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
+import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
@@ -146,14 +147,16 @@ public final class MachineCTM implements CTMBinding {
         if (batteryStation != null) {
             return batteryStation;
         }
-        if (!(level instanceof MultiblockPreview)
+        boolean preview = level instanceof MultiblockPreview
+                || (level instanceof SceneBlockAccess access && access.isPreviewWorld());
+        if (!preview
                 && level.getBlockState(pos).getBlock() instanceof AECellBlock
                 && level.getBlockEntity(pos) instanceof AECellBlockEntity cell
                 && cell.isModelHidden()) {
             return List.of();
         }
         // 预览环境下不做成型换装
-        return level instanceof MultiblockPreview ? null : CrystalWorkstationClient.appearance(quads, side, level, pos);
+        return preview ? null : CrystalWorkstationClient.appearance(quads, side, level, pos);
     }
 
     @Override

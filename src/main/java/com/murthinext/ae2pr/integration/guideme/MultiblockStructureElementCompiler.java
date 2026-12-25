@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.guide;
+package com.murthinext.ae2pr.integration.guideme;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;

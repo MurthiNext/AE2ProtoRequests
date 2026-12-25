@@ -26,6 +26,10 @@ public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
         this.binding = binding;
     }
 
+    public BakedModel wrappedModel() {
+        return originalModel;
+    }
+
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
         ModelData parent = super.getModelData(level, pos, state, modelData);
@@ -33,6 +37,7 @@ public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
                 .with(CTMModelProperties.LEVEL, level)
                 .with(CTMModelProperties.POS, pos)
                 .with(CTMModelProperties.PARENT, parent)
+                .with(CTMModelProperties.MASK_CACHE, new CTMModelProperties.MaskCache())
                 .build();
     }
 
@@ -63,6 +68,20 @@ public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
         if (appearance != null) {
             return appearance;
         }
-        return binding.enabled(state) ? CTMMeshBuilder.rewrite(quads, binding.mask(level, pos, state), pos) : quads;
+        if (!binding.enabled(state)) {
+            return quads;
+        }
+        CTMModelProperties.MaskCache cache = data.get(CTMModelProperties.MASK_CACHE);
+        int worldMask;
+        if (cache != null) {
+            worldMask = cache.mask;
+            if (worldMask == CTMModelProperties.MaskCache.UNCOMPUTED) {
+                worldMask = binding.mask(level, pos, state);
+                cache.mask = worldMask;
+            }
+        } else {
+            worldMask = binding.mask(level, pos, state);
+        }
+        return CTMMeshBuilder.rewrite(quads, worldMask, pos);
     }
 }

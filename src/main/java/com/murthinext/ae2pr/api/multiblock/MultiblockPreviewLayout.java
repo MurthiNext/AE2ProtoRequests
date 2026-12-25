@@ -55,23 +55,27 @@ public final class MultiblockPreviewLayout {
         return new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
     }
 
-    // 先按几何给出自然朝向，再让谓词的朝向要求覆盖成可成型姿态
     public static BlockState stateFor(
-            BlockPos pos,
-            BlockPos originPos,
-            AABB bounds,
+            int x,
+            int y,
+            int z,
+            int originX,
+            int originY,
+            int originZ,
+            double centerX,
+            double centerZ,
             StructurePredicate predicate,
             Block block,
             Direction controllerFacing,
             StructureOrientation orientation) {
         BlockState state = block.defaultBlockState();
         Direction facing = controllerFacing;
-        if (!pos.equals(originPos)) {
-            double x = pos.getX() + 0.5 - bounds.getCenter().x;
-            double z = pos.getZ() + 0.5 - bounds.getCenter().z;
-            facing = Math.abs(x) > Math.abs(z)
-                    ? (x < 0 ? Direction.WEST : Direction.EAST)
-                    : (z < 0 ? Direction.NORTH : Direction.SOUTH);
+        if (x != originX || y != originY || z != originZ) {
+            double dx = x + 0.5 - centerX;
+            double dz = z + 0.5 - centerZ;
+            facing = Math.abs(dx) > Math.abs(dz)
+                    ? (dx < 0 ? Direction.WEST : Direction.EAST)
+                    : (dz < 0 ? Direction.NORTH : Direction.SOUTH);
         }
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
@@ -82,11 +86,45 @@ public final class MultiblockPreviewLayout {
         return predicate.orient(state, orientation);
     }
 
+    // 先按几何给出自然朝向，再让谓词的朝向要求覆盖成可成型姿态
+    public static BlockState stateFor(
+            BlockPos pos,
+            BlockPos originPos,
+            AABB bounds,
+            StructurePredicate predicate,
+            Block block,
+            Direction controllerFacing,
+            StructureOrientation orientation) {
+        return stateFor(
+                pos.getX(),
+                pos.getY(),
+                pos.getZ(),
+                originPos.getX(),
+                originPos.getY(),
+                originPos.getZ(),
+                bounds.getCenter().x,
+                bounds.getCenter().z,
+                predicate,
+                block,
+                controllerFacing,
+                orientation);
+    }
+
     public static void applyShapes(Map<BlockPos, BlockState> states, AABB bounds, ShapeRefiner refiner) {
         View view = new View(states, bounds);
-        List<BlockPos> positions = new ArrayList<>(states.keySet());
-        for (BlockPos pos : positions) {
-            states.put(pos, refiner.refine(states.get(pos), view, pos));
+        Map<BlockPos, BlockState> updates = null;
+        for (Map.Entry<BlockPos, BlockState> entry : states.entrySet()) {
+            BlockState current = entry.getValue();
+            BlockState refined = refiner.refine(current, view, entry.getKey());
+            if (refined != current) {
+                if (updates == null) {
+                    updates = new HashMap<>();
+                }
+                updates.put(entry.getKey(), refined);
+            }
+        }
+        if (updates != null) {
+            states.putAll(updates);
         }
     }
 
@@ -94,40 +132,77 @@ public final class MultiblockPreviewLayout {
             MultiblockPattern pattern, Direction facing, int repeatSlices, ShapeRefiner refiner) {
         StructureOrientation orientation = new StructureOrientation(facing, Direction.UP, Mirror.NONE);
         Map<StructurePredicate, List<Block>> candidates = new HashMap<>();
-        List<MultiblockPattern.PatternCell> rawCells =
-                pattern.patternCells(BlockPos.ZERO, facing, Direction.UP, Mirror.NONE, repeatSlices);
-        List<Placement> placements = new ArrayList<>(rawCells.size());
-        List<BlockPos> positions = new ArrayList<>(rawCells.size());
-        for (MultiblockPattern.PatternCell cell : rawCells) {
-            StructurePredicate predicate = pattern.predicate(cell.symbol());
+        List<Placement> placements = new ArrayList<>();
+        int[] minMax = {
+            Integer.MAX_VALUE,
+            Integer.MAX_VALUE,
+            Integer.MAX_VALUE,
+            Integer.MIN_VALUE,
+            Integer.MIN_VALUE,
+            Integer.MIN_VALUE
+        };
+        pattern.forEachCell(BlockPos.ZERO, facing, Direction.UP, Mirror.NONE, repeatSlices, (x, y, z, symbol) -> {
+            StructurePredicate predicate = pattern.predicate(symbol);
             List<Block> blocks = candidates.computeIfAbsent(predicate, MultiblockPreviewLayout::previewCandidates);
             if (blocks.isEmpty()) {
-                continue;
+                return;
             }
-            placements.add(new Placement(cell.pos(), predicate, blocks.get(0)));
-            positions.add(cell.pos());
-        }
+            placements.add(new Placement(x, y, z, predicate, blocks.get(0)));
+            if (x < minMax[0]) {
+                minMax[0] = x;
+            }
+            if (y < minMax[1]) {
+                minMax[1] = y;
+            }
+            if (z < minMax[2]) {
+                minMax[2] = z;
+            }
+            if (x > minMax[3]) {
+                minMax[3] = x;
+            }
+            if (y > minMax[4]) {
+                minMax[4] = y;
+            }
+            if (z > minMax[5]) {
+                minMax[5] = z;
+            }
+        });
         if (placements.isEmpty()) {
             return Map.of();
         }
-        AABB rawBounds = computeBounds(positions);
-        int shiftX = (int) -rawBounds.minX;
-        int shiftY = (int) -rawBounds.minY;
-        int shiftZ = (int) -rawBounds.minZ;
-        BlockPos originPos = new BlockPos(shiftX, shiftY, shiftZ);
-        AABB bounds = rawBounds.move(shiftX, shiftY, shiftZ);
-        Map<BlockPos, BlockState> states = new LinkedHashMap<>(placements.size());
+        int shiftX = -minMax[0];
+        int shiftY = -minMax[1];
+        int shiftZ = -minMax[2];
+        AABB bounds =
+                new AABB(0, 0, 0, minMax[3] - minMax[0] + 1, minMax[4] - minMax[1] + 1, minMax[5] - minMax[2] + 1);
+        double centerX = bounds.getCenter().x;
+        double centerZ = bounds.getCenter().z;
+        Map<BlockPos, BlockState> states = new LinkedHashMap<>(placements.size() * 4 / 3 + 1);
         for (Placement placement : placements) {
-            BlockPos pos = placement.pos().offset(shiftX, shiftY, shiftZ);
+            int px = placement.x() + shiftX;
+            int py = placement.y() + shiftY;
+            int pz = placement.z() + shiftZ;
             states.put(
-                    pos,
-                    stateFor(pos, originPos, bounds, placement.predicate(), placement.block(), facing, orientation));
+                    new BlockPos(px, py, pz),
+                    stateFor(
+                            px,
+                            py,
+                            pz,
+                            shiftX,
+                            shiftY,
+                            shiftZ,
+                            centerX,
+                            centerZ,
+                            placement.predicate(),
+                            placement.block(),
+                            facing,
+                            orientation));
         }
         applyShapes(states, bounds, refiner);
         return states;
     }
 
-    private record Placement(BlockPos pos, StructurePredicate predicate, Block block) {}
+    private record Placement(int x, int y, int z, StructurePredicate predicate, Block block) {}
 
     // 忽略分层可见性的完整方块视图，供连接形状推导读取邻居
     private static final class View implements BlockGetter {
