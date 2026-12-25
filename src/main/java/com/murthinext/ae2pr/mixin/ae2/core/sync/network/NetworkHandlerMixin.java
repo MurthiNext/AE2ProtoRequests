@@ -10,7 +10,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 观察发往玩家的合成状态包，推进通用（VCPU）重复订单轮次（钩子需完全防御式）
+/**
+ * 观察服务端发往玩家的合成状态同步包，驱动通用（非标准集群 / VCPU）重复订单的轮次推进。
+ *
+ * <ul>
+ *     <li>{@code sendTo}（HEAD）：检测到 {@link CraftingJobStatusPacket} 时消费构造阶段捕获的参数，并安全转交 {@link GenericRepeatOrders#onJobStatus}。</li>
+ * </ul>
+ */
 @Mixin(value = NetworkHandler.class, remap = false)
 public abstract class NetworkHandlerMixin {
 

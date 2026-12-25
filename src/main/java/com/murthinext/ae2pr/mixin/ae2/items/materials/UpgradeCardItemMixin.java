@@ -10,7 +10,13 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// 升级卡的适用机器列表仅在按住 Shift 时显示
+/**
+ * 折叠升级卡悬浮提示中的适用机器列表，改为按住 Shift 时展开。
+ *
+ * <ul>
+ *     <li>{@code appendHoverText}（ModifyExpressionValue on {@code Upgrades#getTooltipLinesForCard}）：当启用对应客户端配置且未按住 Shift 时返回空列表，并向提示行追加按 Shift 展开说明。</li>
+ * </ul>
+ */
 @Mixin(UpgradeCardItem.class)
 public abstract class UpgradeCardItemMixin {
 

@@ -19,7 +19,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 数量选择界面：添加重复下单按钮与轮数输入框
+/**
+ * 在合成数量选择界面添加重复下单按钮与轮数输入框，并与菜单同步目标轮次。
+ *
+ * <ul>
+ *     <li>{@code <init>}（RETURN）：向左侧工具栏添加 {@link RepeatOrderButton}，并初始化轮数 {@link AETextField}。</li>
+ *     <li>{@code updateBeforeRender}（TAIL）：确保输入框已挂载、采用服务端同步的轮数，并在展开状态下将其定位到按钮左侧。</li>
+ * </ul>
+ */
 @Mixin(value = CraftAmountScreen.class, remap = false)
 public abstract class CraftAmountScreenMixin extends AEBaseScreen<CraftAmountMenu> {
 

@@ -27,7 +27,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 确认菜单：未命中普通 CPU 时兜底登记通用重复订单
+/**
+ * 在合成确认菜单启动任务时传递重复下单轮数，并在未命中标准 CPU 时兜底注册通用重复订单。
+ *
+ * <ul>
+ *     <li>{@code startJob}（WrapMethod）：调用前取出玩家的重复轮数放入 {@link RepeatOrderBinding} 并记录当前忙碌 CPU 快照；调用后若轮数未被标准 CPU 消费，则识别新接单 CPU 并向 {@link GenericRepeatOrders} 登记通用重复订单。</li>
+ *     <li>{@code removed}（HEAD）：关闭确认菜单时将未消费的轮数压入 {@link ServerRepeatRegistry} 恢复队列，供返回数量界面时回填。</li>
+ * </ul>
+ */
 @Mixin(CraftConfirmMenu.class)
 public abstract class CraftConfirmMenuMixin {
 

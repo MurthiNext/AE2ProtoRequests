@@ -9,7 +9,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 构造时捕获发送用状态包参数（构造器不写实例字段），供通用订单识别轮次
+/**
+ * 捕获服务端构造 {@link CraftingJobStatusPacket} 时的参数，配合 {@code NetworkHandlerMixin} 供通用重复订单识别任务状态。
+ *
+ * <ul>
+ *     <li>{@code <init>}（TAIL）：将 {@code jobId}、{@code what}、{@code requestedAmount} 与 {@code status} 记录到 {@link GenericRepeatOrders#observeConstruction}。</li>
+ * </ul>
+ */
 @Mixin(value = CraftingJobStatusPacket.class, remap = false)
 public abstract class CraftingJobStatusPacketMixin {
 

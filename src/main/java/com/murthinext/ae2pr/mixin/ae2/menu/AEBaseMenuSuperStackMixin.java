@@ -31,7 +31,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 超级堆叠卡：接管返回/存储槽的玩家交互，避免界面层按原版堆叠上限截断或吞掉超量物品
+/**
+ * 接管 {@link AEBaseMenu} 中受超级堆叠卡管理的存储槽交互，避免界面层按原版最大堆叠截断或吞掉超量物品。
+ *
+ * <ul>
+ *     <li>{@code clicked}（HEAD）：拦截受管存储槽的点击操作（拾取/放置、快速移动、创造复制、快捷栏交换、丢弃、双击合并），在服务端按真实 {@link GenericStackInv} 安全搬运。</li>
+ *     <li>{@code quickMoveStack}（HEAD）：接管 Shift 点击——受管存储槽向背包仅提取一组常规堆叠；玩家背包向菜单优先填充非存储槽，再合并/写入受管存储槽。</li>
+ *     <li>{@code canDragTo}（ModifyReturnValue at RETURN）：禁止鼠标拖拽分堆经过受管超级堆叠存储槽。</li>
+ * </ul>
+ */
 @Mixin(value = AEBaseMenu.class, priority = 500, remap = false)
 public abstract class AEBaseMenuSuperStackMixin {
 

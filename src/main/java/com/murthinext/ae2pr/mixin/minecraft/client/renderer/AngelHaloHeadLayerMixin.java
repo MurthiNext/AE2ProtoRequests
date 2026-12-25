@@ -15,6 +15,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * 在玩家头饰渲染层中为天使光环注入延迟跟随缓动变换。
+ *
+ * <ul>
+ *     <li>{@code render}（INVOKE {@code ModelPart#translateAndRotate} 前）：当渲染对象为 {@link AbstractClientPlayer} 时调用 {@link AngelHaloMotion#apply} 叠加光环位移与旋转滞后。</li>
+ * </ul>
+ */
 @Mixin(CustomHeadLayer.class)
 abstract class AngelHaloHeadLayerMixin<T extends LivingEntity, M extends EntityModel<T> & HeadedModel>
         extends RenderLayer<T, M> {

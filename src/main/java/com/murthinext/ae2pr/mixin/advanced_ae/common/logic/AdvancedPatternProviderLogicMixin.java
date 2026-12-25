@@ -18,7 +18,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// AdvancedAE 样板供应器：补一个升级槽，宿主装卡时返回槽扩容
+/**
+ * 为 AdvancedAE 的 {@code AdvPatternProviderLogic} 补充兜底升级库存，并在返回库存上启用超级堆叠支持。
+ *
+ * <ul>
+ *     <li>实现 {@link SuperStackSupport.ProviderUpgrades#ae2pr$getProviderUpgrades()}：第三方未接管升级库存时按需创建 1 格升级库存。</li>
+ *     <li>{@code <init>}（TAIL）：将返回库存与当前逻辑实例绑定至 {@link SuperStackSupport}。</li>
+ *     <li>{@code readFromNBT}（HEAD）：先触发升级库存解析，若启用本模组兜底库存则读取升级 NBT。</li>
+ *     <li>{@code writeToNBT}（TAIL）：若启用本模组兜底库存则持久化升级 NBT。</li>
+ *     <li>{@code addDrops}（TAIL）：将兜底库存中非空的升级卡加入掉落物列表。</li>
+ *     <li>{@code clearContent}（TAIL）：清空本模组兜底升级库存。</li>
+ * </ul>
+ */
 @Pseudo
 @Mixin(targets = "net.pedroksl.advanced_ae.common.logic.AdvPatternProviderLogic", remap = false)
 public abstract class AdvancedPatternProviderLogicMixin implements SuperStackSupport.ProviderUpgrades {

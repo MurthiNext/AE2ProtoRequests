@@ -14,7 +14,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 样板供应器菜单：统一按实际生效的升级库存补槽，附属继承的菜单一并覆盖
+/**
+ * 为 AE2 样板供应器菜单及其附属子类菜单挂载解析后的升级库存槽位。
+ *
+ * <ul>
+ *     <li>{@code <init>}（TAIL）：调用 {@code setupUpgrades} 注册 {@link SuperStackSupport#providerUpgrades} 解析得到的升级库存。</li>
+ * </ul>
+ */
 @Mixin(value = PatternProviderMenu.class, priority = 500, remap = false)
 public abstract class PatternProviderMenuMixin extends AEBaseMenu {
 

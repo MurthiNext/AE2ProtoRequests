@@ -15,7 +15,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 物品实体的复杂世界交互与伤害保护
+/**
+ * 为 {@link ItemEntity} 接入复杂世界交互配方进度、炼药锅保活及特定伤害保护逻辑。
+ *
+ * <ul>
+ *     <li>实现 {@link WorldInteractionEntity}：在物品实体上持有 {@link WorldInteractionProgress} 状态对象。</li>
+ *     <li>实现 {@link CauldronKeptEntity#ae2pr$resetAge()}：重置阴影字段 {@code age} 为 0，防止炼药锅内物品过期消失。</li>
+ *     <li>{@code tick}（RETURN）：每 tick 调用 {@link ComplexWorldInteractions#onItemTick} 推进复杂世界交互。</li>
+ *     <li>{@code hurt}（HEAD）：在受到爆炸或火焰伤害时分别尝试触发爆炸交互或火焰保护，命中时取消伤害并返回 {@code false}。</li>
+ * </ul>
+ */
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityMixin implements WorldInteractionEntity, CauldronKeptEntity {
 

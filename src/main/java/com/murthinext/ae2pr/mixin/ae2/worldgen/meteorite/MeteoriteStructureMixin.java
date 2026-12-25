@@ -6,7 +6,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
-// 将陨石半径由 2~8 调整为 8~16
+/**
+ * 在启用特殊陨石配置时放大世界生成陨石的半径范围。
+ *
+ * <ul>
+ *     <li>{@code generatePieces}（ModifyConstant {@code 6.0F} / {@code 2.0F}）：将陨石随机半径区间由 {@code 2~8} 调整为 {@code 8~16}。</li>
+ * </ul>
+ */
 @Mixin(value = MeteoriteStructure.class, remap = false)
 public abstract class MeteoriteStructureMixin {
 

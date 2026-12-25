@@ -17,7 +17,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 元件工作台菜单：注册白/黑名单与物质炮破坏方块开关同步，并限制物质炮标记槽数量
+/**
+ * 扩展元件工作台菜单，处理高级过滤元件规则与物质炮破坏方块配置的客户端动作与同步。
+ *
+ * <ul>
+ *     <li>实现 {@link MatterCannonConfig.WorkbenchMenuAccess}：通过 {@code @GuiSync(72)} 向客户端同步服务端配置是否允许物质炮破坏方块。</li>
+ *     <li>{@code <init>}（TAIL）：注册白名单、黑名单与物质炮破坏方块开关三个客户端动作，并初始化破坏方块允许状态。</li>
+ *     <li>{@code loadSettingsFromHost}（TAIL）：从工作台宿主重新加载配置后刷新物质炮破坏方块允许状态。</li>
+ *     <li>{@code isPartitionSlotEnabled}（HEAD）：当前编辑物品为物质炮时，禁用超出 {@link MatterCannonConfig#WORKBENCH_PARTITION_SLOTS} 的分区标记槽。</li>
+ * </ul>
+ */
 @Mixin(value = CellWorkbenchMenu.class, remap = false)
 public abstract class CellWorkbenchMenuMixin extends UpgradeableMenu<CellWorkbenchBlockEntity>
         implements MatterCannonConfig.WorkbenchMenuAccess {

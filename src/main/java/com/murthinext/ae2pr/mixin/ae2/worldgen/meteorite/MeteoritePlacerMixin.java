@@ -21,7 +21,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
-// 修正放大陨石后的循环边界，并按矿脉替换部分陨石为陨石矿石
+/**
+ * 适配放大后的特殊陨石生成边界，并在陨石本体生成过程中按矿脉替换部分陨石方块为陨石矿石。
+ *
+ * <ul>
+ *     <li>{@code placeMeteoriteSkyStone}（ModifyConstant {@code 8}）：启用特殊陨石配置时按实际陨石尺寸扩大主体扫描边界。</li>
+ *     <li>{@code placeCrater}（ModifyConstant {@code 5}）：启用特殊陨石配置时加深陨石坑挖掘循环边界。</li>
+ *     <li>{@code placeCraterLake}（ModifyConstant {@code 5}）：启用特殊陨石配置时加深陨石坑湖循环边界。</li>
+ *     <li>{@code decay}（ModifyConstant {@code 9}）：启用特殊陨石配置时扩大表层风化循环边界。</li>
+ *     <li>{@code placeMeteoriteSkyStone}（WrapOperation on {@code MeteoriteBlockPutter#put}，ordinal 2）：启用特殊陨石配置时按累积矿石额度随机开启矿脉，并将相应位置替换为 {@link MeteoriteOres} 矿石。</li>
+ * </ul>
+ */
 @Mixin(value = MeteoritePlacer.class, remap = false)
 public abstract class MeteoritePlacerMixin {
 

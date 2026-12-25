@@ -14,7 +14,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 下单入口兼容层：打开确认菜单前统一登记重复轮数（兼容 AE2 与 GTLCore 路径）
+/**
+ * 在打开合成确认菜单前统一登记重复下单轮数，兼容 AE2 原生路径与第三方（如 GTLCore）下单路径。
+ *
+ * <ul>
+ *     <li>{@code open}（HEAD）：服务端打开 {@link CraftConfirmMenu} 时清理旧恢复记录；若当前菜单为 {@link CraftAmountMenu} 则把大于 1 的轮数写入 {@link ServerRepeatRegistry}，否则清理残留记录。</li>
+ * </ul>
+ */
 @Mixin(value = MenuOpener.class, remap = false)
 public abstract class MenuOpenerMixin {
 

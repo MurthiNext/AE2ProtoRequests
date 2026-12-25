@@ -15,8 +15,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 让 ME Requester 终端的服务端菜单能够处理本模组红石请求器的条目修改请求
- * （标记物品、启用状态、数量），其余 id 交回 ME Requester 原生逻辑处理。
+ * 拦截 ME Requester 抽象请求器菜单的服务端动作，使本模组红石请求器的条目能在其终端中被修改。
+ *
+ * <ul>
+ *     <li>{@code updateRequesterNumbers}（HEAD）：命中本模组请求器 ID 时更新对应条目的请求数量（忽略 {@code batch} 字段）并取消原逻辑。</li>
+ *     <li>{@code updateRequesterState}（HEAD）：命中本模组请求器 ID 时切换对应条目的启用状态并取消原逻辑。</li>
+ *     <li>{@code doAction}（HEAD）：命中本模组请求器 ID 时委托 {@link RequesterMenuActions#apply} 处理槽位标记操作并取消原逻辑。</li>
+ * </ul>
  */
 @Mixin(value = AbstractRequesterMenu.class, remap = false)
 public class AbstractRequesterMenuMixin {

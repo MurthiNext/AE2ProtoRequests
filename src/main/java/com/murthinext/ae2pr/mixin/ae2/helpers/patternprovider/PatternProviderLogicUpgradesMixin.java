@@ -19,7 +19,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 样板供应器：构造期只绑定返回槽并保存宿主，fallback 升级库存按需创建
+/**
+ * 为 AE2 样板供应器逻辑补充按需创建的兜底升级库存，并绑定返回库存以支持超级堆叠卡。
+ *
+ * <ul>
+ *     <li>实现 {@link SuperStackSupport.ProviderUpgrades#ae2pr$getProviderUpgrades()}：在第三方未接管且机器受支持时懒创建 1 格兜底升级库存。</li>
+ *     <li>{@code <init>}（TAIL）：将样板供应器的返回库存绑定到 {@link SuperStackSupport}。</li>
+ *     <li>{@code readFromNBT}（HEAD）：当受支持机器生效库存为本模组兜底库存时读取升级 NBT。</li>
+ *     <li>{@code writeToNBT}（TAIL）：当兜底库存生效时持久化升级 NBT。</li>
+ *     <li>{@code addDrops}（TAIL）：当兜底库存生效时将非空升级卡加入掉落列表。</li>
+ *     <li>{@code clearContent}（TAIL）：当兜底库存生效时清空升级库存。</li>
+ * </ul>
+ */
 @Mixin(value = PatternProviderLogic.class, priority = 500, remap = false)
 public abstract class PatternProviderLogicUpgradesMixin implements SuperStackSupport.ProviderUpgrades {
 

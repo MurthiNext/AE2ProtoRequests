@@ -13,11 +13,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 请求器终端中的本模组请求器行：去掉 ME Requester 的“并行大小”栏。
- * <p>
- * 本模组的红石请求器只有合成数量、不存在重复下单，所以隐藏并行输入框，
- * 并把数量输入框拉宽到覆盖它原来的位置，使行外观与请求器自身界面一致。
- * 终端的一行控件会被滚动到的不同请求器复用，因此两个方向都要还原。
+ * 调整 ME Requester 终端中本模组红石请求器行的控件布局，隐藏不适用的并行数量输入框。
+ *
+ * <ul>
+ *     <li>{@code applyRequest}（RETURN）：根据非负 {@code requesterId} 区分本模组条目与 ME Requester 原生条目；对本模组条目隐藏 {@code batchField}、清除其焦点并将 {@code amountField} 拉宽至覆盖原并行栏，复用回原生条目时恢复默认宽度与可见性。</li>
+ * </ul>
  */
 @Mixin(value = RequestWidget.class, remap = false)
 public abstract class RequestWidgetMixin {

@@ -33,7 +33,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 重复订单核心状态机：轮次推进、异步重算与失败重试
+/**
+ * 为 AE2 标准合成 CPU 逻辑挂载重复订单状态机，实现多轮自动重算、提交、失败重试与 NBT 持久化。
+ *
+ * <ul>
+ *     <li>实现 {@link RepeatOrderHost}：在 {@link CraftingCpuLogic} 实例上存取 {@link RepeatOrderContext}。</li>
+ *     <li>{@code trySubmitJob}（RETURN）：若存在待绑定的多轮重复订单且提交成功，创建并绑定订单上下文。</li>
+ *     <li>{@code finishJob}（HEAD）：仅响应当前订单关联的任务——成功时累加已完成轮次并切入下一轮或完成态，失败/取消时清空上下文。</li>
+ *     <li>{@code tickCraftingLogic}（HEAD）：每 tick 推进状态机（完成延迟通知、周期补发轮次、发起/轮询异步重算、重试退避与失败通知）。</li>
+ *     <li>{@code cancel}（HEAD）：取消未完成的重复订单并通知客户端清除中间轮标记。</li>
+ *     <li>{@code writeToNBT}（TAIL）：将重复订单目标、每轮数量、总轮次、已完成轮次与所有者写入 {@code ae2pr:repeat_order}。</li>
+ *     <li>{@code readFromNBT}（TAIL）：从 NBT 恢复未完成的重复订单，并按当前是否已有恢复任务进入运行态或规划态。</li>
+ * </ul>
+ */
 @Mixin(value = CraftingCpuLogic.class, remap = false)
 public abstract class CraftingCpuLogicMixin implements RepeatOrderHost {
 

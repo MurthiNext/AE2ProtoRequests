@@ -9,7 +9,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 样板供应器线缆部件：支持 Shift+右键插卡，并在入世后绑定返回槽
+/**
+ * 为 {@link PatternProviderPart} 线缆部件接入升级接口并在入世后绑定返回库存。
+ *
+ * <ul>
+ *     <li>实现 {@link IUpgradeableObject#getUpgrades()}：支持 Shift+右键插卡，并委托 {@link SuperStackSupport#providerUpgrades} 解析升级库存。</li>
+ *     <li>{@code addToWorld}（TAIL）：部件加入世界后将逻辑层的返回库存绑定到 {@link SuperStackSupport}。</li>
+ * </ul>
+ */
 @Mixin(value = PatternProviderPart.class, priority = 500, remap = false)
 public abstract class PatternProviderPartMixin implements IUpgradeableObject {
 

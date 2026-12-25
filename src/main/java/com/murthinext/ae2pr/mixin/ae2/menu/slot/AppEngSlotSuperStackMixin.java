@@ -14,7 +14,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 客户端按服务器权威值写入返回/存储槽，避免本地未同步的升级卡状态把超量存量截断
+/**
+ * 在客户端绕过本地堆叠上限校验，按服务端权威值直接写入受超级堆叠卡管理的槽位内容。
+ *
+ * <ul>
+ *     <li>{@code set}（HEAD）：客户端收到受管 {@link GenericStackInv}（{@code STORAGE} / {@code CONFIG_STACKS}）槽位同步时直接写入转换后的 {@link GenericStack} 并重置校验缓存，取消原逻辑。</li>
+ *     <li>{@code initialize}（HEAD）：客户端初始化同步槽位时执行同样写入逻辑，防止未同步升级卡状态前截断超量存量。</li>
+ * </ul>
+ */
 @Mixin(value = AppEngSlot.class, priority = 500, remap = false)
 public abstract class AppEngSlotSuperStackMixin {
 

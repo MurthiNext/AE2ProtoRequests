@@ -15,7 +15,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 统一在菜单补升级槽：先追加槽位，再按库存索引跳过已存在的槽对象
+/**
+ * 在菜单构建升级槽时统一为受支持机器追加额外升级槽并防止重复注册。
+ *
+ * <ul>
+ *     <li>{@code setupUpgrades}（HEAD）：对受超级堆叠卡支持的机器调用 {@link SuperStackSupport#appendUpgradeSlot} 原地扩容升级库存。</li>
+ *     <li>{@code setupUpgrades}（WrapOperation on {@code AEBaseMenu#addSlot}）：若菜单中已存在同一升级库存与索引对应的槽位则跳过重复添加。</li>
+ * </ul>
+ */
 @Mixin(value = AEBaseMenu.class, priority = 500, remap = false)
 public abstract class AEBaseMenuUpgradesMixin {
 

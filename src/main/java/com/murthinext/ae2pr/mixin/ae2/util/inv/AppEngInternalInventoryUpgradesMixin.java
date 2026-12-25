@@ -16,7 +16,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 受支持机器：对已存在的升级库存原地追加一个槽位，保留原对象、过滤与回调
+/**
+ * 为受支持非样板供应器机器的升级库存原地扩容 1 个槽位，保留原库存实例、过滤规则与保存回调。
+ *
+ * <ul>
+ *     <li>实现 {@link SuperStackSupport.AppendableUpgrades#ae2pr$appendUpgradeSlot()}：在未扩容且目标为受支持非样板供应器机器的 {@link IUpgradeInventory} 时，扩容 {@code stacks} 与 {@code maxStack}（新槽上限为 1）。</li>
+ *     <li>{@code readFromNBT}（HEAD）：读取 NBT 前先执行槽位追加，保证额外升级槽正常读档。</li>
+ *     <li>{@code writeToNBT}（HEAD）：写入 NBT 前先执行槽位追加，保证额外升级槽正常存档。</li>
+ * </ul>
+ */
 @Mixin(value = AppEngInternalInventory.class, priority = 500, remap = false)
 public abstract class AppEngInternalInventoryUpgradesMixin implements SuperStackSupport.AppendableUpgrades {
 

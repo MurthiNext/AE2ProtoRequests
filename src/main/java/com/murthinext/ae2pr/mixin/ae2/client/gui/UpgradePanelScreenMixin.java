@@ -24,7 +24,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 所有受管机器界面：样式已声明 upgrades 锚点时补出升级面板，已有同名控件则复用
+/**
+ * 为受超级堆叠卡支持的 AE2 及其附属机器界面自动补出右侧升级面板。
+ *
+ * <ul>
+ *     <li>{@code init}（HEAD）：当菜单存在受支持机器的升级槽、界面样式声明了 {@code upgrades} 锚点且尚未注册同名控件时，向 {@code widgets} 添加 {@link UpgradesPanel}。</li>
+ * </ul>
+ */
 @Mixin(value = AEBaseScreen.class, priority = 500, remap = false)
 public abstract class UpgradePanelScreenMixin {
 

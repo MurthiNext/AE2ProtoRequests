@@ -16,7 +16,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 数量选择菜单：轮数同步与回填，登记移至 {@code MenuOpenerMixin} 以兼容 GTLCore
+/**
+ * 在合成数量选择菜单中维护、同步并恢复玩家的重复下单轮数。
+ *
+ * <ul>
+ *     <li>实现 {@link RepeatRoundsHolder}：通过 {@code @GuiSync(30)} 同步 {@code ae2pr$repeatRounds} 字段。</li>
+ *     <li>{@code <init>}（TAIL）：注册设置重复轮数的客户端动作；若玩家刚从确认界面返回，则从 {@link ServerRepeatRegistry} 消费并回填先前轮数。</li>
+ * </ul>
+ */
 @Mixin(value = CraftAmountMenu.class, remap = false)
 public abstract class CraftAmountMenuMixin extends AEBaseMenu implements RepeatRoundsHolder {
 

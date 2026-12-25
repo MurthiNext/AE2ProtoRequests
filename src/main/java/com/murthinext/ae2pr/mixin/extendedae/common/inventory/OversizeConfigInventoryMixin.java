@@ -8,7 +8,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 
-// ExtendedAE ME超大接口：自定义 config 不回调父类 getMaxAmount，这里补上装卡后的扩容判定
+/**
+ * 为 ExtendedAE 的 {@code OversizeConfigInv} 补充超级堆叠卡扩容判定（该类重写了 {@code getMaxAmount} 且不回调父类）。
+ *
+ * <ul>
+ *     <li>{@code getMaxAmount}（ModifyReturnValue at RETURN）：当实例已接入 {@link SuperStackSupport.Target} 且对应键类型处于扩容态时，将上限提升至不低于 {@link SuperStackSupport#boostedAmount()}。</li>
+ * </ul>
+ */
 @Pseudo
 @Mixin(targets = "com.glodblock.github.extendedae.common.inventory.OversizeConfigInv", remap = false)
 public abstract class OversizeConfigInventoryMixin {

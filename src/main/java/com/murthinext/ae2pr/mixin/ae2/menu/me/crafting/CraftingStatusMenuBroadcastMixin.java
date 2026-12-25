@@ -17,7 +17,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 合成状态菜单：列表刷新时把重复订单轮次同步给查看该菜单的玩家
+/**
+ * 在合成状态菜单向玩家广播变更时同步各 CPU 正在执行的重复订单轮次。
+ *
+ * <ul>
+ *     <li>{@code broadcastChanges}（RETURN）：遍历菜单当前的 CPU 集合，收集标准集群（{@link RepeatOrderHost}）与通用重复订单（{@link GenericRepeatOrders}）的轮次信息，变化时发送 {@link RepeatOrderStatusPacket}。</li>
+ * </ul>
+ */
 @Mixin(CraftingStatusMenu.class)
 public abstract class CraftingStatusMenuBroadcastMixin {
 

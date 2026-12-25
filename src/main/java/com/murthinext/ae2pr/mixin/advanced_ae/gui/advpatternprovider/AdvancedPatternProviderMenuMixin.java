@@ -14,7 +14,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// AdvancedAE 样板供应器：把追加的升级槽接到界面上
+/**
+ * 将 AdvancedAE 样板供应器的升级库存槽位注册到菜单中。
+ *
+ * <ul>
+ *     <li>{@code <init>}（TAIL）：通过 {@code setupUpgrades} 挂载 {@link SuperStackSupport#providerUpgrades} 解析出的升级库存。</li>
+ * </ul>
+ */
 @Pseudo
 @Mixin(targets = "net.pedroksl.advanced_ae.gui.advpatternprovider.AdvPatternProviderMenu", remap = false)
 public abstract class AdvancedPatternProviderMenuMixin extends AEBaseMenu {

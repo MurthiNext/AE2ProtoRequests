@@ -10,7 +10,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// AE2CS 集成接口：独立逻辑不复用 InterfaceLogic，这里补上配置/存储库存的宿主绑定
+/**
+ * 为 AE2CS 独立实现的 {@code IntegratedInterfaceLogic} 绑定超级堆叠支持。
+ *
+ * <ul>
+ *     <li>{@code <init>}（TAIL）：构造完成后将 {@code configInv} 与 {@code storage} 绑定至 {@link SuperStackSupport}。</li>
+ * </ul>
+ */
 @Pseudo
 @Mixin(targets = "io.github.lounode.ae2cs.common.me.logic.IntegratedInterfaceLogic", remap = false)
 public abstract class IntegratedInterfaceLogicMixin {

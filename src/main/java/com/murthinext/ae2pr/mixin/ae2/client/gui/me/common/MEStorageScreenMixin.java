@@ -14,7 +14,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 终端界面：失败物品红闪/常亮，重新打开终端清除标记
+/**
+ * 在 ME 终端界面中展示重复订单失败物品的提示标记，并在重新打开终端时清理旧标记。
+ *
+ * <ul>
+ *     <li>{@code <init>}（TAIL）：当并非从子界面返回时，通知 {@link ClientRepeatOrderFailures} 清除已确认的失败高亮。</li>
+ *     <li>{@code renderSlot}（HEAD）：在渲染 {@link RepoSlot} 前为失败的重复订单物品绘制红闪或常亮标记。</li>
+ * </ul>
+ */
 @Mixin(MEStorageScreen.class)
 public abstract class MEStorageScreenMixin {
 

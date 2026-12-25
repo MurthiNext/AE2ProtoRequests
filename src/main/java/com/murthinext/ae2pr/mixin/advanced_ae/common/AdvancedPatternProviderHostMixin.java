@@ -8,7 +8,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 
-// AdvancedAE 样板供应器：对外的升级库存统一走本模组的解析
+/**
+ * 为 AdvancedAE 的样板供应器宿主（方块实体与线缆部件）接入超级堆叠卡升级库存解析。
+ *
+ * <ul>
+ *     <li>实现 {@link IUpgradeableObject#getUpgrades()}：将对外暴露的升级库存统一委托给 {@link SuperStackSupport#providerUpgrades}。</li>
+ * </ul>
+ */
 @Pseudo
 @Mixin(
         targets = {

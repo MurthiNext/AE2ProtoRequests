@@ -22,14 +22,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 让本模组的 ME 红石请求器也出现在 ME Requester 的请求器终端中：
- * 在终端每次刷新时，扫描网络中的 {@link RedstoneRequesterBlockEntity}，
- * 并以 ME Requester 自身的数据格式把它们的条目同步给客户端终端界面。
- * <p>
- * 客户端无需 mixin：ME Requester 的终端界面本身就是通用的（按 requesterId + 名称 + NBT 展示）。
- * <p>
- * 注入点选在 ME Requester 自己声明的 {@code sendFullUpdate} / {@code sendPartialUpdate} 上，
- * 而非它们所重写的原版 {@code broadcastChanges}，这样在混淆环境下无需额外的映射。
+ * 将网络中激活的本模组红石请求器同步到 ME Requester 的请求器终端菜单中（按非负坐标 ID 区分于 ME Requester 自身的负数 ID）。
+ *
+ * <ul>
+ *     <li>实现 {@link IOurRequesterTerminalHost#ae2pr$getOurRequester(long)}：按同步 ID 查询当前缓存的 {@link RedstoneRequesterBlockEntity}。</li>
+ *     <li>{@code sendFullUpdate}（TAIL）：服务端全量刷新后清空差量缓存，并将本模组请求器条目以 ME Requester 的 NBT 格式全量发送给客户端。</li>
+ *     <li>{@code sendPartialUpdate}（TAIL）：服务端增量刷新时检查请求器 ID 与名称总览，若发生增删或改名则回退到 {@code sendFullUpdate}，否则增量同步变更条目。</li>
+ * </ul>
  */
 @Mixin(value = RequesterTerminalMenu.class, remap = false)
 public abstract class RequesterTerminalMenuMixin implements IOurRequesterTerminalHost {

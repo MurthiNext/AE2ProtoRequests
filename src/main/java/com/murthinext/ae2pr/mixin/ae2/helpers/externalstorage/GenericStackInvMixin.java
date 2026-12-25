@@ -16,7 +16,16 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-// 装卡后所有 AEKey 的堆叠上限统一为 INT MAX，移卡后保留已有超量存量
+/**
+ * 为 {@link GenericStackInv} 接入超级堆叠卡的容量扩容与超量存量保护逻辑。
+ *
+ * <ul>
+ *     <li>实现 {@link SuperStackSupport.Target}：维护宿主装卡检测回调、受管库存反查以及客户端权威同步槽位写入。</li>
+ *     <li>{@code getMaxAmount}（ModifyReturnValue at RETURN）：宿主已装卡时将指定键的单格最大堆叠提升至 {@link SuperStackSupport#boostedAmount()}。</li>
+ *     <li>{@code getCapacity}（ModifyReturnValue at RETURN）：宿主已装卡时将指定键类型的容量提升至 {@link SuperStackSupport#boostedAmount()}。</li>
+ *     <li>{@code setStack}（ModifyExpressionValue on {@code getMaxAmount}）：同槽同键写入时保留不低于原存量的上限，防止移卡后截断已有超量存量。</li>
+ * </ul>
+ */
 @Mixin(value = GenericStackInv.class, priority = 500, remap = false)
 public abstract class GenericStackInvMixin implements SuperStackSupport.Target {
 

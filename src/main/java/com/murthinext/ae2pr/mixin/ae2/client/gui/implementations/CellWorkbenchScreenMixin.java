@@ -24,7 +24,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 元件工作台界面：高级过滤元件替换全部 63 格；物质炮移除下方 4 行标记槽并展示配置区域
+/**
+ * 扩展元件工作台界面，为高级过滤元件提供黑白名单输入框，并为物质炮提供精简标记槽与破坏方块开关面板。
+ *
+ * <ul>
+ *     <li>{@code <init>}（RETURN）：初始化白名单、黑名单 {@link AETextField} 与物质炮破坏方块 {@link AECheckbox}。</li>
+ *     <li>{@code updateBeforeRender}（TAIL）：根据工作台物品切换默认/高级过滤/物质炮三种布局，动态隐藏或复原配置槽、定位控件并同步状态。</li>
+ *     <li>重写 {@code drawBG}：物质炮模式下在界面下方绘制仿 AE2 风格的内凹配置面板。</li>
+ *     <li>重写 {@code drawFG}：高级过滤与物质炮模式下绘制对应的标题与提示文本。</li>
+ * </ul>
+ */
 @Mixin(value = CellWorkbenchScreen.class, remap = false)
 public abstract class CellWorkbenchScreenMixin extends UpgradeableScreen<CellWorkbenchMenu> {
 

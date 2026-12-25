@@ -17,6 +17,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * 限制天穹破坏面板在 AE2 线缆总线中的放置位置与朝向。
+ *
+ * <ul>
+ *     <li>{@code canAddPart}（ModifyReturnValue at RETURN）：当待放置部件为 {@link SkyDomeAnnihilationPlanePartItem} 时，追加 {@link SkyDomeAnnihilationPlanePart#canPlaceAt} 校验。</li>
+ *     <li>{@code addPart}（HEAD）：实际添加 {@link SkyDomeAnnihilationPlanePartItem} 前再次校验 {@code canPlaceAt}，不满足条件时拦截并返回 {@code null}。</li>
+ * </ul>
+ */
 @Mixin(value = CableBusContainer.class, remap = false)
 public abstract class CableBusContainerMixin {
 

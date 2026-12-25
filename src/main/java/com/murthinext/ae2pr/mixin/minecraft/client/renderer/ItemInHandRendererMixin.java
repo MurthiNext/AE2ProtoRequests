@@ -11,7 +11,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 阻止原版物质炮右键触发 itemUsed 导致第一人称手臂下沉回弹，避免与自定义后坐力叠加
+/**
+ * 开启物质炮手感优化时屏蔽原版第一人称手臂使用回弹动画，避免与自定义后坐力叠加。
+ *
+ * <ul>
+ *     <li>{@code itemUsed}（HEAD）：启用物质炮手感优化且对应手持有 {@link MatterCannonItem} 时取消原版手臂下沉回弹。</li>
+ * </ul>
+ */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
 

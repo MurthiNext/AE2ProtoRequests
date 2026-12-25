@@ -11,7 +11,13 @@ import net.minecraft.client.gui.components.toasts.ToastComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// 客户端：抑制重复订单物品的 AE2 原生完成 Toast，无记录时保留原生提示
+/**
+ * 在客户端抑制重复订单执行期间触发的 AE2 原生合成完成 Toast，避免每轮结束重复弹窗。
+ *
+ * <ul>
+ *     <li>{@code jobStatus}（WrapWithCondition on {@code ToastComponent#addToast}）：当状态为 {@code FINISHED} 且客户端存在该物品的重复订单记录时跳过原生 Toast。</li>
+ * </ul>
+ */
 @Mixin(PendingCraftingJobs.class)
 public abstract class PendingCraftingJobsMixin {
 

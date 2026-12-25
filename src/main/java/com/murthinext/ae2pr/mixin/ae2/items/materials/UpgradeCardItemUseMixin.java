@@ -14,7 +14,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 升级卡首次 Shift 右键时先补出槽位，保证未开界面/未读档也能插卡
+/**
+ * 确保手持升级卡 Shift+右键机器方块或线缆部件时，目标升级库存已提前追加槽位。
+ *
+ * <ul>
+ *     <li>{@code onItemUseFirst}（HEAD）：在潜行交互模式下解析点击的 {@link IUpgradeableObject}（方块实体或选中线缆部件），并调用 {@link SuperStackSupport#appendUpgradeSlot} 补出升级槽。</li>
+ * </ul>
+ */
 @Mixin(UpgradeCardItem.class)
 public abstract class UpgradeCardItemUseMixin {
 

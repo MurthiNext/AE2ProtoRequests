@@ -25,7 +25,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// 开启手感优化时拦截 AE2 物质炮发包与原版挥手结果，改发携带发射者与手持侧信息的数据包；同时支持元件工作台破坏方块开关
+/**
+ * 改造 AE2 物质炮的发射表现与方块破坏控制，接入本模组手感优化与元件工作台破坏开关。
+ *
+ * <ul>
+ *     <li>{@code use}（RETURN）：启用物质炮手感优化时，将 {@code SUCCESS} 结果转为 {@code consume} 以抑制原版挥手动作。</li>
+ *     <li>{@code fireCannon}（HEAD / RETURN）：在服务端发射周期内通过 {@code ThreadLocal} 缓存物品级方块破坏允许状态，并维护 {@link BetterMatterCannon} 发射上下文。</li>
+ *     <li>{@code standardAmmo}（WrapOperation on {@code AEConfig#isMatterCanonBlockDamageEnabled}）：结合元件工作台配置的物品级开关判定是否允许破坏方块。</li>
+ *     <li>{@code shootPaintBalls} / {@code standardAmmo}（WrapOperation on {@code AppEng#sendToAllNearExcept}）：启用手感优化时拦截 AE2 原生发包，改为调用 {@link BetterMatterCannon#recordWave} 发送带发射者与手持侧信息的冲击波。</li>
+ * </ul>
+ */
 @Mixin(MatterCannonItem.class)
 public abstract class MatterCannonItemMixin {
 

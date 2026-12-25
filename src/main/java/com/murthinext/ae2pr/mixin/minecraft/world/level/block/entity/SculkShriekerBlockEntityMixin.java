@@ -14,6 +14,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * 允许幽匿尖啸体在触发尖啸时，有概率将正上方的有瑕幽匿水晶母岩升级为无瑕幽匿水晶母岩。
+ *
+ * <ul>
+ *     <li>{@code shriek}（TAIL）：校验上方方块、可选的 {@code CAN_SUMMON} 状态及 {@link SculkInfection#SHRIEKER_UPGRADE_CHANCE} 概率，满足条件时替换为无瑕幽匿水晶母岩并播放转化特效。</li>
+ * </ul>
+ */
 @Mixin(SculkShriekerBlockEntity.class)
 public abstract class SculkShriekerBlockEntityMixin {
 

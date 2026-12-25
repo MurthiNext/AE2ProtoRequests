@@ -13,7 +13,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// ME 接口：构造函数只做返回/存储槽绑定，槽位追加推迟到使用边界
+/**
+ * 将 ME 接口的内部存储与配置库存绑定到超级堆叠支持，使装卡后能够识别宿主并扩容。
+ *
+ * <ul>
+ *     <li>{@code <init>}（TAIL）：在构造完成后将 {@code storage} 与 {@code config} 绑定至 {@link SuperStackSupport}。</li>
+ * </ul>
+ */
 @Mixin(value = InterfaceLogic.class, priority = 1200, remap = false)
 public abstract class InterfaceLogicUpgradesMixin {
 

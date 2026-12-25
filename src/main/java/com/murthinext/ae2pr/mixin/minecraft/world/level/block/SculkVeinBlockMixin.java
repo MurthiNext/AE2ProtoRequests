@@ -15,6 +15,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * 在幽匿催化放置幽匿块或幽匿脉络重新生长后，触发对相邻母岩方块的幽匿感染。
+ *
+ * <ul>
+ *     <li>{@code attemptPlaceSculk}（WrapOperation on {@code LevelAccessor#setBlock}）：服务端放置幽匿块成功后调用 {@link SculkInfection#tryInfectAdjacent}。</li>
+ *     <li>{@code regrow}（RETURN）：服务端脉络再生返回 {@code true} 时调用 {@link SculkInfection#tryInfectAdjacent}。</li>
+ * </ul>
+ */
 @Mixin(SculkVeinBlock.class)
 public abstract class SculkVeinBlockMixin {
 

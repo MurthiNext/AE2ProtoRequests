@@ -11,6 +11,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * 在 AE2 方块实体生成额外掉落物前拦截并尝试坍缩其物品库存。
+ *
+ * <ul>
+ *     <li>{@code addAdditionalDrops}（HEAD）：调用 {@link CollapseHandler#collapseInto}，在启用坍缩且物品总量达到阈值时将内容物打包为坍缩元件并清空原库存。</li>
+ * </ul>
+ */
 @Mixin(value = AEBaseBlockEntity.class, priority = 500, remap = false)
 public abstract class AEBaseBlockEntityDropsMixin {
 

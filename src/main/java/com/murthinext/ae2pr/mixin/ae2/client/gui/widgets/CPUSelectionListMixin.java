@@ -17,7 +17,14 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// 合成状态界面：CPU 条目与 tooltip 追加重复轮次信息
+/**
+ * 在合成状态界面的 CPU 列表与悬浮提示中追加重复订单当前轮次信息。
+ *
+ * <ul>
+ *     <li>{@code getCpuName}（ModifyReturnValue at RETURN）：当 CPU 存在重复订单记录时，在名称后追加金色 {@code (当前轮/总轮次)} 文本。</li>
+ *     <li>{@code getTooltip}（ModifyReturnValue at RETURN）：根据鼠标命中 CPU 的序号查询重复订单状态，并在原 tooltip 中追加轮次说明行。</li>
+ * </ul>
+ */
 @Mixin(value = CPUSelectionList.class, remap = false)
 public abstract class CPUSelectionListMixin {
 
