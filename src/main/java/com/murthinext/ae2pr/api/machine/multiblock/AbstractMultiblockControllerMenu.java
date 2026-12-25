@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.api.machine.multiblock;
 import appeng.api.upgrades.Upgrades;
 import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStats;
-import com.murthinext.ae2pr.api.machine.MachineStatsSender;
+import com.murthinext.ae2pr.api.machine.MachineStatsHook;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
@@ -200,7 +200,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
                 MachineStats current = controller.getMachineStats();
                 if (!current.equals(machineStats)) {
                     machineStats = current;
-                    MachineStatsSender.send(player, containerId, current);
+                    MachineStatsHook.send(player, containerId, current);
                 }
             }
         }

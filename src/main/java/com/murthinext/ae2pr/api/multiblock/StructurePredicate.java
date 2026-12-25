@@ -239,10 +239,10 @@ public abstract class StructurePredicate {
     // 机壳格：可额外要求结构内保留的最少机壳本体数量
     public static StructurePredicate casingWithParts(Block casing, int minCasingCount) {
         StructurePredicate predicate = blocks(casing).minCount(minCasingCount);
-        for (Block part : StructureHooks.parts()) {
+        for (Block part : StructureHook.parts()) {
             predicate = predicate.or(blocks(part));
         }
-        Block networkAccessHatch = StructureHooks.networkAccessHatch();
+        Block networkAccessHatch = StructureHook.networkAccessHatch();
         if (networkAccessHatch != null) {
             predicate = predicate.or(blocks(networkAccessHatch).maxCount(1));
         }
@@ -539,7 +539,7 @@ public abstract class StructurePredicate {
         @Nullable
         @Override
         public StructurePredicate testBlock(Level level, BlockPos pos, BlockState state) {
-            return StructureHooks.matchesExternalPart(level, pos, state) ? this : null;
+            return ExternalPartHook.matches(level, pos, state) ? this : null;
         }
     }
 

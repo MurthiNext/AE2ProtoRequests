@@ -6,7 +6,7 @@ import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
 import com.murthinext.ae2pr.api.machine.client.GuiTextures;
-import com.murthinext.ae2pr.api.machine.client.MachineStyles;
+import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
@@ -159,7 +159,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     @Override
     protected ResourceLocation guidePage() {
-        return MachineStyles.of(menu.definition()).guidePage();
+        return MachineStyleHook.of(menu.definition()).guidePage();
     }
 
     @Override
@@ -174,7 +174,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     @Override
     protected GuiTheme theme() {
-        return MachineStyles.of(menu.definition()).theme();
+        return MachineStyleHook.of(menu.definition()).theme();
     }
 
     @Nullable

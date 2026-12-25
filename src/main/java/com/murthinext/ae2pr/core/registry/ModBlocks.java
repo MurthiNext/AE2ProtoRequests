@@ -1,9 +1,9 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockGroup;
 import com.murthinext.ae2pr.api.def.BlockModel;
+import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.def.BlockRegistry;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.def.ItemModel;
@@ -12,11 +12,11 @@ import com.murthinext.ae2pr.api.def.ToolTier;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
-import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.casing.EntangledCasingBlock;
 import com.murthinext.ae2pr.block.casing.StabilityCasingBlock;
+import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
@@ -607,7 +607,7 @@ public final class ModBlocks {
     }
 
     // 结构模板无法静态引用具体仓室，初始化时注入
-    public static void installStructureHooks() {
+    public static void installStructureHook() {
         MachinePartAppearance.install();
     }
 

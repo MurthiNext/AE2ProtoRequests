@@ -4,7 +4,7 @@ import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
 
 // 机器状态同步的注入点，由网络层安装
-public final class MachineStatsSender {
+public final class MachineStatsHook {
 
     @FunctionalInterface
     public interface Sink {
@@ -13,11 +13,11 @@ public final class MachineStatsSender {
 
     private static volatile Sink sink;
 
-    private MachineStatsSender() {}
+    private MachineStatsHook() {}
 
     public static synchronized void install(Sink value) {
         if (sink != null) {
-            throw new IllegalStateException("Machine stats sender already installed");
+            throw new IllegalStateException("MachineStatsHook already installed");
         }
         sink = Objects.requireNonNull(value, "value");
     }
@@ -29,7 +29,7 @@ public final class MachineStatsSender {
     public static void send(ServerPlayer player, int containerId, MachineStats stats) {
         Sink installed = sink;
         if (installed == null) {
-            throw new IllegalStateException("Machine stats sender not installed");
+            throw new IllegalStateException("MachineStatsHook not installed");
         }
         installed.send(player, containerId, stats);
     }

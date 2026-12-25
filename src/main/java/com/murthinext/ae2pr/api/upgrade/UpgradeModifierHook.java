@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 // 升级卡数值修正的注入点，由升级卡实现安装
-public final class UpgradeModifier {
+public final class UpgradeModifierHook {
 
     @FunctionalInterface
     public interface StatRecorder {
@@ -25,11 +25,11 @@ public final class UpgradeModifier {
 
     private static volatile Sink sink;
 
-    private UpgradeModifier() {}
+    private UpgradeModifierHook() {}
 
     public static synchronized void install(Sink value) {
         if (sink != null) {
-            throw new IllegalStateException("Upgrade modifier already installed");
+            throw new IllegalStateException("UpgradeModifierHook already installed");
         }
         sink = Objects.requireNonNull(value, "value");
     }
@@ -54,7 +54,7 @@ public final class UpgradeModifier {
     private static Sink requireSink() {
         Sink installed = sink;
         if (installed == null) {
-            throw new IllegalStateException("Upgrade modifier not installed");
+            throw new IllegalStateException("UpgradeModifierHook not installed");
         }
         return installed;
     }

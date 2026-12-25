@@ -128,7 +128,7 @@ public final class StructureValidator {
                 blockEntities.put(pos, blockEntity);
                 if (!hasExternalParts
                         && !(blockEntity instanceof MachinePart)
-                        && StructureHooks.matchesExternalPart(level, pos, state)) {
+                        && ExternalPartHook.matches(level, pos, state)) {
                     hasExternalParts = true;
                 }
             }
@@ -146,7 +146,7 @@ public final class StructureValidator {
     }
 
     private boolean verified(Level level) {
-        if (hasExternalParts && !StructureHooks.externalPartsEnabled()) {
+        if (hasExternalParts && !ExternalPartHook.isEnabled()) {
             return false;
         }
         for (Map.Entry<BlockPos, Snapshot> entry : blocks.entrySet()) {

@@ -4,15 +4,15 @@ import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import java.util.Objects;
 import java.util.function.Function;
 
-public final class MachineStyles {
+public final class MachineStyleHook {
 
     private static volatile Function<MachineDefinition<?>, MachineStyle> lookup;
 
-    private MachineStyles() {}
+    private MachineStyleHook() {}
 
     public static synchronized void install(Function<MachineDefinition<?>, MachineStyle> impl) {
         if (lookup != null) {
-            throw new IllegalStateException("Machine style lookup already installed");
+            throw new IllegalStateException("MachineStyleHook already installed");
         }
         lookup = Objects.requireNonNull(impl, "impl");
     }
@@ -24,7 +24,7 @@ public final class MachineStyles {
     public static MachineStyle of(MachineDefinition<?> definition) {
         Function<MachineDefinition<?>, MachineStyle> installed = lookup;
         if (installed == null) {
-            throw new IllegalStateException("Machine style lookup not installed");
+            throw new IllegalStateException("MachineStyleHook not installed");
         }
         MachineStyle style = installed.apply(definition);
         if (style == null) {

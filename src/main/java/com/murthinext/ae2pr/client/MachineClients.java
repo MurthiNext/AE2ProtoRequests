@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.client;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
-import com.murthinext.ae2pr.api.machine.client.GuideOpener;
-import com.murthinext.ae2pr.api.machine.client.MachineStyles;
+import com.murthinext.ae2pr.api.machine.client.GuideOpenerHook;
+import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
@@ -42,8 +42,8 @@ public final class MachineClients {
     private MachineClients() {}
 
     static void registerScreens() {
-        MachineStyles.install(STYLES::get);
-        GuideOpener.install(ModGuide::openAt);
+        MachineStyleHook.install(STYLES::get);
+        GuideOpenerHook.install(ModGuide::openAt);
         FilterPressClient.registerScreen();
         JigClient.registerScreen();
         CrystalReactionChamberClient.registerScreen();

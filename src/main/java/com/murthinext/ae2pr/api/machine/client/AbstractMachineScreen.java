@@ -129,7 +129,7 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         leftPos = Math.max(leftPos, Math.min(minimumLeftMargin(), width - imageWidth));
         topPos += topExtension() / 2;
         GuiSidebar toolbar = toolbar();
-        guideButton = new GuideButton(toolbar.cellX(), toolbar.cellY(0), () -> GuideOpener.open(guidePage()));
+        guideButton = new GuideButton(toolbar.cellX(), toolbar.cellY(0), () -> GuideOpenerHook.open(guidePage()));
         addRenderableWidget(guideButton);
     }
 

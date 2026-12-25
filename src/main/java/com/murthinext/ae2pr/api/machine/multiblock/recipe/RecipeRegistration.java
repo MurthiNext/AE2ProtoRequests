@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock.recipe;
 
-import com.murthinext.ae2pr.api.machine.MachineRegistries;
+import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
 import java.util.List;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -13,8 +13,8 @@ final class RecipeRegistration {
 
     private RecipeRegistration(
             String id, int defaultDuration, RecipeConstraints constraints, List<ExtraRequirement> requirements) {
-        type = MachineRegistries.registerRecipeType(id);
-        serializer = MachineRegistries.registerRecipeSerializer(
+        type = MachineRegistryHook.registerRecipeType(id);
+        serializer = MachineRegistryHook.registerRecipeSerializer(
                 id, () -> new SimpleMultiblockRecipe.Serializer(this, defaultDuration, constraints, requirements));
     }
 

@@ -14,7 +14,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
 // 机器模板使用的延迟注册表，由模组侧在构造时注入
-public final class MachineRegistries {
+public final class MachineRegistryHook {
 
     private record Registries(
             DeferredRegister<Block> blocks,
@@ -26,7 +26,7 @@ public final class MachineRegistries {
 
     private static volatile Registries registries;
 
-    private MachineRegistries() {}
+    private MachineRegistryHook() {}
 
     public static synchronized void install(
             DeferredRegister<Block> blocks,
@@ -36,7 +36,7 @@ public final class MachineRegistries {
             DeferredRegister<RecipeType<?>> recipeTypes,
             DeferredRegister<RecipeSerializer<?>> recipeSerializers) {
         if (registries != null) {
-            throw new IllegalStateException("Machine registries already installed");
+            throw new IllegalStateException("MachineRegistryHook already installed");
         }
         registries = new Registries(
                 Objects.requireNonNull(blocks, "blocks"),
@@ -85,7 +85,7 @@ public final class MachineRegistries {
     private static Registries require() {
         Registries installed = registries;
         if (installed == null) {
-            throw new IllegalStateException("Machine registries not installed");
+            throw new IllegalStateException("MachineRegistryHook not installed");
         }
         return installed;
     }

@@ -2,10 +2,10 @@ package com.murthinext.ae2pr.item.upgrade;
 
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.core.definitions.AEItems;
-import com.murthinext.ae2pr.api.machine.MachineTuning;
+import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
-import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
+import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -18,7 +18,7 @@ public final class FormulaUpgrades {
             FormulaUpgradeType type,
             double base,
             double speedPerCard,
-            @Nullable UpgradeModifier.StatRecorder recorder) {
+            @Nullable UpgradeModifierHook.StatRecorder recorder) {
         double totalDelta = 0.0;
         double current = type.combine(base, 0.0);
         int lossyEnergyCards = 0;
@@ -47,9 +47,7 @@ public final class FormulaUpgrades {
             if (recorder != null) {
                 recorder.record(
                         Component.translatable(
-                                "gui.ae2pr.multiblock.data.slot",
-                                AmountText.exact(slot + 1),
-                                stack.getHoverName()),
+                                "gui.ae2pr.multiblock.data.slot", AmountText.exact(slot + 1), stack.getHoverName()),
                         before,
                         current);
             }
@@ -57,7 +55,7 @@ public final class FormulaUpgrades {
 
         if (type == FormulaUpgradeType.ENERGY && lossyEnergyCards > 0) {
             double before = current;
-            double multiplier = Math.pow(MachineTuning.energyMultiplierPerCard(), lossyEnergyCards);
+            double multiplier = Math.pow(MachineTuningHook.energyMultiplierPerCard(), lossyEnergyCards);
             current = Double.isFinite(multiplier) ? Math.max(0.0, current * multiplier) : before;
             if (recorder != null) {
                 recorder.record(

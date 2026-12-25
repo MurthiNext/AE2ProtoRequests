@@ -10,7 +10,7 @@ import appeng.api.upgrades.UpgradeInventories;
 import appeng.blockentity.grid.AENetworkPowerBlockEntity;
 import appeng.core.definitions.AEItems;
 import com.murthinext.ae2pr.api.EnergyAmount;
-import com.murthinext.ae2pr.api.machine.MachineTuning;
+import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.side.SideMode;
 import java.util.EnumMap;
@@ -123,7 +123,7 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
 
     // 加速卡速度倍率，单方块机器默认与多方块机器共用同一配置
     public double getSpeedMultiplier() {
-        return 1.0 + getSpeedCardCount() * MachineTuning.speedPerCard();
+        return 1.0 + getSpeedCardCount() * MachineTuningHook.speedPerCard();
     }
 
     // 按速度倍率折算时长，至少 1 tick

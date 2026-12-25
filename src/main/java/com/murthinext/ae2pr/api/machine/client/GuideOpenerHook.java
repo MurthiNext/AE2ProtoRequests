@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.api.machine.client;
 import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
 
-public final class GuideOpener {
+public final class GuideOpenerHook {
 
     @FunctionalInterface
     public interface Opener {
@@ -12,11 +12,11 @@ public final class GuideOpener {
 
     private static volatile Opener opener;
 
-    private GuideOpener() {}
+    private GuideOpenerHook() {}
 
     public static synchronized void install(Opener impl) {
         if (opener != null) {
-            throw new IllegalStateException("Guide opener already installed");
+            throw new IllegalStateException("GuideOpenerHook already installed");
         }
         opener = Objects.requireNonNull(impl, "impl");
     }
@@ -28,7 +28,7 @@ public final class GuideOpener {
     public static void open(ResourceLocation page) {
         Opener installed = opener;
         if (installed == null) {
-            throw new IllegalStateException("Guide opener not installed");
+            throw new IllegalStateException("GuideOpenerHook not installed");
         }
         installed.open(page);
     }

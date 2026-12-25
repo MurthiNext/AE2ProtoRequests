@@ -87,12 +87,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         super(() -> DEFAULT_MAX_POWER, props);
     }
 
-    public static void registerSupport(DenseMatterCannonItem item) {
-        Upgrades.add(AEItems.ENERGY_CARD, item, 2);
-        Upgrades.add(AEItems.FUZZY_CARD, item, 1);
-        Upgrades.add(AEItems.INVERTER_CARD, item, 1);
-        Upgrades.add(AEItems.VOID_CARD, item, 1);
-        Upgrades.add(AEItems.SPEED_CARD, item, 4);
+    public static void registerDispenserBehavior(DenseMatterCannonItem item) {
         DispenserBlock.registerBehavior(item, new DispenseBehavior());
     }
 

@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock.client;
 
-import com.murthinext.ae2pr.api.machine.client.MachineStyles;
+import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.nextui.client.GuiSidebar;
@@ -32,7 +32,7 @@ public final class MultiblockControllerScreen<M extends AbstractMultiblockContro
         if (mode != null && menu.modeSwitchButtonId() >= 0) {
             GuiSidebar toolbar = toolbar();
             Map<MultiblockMode, MultiblockModeButton.Icon> icons =
-                    MachineStyles.of(menu.definition()) instanceof MultiblockMachineStyle style
+                    MachineStyleHook.of(menu.definition()) instanceof MultiblockMachineStyle style
                             ? style.modeIcons()
                             : Map.of();
             modeButton = new MultiblockModeButton(toolbar.cellX(), toolbar.cellY(1), mode, icons, () -> {

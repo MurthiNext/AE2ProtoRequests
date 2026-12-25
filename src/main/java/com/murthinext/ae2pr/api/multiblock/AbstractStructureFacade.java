@@ -74,7 +74,7 @@ public abstract class AbstractStructureFacade {
         int style = facade.style();
         for (BlockPos pos : cells) {
             onPartCell(level, pos, formed, active);
-            StructureHooks.applyPartAppearance(level, pos, formed, style, active);
+            StructureHook.applyPartAppearance(level, pos, formed, style, active);
         }
     }
 

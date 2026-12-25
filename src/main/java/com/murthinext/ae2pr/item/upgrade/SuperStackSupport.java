@@ -5,9 +5,6 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
-import appeng.api.upgrades.Upgrades;
-import appeng.core.definitions.AEBlocks;
-import appeng.core.definitions.AEParts;
 import appeng.helpers.InterfaceLogic;
 import appeng.helpers.externalstorage.GenericStackInv;
 import com.murthinext.ae2pr.core.config.ServerConfig;
@@ -18,16 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 超级堆叠卡的接入点：登记可用机器，并把返回/存储槽的容量放大判定绑到宿主上。
+ * 超级堆叠卡的运行时接入点：记录受支持宿主，并把返回/存储槽的容量放大判定绑到宿主上。
  * <p>
  * 附属自带接口/供应器实现，这里一律通过反射探测其升级库存。
  */
@@ -39,13 +32,6 @@ public final class SuperStackSupport {
         return ServerConfig.SUPER_STACK_AMOUNT.get();
     }
 
-    private static final String INTERFACE_GROUP = "group.ae2pr.interface.name";
-    private static final String PROVIDER_GROUP = "group.ae2pr.pattern_provider.name";
-
-    private static final String AE2CS = "ae2cs";
-    private static final String EXTENDED_AE = "expatternprovider";
-    private static final String ADVANCED_AE = "advanced_ae";
-
     // 已登记的宿主机器物品
     private static final Set<Item> SUPPORTED_MACHINES = ConcurrentHashMap.newKeySet();
 
@@ -54,39 +40,6 @@ public final class SuperStackSupport {
 
     // 视作返回/存储槽的库存字段名
     private static final List<String> STORAGE_FIELDS = List.of("returnInv", "storage", "storageInv");
-
-    private static final String[] AE2CS_INTERFACES = {
-        "ender_interface", "extended_ender_interface",
-        "integrated_interface", "extended_integrated_interface",
-        "ender_interface_part", "extended_ender_interface_part",
-        "integrated_interface_part", "extended_integrated_interface_part",
-    };
-
-    private static final String[] AE2CS_PROVIDERS = {
-        "resonating_pattern_provider",
-        "extended_resonating_pattern_provider",
-        "simple_pattern_provider",
-        "mirror_pattern_provider",
-        "meteorite_pattern_provider",
-        "resonating_pattern_provider_part",
-        "extended_resonating_pattern_provider_part",
-        "simple_pattern_provider_part",
-        "mirror_pattern_provider_part",
-        "meteorite_pattern_provider_part",
-    };
-
-    private static final String[] EXTENDED_AE_INTERFACES = {
-        "ex_interface", "ex_interface_part", "oversize_interface", "oversize_interface_part",
-    };
-
-    private static final String[] EXTENDED_AE_PROVIDERS = {"ex_pattern_provider", "ex_pattern_provider_part"};
-
-    private static final String[] ADVANCED_AE_PROVIDERS = {
-        "adv_pattern_provider",
-        "adv_pattern_provider_part",
-        "small_adv_pattern_provider",
-        "small_adv_pattern_provider_part",
-    };
 
     private static final Map<Class<?>, Field[]> UPGRADE_FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field[]> STORAGE_FIELDS_BY_TYPE = new ConcurrentHashMap<>();
@@ -116,48 +69,11 @@ public final class SuperStackSupport {
 
     private SuperStackSupport() {}
 
-    public static void registerUpgrades() {
-        ItemLike card = ModItems.SUPER_STACK_CARD.get();
-        registerSupported(card, AEBlocks.INTERFACE, INTERFACE_GROUP);
-        registerSupported(card, AEParts.INTERFACE, INTERFACE_GROUP);
-        registerSupported(card, AEBlocks.PATTERN_PROVIDER, PROVIDER_GROUP);
-        registerSupported(card, AEParts.PATTERN_PROVIDER, PROVIDER_GROUP);
-
-        if (ModList.get().isLoaded(AE2CS)) {
-            for (var id : AE2CS_INTERFACES) {
-                registerModItem(card, AE2CS, id, INTERFACE_GROUP);
-            }
-            for (var id : AE2CS_PROVIDERS) {
-                registerModItem(card, AE2CS, id, PROVIDER_GROUP);
-            }
-        }
-        if (ModList.get().isLoaded(EXTENDED_AE)) {
-            for (var id : EXTENDED_AE_INTERFACES) {
-                registerModItem(card, EXTENDED_AE, id, INTERFACE_GROUP);
-            }
-            for (var id : EXTENDED_AE_PROVIDERS) {
-                registerModItem(card, EXTENDED_AE, id, PROVIDER_GROUP);
-            }
-        }
-        if (ModList.get().isLoaded(ADVANCED_AE)) {
-            for (var id : ADVANCED_AE_PROVIDERS) {
-                registerModItem(card, ADVANCED_AE, id, PROVIDER_GROUP);
-            }
-        }
-    }
-
-    private static void registerSupported(ItemLike card, ItemLike machine, String group) {
-        Upgrades.add(card, machine, 1, group);
-        SUPPORTED_MACHINES.add(machine.asItem());
-        if (PROVIDER_GROUP.equals(group)) {
-            PROVIDER_MACHINES.add(machine.asItem());
-        }
-    }
-
-    private static void registerModItem(ItemLike card, String modId, String path, String group) {
-        Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath(modId, path));
-        if (item != null && item != Items.AIR) {
-            registerSupported(card, item, group);
+    public static void trackMachine(ItemLike machine, boolean provider) {
+        Item item = machine.asItem();
+        SUPPORTED_MACHINES.add(item);
+        if (provider) {
+            PROVIDER_MACHINES.add(item);
         }
     }
 

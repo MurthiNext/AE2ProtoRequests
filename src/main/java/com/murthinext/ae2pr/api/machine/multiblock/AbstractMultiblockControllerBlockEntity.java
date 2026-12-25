@@ -11,7 +11,7 @@ import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
-import com.murthinext.ae2pr.api.machine.MachineTuning;
+import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
@@ -20,8 +20,8 @@ import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.machine.multiblock.port.PartInventory;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
+import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
-import com.murthinext.ae2pr.api.multiblock.StructureHooks;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.multiblock.StructureValidator;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
@@ -37,7 +37,7 @@ import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeHost;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
-import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
+import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -294,7 +294,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public int maxParallel() {
-        return (int) UpgradeModifier.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel());
+        return (int) UpgradeModifierHook.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel());
     }
 
     private double baseParallel() {
@@ -653,7 +653,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public double getEnergyMultiplier() {
-        return UpgradeModifier.apply(upgrades, FormulaUpgradeType.ENERGY, cardEnergyBase(), 0, null);
+        return UpgradeModifierHook.apply(upgrades, FormulaUpgradeType.ENERGY, cardEnergyBase(), 0, null);
     }
 
     private void finishJob() {
@@ -745,7 +745,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         for (GenericStack stack : meOutput) {
             drops.merge(stack.what(), BigInteger.valueOf(stack.amount()), BigInteger::add);
         }
-        CollapseSink.dropBufferedContents(
+        CollapseHook.dropBufferedContents(
                 level,
                 worldPosition,
                 BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()),
@@ -987,8 +987,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     public double getSpeedMultiplier() {
         double base = baseSpeedMultiplier();
-        return UpgradeModifier.apply(
-                upgrades, FormulaUpgradeType.SPEED, base, base * MachineTuning.speedPerCard(), null);
+        return UpgradeModifierHook.apply(
+                upgrades, FormulaUpgradeType.SPEED, base, base * MachineTuningHook.speedPerCard(), null);
     }
 
     protected double baseSpeedMultiplier() {
@@ -1024,18 +1024,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         List<MachineStat.Source> speedSources = new ArrayList<>();
         speedSources.add(new MachineStat.Source(baseName, speedCardBase, speedCardBase));
         collectBaseStatSources(FormulaUpgradeType.SPEED, speedSources);
-        double speed = UpgradeModifier.apply(
+        double speed = UpgradeModifierHook.apply(
                 upgrades,
                 FormulaUpgradeType.SPEED,
                 speedBase,
-                speedBase * MachineTuning.speedPerCard(),
+                speedBase * MachineTuningHook.speedPerCard(),
                 statRecorder(speedSources));
 
         int parallelCardBase = cardParallelBase();
         List<MachineStat.Source> parallelSources = new ArrayList<>();
         parallelSources.add(new MachineStat.Source(baseName, parallelCardBase, parallelCardBase));
         collectBaseStatSources(FormulaUpgradeType.PARALLEL, parallelSources);
-        double parallel = UpgradeModifier.apply(
+        double parallel = UpgradeModifierHook.apply(
                 upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, statRecorder(parallelSources));
 
         MachineStats.EnergyMode energyMode =
@@ -1045,7 +1045,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         energySources.add(new MachineStat.Source(baseName, energyBase, energyBase));
         double energy = energyMode == MachineStats.EnergyMode.PASSIVE
                 ? energyBase
-                : UpgradeModifier.apply(
+                : UpgradeModifierHook.apply(
                         upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, statRecorder(energySources));
         return new MachineStats(
                 new MachineStat(speed, speedSources),
@@ -1055,7 +1055,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 energyMode);
     }
 
-    private static UpgradeModifier.StatRecorder statRecorder(List<MachineStat.Source> sources) {
+    private static UpgradeModifierHook.StatRecorder statRecorder(List<MachineStat.Source> sources) {
         return (label, before, after) -> sources.add(new MachineStat.Source(label, before, after));
     }
 
@@ -1204,7 +1204,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         cells.sort(structureFacade.pattern().posComparator(getFacing(), Direction.UP, result.mirror()));
         for (BlockPos pos : cells) {
             BlockEntity entity = level.getBlockEntity(pos);
-            MachinePart part = entity instanceof MachinePart own ? own : StructureHooks.adaptExternalPart(entity);
+            MachinePart part = entity instanceof MachinePart own ? own : ExternalPartHook.adapt(entity);
             if (part == null) {
                 collectExtraPart(pos, entity);
                 continue;

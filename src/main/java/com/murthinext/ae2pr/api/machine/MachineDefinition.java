@@ -41,7 +41,7 @@ public abstract class MachineDefinition<E extends BlockEntity> {
         this.entityClass = entityClass;
         this.speedUpgrades = speedUpgrades;
         this.block = registerBlock(id, this::createBlock);
-        this.item = MachineRegistries.items().register(id, () -> new BlockItem(block(), new Item.Properties()));
+        this.item = MachineRegistryHook.items().register(id, () -> new BlockItem(block(), new Item.Properties()));
         this.blockEntityType = registerBlockEntity(
                 entityId,
                 () -> BlockEntityType.Builder.of(this::createBlockEntity, block())
@@ -63,7 +63,7 @@ public abstract class MachineDefinition<E extends BlockEntity> {
         this.speedUpgrades = speedUpgrades;
         this.block = block;
         this.item = item == null
-                ? MachineRegistries.items().register(id, () -> new BlockItem(block(), new Item.Properties()))
+                ? MachineRegistryHook.items().register(id, () -> new BlockItem(block(), new Item.Properties()))
                 : item;
         this.blockEntityType = registerBlockEntity(
                 entityId,
@@ -74,20 +74,20 @@ public abstract class MachineDefinition<E extends BlockEntity> {
 
     // 注册表以 DeferredRegister<Block> 保存，具体方块类型由定义子类协变收窄
     private static RegistryObject<? extends Block> registerBlock(String id, Supplier<? extends Block> factory) {
-        DeferredRegister<Block> registry = MachineRegistries.blocks();
+        DeferredRegister<Block> registry = MachineRegistryHook.blocks();
         return registry.register(id, factory);
     }
 
     @SuppressWarnings("unchecked")
     private static <E extends BlockEntity> RegistryObject<BlockEntityType<E>> registerBlockEntity(
             String id, Supplier<BlockEntityType<E>> factory) {
-        DeferredRegister<BlockEntityType<?>> registry = MachineRegistries.blockEntities();
+        DeferredRegister<BlockEntityType<?>> registry = MachineRegistryHook.blockEntities();
         return (RegistryObject<BlockEntityType<E>>)
                 (RegistryObject<?>) registry.register(id, (Supplier<BlockEntityType<?>>) (Supplier<?>) factory);
     }
 
     final <M extends AbstractContainerMenu> RegistryObject<MenuType<M>> registerMenu(Supplier<MenuType<M>> factory) {
-        return MachineRegistries.menus().register(id, factory);
+        return MachineRegistryHook.menus().register(id, factory);
     }
 
     public static <E extends BlockEntity> MachineDefinition<E> custom(

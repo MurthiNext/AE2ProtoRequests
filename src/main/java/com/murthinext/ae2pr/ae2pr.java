@@ -4,20 +4,16 @@ import appeng.api.client.StorageCellModels;
 import appeng.api.networking.GridServices;
 import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
-import appeng.api.upgrades.Upgrades;
-import appeng.core.definitions.AEItems;
 import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.computation.IComputationService;
-import com.murthinext.ae2pr.api.machine.MachineRegistries;
-import com.murthinext.ae2pr.api.machine.MachineTuning;
-import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
-import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
-import com.murthinext.ae2pr.api.multiblock.StructureHooks;
-import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
-import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
+import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
+import com.murthinext.ae2pr.api.machine.MachineTuningHook;
+import com.murthinext.ae2pr.api.machine.multiblock.CollapseHook;
+import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
+import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
@@ -33,9 +29,7 @@ import com.murthinext.ae2pr.device.computation_controller.ComputationControllerB
 import com.murthinext.ae2pr.device.computation_controller.ComputationGridService;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPart;
-import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPart;
-import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePart;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePart;
@@ -49,7 +43,6 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
-import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -75,11 +68,11 @@ public class ae2pr {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(ServerConfig::onReload);
 
-        MachineRegistries.install(
+        MachineRegistryHook.install(
                 ModBlocks.BLOCKS, ModItems.ITEMS,
                 ModBlockEntities.BLOCK_ENTITIES, ModMenus.MENUS,
                 ModRecipes.RECIPE_TYPES, ModRecipes.SERIALIZERS);
-        MachineTuning.install(
+        MachineTuningHook.install(
                 () -> ExtraConfig.LOSSY_SPEED_PER_CARD, () -> ExtraConfig.LOSSY_ENERGY_MULTIPLIER_PER_CARD);
 
         ModModules.register();
@@ -88,10 +81,10 @@ public class ae2pr {
         ModMaterials.register();
         ModMachines.register();
 
-        CollapseSink.install(CollapseHandler::dropBufferedContents);
-        UpgradeModifier.install(FormulaUpgrades::apply);
-        ModBlocks.installStructureHooks();
-        StructureHooks.installExternalParts(GtceuCompat.externalParts());
+        CollapseHook.install(CollapseHandler::dropBufferedContents);
+        UpgradeModifierHook.install(FormulaUpgrades::apply);
+        ModBlocks.installStructureHook();
+        ExternalPartHook.install(GtceuCompat.externalParts());
 
         ModRegistries.registerAll(modEventBus);
 
@@ -129,24 +122,8 @@ public class ae2pr {
     private void commonSetup(final FMLCommonSetupEvent event) {
         LOGGER.info("AE2 Proto Requests initialized");
         event.enqueueWork(() -> {
-            MultiLevelEmitterPartItem.registerUpgrades(ModItems.MULTI_LEVEL_EMITTER.get());
-            MultiThresholdLevelEmitterPartItem.registerUpgrades(ModItems.MULTI_THRESHOLD_LEVEL_EMITTER.get());
-            Upgrades.add(AEItems.FUZZY_CARD, ModItems.FILTER_CELL.get(), 1);
-            DenseMatterCannonItem.registerSupport(ModItems.DENSE_MATTER_CANNON.get());
-            BaseUpgradeCard.Registry.register(ModItems.AEV_BASE_CARD.get());
-
-            for (var machine : ModMachines.all()) {
-                if (machine.speedUpgrades() > 0) {
-                    Upgrades.add(AEItems.SPEED_CARD, machine.block(), machine.speedUpgrades());
-                }
-                if (machine instanceof MultiblockMachineDefinition<?> multiblock && multiblock.speedUpgrades() > 0) {
-                    Upgrades.add(ModItems.AEV_SPEED_CARD.get(), machine.block(), machine.speedUpgrades());
-                    Upgrades.add(ModItems.AEV_PARALLEL_CARD.get(), machine.block(), machine.speedUpgrades());
-                    Upgrades.add(ModItems.AEV_ENERGY_CARD.get(), machine.block(), machine.speedUpgrades());
-                }
-            }
-
-            SuperStackSupport.registerUpgrades();
+            ModUpgrades.register();
+            DenseMatterCannonItem.registerDispenserBehavior(ModItems.DENSE_MATTER_CANNON.get());
 
             GridServices.register(IComputationService.class, ComputationGridService.class);
 

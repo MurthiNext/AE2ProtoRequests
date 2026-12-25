@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.api.machine.singleblock.client;
 
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
-import com.murthinext.ae2pr.api.machine.client.MachineStyles;
+import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlock;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
@@ -45,7 +45,7 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
 
     @Override
     protected ResourceLocation guidePage() {
-        return MachineStyles.of(menu.definition()).guidePage();
+        return MachineStyleHook.of(menu.definition()).guidePage();
     }
 
     @Override
@@ -55,7 +55,7 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
 
     @Override
     protected GuiTheme theme() {
-        return MachineStyles.of(menu.definition()).theme();
+        return MachineStyleHook.of(menu.definition()).theme();
     }
 
     // 指南 + 面配置

@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 // 缓冲内容掉落的注入点，由塌缩实现安装
-public final class CollapseSink {
+public final class CollapseHook {
 
     @FunctionalInterface
     public interface Sink {
@@ -18,11 +18,11 @@ public final class CollapseSink {
 
     private static volatile Sink sink;
 
-    private CollapseSink() {}
+    private CollapseHook() {}
 
     public static synchronized void install(Sink value) {
         if (sink != null) {
-            throw new IllegalStateException("Collapse sink already installed");
+            throw new IllegalStateException("CollapseHook already installed");
         }
         sink = Objects.requireNonNull(value, "value");
     }
@@ -35,7 +35,7 @@ public final class CollapseSink {
             Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys) {
         Sink installed = sink;
         if (installed == null) {
-            throw new IllegalStateException("Collapse sink not installed");
+            throw new IllegalStateException("CollapseHook not installed");
         }
         installed.dropBufferedContents(level, pos, id, keys);
     }

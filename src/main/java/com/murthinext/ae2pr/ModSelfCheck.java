@@ -1,13 +1,14 @@
 package com.murthinext.ae2pr;
 
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
-import com.murthinext.ae2pr.api.machine.MachineRegistries;
-import com.murthinext.ae2pr.api.machine.MachineStatsSender;
-import com.murthinext.ae2pr.api.machine.MachineTuning;
-import com.murthinext.ae2pr.api.machine.multiblock.CollapseSink;
-import com.murthinext.ae2pr.api.multiblock.StructureHooks;
+import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
+import com.murthinext.ae2pr.api.machine.MachineStatsHook;
+import com.murthinext.ae2pr.api.machine.MachineTuningHook;
+import com.murthinext.ae2pr.api.machine.multiblock.CollapseHook;
+import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
+import com.murthinext.ae2pr.api.multiblock.StructureHook;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
-import com.murthinext.ae2pr.api.upgrade.UpgradeModifier;
+import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryPack;
@@ -27,23 +28,26 @@ public final class ModSelfCheck {
             return;
         }
         List<String> missing = new ArrayList<>();
-        if (!MachineRegistries.isInstalled()) {
-            missing.add("MachineRegistries");
+        if (!MachineRegistryHook.isInstalled()) {
+            missing.add("MachineRegistryHook");
         }
-        if (!MachineTuning.isInstalled()) {
-            missing.add("MachineTuning");
+        if (!MachineTuningHook.isInstalled()) {
+            missing.add("MachineTuningHook");
         }
-        if (!MachineStatsSender.isInstalled()) {
-            missing.add("MachineStatsSender");
+        if (!MachineStatsHook.isInstalled()) {
+            missing.add("MachineStatsHook");
         }
-        if (!CollapseSink.isInstalled()) {
-            missing.add("CollapseSink");
+        if (!CollapseHook.isInstalled()) {
+            missing.add("CollapseHook");
         }
-        if (!UpgradeModifier.isInstalled()) {
-            missing.add("UpgradeModifier");
+        if (!UpgradeModifierHook.isInstalled()) {
+            missing.add("UpgradeModifierHook");
         }
-        if (!StructureHooks.isInstalled()) {
-            missing.add("StructureHooks");
+        if (!StructureHook.isInstalled()) {
+            missing.add("StructureHook");
+        }
+        if (!ExternalPartHook.isInstalled()) {
+            missing.add("ExternalPartHook");
         }
         if (BaseUpgradeCard.Registry.all().isEmpty()) {
             missing.add("BaseUpgradeCard.Registry");
@@ -65,13 +69,13 @@ public final class ModSelfCheck {
         }
         List<Block> parts;
         try {
-            parts = StructureHooks.parts();
+            parts = StructureHook.parts();
         } catch (IllegalStateException exception) {
             missing.add(exception.getMessage());
             parts = List.of();
         }
         if (parts.isEmpty()) {
-            missing.add("StructureHooks.parts");
+            missing.add("StructureHook.parts");
         }
         if (ModNetwork.messageCount() <= 0) {
             missing.add("ModNetwork messages");

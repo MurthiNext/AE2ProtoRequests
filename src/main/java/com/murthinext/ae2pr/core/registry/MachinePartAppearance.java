@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.api.def.BlockSet;
-import com.murthinext.ae2pr.api.multiblock.StructureHooks;
+import com.murthinext.ae2pr.api.multiblock.StructureHook;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -14,7 +14,7 @@ final class MachinePartAppearance {
     private MachinePartAppearance() {}
 
     static void install() {
-        StructureHooks.install(
+        StructureHook.install(
                 () -> Stream.concat(
                                 ModBlocks.machineParts().stream().map(BlockSet::get),
                                 Stream.<Block>of(ModBlocks.ME_PATTERN_BUFFER.get()))
