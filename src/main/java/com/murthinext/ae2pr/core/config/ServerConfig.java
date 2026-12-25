@@ -32,10 +32,8 @@ public final class ServerConfig {
             CONFIG.range("integration.ae2.repeatOrder.retryIntervalTicks", 20, 1, 72000, "相邻两次重试之间的间隔（ticks）");
 
     // .gtceu
-    public static final Supplier<Boolean> ALLOW_GT_HATCHES = CONFIG.bool(
-            "integration.gtceu.allowGtHatches",
-            true,
-            "是否允许本模组多方块使用 GTCEu 常规物品总线、流体仓（1x/4x/9x）与双仓");
+    public static final Supplier<Boolean> ALLOW_GT_HATCHES =
+            CONFIG.bool("integration.gtceu.allowGtHatches", true, "是否允许本模组多方块使用 GTCEu 常规物品总线、流体仓（1x/4x/9x）与双仓");
     public static final Supplier<Boolean> ENABLE_GT_POLLUTION = CONFIG.bool(
             "integration.gtceu.enableGtPollution",
             false,
@@ -45,8 +43,8 @@ public final class ServerConfig {
     // .redstoneRequester
     public static final Supplier<Integer> REDSTONE_REQUESTER_SLOTS =
             CONFIG.range("device.redstoneRequester.slots", 5, 1, 63, "ME 红石请求器可标记的物品数量");
-    public static final Supplier<Double> REDSTONE_REQUESTER_IDLE_ENERGY = CONFIG.range(
-            "device.redstoneRequester.idleEnergy", 5.0, 0.0, EnergyAmount.MAX, "ME 红石请求器空闲时从网络抽取的能量（AE）");
+    public static final Supplier<Double> REDSTONE_REQUESTER_IDLE_ENERGY =
+            CONFIG.range("device.redstoneRequester.idleEnergy", 5.0, 0.0, EnergyAmount.MAX, "ME 红石请求器空闲时从网络抽取的能量（AE）");
     public static final Supplier<Boolean> REDSTONE_REQUESTER_REQUIRE_CHANNEL =
             CONFIG.bool("device.redstoneRequester.requireChannel", true, "ME 红石请求器是否需要占用一个网络频道");
 
@@ -57,32 +55,37 @@ public final class ServerConfig {
     public static final Supplier<Boolean> CRYSTAL_ASSEMBLY_LINE_FLUID_INPUTS_ORDERED =
             CONFIG.bool("machine.crystalAssemblyLine.fluidInputsOrdered", false, "水晶装配线流体输入是否有序");
 
-    // sculk
-    public static final Supplier<Boolean> SHRIEKER_REQUIRES_CAN_SUMMON =
-            CONFIG.bool("sculk.shriekerRequiresCanSummon", false, "通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）");
-    public static final Supplier<Double> ECHO_LISTENER_RADIUS_MULTIPLIER =
-            CONFIG.range("sculk.echoListenerRadiusMultiplier", 1.75, 1.0, 2.0, "回声效果下幽匿感测体等振动监听范围的倍率，上限受振动事件派发半径限制");
+    // feature
+    // .sculk
+    public static final Supplier<Boolean> SHRIEKER_REQUIRES_CAN_SUMMON = CONFIG.bool(
+            "feature.sculk.shriekerRequiresCanSummon", false, "通过幽匿尖啸体升级有瑕幽匿水晶母岩时，是否要求尖啸体自身能够生成坚守者（can_summon）");
+    public static final Supplier<Double> ECHO_LISTENER_RADIUS_MULTIPLIER = CONFIG.range(
+            "feature.sculk.echoListenerRadiusMultiplier", 1.75, 1.0, 2.0, "回声效果下幽匿感测体等振动监听范围的倍率，上限受振动事件派发半径限制");
+
+    // .collapse
+    public static final Supplier<Boolean> ENABLE_COLLAPSE = CONFIG.bool(
+            "feature.collapse.enableCollapse",
+            true,
+            "是否允许机器被破坏时把超量内容压成坍缩物品存储元件",
+            "开启后默认兼容本模组仓室与 AE 系列（接口、样板供应器等使用 AE2 通用库存的机器）");
+    public static final Supplier<List<String>> EXTRA_ENABLE_COLLAPSE = CONFIG.stringList(
+            "feature.collapse.extraEnableCollapse",
+            List.of(),
+            entry -> entry instanceof String text && !text.isBlank(),
+            "额外允许坍缩的方块，格式为 modid:itemid 或 modid:*",
+            "为这些方块读取 Forge 物品能力中的内容；modid:* 表示该模组全部方块");
+    public static final Supplier<Long> COLLAPSE_THRESHOLD =
+            CONFIG.range("feature.collapse.threshold", 32768L, 1L, Long.MAX_VALUE, "触发坍缩的物品数量阈值");
+
+    // .dense_matter_cannon
+    public static final Supplier<Boolean> DENSE_MATTER_CANNON_ENABLE_BLOCK_DAMAGE =
+            CONFIG.bool("feature.dense_matter_cannon.enableBlockDamage", true, "是否允许致密物质炮破坏方块");
 
     // balance
     public static final Supplier<Boolean> ENABLE_SUPER_STACK_CARD =
             CONFIG.bool("balance.enableSuperStackCard", true, "是否启用超级堆叠卡的效果");
     public static final Supplier<Integer> SUPER_STACK_AMOUNT =
             CONFIG.range("balance.superStackAmount", Integer.MAX_VALUE, 1, Integer.MAX_VALUE, "超级堆叠卡将槽位堆叠上限提升到的目标值");
-
-    // collapse
-    public static final Supplier<Boolean> ENABLE_COLLAPSE = CONFIG.bool(
-            "collapse.enableCollapse",
-            true,
-            "是否允许机器被破坏时把超量内容压成坍缩物品存储元件",
-            "开启后默认兼容本模组仓室与 AE 系列（接口、样板供应器等使用 AE2 通用库存的机器）");
-    public static final Supplier<List<String>> EXTRA_ENABLE_COLLAPSE = CONFIG.stringList(
-            "collapse.extraEnableCollapse",
-            List.of(),
-            entry -> entry instanceof String text && !text.isBlank(),
-            "额外允许坍缩的方块，格式为 modid:itemid 或 modid:*",
-            "为这些方块读取 Forge 物品能力中的内容；modid:* 表示该模组全部方块");
-    public static final Supplier<Long> COLLAPSE_THRESHOLD =
-            CONFIG.range("collapse.threshold", 32768L, 1L, Long.MAX_VALUE, "触发坍缩的物品数量阈值");
 
     // change
     public static final Supplier<Boolean> ENABLE_USABLE_FLUIX_PEARL =

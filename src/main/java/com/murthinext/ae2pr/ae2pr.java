@@ -119,6 +119,7 @@ public class ae2pr {
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerStopped);
+        DenseMatterCannonItem.registerEvents(MinecraftForge.EVENT_BUS);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ModGuide.init();

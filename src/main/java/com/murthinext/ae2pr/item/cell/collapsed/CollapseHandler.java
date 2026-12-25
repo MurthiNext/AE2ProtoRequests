@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,8 +25,67 @@ import org.jetbrains.annotations.Nullable;
 public final class CollapseHandler {
 
     private static final BigInteger MAX_CELL_AMOUNT = BigInteger.valueOf(Long.MAX_VALUE);
+    private static final ThreadLocal<BiConsumer<AEItemKey, BigInteger>> ACTIVE_COLLECTOR = new ThreadLocal<>();
 
     private CollapseHandler() {}
+
+    public static boolean isCapturing() {
+        return ACTIVE_COLLECTOR.get() != null;
+    }
+
+    public static CaptureScope beginCapture(BiConsumer<AEItemKey, BigInteger> collector) {
+        BiConsumer<AEItemKey, BigInteger> previous = ACTIVE_COLLECTOR.get();
+        ACTIVE_COLLECTOR.set(collector);
+        return () -> {
+            if (previous == null) {
+                ACTIVE_COLLECTOR.remove();
+            } else {
+                ACTIVE_COLLECTOR.set(previous);
+            }
+        };
+    }
+
+    public static void extractAndClear(BlockEntity blockEntity, BiConsumer<AEItemKey, BigInteger> collector) {
+        List<Source> sources = Sources.of(blockEntity);
+        for (Source source : sources) {
+            for (GenericStack stack : source.read()) {
+                if (stack != null && stack.what() instanceof AEItemKey item && stack.amount() > 0) {
+                    collector.accept(item, BigInteger.valueOf(stack.amount()));
+                }
+            }
+            source.clear();
+        }
+    }
+
+    public static List<ItemStack> createCollapsedCells(Map<AEItemKey, BigInteger> items) {
+        List<ItemStack> cells = new ArrayList<>();
+        List<GenericStack> contents = new ArrayList<>();
+        long remaining = Long.MAX_VALUE;
+        for (Map.Entry<AEItemKey, BigInteger> entry : items.entrySet()) {
+            AEItemKey item = entry.getKey();
+            BigInteger amount = entry.getValue();
+            while (amount.signum() > 0) {
+                BigInteger taken = amount.min(BigInteger.valueOf(remaining));
+                contents.add(new GenericStack(item, taken.longValueExact()));
+                amount = amount.subtract(taken);
+                remaining -= taken.longValueExact();
+                if (remaining == 0) {
+                    cells.add(CollapsedCellItem.create(contents));
+                    contents.clear();
+                    remaining = Long.MAX_VALUE;
+                }
+            }
+        }
+        if (!contents.isEmpty()) {
+            cells.add(CollapsedCellItem.create(contents));
+        }
+        return cells;
+    }
+
+    public interface CaptureScope extends AutoCloseable {
+        @Override
+        void close();
+    }
 
     @Nullable
     public static ItemStack tryCollapse(BlockEntity blockEntity) {
@@ -39,6 +99,15 @@ public final class CollapseHandler {
 
     public static void dropBufferedContents(
             Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys) {
+        BiConsumer<AEItemKey, BigInteger> collector = ACTIVE_COLLECTOR.get();
+        if (collector != null) {
+            for (Map.Entry<AEKey, BigInteger> entry : keys.entrySet()) {
+                if (entry.getKey() instanceof AEItemKey item && entry.getValue().signum() > 0) {
+                    collector.accept(item, entry.getValue());
+                }
+            }
+            return;
+        }
         boolean collapsed = collapseBufferedItems(id, keys, stack -> Block.popResource(level, pos, stack));
         for (var entry : keys.entrySet()) {
             var key = entry.getKey();
@@ -105,7 +174,10 @@ public final class CollapseHandler {
     }
 
     public static boolean collapseInto(BlockEntity blockEntity, List<ItemStack> drops) {
-        var cell = tryCollapse(blockEntity);
+        if (ACTIVE_COLLECTOR.get() != null) {
+            return false;
+        }
+        ItemStack cell = tryCollapse(blockEntity);
         if (cell == null) {
             return false;
         }
