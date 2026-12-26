@@ -1,9 +1,8 @@
 package com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon;
 
+import com.murthinext.ae2pr.api.ClientHooks;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 public final class MatterCannonShotPacket {
@@ -60,8 +59,7 @@ public final class MatterCannonShotPacket {
 
     public static void handle(MatterCannonShotPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() ->
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BetterMatterCannonClient.handleShot(packet)));
+        context.enqueueWork(() -> ClientHooks.run(() -> () -> BetterMatterCannonClient.handleShot(packet)));
         context.setPacketHandled(true);
     }
 

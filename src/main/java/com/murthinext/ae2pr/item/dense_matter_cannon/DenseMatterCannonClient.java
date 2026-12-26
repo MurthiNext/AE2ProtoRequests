@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.dense_matter_cannon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.client.render.CannonClientUtils;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.core.registry.ModParticles;
 import java.util.HashMap;
@@ -128,20 +129,11 @@ public final class DenseMatterCannonClient {
 
         if (handRecoilElapsed < HAND_RECOIL_DURATION) {
             float norm = Mth.clamp((handRecoilElapsed + partialTick) / HAND_RECOIL_DURATION, 0.0F, 1.0F);
-            float envelope = recoilCurve(norm) * recoilStrength;
+            float envelope = CannonClientUtils.recoilCurve(norm) * recoilStrength;
             poseStack.translate(0.0F, 0.042F * envelope, 0.24F * envelope);
             poseStack.mulPose(Axis.XP.rotationDegrees(15.5F * envelope));
             poseStack.mulPose(Axis.ZP.rotationDegrees(-side * 3.2F * envelope));
         }
-    }
-
-    private static float recoilCurve(float norm) {
-        if (norm < 0.18F) {
-            float up = norm / 0.18F;
-            return Mth.sin(up * Mth.HALF_PI);
-        }
-        float down = (norm - 0.18F) / 0.82F;
-        return (float) (Math.exp(-4.0D * down) * Math.cos(down * 4.2D));
     }
 
     static void onChargeTick(LivingEntity entity, int chargedTicks) {
@@ -288,7 +280,7 @@ public final class DenseMatterCannonClient {
         }
         float norm =
                 Mth.clamp((cameraRecoilElapsed + (float) event.getPartialTick()) / CAMERA_RECOIL_DURATION, 0.0F, 1.0F);
-        float impulse = recoilCurve(norm) * recoilStrength;
+        float impulse = CannonClientUtils.recoilCurve(norm) * recoilStrength;
         event.setPitch(event.getPitch() - 3.8F * impulse);
         event.setYaw(event.getYaw() + recoilYawSign * 1.0F * impulse);
         event.setRoll(event.getRoll() + recoilYawSign * 2.4F * impulse);
@@ -349,49 +341,12 @@ public final class DenseMatterCannonClient {
     }
 
     private static Vec3 computeFirstPersonMuzzleWorldPos(LivingEntity entity) {
-        Minecraft mc = Minecraft.getInstance();
-        Vec3 eye = entity.getEyePosition(1.0F);
-        Vec3 look = entity.getViewVector(1.0F).normalize();
-        Vec3 right = look.cross(new Vec3(0.0D, 1.0D, 0.0D));
-        if (right.lengthSqr() < 1.0E-4D) {
-            float yawRad = entity.getViewYRot(1.0F) * Mth.DEG_TO_RAD;
-            right = new Vec3(-Mth.cos(yawRad), 0.0D, -Mth.sin(yawRad));
-        } else {
-            right = right.normalize();
-        }
-        Vec3 up = right.cross(look).normalize();
-        int handSign = 1;
-        if (entity instanceof Player player) {
-            HumanoidArm arm = player.getUsedItemHand() == InteractionHand.MAIN_HAND
-                    ? player.getMainArm()
-                    : player.getMainArm().getOpposite();
-            handSign = arm == HumanoidArm.RIGHT ? 1 : -1;
-        }
-
-        // 手持渲染固定使用 70° FOV，按玩家实际世界 FOV 换算屏幕投影，保证粒子严格汇聚到奇点中心
-        double handFovTan = Math.tan(Math.toRadians(35.0D));
-        double worldFov = mc.options.fov().get();
-        double worldFovTan = Math.tan(Math.toRadians(worldFov * 0.5D));
-
-        double handX = handSign * 0.56D;
-        double handY = -0.52D + MUZZLE_LOCAL_Y;
-        double handDepth = 0.72D - MUZZLE_LOCAL_Z;
-
-        double ndcX = handX / (handDepth * handFovTan);
-        double ndcY = handY / (handDepth * handFovTan);
-
-        double worldDepth = 1.45D;
-        double worldRight = ndcX * worldDepth * worldFovTan;
-        double worldUp = ndcY * worldDepth * worldFovTan;
-
-        return eye.add(look.scale(worldDepth))
-                .add(right.scale(worldRight))
-                .add(up.scale(worldUp));
+        boolean mainHand = !(entity instanceof Player player) || player.getUsedItemHand() == InteractionHand.MAIN_HAND;
+        return CannonClientUtils.computeFirstPersonMuzzleWorldPos(
+                entity, mainHand, 0.56D, -0.52D + MUZZLE_LOCAL_Y, 0.72D - MUZZLE_LOCAL_Z, 1.45D);
     }
 
     private static Vec3 computeFallbackThirdPersonMuzzlePos(LivingEntity entity) {
-        Vec3 eye = entity.getEyePosition(1.0F);
-        Vec3 look = entity.getViewVector(1.0F).normalize();
-        return eye.add(0.0D, -0.22D, 0.0D).add(look.scale(1.35D));
+        return CannonClientUtils.computeFallbackThirdPersonMuzzlePos(entity, 1.35D);
     }
 }

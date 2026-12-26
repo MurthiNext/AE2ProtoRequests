@@ -1,9 +1,7 @@
 package com.murthinext.ae2pr.api.def;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import com.murthinext.ae2pr.api.util.OrderedRegistry;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidType;
@@ -19,8 +17,7 @@ public final class FluidRegistry {
     private final DeferredRegister<Fluid> fluids;
     private final DeferredRegister<Item> items;
     private final BlockRegistry blocks;
-    private final List<FluidSet> all = new ArrayList<>();
-    private final Map<String, FluidSet> byId = new LinkedHashMap<>();
+    private final OrderedRegistry<FluidSet> entries = new OrderedRegistry<>("fluid", FluidSet::id);
 
     public FluidRegistry(
             DeferredRegister<FluidType> types,
@@ -38,20 +35,16 @@ public final class FluidRegistry {
     }
 
     public List<FluidSet> all() {
-        return List.copyOf(all);
+        return entries.all();
     }
 
     @Nullable
     public FluidSet byId(String id) {
-        return byId.get(id);
+        return entries.byId(id);
     }
 
     FluidSet add(FluidSet set) {
-        if (byId.putIfAbsent(set.id(), set) != null) {
-            throw new IllegalStateException("Duplicate fluid id: " + set.id());
-        }
-        all.add(set);
-        return set;
+        return entries.add(set);
     }
 
     DeferredRegister<FluidType> types() {

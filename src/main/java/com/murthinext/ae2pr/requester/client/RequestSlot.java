@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.requester.client;
 
 import appeng.menu.slot.FakeSlot;
+import com.murthinext.ae2pr.mixin.minecraft.accessor.SlotAccessor;
 import com.murthinext.ae2pr.requester.RequesterUtils;
 import com.murthinext.ae2pr.requester.client.abstraction.RequestDisplay;
 import com.murthinext.ae2pr.requester.client.abstraction.RequesterReference;
-import com.murthinext.ae2pr.requester.mixin.SlotMixin;
 import com.murthinext.ae2pr.requester.platform.RequesterPlatform;
 import java.util.Collections;
 import java.util.List;
@@ -25,8 +25,8 @@ public class RequestSlot extends FakeSlot {
         this.host = host;
         this.requesterReference = requesterReference;
         this.slot = slot;
-        RequesterUtils.cast(this, SlotMixin.class).ae2pr$setX(x);
-        RequesterUtils.cast(this, SlotMixin.class).ae2pr$setY(y);
+        ((SlotAccessor) this).ae2pr$setX(x);
+        ((SlotAccessor) this).ae2pr$setY(y);
     }
 
     @Override

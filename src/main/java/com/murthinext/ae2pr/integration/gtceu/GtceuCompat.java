@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.integration.gtceu;
 
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
+import com.murthinext.ae2pr.api.util.ModLoadedCache;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -9,12 +10,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 public final class GtceuCompat {
 
-    private static final String MOD_ID = "gtceu";
+    private static final ModLoadedCache LOADED = new ModLoadedCache("gtceu");
     private static final ExternalPartHook.ExternalParts EXTERNAL_PARTS = new ExternalPartHook.ExternalParts() {
         @Override
         public boolean enabled() {
@@ -33,23 +33,10 @@ public final class GtceuCompat {
         }
     };
 
-    @Nullable
-    private static volatile Boolean loaded;
-
     private GtceuCompat() {}
 
     public static boolean isLoaded() {
-        Boolean cached = loaded;
-        if (cached != null) {
-            return cached;
-        }
-        ModList modList = ModList.get();
-        if (modList == null) {
-            return false;
-        }
-        boolean present = modList.isLoaded(MOD_ID);
-        loaded = present;
-        return present;
+        return LOADED.isLoaded();
     }
 
     public static boolean allowsHatches() {

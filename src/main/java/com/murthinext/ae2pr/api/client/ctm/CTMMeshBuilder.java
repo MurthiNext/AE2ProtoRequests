@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 @OnlyIn(Dist.CLIENT)
 public final class CTMMeshBuilder {
 
-    private static final int STRIDE = 8;
-    private static final int UV_OFFSET = 4;
+    private static final int STRIDE = CTMGeometry.STRIDE;
+    private static final int UV_OFFSET = CTMGeometry.UV_OFFSET;
     private static final int GRID = CTMLayout.TILE_47.grid();
     private static final float EPS = 1.0E-4F;
 
@@ -53,9 +53,7 @@ public final class CTMMeshBuilder {
         int[] src = quad.getVertices();
         int[] out = src.clone();
 
-        int width = atlas.contents().width();
-        int height = atlas.contents().height();
-        int variantCount = height % width == 0 ? height / width : 1;
+        int variantCount = CTMGeometry.sectionCount(atlas);
         int variant = Math.floorMod(positionHash + quad.getDirection().ordinal(), variantCount);
         int tileIndex = tileIndex(src, worldMask);
         int tileX = tileIndex % GRID;
@@ -127,39 +125,12 @@ public final class CTMMeshBuilder {
     private static int tileIndex(int[] vertices, int worldMask) {
         Direction uAxis = axisFromUvs(vertices, true);
         Direction vAxis = axisFromUvs(vertices, false);
-        int edgeMask = 0;
-        if (uAxis != null) {
-            if (CTMMask.connected(worldMask, uAxis.getOpposite())) {
-                edgeMask |= 1;
-            }
-            if (CTMMask.connected(worldMask, uAxis)) {
-                edgeMask |= 2;
-            }
-        }
-        if (vAxis != null) {
-            if (CTMMask.connected(worldMask, vAxis.getOpposite())) {
-                edgeMask |= 4;
-            }
-            if (CTMMask.connected(worldMask, vAxis)) {
-                edgeMask |= 8;
-            }
-        }
-
+        int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
         int cornerMask = 0;
-        if (uAxis != null && vAxis != null) {
-            Direction minU = uAxis.getOpposite();
-            Direction minV = vAxis.getOpposite();
-            if ((edgeMask & 0b0101) == 0b0101 && CTMMask.connected(worldMask, minU, minV)) {
-                cornerMask |= 1;
-            }
-            if ((edgeMask & 0b0110) == 0b0110 && CTMMask.connected(worldMask, uAxis, minV)) {
-                cornerMask |= 2;
-            }
-            if ((edgeMask & 0b1001) == 0b1001 && CTMMask.connected(worldMask, minU, vAxis)) {
-                cornerMask |= 4;
-            }
-            if ((edgeMask & 0b1010) == 0b1010 && CTMMask.connected(worldMask, uAxis, vAxis)) {
-                cornerMask |= 8;
+        for (int c = 0; c < 4; c++) {
+            int bit = 1 << c;
+            if (CTMGeometry.diagonalConnected(bit, edgeMask, worldMask, uAxis, vAxis)) {
+                cornerMask |= bit;
             }
         }
 

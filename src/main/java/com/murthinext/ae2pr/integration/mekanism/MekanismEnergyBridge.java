@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.integration.mekanism;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.util.ReflectionUtils;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
@@ -283,57 +284,22 @@ final class MekanismEnergyBridge {
 
     @Nullable
     private static Class<?> findClass(String name) {
-        try {
-            return Class.forName(name, false, MekanismEnergyBridge.class.getClassLoader());
-        } catch (ClassNotFoundException exception) {
-            return null;
-        }
+        return ReflectionUtils.findClass(name, MekanismEnergyBridge.class.getClassLoader());
     }
 
     @Nullable
     private static Method findMethod(Class<?> owner, String name, Class<?>... parameters) {
-        try {
-            Method method = owner.getMethod(name, parameters);
-            method.setAccessible(true);
-            return method;
-        } catch (NoSuchMethodException exception) {
-            for (Class<?> current = owner; current != null; current = current.getSuperclass()) {
-                try {
-                    Method method = current.getDeclaredMethod(name, parameters);
-                    method.setAccessible(true);
-                    return method;
-                } catch (NoSuchMethodException ignored) {
-                    // 继续向上查找父类
-                }
-            }
-            return null;
-        }
+        return ReflectionUtils.findMethod(owner, name, parameters);
     }
 
     @Nullable
     private static Field findField(Class<?> owner, String name) {
-        for (Class<?> current = owner; current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-                // 继续向上查找父类
-            }
-        }
-        return null;
+        return ReflectionUtils.findField(owner, name);
     }
 
     @Nullable
     private static MethodHandle unreflect(@Nullable Method method) {
-        if (method == null) {
-            return null;
-        }
-        try {
-            return LOOKUP.unreflect(method);
-        } catch (IllegalAccessException exception) {
-            return null;
-        }
+        return ReflectionUtils.unreflect(method);
     }
 
     private static void failOnce(String message, @Nullable Throwable throwable) {

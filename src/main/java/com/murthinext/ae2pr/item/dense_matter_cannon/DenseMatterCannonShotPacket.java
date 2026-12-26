@@ -1,9 +1,8 @@
 package com.murthinext.ae2pr.item.dense_matter_cannon;
 
+import com.murthinext.ae2pr.api.ClientHooks;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 public final class DenseMatterCannonShotPacket {
@@ -68,8 +67,7 @@ public final class DenseMatterCannonShotPacket {
 
     public static void handle(DenseMatterCannonShotPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(
-                () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DenseMatterCannonClient.handleShot(packet)));
+        context.enqueueWork(() -> ClientHooks.run(() -> () -> DenseMatterCannonClient.handleShot(packet)));
         context.setPacketHandled(true);
     }
 

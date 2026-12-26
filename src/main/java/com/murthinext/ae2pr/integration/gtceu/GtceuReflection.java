@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.integration.gtceu;
 
+import com.murthinext.ae2pr.api.util.ReflectionUtils;
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -9,80 +9,36 @@ import org.jetbrains.annotations.Nullable;
 
 final class GtceuReflection {
 
-    private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
-
     private GtceuReflection() {}
 
     @Nullable
     static Class<?> findClass(String name) {
-        try {
-            return Class.forName(name, false, GtceuReflection.class.getClassLoader());
-        } catch (ClassNotFoundException exception) {
-            return null;
-        }
+        return ReflectionUtils.findClass(name, GtceuReflection.class.getClassLoader());
     }
 
     @Nullable
     static Method findMethod(Class<?> owner, String name, Class<?>... parameters) {
-        try {
-            Method method = owner.getMethod(name, parameters);
-            method.setAccessible(true);
-            return method;
-        } catch (NoSuchMethodException exception) {
-            return findDeclaredMethod(owner, name, parameters);
-        }
+        return ReflectionUtils.findMethod(owner, name, parameters);
     }
 
     @Nullable
     static Method findDeclaredMethod(Class<?> owner, String name, Class<?>... parameters) {
-        for (Class<?> current = owner; current != null; current = current.getSuperclass()) {
-            try {
-                Method method = current.getDeclaredMethod(name, parameters);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                // 继续向上查找父类
-            }
-        }
-        return null;
+        return ReflectionUtils.findDeclaredMethod(owner, name, parameters);
     }
 
     @Nullable
     static Field findField(Class<?> owner, String name) {
-        for (Class<?> current = owner; current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-                // 继续向上查找父类
-            }
-        }
-        return null;
+        return ReflectionUtils.findField(owner, name);
     }
 
     @Nullable
     static MethodHandle unreflect(@Nullable Method method) {
-        if (method == null) {
-            return null;
-        }
-        try {
-            return LOOKUP.unreflect(method);
-        } catch (IllegalAccessException exception) {
-            return null;
-        }
+        return ReflectionUtils.unreflect(method);
     }
 
     @Nullable
     static MethodHandle unreflectGetter(@Nullable Field field) {
-        if (field == null) {
-            return null;
-        }
-        try {
-            return LOOKUP.unreflectGetter(field);
-        } catch (IllegalAccessException exception) {
-            return null;
-        }
+        return ReflectionUtils.unreflectGetter(field);
     }
 
     @Nullable

@@ -54,10 +54,18 @@ public final class CollapseHandler {
 
     public static List<ItemStack> createCollapsedCells(Map<AEItemKey, BigInteger> items) {
         List<ItemStack> cells = new ArrayList<>();
+        packCollapsedCells(items.entrySet(), cells::add);
+        return cells;
+    }
+
+    private static void packCollapsedCells(
+            Iterable<? extends Map.Entry<? extends AEKey, BigInteger>> entries, Consumer<ItemStack> sink) {
         List<GenericStack> contents = new ArrayList<>();
         long remaining = Long.MAX_VALUE;
-        for (Map.Entry<AEItemKey, BigInteger> entry : items.entrySet()) {
-            AEItemKey item = entry.getKey();
+        for (Map.Entry<? extends AEKey, BigInteger> entry : entries) {
+            if (!(entry.getKey() instanceof AEItemKey item)) {
+                continue;
+            }
             BigInteger amount = entry.getValue();
             while (amount.signum() > 0) {
                 BigInteger taken = amount.min(BigInteger.valueOf(remaining));
@@ -65,16 +73,15 @@ public final class CollapseHandler {
                 amount = amount.subtract(taken);
                 remaining -= taken.longValueExact();
                 if (remaining == 0) {
-                    cells.add(CollapsedCellItem.create(contents));
+                    sink.accept(CollapsedCellItem.create(contents));
                     contents.clear();
                     remaining = Long.MAX_VALUE;
                 }
             }
         }
         if (!contents.isEmpty()) {
-            cells.add(CollapsedCellItem.create(contents));
+            sink.accept(CollapsedCellItem.create(contents));
         }
-        return cells;
     }
 
     public interface CaptureScope extends AutoCloseable {
@@ -143,28 +150,7 @@ public final class CollapseHandler {
         if (total.compareTo(BigInteger.valueOf(ServerConfig.COLLAPSE_THRESHOLD.get())) < 0) {
             return false;
         }
-        var contents = new ArrayList<GenericStack>();
-        long remaining = Long.MAX_VALUE;
-        for (var entry : keys.entrySet()) {
-            if (!(entry.getKey() instanceof AEItemKey item)) {
-                continue;
-            }
-            var amount = entry.getValue();
-            while (amount.signum() > 0) {
-                var taken = amount.min(BigInteger.valueOf(remaining));
-                contents.add(new GenericStack(item, taken.longValueExact()));
-                amount = amount.subtract(taken);
-                remaining -= taken.longValueExact();
-                if (remaining == 0) {
-                    drop.accept(CollapsedCellItem.create(contents));
-                    contents.clear();
-                    remaining = Long.MAX_VALUE;
-                }
-            }
-        }
-        if (!contents.isEmpty()) {
-            drop.accept(CollapsedCellItem.create(contents));
-        }
+        packCollapsedCells(keys.entrySet(), drop);
         return true;
     }
 

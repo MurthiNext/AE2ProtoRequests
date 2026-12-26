@@ -324,19 +324,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     }
 
     private void crossFacing(Block block, ModelFile model) {
-        VariantBlockStateBuilder builder = getVariantBuilder(block);
-        for (Direction facing : Direction.values()) {
-            ConfiguredModel.Builder<?> entry = ConfiguredModel.builder().modelFile(model);
-            switch (facing) {
-                case DOWN -> entry.rotationX(180);
-                case NORTH -> entry.rotationX(90);
-                case SOUTH -> entry.rotationX(90).rotationY(180);
-                case EAST -> entry.rotationX(90).rotationY(90);
-                case WEST -> entry.rotationX(90).rotationY(270);
-                default -> {}
-            }
-            builder.partialState().with(BlockStateProperties.FACING, facing).setModels(entry.build());
-        }
+        topFacing(block, model);
     }
 
     private String resolveModelPath(String path, BlockSet<?> def) {

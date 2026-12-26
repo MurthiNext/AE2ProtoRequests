@@ -5,8 +5,7 @@
     "compatibilityLevel": "JAVA_17",
     "refmap": "ae2pr.refmap.json",
     "client": [
-        "EditBoxMixin",
-        "SlotMixin"
+        "EditBoxMixin"
     ],
     "injectors": {
         "defaultRequire": 1

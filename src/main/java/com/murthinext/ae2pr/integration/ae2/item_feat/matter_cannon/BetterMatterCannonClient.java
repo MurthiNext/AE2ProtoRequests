@@ -4,6 +4,7 @@ import appeng.client.render.effects.ParticleTypes;
 import appeng.items.tools.powered.MatterCannonItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.client.render.CannonClientUtils;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.HashMap;
@@ -224,53 +225,16 @@ public final class BetterMatterCannonClient {
     }
 
     private static float recoilCurve(float norm) {
-        if (norm < 0.18F) {
-            float up = norm / 0.18F;
-            return Mth.sin(up * Mth.HALF_PI);
-        }
-        float down = (norm - 0.18F) / 0.82F;
-        return (float) (Math.exp(-4.0D * down) * Math.cos(down * 4.2D));
+        return CannonClientUtils.recoilCurve(norm);
     }
 
     private static Vec3 thirdPersonMuzzlePos(LivingEntity shooter, boolean mainHand) {
         Map<Integer, Vec3> cache = mainHand ? THIRD_PERSON_MAIN_MUZZLE : THIRD_PERSON_OFF_MUZZLE;
-        return cache.getOrDefault(shooter.getId(), computeFallbackThirdPersonMuzzlePos(shooter));
+        return cache.getOrDefault(shooter.getId(), CannonClientUtils.computeFallbackThirdPersonMuzzlePos(shooter, 1.15D));
     }
 
     private static Vec3 computeFirstPersonMuzzleWorldPos(LivingEntity entity, boolean mainHand) {
-        Minecraft mc = Minecraft.getInstance();
-        Vec3 eye = entity.getEyePosition(1.0F);
-        Vec3 look = entity.getViewVector(1.0F).normalize();
-        Vec3 right = look.cross(new Vec3(0.0D, 1.0D, 0.0D));
-        if (right.lengthSqr() < 1.0E-4D) {
-            float yawRad = entity.getViewYRot(1.0F) * Mth.DEG_TO_RAD;
-            right = new Vec3(-Mth.cos(yawRad), 0.0D, -Mth.sin(yawRad));
-        } else {
-            right = right.normalize();
-        }
-        Vec3 up = right.cross(look).normalize();
-        int handSign = 1;
-        if (entity instanceof Player player) {
-            HumanoidArm arm =
-                    mainHand ? player.getMainArm() : player.getMainArm().getOpposite();
-            handSign = arm == HumanoidArm.RIGHT ? 1 : -1;
-        }
-
-        // 手持渲染固定使用 70° FOV，按玩家实际世界 FOV 换算屏幕投影，保证冲击波从炮口发出
-        double handFovTan = Math.tan(Math.toRadians(35.0D));
-        double worldFovTan = Math.tan(Math.toRadians(mc.options.fov().get() * 0.5D));
-
-        double ndcX = (handSign * FP_MUZZLE_HAND_X) / (FP_MUZZLE_HAND_DEPTH * handFovTan);
-        double ndcY = FP_MUZZLE_HAND_Y / (FP_MUZZLE_HAND_DEPTH * handFovTan);
-
-        return eye.add(look.scale(FP_MUZZLE_WORLD_DEPTH))
-                .add(right.scale(ndcX * FP_MUZZLE_WORLD_DEPTH * worldFovTan))
-                .add(up.scale(ndcY * FP_MUZZLE_WORLD_DEPTH * worldFovTan));
-    }
-
-    private static Vec3 computeFallbackThirdPersonMuzzlePos(LivingEntity entity) {
-        Vec3 eye = entity.getEyePosition(1.0F);
-        Vec3 look = entity.getViewVector(1.0F).normalize();
-        return eye.add(0.0D, -0.22D, 0.0D).add(look.scale(1.15D));
+        return CannonClientUtils.computeFirstPersonMuzzleWorldPos(
+                entity, mainHand, FP_MUZZLE_HAND_X, FP_MUZZLE_HAND_Y, FP_MUZZLE_HAND_DEPTH, FP_MUZZLE_WORLD_DEPTH);
     }
 }

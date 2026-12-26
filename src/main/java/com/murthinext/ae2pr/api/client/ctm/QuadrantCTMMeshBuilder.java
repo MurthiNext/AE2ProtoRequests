@@ -25,8 +25,8 @@ public final class QuadrantCTMMeshBuilder {
     // 图集每边的格数
     private static final int GRID = CTMLayout.QUADRANT.grid();
 
-    private static final int STRIDE = 8;
-    private static final int UV_OFFSET = 4;
+    private static final int STRIDE = CTMGeometry.STRIDE;
+    private static final int UV_OFFSET = CTMGeometry.UV_OFFSET;
     private static final float HALF = 0.5F;
 
     private QuadrantCTMMeshBuilder() {}
@@ -47,11 +47,9 @@ public final class QuadrantCTMMeshBuilder {
             int bottomPhase) {
         Direction uAxis = CTMMeshBuilder.uAxis(quad);
         Direction vAxis = CTMMeshBuilder.vAxis(quad);
-        int edgeMask = edgeMask(uAxis, vAxis, worldMask);
+        int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
 
-        int width = atlas.contents().width();
-        int height = atlas.contents().height();
-        int sectionCount = height % width == 0 ? height / width : 1;
+        int sectionCount = CTMGeometry.sectionCount(atlas);
         boolean hasAltCorner = sectionCount == 3;
         int phaseCount = hasAltCorner ? 2 : sectionCount;
 
@@ -64,7 +62,8 @@ public final class QuadrantCTMMeshBuilder {
             for (int qy = 0; qy < 2; qy++) {
                 boolean horizontal = (edgeMask & (1 << qx)) != 0;
                 boolean vertical = (edgeMask & (1 << (2 + qy))) != 0;
-                boolean diagonal = diagonal(1 << (qy * 2 + qx), edgeMask, worldMask, uAxis, vAxis);
+                boolean diagonal =
+                        CTMGeometry.diagonalConnected(1 << (qy * 2 + qx), edgeMask, worldMask, uAxis, vAxis);
                 int[] cell = cell(qx, qy, horizontal, vertical, diagonal);
                 if (phaseCount > 1) {
                     int phase = Math.floorMod(qy == 0 ? topPhase : bottomPhase, phaseCount);
@@ -90,44 +89,6 @@ public final class QuadrantCTMMeshBuilder {
             return diagonal ? new int[] {qx, qy} : new int[] {qx + 2, qy + 2};
         }
         return horizontal ? new int[] {qx, qy + 2} : new int[] {qx + 2, qy};
-    }
-
-    // 边掩码：bit0 = 最小 U 侧、bit1 = 最大 U 侧、bit2 = 最小 V 侧、bit3 = 最大 V 侧
-    private static int edgeMask(@Nullable Direction uAxis, @Nullable Direction vAxis, int worldMask) {
-        int mask = 0;
-        if (uAxis != null) {
-            if (CTMMask.connected(worldMask, uAxis.getOpposite())) {
-                mask |= 1;
-            }
-            if (CTMMask.connected(worldMask, uAxis)) {
-                mask |= 2;
-            }
-        }
-        if (vAxis != null) {
-            if (CTMMask.connected(worldMask, vAxis.getOpposite())) {
-                mask |= 4;
-            }
-            if (CTMMask.connected(worldMask, vAxis)) {
-                mask |= 8;
-            }
-        }
-        return mask;
-    }
-
-    // 该象限的对角块是否连接；两条邻边未同时连接时恒为 false
-    private static boolean diagonal(
-            int cornerBit, int edgeMask, int worldMask, @Nullable Direction uAxis, @Nullable Direction vAxis) {
-        if (uAxis == null || vAxis == null) {
-            return false;
-        }
-        Direction minU = uAxis.getOpposite();
-        Direction minV = vAxis.getOpposite();
-        return switch (cornerBit) {
-            case 1 -> (edgeMask & 0b0101) == 0b0101 && CTMMask.connected(worldMask, minU, minV);
-            case 2 -> (edgeMask & 0b0110) == 0b0110 && CTMMask.connected(worldMask, uAxis, minV);
-            case 4 -> (edgeMask & 0b1001) == 0b1001 && CTMMask.connected(worldMask, minU, vAxis);
-            default -> (edgeMask & 0b1010) == 0b1010 && CTMMask.connected(worldMask, uAxis, vAxis);
-        };
     }
 
     // 原面四角按 (s, t) 归一化位置索引，便于按象限切片

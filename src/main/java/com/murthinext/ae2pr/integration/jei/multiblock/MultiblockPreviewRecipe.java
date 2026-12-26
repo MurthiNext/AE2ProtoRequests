@@ -1,11 +1,13 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,20 +26,15 @@ public record MultiblockPreviewRecipe(
         IntSupplier maxRepeatSlices) {
 
     public static List<MultiblockPreviewRecipe> recipes() {
+        List<MultiblockPreviewRecipe> result = new ArrayList<>();
+        for (MachineDefinition<?> definition : ModMachines.all()) {
+            if (definition instanceof MultiblockMachineDefinition<?> multiblock) {
+                result.add(of(multiblock));
+            }
+        }
         MultiblockPattern reactor = CrystalReactor.pattern();
-        return List.of(
-                of(ModMachines.crystalAssemblyLine()),
-                of(ModMachines.crystalReactionChamber()),
-                of(ModMachines.crystalWorkstation()),
-                of(ModMachines.jig()),
-                of(ModMachines.filterPress()),
-                of(ModMachines.highReactivityLavaSmelter()),
-                of(ModMachines.matterPhaseTransformer()),
-                of(ModMachines.multiFactory()),
-                of(ModMachines.integratedMassFabricator()),
-                of(ModMachines.matterRefiningPool()),
-                of(ModMachines.appliedEnergyBatteryStation()),
-                of("crystal_reactor", CrystalReactor.definition().block(), reactor, reactor::maxRepeatSlices));
+        result.add(of("crystal_reactor", CrystalReactor.definition().block(), reactor, reactor::maxRepeatSlices));
+        return List.copyOf(result);
     }
 
     public List<ItemStack> ingredients() {

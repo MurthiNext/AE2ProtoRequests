@@ -1,10 +1,8 @@
 package com.murthinext.ae2pr.api.material;
 
 import com.murthinext.ae2pr.api.def.FluidRegistry;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import com.murthinext.ae2pr.api.util.OrderedRegistry;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
@@ -16,8 +14,7 @@ public final class MaterialRegistry {
 
     private final DeferredRegister<Item> items;
     private final FluidRegistry fluids;
-    private final List<Material> all = new ArrayList<>();
-    private final Map<String, Material> byId = new LinkedHashMap<>();
+    private final OrderedRegistry<Material> entries = new OrderedRegistry<>("material", Material::id);
 
     public MaterialRegistry(DeferredRegister<Item> items, FluidRegistry fluids) {
         this.items = items;
@@ -29,20 +26,16 @@ public final class MaterialRegistry {
     }
 
     public List<Material> all() {
-        return List.copyOf(all);
+        return entries.all();
     }
 
     @Nullable
     public Material byId(String id) {
-        return byId.get(id);
+        return entries.byId(id);
     }
 
     Material add(Material material) {
-        if (byId.putIfAbsent(material.id(), material) != null) {
-            throw new IllegalStateException("Duplicate material id: " + material.id());
-        }
-        all.add(material);
-        return material;
+        return entries.add(material);
     }
 
     DeferredRegister<Item> items() {
