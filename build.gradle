@@ -179,8 +179,8 @@ sourceSets.main.resources.srcDir(storyResources)
 
 tasks.named('processResources', ProcessResources).configure {
     dependsOn compileStories
-    exclude 'assets/ae2pr/story/*/main.ink'
-    exclude 'assets/ae2pr/story/*/content/**'
+    exclude 'assets/ae2pr/story/main.ink'
+    exclude 'assets/ae2pr/story/content/**/*.ink'
     var replaceProperties = [minecraft_version: minecraft_version,
                              minecraft_version_range: minecraft_version_range,
                              forge_version: forge_version,

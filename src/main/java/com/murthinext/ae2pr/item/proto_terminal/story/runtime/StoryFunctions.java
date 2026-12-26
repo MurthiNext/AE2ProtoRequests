@@ -44,8 +44,18 @@ public final class StoryFunctions {
             boolean lookaheadSafe,
             Object defaultValue,
             StoryFunction.ClientEvaluator evaluator) {
+        registerClient(name, arity, lookaheadSafe, defaultValue, evaluator, null);
+    }
+
+    public static void registerClient(
+            String name,
+            int arity,
+            boolean lookaheadSafe,
+            Object defaultValue,
+            StoryFunction.ClientEvaluator clientEvaluator,
+            StoryFunction.ServerEvaluator serverEvaluator) {
         register(new StoryFunction(
-                name, arity, StoryFunction.Side.CLIENT, lookaheadSafe, defaultValue, evaluator, null));
+                name, arity, StoryFunction.Side.CLIENT, lookaheadSafe, defaultValue, clientEvaluator, serverEvaluator));
     }
 
     public static void registerServer(
@@ -117,7 +127,7 @@ public final class StoryFunctions {
         ensureBuiltins();
         StoryFunction function = REGISTRY.get(call.name());
         if (function == null
-                || !function.requiresServer()
+                || !function.canEvaluateOnServer()
                 || !function.acceptsArity(call.args().size())) {
             return Optional.empty();
         }

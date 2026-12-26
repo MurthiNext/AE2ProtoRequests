@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 客户端 -> 服务端：通知服务端按指定语言开始或停止跟踪终端解锁条件与服务端外部函数。
- * 具体监听集合完全由服务端从权威 {@code StoryPack} 派生，不信任客户端上传的任意条件。
+ * 客户端 -> 服务端：通知服务端按指定语言开始或停止同步终端打开期间的服务端外部函数。
+ * 具体监听集合完全由服务端从权威 {@code StoryPack} 派生，不信任客户端上传的任意调用。
  */
 public final class StoryWatchPacket {
 

@@ -2,44 +2,63 @@ package com.murthinext.ae2pr.item.proto_terminal.network;
 
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
-// 服务端 -> 客户端：本玩家当前已满足的剧情块解锁条件
+// 服务端 -> 客户端：本玩家当前已锁存可见与已解锁的剧情节点集合
 public class StoryUnlockPacket {
 
-    private static final int MAX_CONDITIONS = 256;
-    private static final int MAX_CONDITION_LENGTH = 160;
+    private static final int MAX_NODES = 128;
+    private static final int MAX_NODE_ID_LENGTH = 256;
 
-    private final List<String> conditions;
+    private final Set<String> revealedNodes;
+    private final Set<String> unlockedNodes;
 
-    public StoryUnlockPacket(List<String> conditions) {
-        this.conditions = List.copyOf(conditions);
+    public StoryUnlockPacket(Collection<String> revealedNodes, Collection<String> unlockedNodes) {
+        this.revealedNodes = new LinkedHashSet<>(revealedNodes);
+        this.unlockedNodes = new LinkedHashSet<>(unlockedNodes);
     }
 
     public static void encode(StoryUnlockPacket packet, FriendlyByteBuf buffer) {
-        int count = Math.min(packet.conditions.size(), MAX_CONDITIONS);
-        buffer.writeVarInt(count);
-        for (int i = 0; i < count; i++) {
-            buffer.writeUtf(packet.conditions.get(i), MAX_CONDITION_LENGTH);
-        }
+        writeSet(buffer, packet.revealedNodes);
+        writeSet(buffer, packet.unlockedNodes);
     }
 
     public static StoryUnlockPacket decode(FriendlyByteBuf buffer) {
-        int count = Math.min(buffer.readVarInt(), MAX_CONDITIONS);
-        List<String> conditions = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            conditions.add(buffer.readUtf(MAX_CONDITION_LENGTH));
+        Set<String> revealed = readSet(buffer);
+        Set<String> unlocked = readSet(buffer);
+        return new StoryUnlockPacket(revealed, unlocked);
+    }
+
+    private static void writeSet(FriendlyByteBuf buffer, Set<String> nodes) {
+        int count = Math.min(nodes.size(), MAX_NODES);
+        buffer.writeVarInt(count);
+        int written = 0;
+        for (String nodeId : nodes) {
+            if (written++ >= count) {
+                break;
+            }
+            buffer.writeUtf(nodeId, MAX_NODE_ID_LENGTH);
         }
-        return new StoryUnlockPacket(conditions);
+    }
+
+    private static Set<String> readSet(FriendlyByteBuf buffer) {
+        int count = Math.min(Math.max(buffer.readVarInt(), 0), MAX_NODES);
+        Set<String> nodes = new LinkedHashSet<>(count);
+        for (int i = 0; i < count; i++) {
+            nodes.add(buffer.readUtf(MAX_NODE_ID_LENGTH));
+        }
+        return nodes;
     }
 
     public static void handle(StoryUnlockPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-        var context = contextSupplier.get();
-        context.enqueueWork(() -> ClientHooks.run(() -> () -> ProgressCache.applyUnlocks(packet.conditions)));
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> ClientHooks.run(
+                () -> () -> ProgressCache.applyNodeLocks(packet.revealedNodes, packet.unlockedNodes)));
         context.setPacketHandled(true);
     }
 }

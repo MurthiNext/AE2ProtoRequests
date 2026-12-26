@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -20,16 +22,14 @@ import java.util.zip.GZIPOutputStream;
  *
  * <p>数据分两层：
  * <ul>
- * <li>权威态——{@code variables}、{@code decisions}、{@code finished}、{@code log}。
- * 它们只描述玩家做过什么、看到过什么，与编译产物无关，更新剧情时全部保留。</li>
- * <li>派生态——{@code inkState}（Ink 执行位置快照）。它只在 {@code programId} 与当前程序一致时有效，
- * 否则由 {@link Runner} 回放权威态重建。</li>
+ * <li>权威态——{@code variables}、{@code decisions}、{@code finished}、{@code log}，
+ * 以及服务端锁存的 {@code revealedNodes}、{@code unlockedNodes}。</li>
+ * <li>派生态——{@code inkState}（Ink 执行位置快照）。</li>
  * </ul>
- * 因此重新编译剧情不会清空进度；最坏情况只是某个分支被改动的章节退回本章开头。
  */
 public final class Progress {
 
-    static final int SCHEMA_VERSION = 4;
+    static final int SCHEMA_VERSION = 5;
     static final int MAX_JSON_BYTES = 1048576;
     public static final int MAX_UPDATE_BYTES = 30000;
     public static final int MAX_SNAPSHOT_BYTES = 1000000;
@@ -45,6 +45,9 @@ public final class Progress {
     // 权威态
     public Map<String, JsonPrimitive> variables = new LinkedHashMap<>();
     public Map<String, NodeProgress> nodes = new LinkedHashMap<>();
+    // 服务端持久锁存态
+    public Set<String> revealedNodes = new LinkedHashSet<>();
+    public Set<String> unlockedNodes = new LinkedHashSet<>();
 
     public record Line(String id, String speaker, String text, int delay, boolean option, boolean reply) {
 
@@ -88,12 +91,19 @@ public final class Progress {
                 || progress.inkState == null
                 || progress.variables == null
                 || progress.nodes == null
+                || progress.revealedNodes == null
+                || progress.unlockedNodes == null
                 || progress.variables.size() > 256
                 || progress.nodes.size() > 128
+                || progress.revealedNodes.size() > 128
+                || progress.unlockedNodes.size() > 128
                 || !progress.programId.isEmpty() && !progress.programId.matches("[0-9a-f]{64}")) {
             throw new IllegalArgumentException("Invalid story snapshot");
         }
-        for (var entry : progress.variables.entrySet()) {
+        validateNodeIdSet(progress.revealedNodes);
+        validateNodeIdSet(progress.unlockedNodes);
+        progress.revealedNodes.addAll(progress.unlockedNodes);
+        for (Map.Entry<String, JsonPrimitive> entry : progress.variables.entrySet()) {
             JsonPrimitive value = entry.getValue();
             if (entry.getKey().isBlank()
                     || entry.getKey().length() > 256
@@ -102,7 +112,7 @@ public final class Progress {
                 throw new IllegalArgumentException("Invalid story variable: " + entry.getKey());
             }
         }
-        for (var entry : progress.nodes.entrySet()) {
+        for (Map.Entry<String, NodeProgress> entry : progress.nodes.entrySet()) {
             NodeProgress node = entry.getValue();
             if (entry.getKey().isBlank()
                     || entry.getKey().length() > 256
@@ -155,6 +165,14 @@ public final class Progress {
         return progress;
     }
 
+    private static void validateNodeIdSet(Set<String> ids) {
+        for (String id : ids) {
+            if (id == null || id.isBlank() || id.length() > 256) {
+                throw new IllegalArgumentException("Invalid story lock node id: " + id);
+            }
+        }
+    }
+
     static void validate(Line line) {
         if (line == null
                 || line.id() == null
@@ -196,14 +214,17 @@ public final class Progress {
         try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
             byte[] json = gzip.readNBytes(MAX_JSON_BYTES + 1);
             if (json.length > MAX_JSON_BYTES) {
-                throw new IOException("Decompressed story snapshot is too large");
+                throw new IOException("Decompressed story snapshot exceeds 1 MiB");
             }
             return fromJson(new String(json, StandardCharsets.UTF_8));
         }
     }
 
     public boolean resetNode(String id) {
-        if (nodes.remove(id) == null) {
+        boolean removed = nodes.remove(id) != null;
+        removed |= revealedNodes.remove(id);
+        removed |= unlockedNodes.remove(id);
+        if (!removed) {
             return false;
         }
         inkState = "";

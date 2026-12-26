@@ -3,14 +3,12 @@ package com.murthinext.ae2pr.item.proto_terminal.story;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryRuntimeSyncPacket;
-import com.murthinext.ae2pr.item.proto_terminal.network.StoryUnlockPacket;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunction;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctionCall;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,6 +23,9 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+/**
+ * 终端打开期间的 Ink 脚本服务端外部函数实时同步器（节点可见/解锁锁存由 {@link StoryTracker} 持久负责）。
+ */
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class UnlockTracker {
 
@@ -33,20 +34,12 @@ public final class UnlockTracker {
 
     private static final class Watch {
 
-        private final List<String> conditions;
         private final Set<StoryFunctionCall> functionCalls;
-        private Set<String> satisfied;
-        private Map<String, Object> runtimeValues;
+        private final Map<String, Object> runtimeValues;
         private int dynamicCount;
 
-        private Watch(
-                List<String> conditions,
-                Set<StoryFunctionCall> functionCalls,
-                Set<String> satisfied,
-                Map<String, Object> runtimeValues) {
-            this.conditions = conditions;
+        private Watch(Set<StoryFunctionCall> functionCalls, Map<String, Object> runtimeValues) {
             this.functionCalls = functionCalls;
-            this.satisfied = satisfied;
             this.runtimeValues = runtimeValues;
         }
     }
@@ -65,13 +58,13 @@ public final class UnlockTracker {
             watches.remove(player.getUUID());
             return;
         }
-        List<String> keys = pack.inventoryKeys();
-        Set<StoryFunctionCall> calls = new LinkedHashSet<>(pack.serverFunctionCalls());
-        List<String> satisfied = UnlockCondition.satisfied(player, keys);
+        Set<StoryFunctionCall> calls = new LinkedHashSet<>(pack.scriptServerCalls());
         Map<String, Object> evaluated = evaluateFunctions(player, calls);
-
-        watches.put(player.getUUID(), new Watch(keys, calls, new HashSet<>(satisfied), new LinkedHashMap<>(evaluated)));
-        ModNetwork.sendToPlayer(player, new StoryUnlockPacket(satisfied));
+        if (calls.isEmpty()) {
+            watches.remove(player.getUUID());
+        } else {
+            watches.put(player.getUUID(), new Watch(calls, new LinkedHashMap<>(evaluated)));
+        }
         ModNetwork.sendToPlayer(player, new StoryRuntimeSyncPacket(false, evaluated));
     }
 
@@ -90,14 +83,13 @@ public final class UnlockTracker {
         }
         Object value =
                 StoryFunctions.evaluateOnServer(player, call).orElse(fn.get().defaultValue());
-        Watch watch = watches.get(player.getUUID());
-        if (watch != null) {
-            if (!watch.functionCalls.contains(call) && watch.dynamicCount < MAX_DYNAMIC_CALLS) {
-                watch.functionCalls.add(call);
-                watch.dynamicCount++;
-            }
-            watch.runtimeValues.put(call.key(), value);
+        Watch watch = watches.computeIfAbsent(
+                player.getUUID(), key -> new Watch(new LinkedHashSet<>(), new LinkedHashMap<>()));
+        if (!watch.functionCalls.contains(call) && watch.dynamicCount < MAX_DYNAMIC_CALLS) {
+            watch.functionCalls.add(call);
+            watch.dynamicCount++;
         }
+        watch.runtimeValues.put(call.key(), value);
         Map<String, Object> single = new LinkedHashMap<>();
         single.put(call.key(), value);
         ModNetwork.sendToPlayer(player, new StoryRuntimeSyncPacket(true, single));
@@ -130,25 +122,19 @@ public final class UnlockTracker {
                 continue;
             }
             Watch watch = entry.getValue();
-            if (!watch.conditions.isEmpty()) {
-                List<String> satisfied = UnlockCondition.satisfied(player, watch.conditions);
-                if (!watch.satisfied.equals(new HashSet<>(satisfied))) {
-                    watch.satisfied = new HashSet<>(satisfied);
-                    ModNetwork.sendToPlayer(player, new StoryUnlockPacket(satisfied));
+            if (watch.functionCalls.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> evaluated = evaluateFunctions(player, watch.functionCalls);
+            Map<String, Object> changed = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> valueEntry : evaluated.entrySet()) {
+                if (!Objects.equals(watch.runtimeValues.get(valueEntry.getKey()), valueEntry.getValue())) {
+                    changed.put(valueEntry.getKey(), valueEntry.getValue());
                 }
             }
-            if (!watch.functionCalls.isEmpty()) {
-                Map<String, Object> evaluated = evaluateFunctions(player, watch.functionCalls);
-                Map<String, Object> changed = new LinkedHashMap<>();
-                for (Map.Entry<String, Object> valueEntry : evaluated.entrySet()) {
-                    if (!Objects.equals(watch.runtimeValues.get(valueEntry.getKey()), valueEntry.getValue())) {
-                        changed.put(valueEntry.getKey(), valueEntry.getValue());
-                    }
-                }
-                if (!changed.isEmpty()) {
-                    watch.runtimeValues.putAll(changed);
-                    ModNetwork.sendToPlayer(player, new StoryRuntimeSyncPacket(true, changed));
-                }
+            if (!changed.isEmpty()) {
+                watch.runtimeValues.putAll(changed);
+                ModNetwork.sendToPlayer(player, new StoryRuntimeSyncPacket(true, changed));
             }
         }
         stale.forEach(watches::remove);

@@ -4,8 +4,10 @@ import com.murthinext.ae2pr.ae2pr;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -29,6 +31,12 @@ public class ProgressStore extends SavedData {
         return progress;
     }
 
+    Progress getOrCreate(UUID player) {
+        Progress progress = players.computeIfAbsent(player, key -> new Progress());
+        pruneStaleNodes(player, progress);
+        return progress;
+    }
+
     public boolean update(UUID player, Progress progress) throws IOException {
         StoryPack serverPack = StoryPack.server();
         if (!serverPack.isValidProgramId(progress.programId)) {
@@ -43,16 +51,20 @@ public class ProgressStore extends SavedData {
         if (progress.epoch != (current == null ? 0 : current.epoch)) {
             return false;
         }
-        // 上传只带当前块，其余块沿用存档
+        // 上传只带当前块，其余块与服务端锁存态均沿用存档
         if (current != null) {
             pruneStaleNodes(player, current);
             Map<String, Progress.NodeProgress> nodes = new LinkedHashMap<>(current.nodes);
             nodes.putAll(progress.nodes);
             progress.nodes = nodes;
-            // 快照只在同一编译产物下可复用
+            progress.revealedNodes = new LinkedHashSet<>(current.revealedNodes);
+            progress.unlockedNodes = new LinkedHashSet<>(current.unlockedNodes);
             if (progress.inkState.isEmpty() && progress.programId.equals(current.programId)) {
                 progress.inkState = current.inkState;
             }
+        } else {
+            progress.revealedNodes = new LinkedHashSet<>();
+            progress.unlockedNodes = new LinkedHashSet<>();
         }
         if (progress.nodes.size() > 128) {
             throw new IOException("Story node save data exceeds the size limit");
@@ -62,18 +74,36 @@ public class ProgressStore extends SavedData {
         return true;
     }
 
+    boolean recordLatchedNodes(UUID player, Set<String> newRevealed, Set<String> newUnlocked) {
+        if (newRevealed.isEmpty() && newUnlocked.isEmpty()) {
+            return false;
+        }
+        Progress progress = getOrCreate(player);
+        boolean changed = progress.revealedNodes.addAll(newRevealed);
+        changed |= progress.unlockedNodes.addAll(newUnlocked);
+        changed |= progress.revealedNodes.addAll(newUnlocked);
+        if (changed) {
+            setDirty();
+        }
+        return changed;
+    }
+
     private void pruneStaleNodes(UUID player, Progress progress) {
         StoryPack serverPack = StoryPack.server();
         List<String> stale = progress.nodes.keySet().stream()
                 .filter(nodeId -> !serverPack.hasNode(nodeId))
                 .toList();
-        if (stale.isEmpty()) {
+        boolean prunedLocks = progress.revealedNodes.removeIf(nodeId -> !serverPack.hasNode(nodeId));
+        prunedLocks |= progress.unlockedNodes.removeIf(nodeId -> !serverPack.hasNode(nodeId));
+        if (stale.isEmpty() && !prunedLocks) {
             return;
         }
-        stale.forEach(progress.nodes::remove);
-        progress.inkState = "";
+        if (!stale.isEmpty()) {
+            stale.forEach(progress.nodes::remove);
+            progress.inkState = "";
+            ae2pr.LOGGER.info("Pruned {} obsolete story node(s) from player {}: {}", stale.size(), player, stale);
+        }
         setDirty();
-        ae2pr.LOGGER.info("Pruned {} obsolete story node(s) from player {}: {}", stale.size(), player, stale);
     }
 
     public void resetAll(UUID player) {

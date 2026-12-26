@@ -396,8 +396,11 @@ final class StoryPanel {
     }
 
     private List<String> unlockTip() {
-        if (node.tip() != null && !node.tip().isBlank()) {
-            return List.of(Component.translatable(node.tip()).getString());
+        if (node.tip() != null) {
+            String text = node.tip().getString();
+            if (!text.isBlank()) {
+                return List.of(text);
+            }
         }
         return List.of(label("locked.requires").getString(), conditionText(node.availableWhen()));
     }

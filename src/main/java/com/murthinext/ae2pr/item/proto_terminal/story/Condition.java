@@ -16,7 +16,20 @@ import java.util.function.Predicate;
 
 public sealed interface Condition {
 
+    interface ServerEvalContext {
+
+        boolean completed(String nodeId);
+
+        Object variable(String name);
+
+        Object evaluateFunction(StoryFunctionCall call);
+
+        boolean matchesInventory(String key);
+    }
+
     boolean matches(Runner runner, Predicate<String> inventory);
+
+    boolean matches(ServerEvalContext context);
 
     default List<String> inventoryKeys() {
         return List.of();
@@ -34,6 +47,11 @@ public sealed interface Condition {
         public boolean matches(Runner runner, Predicate<String> inventory) {
             return value;
         }
+
+        @Override
+        public boolean matches(ServerEvalContext context) {
+            return value;
+        }
     }
 
     record Group(boolean all, List<Condition> conditions) implements Condition {
@@ -43,6 +61,13 @@ public sealed interface Condition {
             return all
                     ? conditions.stream().allMatch(condition -> condition.matches(runner, inventory))
                     : conditions.stream().anyMatch(condition -> condition.matches(runner, inventory));
+        }
+
+        @Override
+        public boolean matches(ServerEvalContext context) {
+            return all
+                    ? conditions.stream().allMatch(condition -> condition.matches(context))
+                    : conditions.stream().anyMatch(condition -> condition.matches(context));
         }
 
         @Override
@@ -75,6 +100,11 @@ public sealed interface Condition {
         }
 
         @Override
+        public boolean matches(ServerEvalContext context) {
+            return !condition.matches(context);
+        }
+
+        @Override
         public List<String> inventoryKeys() {
             return condition.inventoryKeys();
         }
@@ -98,6 +128,11 @@ public sealed interface Condition {
         }
 
         @Override
+        public boolean matches(ServerEvalContext context) {
+            return context.completed(id);
+        }
+
+        @Override
         public void validate(Set<String> nodes, Runner runner) {
             if (!nodes.contains(id)) {
                 throw new IllegalArgumentException("Condition references missing story node: " + id);
@@ -110,6 +145,11 @@ public sealed interface Condition {
         @Override
         public boolean matches(Runner runner, Predicate<String> inventory) {
             return compareValues(runner.variable(name), operator, expected);
+        }
+
+        @Override
+        public boolean matches(ServerEvalContext context) {
+            return compareValues(context.variable(name), operator, expected);
         }
 
         @Override
@@ -128,6 +168,11 @@ public sealed interface Condition {
         @Override
         public boolean matches(Runner runner, Predicate<String> inventory) {
             return compareValues(runner.evaluateFunction(call), operator, expected);
+        }
+
+        @Override
+        public boolean matches(ServerEvalContext context) {
+            return compareValues(context.evaluateFunction(call), operator, expected);
         }
 
         @Override
@@ -153,6 +198,11 @@ public sealed interface Condition {
         @Override
         public boolean matches(Runner runner, Predicate<String> inventory) {
             return inventory.test(key);
+        }
+
+        @Override
+        public boolean matches(ServerEvalContext context) {
+            return context.matchesInventory(key);
         }
 
         @Override

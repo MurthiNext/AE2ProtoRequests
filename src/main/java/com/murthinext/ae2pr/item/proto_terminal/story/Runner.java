@@ -398,7 +398,7 @@ public final class Runner {
 
     private void restoreVariables(Map<String, JsonPrimitive> variables) {
         for (Map.Entry<String, JsonPrimitive> entry : variables.entrySet()) {
-            Object value = value(entry.getValue());
+            Object value = primitiveValue(entry.getValue());
             if (value == null || variable(entry.getKey()) == null) {
                 continue;
             }
@@ -410,7 +410,10 @@ public final class Runner {
         }
     }
 
-    private static Object value(JsonPrimitive primitive) {
+    static Object primitiveValue(JsonPrimitive primitive) {
+        if (primitive == null) {
+            return null;
+        }
         if (primitive.isBoolean()) {
             return primitive.getAsBoolean();
         }

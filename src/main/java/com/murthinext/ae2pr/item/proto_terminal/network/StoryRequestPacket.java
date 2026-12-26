@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.proto_terminal.network;
 
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressStore;
+import com.murthinext.ae2pr.item.proto_terminal.story.StoryTracker;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,12 +24,13 @@ public final class StoryRequestPacket {
     }
 
     public static void handle(StoryRequestPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-        var context = contextSupplier.get();
+        NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
             if (player == null) {
                 return;
             }
+            StoryTracker.ensureInitialized(player);
             ModNetwork.sendToPlayer(
                     player, new StorySyncPacket(ProgressStore.get(player.server).get(player.getUUID())));
         });

@@ -67,6 +67,7 @@ public final class StoryCommands {
         ProgressStore data = ProgressStore.get(source.getServer());
         for (ServerPlayer player : targets) {
             data.resetAll(player.getUUID());
+            StoryTracker.onProgressReset(player);
             sync(data, player);
         }
         source.sendSuccess(
@@ -85,6 +86,7 @@ public final class StoryCommands {
             if (data.resetNode(player.getUUID(), location.toString())) {
                 reset.add(player);
             }
+            StoryTracker.onProgressReset(player);
             sync(data, player);
         }
         if (reset.isEmpty()) {

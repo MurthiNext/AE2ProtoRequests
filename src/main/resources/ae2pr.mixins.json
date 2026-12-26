@@ -38,6 +38,7 @@
         "ae2.worldgen.meteorite.MeteoriteStructureMixin",
         "ae2cs.common.me.logic.IntegratedInterfaceLogicMixin",
         "extendedae.common.inventory.OversizeConfigInventoryMixin",
+        "minecraft.advancements.InventoryChangeTriggerMixin",
         "minecraft.world.entity.EntityEchoMixin",
         "minecraft.world.entity.item.ItemEntityMixin",
         "minecraft.world.entity.player.PlayerEchoMixin",

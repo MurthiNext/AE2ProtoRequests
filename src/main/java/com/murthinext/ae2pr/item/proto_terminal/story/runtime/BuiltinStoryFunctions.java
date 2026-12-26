@@ -1,6 +1,8 @@
 package com.murthinext.ae2pr.item.proto_terminal.story.runtime;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.item.proto_terminal.story.Progress;
+import com.murthinext.ae2pr.item.proto_terminal.story.ProgressStore;
+import java.util.function.Predicate;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -21,57 +23,118 @@ final class BuiltinStoryFunctions {
     private BuiltinStoryFunctions() {}
 
     static void registerAll() {
-        // 客户端实时状态
-        StoryFunctions.registerClient("player_name", 0, true, "?", (context, args) -> context.playerName());
-        StoryFunctions.registerClient("player_health", 0, true, 0.0F, (context, args) -> {
-            Player player = context.player();
-            return player == null ? 0.0F : player.getHealth();
-        });
-        StoryFunctions.registerClient("player_max_health", 0, true, 20.0F, (context, args) -> {
-            Player player = context.player();
-            return player == null ? 20.0F : player.getMaxHealth();
-        });
-        StoryFunctions.registerClient("player_exp_level", 0, true, 0, (context, args) -> {
-            Player player = context.player();
-            return player == null ? 0 : player.experienceLevel;
-        });
-        StoryFunctions.registerClient("player_dimension", 0, true, "minecraft:overworld", (context, args) -> {
-            Level level = context.level();
-            return level == null ? "" : level.dimension().location().toString();
-        });
-        StoryFunctions.registerClient("player_biome", 0, true, "", (context, args) -> {
-            Player player = context.player();
-            Level level = context.level();
-            if (player == null || level == null) {
-                return "";
-            }
-            return level.getBiome(player.blockPosition())
-                    .unwrapKey()
-                    .map(key -> key.location().toString())
-                    .orElse("");
-        });
-        StoryFunctions.registerClient("player_y", 0, true, 0, (context, args) -> {
-            Player player = context.player();
-            return player == null ? 0 : player.getBlockY();
-        });
-        StoryFunctions.registerClient("world_day", 0, true, 0, (context, args) -> {
-            Level level = context.level();
-            return level == null ? 0 : (int) (level.getDayTime() / 24000L);
-        });
-        StoryFunctions.registerClient("world_time", 0, true, 0, (context, args) -> {
-            Level level = context.level();
-            return level == null ? 0 : (int) (level.getDayTime() % 24000L);
-        });
-        StoryFunctions.registerClient("is_day", 0, true, true, (context, args) -> {
-            Level level = context.level();
-            return level != null && level.isDay();
-        });
-        StoryFunctions.registerClient("is_raining", 0, true, false, (context, args) -> {
-            Level level = context.level();
-            return level != null && level.isRaining();
-        });
+        // 客户端实时状态（同时附带服务端求值器，供后台节点锁存直接评估）
         StoryFunctions.registerClient(
-                "story_completed", 1, true, false, (context, args) -> context.isCompleted(args.stringAt(0)));
+                "player_name",
+                0,
+                true,
+                "?",
+                (context, args) -> context.playerName(),
+                (player, args) -> player.getGameProfile().getName());
+        StoryFunctions.registerClient(
+                "player_health",
+                0,
+                true,
+                0.0F,
+                (context, args) -> {
+                    Player player = context.player();
+                    return player == null ? 0.0F : player.getHealth();
+                },
+                (player, args) -> player.getHealth());
+        StoryFunctions.registerClient(
+                "player_max_health",
+                0,
+                true,
+                20.0F,
+                (context, args) -> {
+                    Player player = context.player();
+                    return player == null ? 20.0F : player.getMaxHealth();
+                },
+                (player, args) -> player.getMaxHealth());
+        StoryFunctions.registerClient(
+                "player_exp_level",
+                0,
+                true,
+                0,
+                (context, args) -> {
+                    Player player = context.player();
+                    return player == null ? 0 : player.experienceLevel;
+                },
+                (player, args) -> player.experienceLevel);
+        StoryFunctions.registerClient(
+                "player_dimension",
+                0,
+                true,
+                "minecraft:overworld",
+                (context, args) -> {
+                    Level level = context.level();
+                    return level == null ? "" : level.dimension().location().toString();
+                },
+                (player, args) -> player.level().dimension().location().toString());
+        StoryFunctions.registerClient(
+                "player_biome",
+                0,
+                true,
+                "",
+                (context, args) -> biomeOf(context.player(), context.level()),
+                (player, args) -> biomeOf(player, player.level()));
+        StoryFunctions.registerClient(
+                "player_y",
+                0,
+                true,
+                0,
+                (context, args) -> {
+                    Player player = context.player();
+                    return player == null ? 0 : player.getBlockY();
+                },
+                (player, args) -> player.getBlockY());
+        StoryFunctions.registerClient(
+                "world_day",
+                0,
+                true,
+                0,
+                (context, args) -> {
+                    Level level = context.level();
+                    return level == null ? 0 : (int) (level.getDayTime() / 24000L);
+                },
+                (player, args) -> (int) (player.level().getDayTime() / 24000L));
+        StoryFunctions.registerClient(
+                "world_time",
+                0,
+                true,
+                0,
+                (context, args) -> {
+                    Level level = context.level();
+                    return level == null ? 0 : (int) (level.getDayTime() % 24000L);
+                },
+                (player, args) -> (int) (player.level().getDayTime() % 24000L));
+        StoryFunctions.registerClient(
+                "is_day",
+                0,
+                true,
+                true,
+                (context, args) -> {
+                    Level level = context.level();
+                    return level != null && level.isDay();
+                },
+                (player, args) -> player.level().isDay());
+        StoryFunctions.registerClient(
+                "is_raining",
+                0,
+                true,
+                false,
+                (context, args) -> {
+                    Level level = context.level();
+                    return level != null && level.isRaining();
+                },
+                (player, args) -> player.level().isRaining());
+        StoryFunctions.registerClient(
+                "story_completed",
+                1,
+                true,
+                false,
+                (context, args) -> context.isCompleted(args.stringAt(0)),
+                BuiltinStoryFunctions::storyCompleted);
         StoryFunctions.registerClient("random_int", 2, false, 0, (context, args) -> {
             int min = args.intAt(0);
             int max = args.intAt(1);
@@ -122,6 +185,22 @@ final class BuiltinStoryFunctions {
                 (player, args) -> player.serverLevel().getDifficulty().getKey());
     }
 
+    private static String biomeOf(Player player, Level level) {
+        if (player == null || level == null) {
+            return "";
+        }
+        return level.getBiome(player.blockPosition())
+                .unwrapKey()
+                .map(key -> key.location().toString())
+                .orElse("");
+    }
+
+    private static boolean storyCompleted(ServerPlayer player, StoryArgs args) {
+        Progress progress = ProgressStore.get(player.server).get(player.getUUID());
+        Progress.NodeProgress node = progress.nodes.get(args.stringAt(0));
+        return node != null && node.finished;
+    }
+
     private static int countItem(Player player, String itemId) {
         if (player == null) {
             return 0;
@@ -157,7 +236,7 @@ final class BuiltinStoryFunctions {
         return total;
     }
 
-    private static int sumMatching(Iterable<ItemStack> stacks, java.util.function.Predicate<ItemStack> predicate) {
+    private static int sumMatching(Iterable<ItemStack> stacks, Predicate<ItemStack> predicate) {
         int total = 0;
         for (ItemStack stack : stacks) {
             if (!stack.isEmpty() && predicate.test(stack)) {

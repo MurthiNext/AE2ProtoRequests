@@ -133,10 +133,7 @@ public final class TerminalScreen extends Screen {
             FadeOut.clear();
             try {
                 Tree story = Tree.load();
-                ProgressCache.request(
-                        story.language(),
-                        !story.inventoryKeys().isEmpty(),
-                        !story.serverFunctionCalls().isEmpty());
+                ProgressCache.request(story.language(), !story.scriptServerCalls().isEmpty());
                 minecraft.setScreen(new TerminalScreen(story));
             } catch (Exception exception) {
                 ae2pr.LOGGER.error("Failed to load proto terminal story", exception);
@@ -667,17 +664,20 @@ public final class TerminalScreen extends Screen {
 
     private boolean isNodeVisible(Tree.Node node) {
         return runner != null
-                && (node.visibleWhen().inventoryKeys().isEmpty() || ProgressCache.areUnlocksSynced())
-                && (node.visibleWhen().serverFunctionCalls().isEmpty() || ProgressCache.isRuntimeSynced())
-                && node.visibleWhen().matches(runner, ProgressCache::isUnlocked);
+                && ProgressCache.areNodesSynced()
+                && (ProgressCache.isNodeRevealed(node.id()) || isNodeCompleted(node.id()));
     }
 
     // 剧情块是否已解锁
     private boolean isNodeUnlocked(Tree.Node node) {
         return runner != null
-                && (node.availableWhen().inventoryKeys().isEmpty() || ProgressCache.areUnlocksSynced())
-                && (node.availableWhen().serverFunctionCalls().isEmpty() || ProgressCache.isRuntimeSynced())
-                && node.availableWhen().matches(runner, ProgressCache::isUnlocked);
+                && ProgressCache.areNodesSynced()
+                && (ProgressCache.isNodeUnlocked(node.id()) || isNodeCompleted(node.id()));
+    }
+
+    private boolean isNodeCompleted(String id) {
+        Progress.NodeProgress nodeProgress = ProgressCache.get().nodes.get(id);
+        return nodeProgress != null && nodeProgress.finished;
     }
 
     private void showTree() {

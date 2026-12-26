@@ -24,12 +24,13 @@ import net.minecraft.network.chat.Component;
 public final class ProgressCache {
 
     private static final int SUMMARY_LOG_LINES = 64;
-    private static final Set<String> satisfiedUnlocks = new LinkedHashSet<>();
+    private static final Set<String> revealedNodes = new LinkedHashSet<>();
+    private static final Set<String> unlockedNodes = new LinkedHashSet<>();
     private static final Map<String, Object> runtimeValues = new HashMap<>();
     private static final Set<String> queriedDynamicCalls = new HashSet<>();
     private static Progress progress = new Progress();
     private static boolean synced;
-    private static boolean unlocksSynced;
+    private static boolean nodesSynced;
     private static boolean runtimeSynced;
     private static boolean saveErrorReported;
 
@@ -39,8 +40,12 @@ public final class ProgressCache {
         return progress;
     }
 
-    public static boolean isUnlocked(String key) {
-        return satisfiedUnlocks.contains(key);
+    public static boolean isNodeRevealed(String nodeId) {
+        return revealedNodes.contains(nodeId) || unlockedNodes.contains(nodeId);
+    }
+
+    public static boolean isNodeUnlocked(String nodeId) {
+        return unlockedNodes.contains(nodeId);
     }
 
     public static Optional<Object> runtimeValue(StoryFunctionCall call) {
@@ -63,8 +68,8 @@ public final class ProgressCache {
         return synced;
     }
 
-    public static boolean areUnlocksSynced() {
-        return unlocksSynced;
+    public static boolean areNodesSynced() {
+        return nodesSynced;
     }
 
     public static boolean isRuntimeSynced() {
@@ -73,21 +78,20 @@ public final class ProgressCache {
 
     public static void reset() {
         progress = new Progress();
-        satisfiedUnlocks.clear();
+        revealedNodes.clear();
+        unlockedNodes.clear();
         runtimeValues.clear();
         queriedDynamicCalls.clear();
         synced = false;
-        unlocksSynced = false;
+        nodesSynced = false;
         runtimeSynced = false;
         saveErrorReported = false;
         StorySyncGuard.reset();
     }
 
-    public static void request(String language, boolean needsUnlocks, boolean needsRuntime) {
+    public static void request(String language, boolean needsRuntime) {
         synced = false;
-        unlocksSynced = !needsUnlocks;
         runtimeSynced = !needsRuntime;
-        satisfiedUnlocks.clear();
         runtimeValues.clear();
         queriedDynamicCalls.clear();
         if (Minecraft.getInstance().getConnection() != null) {
@@ -102,10 +106,13 @@ public final class ProgressCache {
         }
     }
 
-    public static void applyUnlocks(Collection<String> conditions) {
-        unlocksSynced = true;
-        satisfiedUnlocks.clear();
-        satisfiedUnlocks.addAll(conditions);
+    public static void applyNodeLocks(Collection<String> revealed, Collection<String> unlocked) {
+        nodesSynced = true;
+        revealedNodes.clear();
+        revealedNodes.addAll(revealed);
+        unlockedNodes.clear();
+        unlockedNodes.addAll(unlocked);
+        revealedNodes.addAll(unlocked);
         if (Minecraft.getInstance().screen instanceof TerminalScreen screen) {
             screen.onUnlocksSynced();
         }
@@ -126,6 +133,12 @@ public final class ProgressCache {
     public static void apply(byte[] snapshot) {
         try {
             progress = Progress.decompress(snapshot);
+            nodesSynced = true;
+            revealedNodes.clear();
+            revealedNodes.addAll(progress.revealedNodes);
+            unlockedNodes.clear();
+            unlockedNodes.addAll(progress.unlockedNodes);
+            revealedNodes.addAll(progress.unlockedNodes);
             synced = true;
             saveErrorReported = false;
             TerminalScreen.onProgressSynced();

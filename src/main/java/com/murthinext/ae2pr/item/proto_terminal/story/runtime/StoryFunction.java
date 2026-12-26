@@ -95,6 +95,10 @@ public final class StoryFunction {
         return side == Side.SERVER || side == Side.HYBRID;
     }
 
+    public boolean canEvaluateOnServer() {
+        return serverEvaluator != null;
+    }
+
     public Object evaluateOnClient(StoryRuntimeContext context, StoryArgs args) {
         if (!acceptsArity(args.size())) {
             throw new IllegalArgumentException(
@@ -119,7 +123,7 @@ public final class StoryFunction {
     }
 
     public Object evaluateOnServer(ServerPlayer player, StoryArgs args) {
-        if (!requiresServer() || serverEvaluator == null) {
+        if (serverEvaluator == null) {
             throw new IllegalStateException("Story function cannot be evaluated on server: " + name);
         }
         if (!acceptsArity(args.size())) {

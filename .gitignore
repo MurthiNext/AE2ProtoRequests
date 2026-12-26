@@ -18,5 +18,5 @@ hs_err_pid*
 .project
 
 # temp, maybe i'll remove after released
-/src/main/resources/assets/ae2pr/story/zh_cn/
+/src/main/resources/assets/ae2pr/story/
 docs/

@@ -43,6 +43,7 @@ public final class StoryPackEvents {
                 protected void apply(StoryPack prepared, ResourceManager resourceManager, ProfilerFiller profiler) {
                     StoryPack.installServer(prepared);
                     MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+                    StoryTracker.onServerPackReloaded(server);
                     if (server != null && !server.getPlayerList().getPlayers().isEmpty()) {
                         ModNetwork.CHANNEL.send(
                                 PacketDistributor.ALL.noArg(), new StoryDigestCheckPacket(prepared.digest()));
