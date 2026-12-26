@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.machine;
 
-import java.util.Objects;
+import com.murthinext.ae2pr.api.util.HookSlot;
 import net.minecraft.server.level.ServerPlayer;
 
 // 机器状态同步的注入点，由网络层安装
@@ -11,26 +11,19 @@ public final class MachineStatsHook {
         void send(ServerPlayer player, int containerId, MachineStats stats);
     }
 
-    private static volatile Sink sink;
+    private static final HookSlot<Sink> HOOK = new HookSlot<>("MachineStatsHook");
 
     private MachineStatsHook() {}
 
-    public static synchronized void install(Sink value) {
-        if (sink != null) {
-            throw new IllegalStateException("MachineStatsHook already installed");
-        }
-        sink = Objects.requireNonNull(value, "value");
+    public static void install(Sink value) {
+        HOOK.install(value);
     }
 
     public static boolean isInstalled() {
-        return sink != null;
+        return HOOK.isInstalled();
     }
 
     public static void send(ServerPlayer player, int containerId, MachineStats stats) {
-        Sink installed = sink;
-        if (installed == null) {
-            throw new IllegalStateException("MachineStatsHook not installed");
-        }
-        installed.send(player, containerId, stats);
+        HOOK.require().send(player, containerId, stats);
     }
 }

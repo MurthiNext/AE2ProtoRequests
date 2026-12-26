@@ -4,6 +4,7 @@ import appeng.core.definitions.AEItems;
 import appeng.items.materials.NamePressItem;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
+import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -248,12 +249,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     }
 
     private static WorkState parseState(String name) {
-        for (WorkState candidate : WorkState.values()) {
-            if (candidate.name().equals(name)) {
-                return candidate;
-            }
-        }
-        return WorkState.IDLE;
+        return EnumUtils.byName(WorkState.class, name, WorkState.IDLE);
     }
 
     @Override

@@ -1,9 +1,9 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
 import appeng.api.stacks.AEKey;
+import com.murthinext.ae2pr.api.util.HookSlot;
 import java.math.BigInteger;
 import java.util.Map;
-import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -16,27 +16,20 @@ public final class CollapseHook {
         void dropBufferedContents(Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys);
     }
 
-    private static volatile Sink sink;
+    private static final HookSlot<Sink> HOOK = new HookSlot<>("CollapseHook");
 
     private CollapseHook() {}
 
-    public static synchronized void install(Sink value) {
-        if (sink != null) {
-            throw new IllegalStateException("CollapseHook already installed");
-        }
-        sink = Objects.requireNonNull(value, "value");
+    public static void install(Sink value) {
+        HOOK.install(value);
     }
 
     public static boolean isInstalled() {
-        return sink != null;
+        return HOOK.isInstalled();
     }
 
     public static void dropBufferedContents(
             Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys) {
-        Sink installed = sink;
-        if (installed == null) {
-            throw new IllegalStateException("CollapseHook not installed");
-        }
-        installed.dropBufferedContents(level, pos, id, keys);
+        HOOK.require().dropBufferedContents(level, pos, id, keys);
     }
 }

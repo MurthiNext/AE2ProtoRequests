@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.api.multiblock;
 
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
-import java.util.Objects;
+import com.murthinext.ae2pr.api.util.HookSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -20,35 +20,31 @@ public final class ExternalPartHook {
         MachinePart adapt(BlockEntity entity);
     }
 
-    @Nullable
-    private static volatile ExternalParts externalParts;
+    private static final HookSlot<ExternalParts> HOOK = new HookSlot<>("ExternalPartHook");
 
     private ExternalPartHook() {}
 
-    public static synchronized void install(ExternalParts parts) {
-        if (externalParts != null) {
-            throw new IllegalStateException("ExternalPartHook already installed");
-        }
-        externalParts = Objects.requireNonNull(parts, "parts");
+    public static void install(ExternalParts parts) {
+        HOOK.install(parts);
     }
 
     public static boolean isInstalled() {
-        return externalParts != null;
+        return HOOK.isInstalled();
     }
 
     public static boolean isEnabled() {
-        ExternalParts parts = externalParts;
+        ExternalParts parts = HOOK.getOrNull();
         return parts != null && parts.enabled();
     }
 
     static boolean matches(Level level, BlockPos pos, BlockState state) {
-        ExternalParts parts = externalParts;
+        ExternalParts parts = HOOK.getOrNull();
         return parts != null && parts.matches(level, pos, state);
     }
 
     @Nullable
     public static MachinePart adapt(@Nullable BlockEntity entity) {
-        ExternalParts parts = externalParts;
+        ExternalParts parts = HOOK.getOrNull();
         return parts == null || entity == null ? null : parts.adapt(entity);
     }
 }

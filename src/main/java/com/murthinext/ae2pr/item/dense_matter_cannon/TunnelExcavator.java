@@ -6,6 +6,7 @@ import appeng.blockentity.AEBaseBlockEntity;
 import appeng.capabilities.Capabilities;
 import appeng.util.Platform;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.util.ThreadLocalScope;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ final class TunnelExcavator {
     private static final int MAX_LENGTH = 128;
 
     private static final List<ExcavationTask> ACTIVE_TASKS = new ArrayList<>();
-    private static final ThreadLocal<Consumer<ItemStack>> ACTIVE_ITEM_CAPTURE = new ThreadLocal<>();
+    private static final ThreadLocalScope<Consumer<ItemStack>> ACTIVE_ITEM_CAPTURE = new ThreadLocalScope<>();
 
     private TunnelExcavator() {}
 
@@ -97,7 +98,7 @@ final class TunnelExcavator {
     }
 
     static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        Consumer<ItemStack> capture = ACTIVE_ITEM_CAPTURE.get();
+        Consumer<ItemStack> capture = ACTIVE_ITEM_CAPTURE.current();
         if (capture == null || event.getLevel().isClientSide()) {
             return;
         }
@@ -126,7 +127,7 @@ final class TunnelExcavator {
 
     static void onServerStopped(ServerStoppedEvent event) {
         ACTIVE_TASKS.clear();
-        ACTIVE_ITEM_CAPTURE.remove();
+        ACTIVE_ITEM_CAPTURE.clear();
     }
 
     private static final class ExcavationTask {
@@ -448,16 +449,8 @@ final class TunnelExcavator {
         }
 
         private void removeBlockCapturingDrops(BlockPos pos, int flags) {
-            Consumer<ItemStack> previous = ACTIVE_ITEM_CAPTURE.get();
-            ACTIVE_ITEM_CAPTURE.set(this::addCollectedStack);
-            try {
+            try (ThreadLocalScope.Scope ignored = ACTIVE_ITEM_CAPTURE.enter(this::addCollectedStack)) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
-            } finally {
-                if (previous == null) {
-                    ACTIVE_ITEM_CAPTURE.remove();
-                } else {
-                    ACTIVE_ITEM_CAPTURE.set(previous);
-                }
             }
         }
 

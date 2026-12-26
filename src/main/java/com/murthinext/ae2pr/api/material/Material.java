@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.material;
 
 import com.murthinext.ae2pr.api.def.FluidSet;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -124,12 +125,9 @@ public final class Material {
 
     // 包边色：与 GTM 的 secondaryColor 同一量级，约为主色的一半并略微提亮
     private int secondaryColor() {
-        int r = (color >> 16) & 0xFF;
-        int g = (color >> 8) & 0xFF;
-        int b = color & 0xFF;
-        int sr = Math.min(255, (int) (r * 0.55) + 8);
-        int sg = Math.min(255, (int) (g * 0.55) + 9);
-        int sb = Math.min(255, (int) (b * 0.55) + 10);
-        return (sr << 16) | (sg << 8) | sb;
+        int sr = (int) (ColorUtils.red(color) * 0.55) + 8;
+        int sg = (int) (ColorUtils.green(color) * 0.55) + 9;
+        int sb = (int) (ColorUtils.blue(color) * 0.55) + 10;
+        return ColorUtils.rgb(sr, sg, sb);
     }
 }

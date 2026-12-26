@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
+import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,12 +29,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
         @Nullable
         static CorePhase byName(String name) {
-            for (CorePhase phase : values()) {
-                if (phase.name().equals(name)) {
-                    return phase;
-                }
-            }
-            return null;
+            return EnumUtils.byNameOrNull(CorePhase.class, name);
         }
     }
 

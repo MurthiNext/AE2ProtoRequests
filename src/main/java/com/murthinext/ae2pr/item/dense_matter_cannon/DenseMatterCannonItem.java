@@ -21,12 +21,12 @@ import appeng.me.helpers.PlayerSource;
 import appeng.util.ConfigInventory;
 import appeng.util.InteractionUtil;
 import appeng.util.LookDirection;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -51,7 +51,6 @@ import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.HitResult.Type;
@@ -79,7 +78,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
     private static final int TOTAL_TYPES = 2;
     private static final int UPGRADE_SLOTS = 4;
 
-    private static final float PENETRATION_PER_DAMAGE = 20.0F;
+    static final float PENETRATION_PER_DAMAGE = 20.0F;
 
     private static final String FUZZY_MODE_TAG = "FuzzyMode";
 
@@ -134,16 +133,8 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        StorageCell inv = StorageCells.getCellInventory(stack, null);
-        if (inv == null) {
-            return InteractionResultHolder.fail(stack);
-        }
-
-        Object2LongMap.Entry<AEKey> req = inv.getAvailableStacks().getFirstEntry(AEItemKey.class);
-        if (req == null || !(req.getKey() instanceof AEItemKey itemKey) || CannonAmmo.resolve(itemKey) == null) {
-            if (!level.isClientSide()) {
-                player.displayClientMessage(PlayerMessages.AmmoDepleted.text(), true);
-            }
+        LoadedAmmo loaded = resolveLoadedAmmo(level, stack, player, true);
+        if (loaded == null || loaded.ammo() == null) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -194,32 +185,29 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
 
     public boolean fireCannon(
             Level level, ItemStack stack, Player player, LookDirection dir, int chargedTicks, int shooterId) {
-        StorageCell inv = StorageCells.getCellInventory(stack, null);
-        if (inv == null) {
-            return false;
-        }
-
-        KeyCounter itemList = inv.getAvailableStacks();
-        Object2LongMap.Entry<AEKey> req = itemList.getFirstEntry(AEItemKey.class);
-        if (req == null || !(req.getKey() instanceof AEItemKey itemKey)) {
+        LoadedAmmo loaded = resolveLoadedAmmo(level, stack, player, false);
+        if (loaded == null) {
+            if (StorageCells.getCellInventory(stack, null) == null) {
+                return false;
+            }
             if (!level.isClientSide()) {
                 player.displayClientMessage(PlayerMessages.AmmoDepleted.text(), true);
             }
             return true;
         }
 
-        CannonAmmo ammo = CannonAmmo.resolve(itemKey);
+        CannonAmmo ammo = loaded.ammo();
         if (ammo == null) {
             return false;
         }
 
         int shotPower = 1;
-        if (ammo.isStandard()) {
+        if (ammo.scalesWithSpeedCard()) {
             IUpgradeInventory upgrades = getUpgrades(stack);
             if (upgrades != null) {
                 shotPower += upgrades.getInstalledUpgrades(AEItems.SPEED_CARD);
             }
-            shotPower = Math.min(shotPower, (int) Math.min(Integer.MAX_VALUE, req.getLongValue()));
+            shotPower = Math.min(shotPower, (int) Math.min(Integer.MAX_VALUE, loaded.count()));
         }
 
         if (getAECurrentPower(stack) < ENERGY_PER_SHOT) {
@@ -231,16 +219,16 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
             return false;
         }
 
-        extractAEPower(stack, (double) ENERGY_PER_SHOT * shotPower, Actionable.MODULATE);
-
         if (!(level instanceof ServerLevel serverLevel)) {
             return true;
         }
 
-        long extracted = inv.extract(req.getKey(), 1, Actionable.MODULATE, new PlayerSource(player));
+        long extracted = loaded.inventory().extract(loaded.key(), 1, Actionable.MODULATE, new PlayerSource(player));
         if (extracted == 0) {
             return true;
         }
+
+        extractAEPower(stack, (double) ENERGY_PER_SHOT * shotPower, Actionable.MODULATE);
 
         // 1s 为 1/3x，3s 为 1x，线性提升，超过 3s 封顶在 1x
         int clampedTicks = Mth.clamp(chargedTicks, MIN_CHARGE_TICKS, MAX_CHARGE_TICKS);
@@ -261,84 +249,47 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
                 0.7F + 0.45F * chargeProgress,
                 1.35F - 0.3F * chargeProgress);
 
-        switch (ammo.kind()) {
-            case STANDARD -> {
-                float penetration = ammo.baseDamage() * PENETRATION_PER_DAMAGE * shotPower * timeMultiplier;
-                fireStandardAmmo(
-                        ammo,
-                        penetration,
-                        MatterCannonConfig.canDamageBlocks(stack),
-                        chargeProgress,
-                        shooterId,
-                        serverLevel,
-                        player,
-                        rayFrom,
-                        rayTo,
-                        direction);
-            }
-            case ZERO_DAMAGE ->
-                fireZeroDamageAmmo(chargeProgress, shooterId, serverLevel, player, rayFrom, rayTo, direction);
-            case HEAL ->
-                fireHealAmmo(
-                        ammo.healAmount(), chargeProgress, shooterId, serverLevel, player, rayFrom, rayTo, direction);
-        }
+        ammo.fire(new AmmoBehavior.ShotContext(
+                serverLevel,
+                player,
+                rayFrom,
+                rayTo,
+                direction,
+                shotPower,
+                timeMultiplier,
+                chargeProgress,
+                shooterId,
+                MatterCannonConfig.canDamageBlocks(stack)));
 
         return true;
     }
 
-    private void fireStandardAmmo(
-            CannonAmmo ammo,
-            float penetration,
-            boolean allowBlockDamage,
-            float chargeProgress,
-            int shooterId,
-            ServerLevel level,
-            Player player,
-            Vec3 rayFrom,
-            Vec3 rayTo,
-            Vec3 direction) {
-        boolean hasDestroyed = true;
-        int maxWaveLength = 2;
-        DamageSource dmgSrc = createDamageSource(level, player);
+    private record LoadedAmmo(StorageCell inventory, AEItemKey key, long count, @Nullable CannonAmmo ammo) {}
 
-        while (penetration > 0.0F && hasDestroyed) {
-            hasDestroyed = false;
-
-            HitResult hit = raycast(level, player, rayFrom, rayTo);
-            maxWaveLength = Math.max(maxWaveLength, computeWaveLength(rayFrom, hit));
-
-            if (hit instanceof EntityHitResult entityResult) {
-                Entity target = entityResult.getEntity();
-                int dmg = getDamageFromPenetration(penetration);
-                if (target instanceof LivingEntity living) {
-                    penetration -= dmg;
-                    boolean hurt = living.hurt(dmgSrc, dmg);
-                    if (hurt) {
-                        living.knockback(0, -direction.x, -direction.z);
-                    }
-                    if (living.isAlive() && canApplyHitEffect(player, living)) {
-                        ammo.applyHitEffect(living);
-                    }
-                    if (hurt && !living.isAlive()) {
-                        hasDestroyed = true;
-                    }
-                } else if (target.hurt(dmgSrc, dmg)) {
-                    hasDestroyed = !target.isAlive();
-                }
-            } else if (hit instanceof BlockHitResult blockResult) {
-                if (allowBlockDamage) {
-                    float remainingPower = penetration / PENETRATION_PER_DAMAGE;
-                    TunnelExcavator.enqueue(
-                            level, player, blockResult.getBlockPos(), direction, remainingPower, penetration);
-                }
-                penetration = 0.0F;
-            }
+    @Nullable
+    private static LoadedAmmo resolveLoadedAmmo(Level level, ItemStack stack, Player player, boolean notifyEmpty) {
+        StorageCell inv = StorageCells.getCellInventory(stack, null);
+        if (inv == null) {
+            return null;
         }
 
-        broadcastShot(level, rayFrom, direction, maxWaveLength, chargeProgress, shooterId);
+        KeyCounter itemList = inv.getAvailableStacks();
+        Object2LongMap.Entry<AEKey> req = itemList.getFirstEntry(AEItemKey.class);
+        if (req == null || !(req.getKey() instanceof AEItemKey itemKey)) {
+            if (notifyEmpty && !level.isClientSide()) {
+                player.displayClientMessage(PlayerMessages.AmmoDepleted.text(), true);
+            }
+            return null;
+        }
+
+        CannonAmmo ammo = CannonAmmo.resolve(itemKey);
+        if (ammo == null && notifyEmpty && !level.isClientSide()) {
+            player.displayClientMessage(PlayerMessages.AmmoDepleted.text(), true);
+        }
+        return new LoadedAmmo(inv, itemKey, req.getLongValue(), ammo);
     }
 
-    private static boolean canApplyHitEffect(@Nullable Player shooter, LivingEntity target) {
+    static boolean canApplyHitEffect(@Nullable Player shooter, LivingEntity target) {
         if (target instanceof Player targetPlayer) {
             if (targetPlayer.isCreative() || targetPlayer.isSpectator()) {
                 return false;
@@ -350,57 +301,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         return true;
     }
 
-    private void fireZeroDamageAmmo(
-            float chargeProgress,
-            int shooterId,
-            ServerLevel level,
-            Player player,
-            Vec3 rayFrom,
-            Vec3 rayTo,
-            Vec3 direction) {
-        HitResult hit = raycast(level, player, rayFrom, rayTo);
-        if (hit instanceof EntityHitResult entityResult) {
-            entityResult.getEntity().hurt(createDamageSource(level, player), 0.0F);
-        }
-        broadcastShot(level, rayFrom, direction, computeWaveLength(rayFrom, hit), chargeProgress, shooterId);
-    }
-
-    private void fireHealAmmo(
-            float healAmount,
-            float chargeProgress,
-            int shooterId,
-            ServerLevel level,
-            Player player,
-            Vec3 rayFrom,
-            Vec3 rayTo,
-            Vec3 direction) {
-        HitResult hit = raycast(level, player, rayFrom, rayTo);
-        if (hit instanceof EntityHitResult entityResult && entityResult.getEntity() instanceof LivingEntity living) {
-            living.heal(healAmount);
-            level.sendParticles(
-                    ParticleTypes.HEART,
-                    living.getX(),
-                    living.getY() + living.getBbHeight() * 0.6D,
-                    living.getZ(),
-                    8,
-                    living.getBbWidth() * 0.5D,
-                    living.getBbHeight() * 0.3D,
-                    living.getBbWidth() * 0.5D,
-                    0.02D);
-            level.playSound(
-                    null,
-                    living.getX(),
-                    living.getY(),
-                    living.getZ(),
-                    SoundEvents.AMETHYST_BLOCK_CHIME,
-                    SoundSource.PLAYERS,
-                    0.9F,
-                    1.2F);
-        }
-        broadcastShot(level, rayFrom, direction, computeWaveLength(rayFrom, hit), chargeProgress, shooterId);
-    }
-
-    private static HitResult raycast(Level level, Player player, Vec3 rayFrom, Vec3 rayTo) {
+    static HitResult raycast(Level level, Player player, Vec3 rayFrom, Vec3 rayTo) {
         AABB searchBox = new AABB(
                         Math.min(rayFrom.x, rayTo.x),
                         Math.min(rayFrom.y, rayTo.y),
@@ -442,13 +343,13 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         return hit;
     }
 
-    private static int computeWaveLength(Vec3 origin, HitResult hit) {
+    static int computeWaveLength(Vec3 origin, HitResult hit) {
         return hit.getType() == Type.MISS
                 ? 36
                 : Mth.clamp((int) Math.ceil(hit.getLocation().distanceTo(origin)) + 1, 2, 64);
     }
 
-    private static DamageSource createDamageSource(Level level, Player player) {
+    static DamageSource createDamageSource(Level level, Player player) {
         return new DamageSource(
                 level.registryAccess()
                         .registryOrThrow(Registries.DAMAGE_TYPE)
@@ -456,7 +357,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
                 player);
     }
 
-    private static void broadcastShot(
+    static void broadcastShot(
             ServerLevel level, Vec3 start, Vec3 direction, int waveLength, float chargeProgress, int shooterId) {
         ModNetwork.CHANNEL.send(
                 PacketDistributor.NEAR.with(
@@ -493,17 +394,12 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
 
     @Override
     public FuzzyMode getFuzzyMode(ItemStack is) {
-        String fz = is.getOrCreateTag().getString(FUZZY_MODE_TAG);
-        try {
-            return FuzzyMode.valueOf(fz);
-        } catch (IllegalArgumentException e) {
-            return FuzzyMode.IGNORE_ALL;
-        }
+        return NbtUtils.getFuzzyMode(is, FUZZY_MODE_TAG);
     }
 
     @Override
     public void setFuzzyMode(ItemStack is, FuzzyMode fzMode) {
-        is.getOrCreateTag().putString(FUZZY_MODE_TAG, fzMode.name());
+        NbtUtils.setFuzzyMode(is, FUZZY_MODE_TAG, fzMode);
     }
 
     @Override

@@ -13,6 +13,7 @@ import com.murthinext.ae2pr.api.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.side.SideMode;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -128,8 +129,7 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
 
     // 按速度倍率折算时长，至少 1 tick
     protected int scaledDuration(int baseTicks) {
-        double speed = Math.min(getSpeedMultiplier(), Integer.MAX_VALUE);
-        return (int) Math.max(1L, Math.min((long) Math.ceil(baseTicks / speed), Integer.MAX_VALUE));
+        return MathUtils.scaledDuration(baseTicks, getSpeedMultiplier());
     }
 
     protected void onUpgradesChanged() {

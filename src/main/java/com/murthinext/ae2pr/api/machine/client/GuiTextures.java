@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.machine.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.side.AutoTransfer;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.nextui.client.IconButton;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -55,29 +56,12 @@ public final class GuiTextures {
     // 纯色立体块：深色描边 + 顶面亮边 + 底部压边，配色由调用方按语义给定
     public static void solidBlock(GuiGraphics graphics, int x, int y, int color, boolean hovered) {
         int size = IconButton.SIZE;
-        int rim = lighten(color, hovered ? 0.45F : 0.28F);
-        int shade = darken(color, 0.22F);
+        int rim = ColorUtils.lighten(color, hovered ? 0.45F : 0.28F);
+        int shade = ColorUtils.darken(color, 0.22F);
         graphics.fill(x, y, x + size, y + size, COLOR_SOLID_BORDER);
         graphics.fill(x + 1, y + 1, x + size - 1, y + size - 1, color);
         graphics.fill(x + 1, y + 1, x + size - 1, y + 2, rim);
         graphics.fill(x + 1, y + size - 2, x + size - 1, y + size - 1, shade);
-    }
-
-    // 把颜色朝白色提亮，amount 为 0~1
-    private static int lighten(int color, float amount) {
-        int r = (int) (((color >> 16) & 0xFF) + (0xFF - ((color >> 16) & 0xFF)) * amount);
-        int g = (int) (((color >> 8) & 0xFF) + (0xFF - ((color >> 8) & 0xFF)) * amount);
-        int b = (int) ((color & 0xFF) + (0xFF - (color & 0xFF)) * amount);
-        return (color & 0xFF000000) | (r << 16) | (g << 8) | b;
-    }
-
-    // 把颜色朝黑色压暗，amount 为 0~1
-    private static int darken(int color, float amount) {
-        float k = 1.0F - amount;
-        int r = (int) (((color >> 16) & 0xFF) * k);
-        int g = (int) (((color >> 8) & 0xFF) * k);
-        int b = (int) ((color & 0xFF) * k);
-        return (color & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     // 空槽位的水印图标，绘制于槽底之上、物品之下

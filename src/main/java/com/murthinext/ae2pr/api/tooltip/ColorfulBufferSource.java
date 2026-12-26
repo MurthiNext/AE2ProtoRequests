@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -46,18 +47,7 @@ final class ColorfulBufferSource implements MultiBufferSource {
         float delta = scaled - index;
         int from = colors[index % colors.length];
         int to = colors[(index + 1) % colors.length];
-        int red = mix(from >>> 16 & 0xFF, to >>> 16 & 0xFF, delta);
-        int green = mix(from >>> 8 & 0xFF, to >>> 8 & 0xFF, delta);
-        int blue = mix(from & 0xFF, to & 0xFF, delta);
-        return red << 16 | green << 8 | blue;
-    }
-
-    private static int mix(int from, int to, float delta) {
-        return Math.round(from + (to - from) * delta);
-    }
-
-    private static int scale(int channel, float brightness) {
-        return Math.round(channel * brightness);
+        return ColorUtils.blend(from, to, delta);
     }
 
     private static final class VertexColorizer implements VertexConsumer {
@@ -92,9 +82,9 @@ final class ColorfulBufferSource implements MultiBufferSource {
             float brightness = red / 255.0F;
             int color = this.owner.colorAt(this.localX);
             this.target.color(
-                    scale(color >>> 16 & 0xFF, brightness),
-                    scale(color >>> 8 & 0xFF, brightness),
-                    scale(color & 0xFF, brightness),
+                    ColorUtils.scaleChannel(ColorUtils.red(color), brightness),
+                    ColorUtils.scaleChannel(ColorUtils.green(color), brightness),
+                    ColorUtils.scaleChannel(ColorUtils.blue(color), brightness),
                     alpha);
             return this;
         }

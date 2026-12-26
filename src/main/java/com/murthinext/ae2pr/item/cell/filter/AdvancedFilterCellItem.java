@@ -4,6 +4,7 @@ import appeng.api.config.FuzzyMode;
 import appeng.api.stacks.AEKey;
 import appeng.api.storage.cells.ICellWorkbenchItem;
 import appeng.items.AEBaseItem;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,19 +40,19 @@ public class AdvancedFilterCellItem extends AEBaseItem implements ICellWorkbench
     public void setFuzzyMode(ItemStack is, FuzzyMode fzMode) {}
 
     public static String getWhitelist(ItemStack cell) {
-        return getString(cell, WHITELIST_TAG);
+        return NbtUtils.getString(cell, WHITELIST_TAG);
     }
 
     public static String getBlacklist(ItemStack cell) {
-        return getString(cell, BLACKLIST_TAG);
+        return NbtUtils.getString(cell, BLACKLIST_TAG);
     }
 
     public static void setWhitelist(ItemStack cell, String value) {
-        setString(cell, WHITELIST_TAG, value);
+        NbtUtils.setStringOrRemove(cell, WHITELIST_TAG, value);
     }
 
     public static void setBlacklist(ItemStack cell, String value) {
-        setString(cell, BLACKLIST_TAG, value);
+        NbtUtils.setStringOrRemove(cell, BLACKLIST_TAG, value);
     }
 
     // 校验单条表达式是否合法，空白视为合法
@@ -92,21 +93,5 @@ public class AdvancedFilterCellItem extends AEBaseItem implements ICellWorkbench
         return PARSE_CACHE
                 .computeIfAbsent(text, t -> Optional.ofNullable(TagExpression.parse(t)))
                 .orElse(null);
-    }
-
-    private static String getString(ItemStack cell, String key) {
-        var tag = cell.getTag();
-        return tag != null ? tag.getString(key) : "";
-    }
-
-    private static void setString(ItemStack cell, String key, @Nullable String value) {
-        if (value == null || value.isBlank()) {
-            var tag = cell.getTag();
-            if (tag != null) {
-                tag.remove(key);
-            }
-        } else {
-            cell.getOrCreateTag().putString(key, value);
-        }
     }
 }

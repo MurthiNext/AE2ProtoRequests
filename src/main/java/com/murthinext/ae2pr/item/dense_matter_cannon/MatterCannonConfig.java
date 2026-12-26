@@ -2,8 +2,8 @@ package com.murthinext.ae2pr.item.dense_matter_cannon;
 
 import appeng.core.AEConfig;
 import appeng.items.tools.powered.MatterCannonItem;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.config.ServerConfig;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 public final class MatterCannonConfig {
@@ -36,16 +36,11 @@ public final class MatterCannonConfig {
     }
 
     public static boolean isBlockDamageEnabled(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        return tag == null || !tag.contains(BLOCK_DAMAGE_TAG) || tag.getBoolean(BLOCK_DAMAGE_TAG);
+        return NbtUtils.getBoolean(stack, BLOCK_DAMAGE_TAG, true);
     }
 
     public static void setBlockDamageEnabled(ItemStack stack, boolean enabled) {
-        if (enabled) {
-            stack.removeTagKey(BLOCK_DAMAGE_TAG);
-        } else {
-            stack.getOrCreateTag().putBoolean(BLOCK_DAMAGE_TAG, false);
-        }
+        NbtUtils.setBooleanOrRemoveDefault(stack, BLOCK_DAMAGE_TAG, enabled, true);
     }
 
     public static boolean canDamageBlocks(ItemStack stack) {

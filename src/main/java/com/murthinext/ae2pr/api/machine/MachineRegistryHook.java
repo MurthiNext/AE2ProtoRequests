@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.machine;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.util.HookSlot;
 import java.util.Objects;
 import java.util.function.Supplier;
 import net.minecraft.world.inventory.MenuType;
@@ -24,31 +25,28 @@ public final class MachineRegistryHook {
             DeferredRegister<RecipeType<?>> recipeTypes,
             DeferredRegister<RecipeSerializer<?>> recipeSerializers) {}
 
-    private static volatile Registries registries;
+    private static final HookSlot<Registries> HOOK = new HookSlot<>("MachineRegistryHook");
 
     private MachineRegistryHook() {}
 
-    public static synchronized void install(
+    public static void install(
             DeferredRegister<Block> blocks,
             DeferredRegister<Item> items,
             DeferredRegister<BlockEntityType<?>> blockEntities,
             DeferredRegister<MenuType<?>> menus,
             DeferredRegister<RecipeType<?>> recipeTypes,
             DeferredRegister<RecipeSerializer<?>> recipeSerializers) {
-        if (registries != null) {
-            throw new IllegalStateException("MachineRegistryHook already installed");
-        }
-        registries = new Registries(
+        HOOK.install(new Registries(
                 Objects.requireNonNull(blocks, "blocks"),
                 Objects.requireNonNull(items, "items"),
                 Objects.requireNonNull(blockEntities, "blockEntities"),
                 Objects.requireNonNull(menus, "menus"),
                 Objects.requireNonNull(recipeTypes, "recipeTypes"),
-                Objects.requireNonNull(recipeSerializers, "recipeSerializers"));
+                Objects.requireNonNull(recipeSerializers, "recipeSerializers")));
     }
 
     public static boolean isInstalled() {
-        return registries != null;
+        return HOOK.isInstalled();
     }
 
     @SuppressWarnings("unchecked")
@@ -83,10 +81,6 @@ public final class MachineRegistryHook {
     }
 
     private static Registries require() {
-        Registries installed = registries;
-        if (installed == null) {
-            throw new IllegalStateException("MachineRegistryHook not installed");
-        }
-        return installed;
+        return HOOK.require();
     }
 }

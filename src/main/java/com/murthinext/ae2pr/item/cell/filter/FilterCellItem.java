@@ -11,6 +11,7 @@ import appeng.items.AEBaseItem;
 import appeng.items.contents.CellConfig;
 import appeng.util.ConfigInventory;
 import appeng.util.prioritylist.IPartitionList;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import net.minecraft.world.item.ItemStack;
 
 public class FilterCellItem extends AEBaseItem implements ICellWorkbenchItem, FilterCell {
@@ -38,18 +39,12 @@ public class FilterCellItem extends AEBaseItem implements ICellWorkbenchItem, Fi
 
     @Override
     public FuzzyMode getFuzzyMode(ItemStack is) {
-        var tag = is.getTag();
-        var name = tag != null ? tag.getString(FUZZY_MODE_TAG) : "";
-        try {
-            return FuzzyMode.valueOf(name);
-        } catch (IllegalArgumentException e) {
-            return FuzzyMode.IGNORE_ALL;
-        }
+        return NbtUtils.getFuzzyMode(is, FUZZY_MODE_TAG);
     }
 
     @Override
     public void setFuzzyMode(ItemStack is, FuzzyMode fzMode) {
-        is.getOrCreateTag().putString(FUZZY_MODE_TAG, fzMode.name());
+        NbtUtils.setFuzzyMode(is, FUZZY_MODE_TAG, fzMode);
     }
 
     public static IPartitionList createFilter(ItemStack cell) {

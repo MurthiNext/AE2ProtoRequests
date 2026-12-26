@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.api.upgrade;
 
 import appeng.api.upgrades.IUpgradeInventory;
-import java.util.Objects;
+import com.murthinext.ae2pr.api.util.HookSlot;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,23 +23,20 @@ public final class UpgradeModifierHook {
                 @Nullable StatRecorder recorder);
     }
 
-    private static volatile Sink sink;
+    private static final HookSlot<Sink> HOOK = new HookSlot<>("UpgradeModifierHook");
 
     private UpgradeModifierHook() {}
 
-    public static synchronized void install(Sink value) {
-        if (sink != null) {
-            throw new IllegalStateException("UpgradeModifierHook already installed");
-        }
-        sink = Objects.requireNonNull(value, "value");
+    public static void install(Sink value) {
+        HOOK.install(value);
     }
 
     public static boolean isInstalled() {
-        return sink != null;
+        return HOOK.isInstalled();
     }
 
     public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double value) {
-        return requireSink().apply(inventory, type, value, 0.0D, null);
+        return HOOK.require().apply(inventory, type, value, 0.0D, null);
     }
 
     public static double apply(
@@ -48,14 +45,6 @@ public final class UpgradeModifierHook {
             double value,
             double speedPerCard,
             @Nullable StatRecorder recorder) {
-        return requireSink().apply(inventory, type, value, speedPerCard, recorder);
-    }
-
-    private static Sink requireSink() {
-        Sink installed = sink;
-        if (installed == null) {
-            throw new IllegalStateException("UpgradeModifierHook not installed");
-        }
-        return installed;
+        return HOOK.require().apply(inventory, type, value, speedPerCard, recorder);
     }
 }

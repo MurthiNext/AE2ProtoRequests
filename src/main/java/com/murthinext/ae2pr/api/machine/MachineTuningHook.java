@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine;
 
+import com.murthinext.ae2pr.api.util.HookSlot;
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
 
@@ -8,36 +9,25 @@ public final class MachineTuningHook {
 
     private record Tuning(DoubleSupplier speedPerCard, DoubleSupplier energyMultiplierPerCard) {}
 
-    private static volatile Tuning tuning;
+    private static final HookSlot<Tuning> HOOK = new HookSlot<>("MachineTuningHook");
 
     private MachineTuningHook() {}
 
-    public static synchronized void install(DoubleSupplier speedPerCard, DoubleSupplier energyMultiplierPerCard) {
-        if (tuning != null) {
-            throw new IllegalStateException("MachineTuningHook already installed");
-        }
-        tuning = new Tuning(
+    public static void install(DoubleSupplier speedPerCard, DoubleSupplier energyMultiplierPerCard) {
+        HOOK.install(new Tuning(
                 Objects.requireNonNull(speedPerCard, "speedPerCard"),
-                Objects.requireNonNull(energyMultiplierPerCard, "energyMultiplierPerCard"));
+                Objects.requireNonNull(energyMultiplierPerCard, "energyMultiplierPerCard")));
     }
 
     public static boolean isInstalled() {
-        return tuning != null;
+        return HOOK.isInstalled();
     }
 
     public static double speedPerCard() {
-        return require().speedPerCard().getAsDouble();
+        return HOOK.require().speedPerCard().getAsDouble();
     }
 
     public static double energyMultiplierPerCard() {
-        return require().energyMultiplierPerCard().getAsDouble();
-    }
-
-    private static Tuning require() {
-        Tuning installed = tuning;
-        if (installed == null) {
-            throw new IllegalStateException("MachineTuningHook not installed");
-        }
-        return installed;
+        return HOOK.require().energyMultiplierPerCard().getAsDouble();
     }
 }

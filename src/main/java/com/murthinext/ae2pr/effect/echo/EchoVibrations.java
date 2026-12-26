@@ -1,31 +1,28 @@
 package com.murthinext.ae2pr.effect.echo;
 
+import com.murthinext.ae2pr.api.util.ThreadLocalScope;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModEffects;
-import java.util.ArrayDeque;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 public final class EchoVibrations {
-    private static final ThreadLocal<ArrayDeque<Boolean>> ECHO_SOURCES = ThreadLocal.withInitial(ArrayDeque::new);
+    private static final ThreadLocalScope<Boolean> ECHO_SOURCES = new ThreadLocalScope<>();
 
     private EchoVibrations() {}
 
     public static void begin(GameEvent.Context context) {
         Entity source = context.sourceEntity();
-        ECHO_SOURCES.get().push(source instanceof LivingEntity living && living.hasEffect(ModEffects.ECHO.get()));
+        ECHO_SOURCES.push(source instanceof LivingEntity living && living.hasEffect(ModEffects.ECHO.get()));
     }
 
     public static void end() {
-        ArrayDeque<Boolean> sources = ECHO_SOURCES.get();
-        if (!sources.isEmpty()) {
-            sources.pop();
-        }
+        ECHO_SOURCES.pop();
     }
 
     public static int expandRadius(int radius) {
-        if (!Boolean.TRUE.equals(ECHO_SOURCES.get().peek())) {
+        if (!Boolean.TRUE.equals(ECHO_SOURCES.current())) {
             return radius;
         }
         return Math.round(

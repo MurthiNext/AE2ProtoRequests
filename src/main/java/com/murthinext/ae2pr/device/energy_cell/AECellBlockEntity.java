@@ -16,6 +16,7 @@ import appeng.blockentity.grid.AENetworkBlockEntity;
 import appeng.blockentity.networking.EnergyCellBlockEntity;
 import appeng.util.Platform;
 import appeng.util.SettingsFrom;
+import com.murthinext.ae2pr.api.util.EnumUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -56,12 +57,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
         }
 
         static State byName(String name) {
-            for (State value : values()) {
-                if (value.name().equals(name)) {
-                    return value;
-                }
-            }
-            return STANDALONE;
+            return EnumUtils.byName(State.class, name, STANDALONE);
         }
     }
 

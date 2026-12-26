@@ -4,6 +4,7 @@ import appeng.api.parts.IPart;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
+import com.murthinext.ae2pr.api.util.ThreadLocalScope;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -25,24 +26,18 @@ import org.jetbrains.annotations.Nullable;
 public final class CollapseHandler {
 
     private static final BigInteger MAX_CELL_AMOUNT = BigInteger.valueOf(Long.MAX_VALUE);
-    private static final ThreadLocal<BiConsumer<AEItemKey, BigInteger>> ACTIVE_COLLECTOR = new ThreadLocal<>();
+    private static final ThreadLocalScope<BiConsumer<AEItemKey, BigInteger>> ACTIVE_COLLECTOR =
+            new ThreadLocalScope<>();
 
     private CollapseHandler() {}
 
     public static boolean isCapturing() {
-        return ACTIVE_COLLECTOR.get() != null;
+        return ACTIVE_COLLECTOR.isActive();
     }
 
     public static CaptureScope beginCapture(BiConsumer<AEItemKey, BigInteger> collector) {
-        BiConsumer<AEItemKey, BigInteger> previous = ACTIVE_COLLECTOR.get();
-        ACTIVE_COLLECTOR.set(collector);
-        return () -> {
-            if (previous == null) {
-                ACTIVE_COLLECTOR.remove();
-            } else {
-                ACTIVE_COLLECTOR.set(previous);
-            }
-        };
+        ThreadLocalScope.Scope scope = ACTIVE_COLLECTOR.enter(collector);
+        return scope::close;
     }
 
     public static void extractAndClear(BlockEntity blockEntity, BiConsumer<AEItemKey, BigInteger> collector) {
@@ -99,7 +94,7 @@ public final class CollapseHandler {
 
     public static void dropBufferedContents(
             Level level, BlockPos pos, ResourceLocation id, Map<AEKey, BigInteger> keys) {
-        BiConsumer<AEItemKey, BigInteger> collector = ACTIVE_COLLECTOR.get();
+        BiConsumer<AEItemKey, BigInteger> collector = ACTIVE_COLLECTOR.current();
         if (collector != null) {
             for (Map.Entry<AEKey, BigInteger> entry : keys.entrySet()) {
                 if (entry.getKey() instanceof AEItemKey item && entry.getValue().signum() > 0) {
@@ -174,7 +169,7 @@ public final class CollapseHandler {
     }
 
     public static boolean collapseInto(BlockEntity blockEntity, List<ItemStack> drops) {
-        if (ACTIVE_COLLECTOR.get() != null) {
+        if (ACTIVE_COLLECTOR.isActive()) {
             return false;
         }
         ItemStack cell = tryCollapse(blockEntity);

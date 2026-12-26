@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.requester;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.List;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
@@ -25,8 +26,7 @@ public final class RequesterUtils {
     }
 
     public static int fillColorAlpha(ChatFormatting color) {
-        // noinspection ConstantConditions
-        return 0xFF << 3 * 8 | color.getColor();
+        return ColorUtils.fillColorAlpha(color, 0xFFFFFF);
     }
 
     public static MutableComponent translate(String type, String key, Object... args) {

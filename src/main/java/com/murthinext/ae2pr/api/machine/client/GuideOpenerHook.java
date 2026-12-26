@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.machine.client;
 
-import java.util.Objects;
+import com.murthinext.ae2pr.api.util.HookSlot;
 import net.minecraft.resources.ResourceLocation;
 
 public final class GuideOpenerHook {
@@ -10,26 +10,19 @@ public final class GuideOpenerHook {
         void open(ResourceLocation page);
     }
 
-    private static volatile Opener opener;
+    private static final HookSlot<Opener> HOOK = new HookSlot<>("GuideOpenerHook");
 
     private GuideOpenerHook() {}
 
-    public static synchronized void install(Opener impl) {
-        if (opener != null) {
-            throw new IllegalStateException("GuideOpenerHook already installed");
-        }
-        opener = Objects.requireNonNull(impl, "impl");
+    public static void install(Opener impl) {
+        HOOK.install(impl);
     }
 
     public static boolean isInstalled() {
-        return opener != null;
+        return HOOK.isInstalled();
     }
 
     public static void open(ResourceLocation page) {
-        Opener installed = opener;
-        if (installed == null) {
-            throw new IllegalStateException("GuideOpenerHook not installed");
-        }
-        installed.open(page);
+        HOOK.require().open(page);
     }
 }

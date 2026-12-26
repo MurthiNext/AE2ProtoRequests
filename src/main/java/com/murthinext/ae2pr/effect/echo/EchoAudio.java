@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.effect.echo;
 
+import com.murthinext.ae2pr.api.util.ThreadLocalScope;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.registry.ModEffects;
 import net.minecraft.world.entity.Entity;
@@ -7,20 +8,20 @@ import net.minecraft.world.entity.LivingEntity;
 
 public final class EchoAudio {
     private static final float MAX_ECHO_STEP_VOLUME = 1.5F;
-    private static final ThreadLocal<Boolean> STEPPING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocalScope<Boolean> STEPPING = new ThreadLocalScope<>();
 
     private EchoAudio() {}
 
     public static void beginStep() {
-        STEPPING.set(Boolean.TRUE);
+        STEPPING.push(Boolean.TRUE);
     }
 
     public static void endStep() {
-        STEPPING.set(Boolean.FALSE);
+        STEPPING.pop();
     }
 
     public static float amplifyStep(Entity entity, float volume) {
-        if (!STEPPING.get() || !(entity instanceof LivingEntity living) || !living.hasEffect(ModEffects.ECHO.get())) {
+        if (!STEPPING.isActive() || !(entity instanceof LivingEntity living) || !living.hasEffect(ModEffects.ECHO.get())) {
             return volume;
         }
         float amplified =

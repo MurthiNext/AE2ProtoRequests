@@ -14,6 +14,8 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
+import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -63,12 +65,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         }
 
         static StationState byName(String name) {
-            for (StationState value : values()) {
-                if (value.name().equals(name)) {
-                    return value;
-                }
-            }
-            return UNFORMED;
+            return EnumUtils.byName(StationState.class, name, UNFORMED);
         }
     }
 
@@ -704,9 +701,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
             tag.putString(TAG_STATION_STATE, stationState.name());
         }
         if (!managedCells.isEmpty()) {
-            tag.putLongArray(
-                    TAG_MANAGED_CELLS,
-                    managedCells.stream().mapToLong(BlockPos::asLong).toArray());
+            NbtUtils.putBlockPosList(tag, TAG_MANAGED_CELLS, managedCells);
         }
         tag.putDouble(TAG_STORED_POWER, cachedStoredPower);
         tag.putDouble(TAG_MAX_POWER, cachedMaxPower);
@@ -728,16 +723,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        long[] packed = tag.getLongArray(TAG_MANAGED_CELLS);
-        if (packed.length == 0) {
-            managedCells = List.of();
-        } else {
-            List<BlockPos> loaded = new ArrayList<>(packed.length);
-            for (long pos : packed) {
-                loaded.add(BlockPos.of(pos));
-            }
-            managedCells = List.copyOf(loaded);
-        }
+        List<BlockPos> loaded = NbtUtils.getBlockPosList(tag, TAG_MANAGED_CELLS);
+        managedCells = loaded.isEmpty() ? List.of() : List.copyOf(loaded);
         StationState loadedState = tag.contains(TAG_STATION_STATE, Tag.TAG_STRING)
                 ? StationState.byName(tag.getString(TAG_STATION_STATE))
                 : StationState.UNFORMED;

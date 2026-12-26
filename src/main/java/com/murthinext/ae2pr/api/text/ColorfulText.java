@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.text;
 
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
@@ -113,22 +114,11 @@ public record ColorfulText(String text, Mode mode, int[] colors, float speed) im
     }
 
     public static int mix(int[] colors, float fraction) {
-        float scaled = Math.max(0.0F, Math.min(1.0F, fraction)) * (colors.length - 1);
-        int index = (int) scaled;
-        int from = colors[index];
-        int to = colors[Math.min(index + 1, colors.length - 1)];
-        return blend(from, to, scaled - index);
+        return ColorUtils.mix(colors, fraction);
     }
 
     public static int blend(int from, int to, float delta) {
-        float clamped = Math.max(0.0F, Math.min(1.0F, delta));
-        return interpolate(from >>> 16 & 0xFF, to >>> 16 & 0xFF, clamped) << 16
-                | interpolate(from >>> 8 & 0xFF, to >>> 8 & 0xFF, clamped) << 8
-                | interpolate(from & 0xFF, to & 0xFF, clamped);
-    }
-
-    private static int interpolate(int from, int to, float delta) {
-        return Math.round(from + (to - from) * delta);
+        return ColorUtils.blend(from, to, delta);
     }
 
     public int fallbackColor() {

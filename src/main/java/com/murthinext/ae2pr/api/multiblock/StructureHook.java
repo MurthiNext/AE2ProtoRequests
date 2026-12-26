@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.multiblock;
 
+import com.murthinext.ae2pr.api.util.HookSlot;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -24,48 +25,37 @@ public final class StructureHook {
             @Nullable Supplier<Block> networkAccessHatch,
             @Nullable PartAppearance partAppearance) {}
 
-    private static volatile Hooks hooks;
+    private static final HookSlot<Hooks> HOOK = new HookSlot<>(
+            "StructureHook", "StructureHook must be installed before any structure pattern is initialized");
 
     private StructureHook() {}
 
     // 只允许安装一次，避免结构谓词读取到被覆盖的仓室表
-    public static synchronized void install(
+    public static void install(
             Supplier<List<Block>> parts,
             @Nullable Supplier<Block> networkAccessHatch,
             @Nullable PartAppearance partAppearance) {
-        if (hooks != null) {
-            throw new IllegalStateException("StructureHook already installed");
-        }
-        hooks = new Hooks(Objects.requireNonNull(parts, "parts"), networkAccessHatch, partAppearance);
+        HOOK.install(new Hooks(Objects.requireNonNull(parts, "parts"), networkAccessHatch, partAppearance));
     }
 
     public static boolean isInstalled() {
-        return hooks != null;
+        return HOOK.isInstalled();
     }
 
     public static List<Block> parts() {
-        return require().parts().get();
+        return HOOK.require().parts().get();
     }
 
     @Nullable
     static Block networkAccessHatch() {
-        Supplier<Block> hatch = require().networkAccessHatch();
+        Supplier<Block> hatch = HOOK.require().networkAccessHatch();
         return hatch == null ? null : hatch.get();
     }
 
     static void applyPartAppearance(Level level, BlockPos pos, boolean formed, int style, boolean active) {
-        PartAppearance appearance = require().partAppearance();
+        PartAppearance appearance = HOOK.require().partAppearance();
         if (appearance != null) {
             appearance.apply(level, pos, formed, style, active);
         }
-    }
-
-    private static Hooks require() {
-        Hooks value = hooks;
-        if (value == null) {
-            throw new IllegalStateException(
-                    "StructureHook must be installed before any structure pattern is initialized");
-        }
-        return value;
     }
 }

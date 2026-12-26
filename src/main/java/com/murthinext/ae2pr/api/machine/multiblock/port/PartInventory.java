@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -689,8 +690,7 @@ public final class PartInventory {
     }
 
     private static long satAdd(long a, long b) {
-        long sum = a + b;
-        return sum < 0 ? Long.MAX_VALUE : sum;
+        return MathUtils.satAdd(a, b);
     }
 
     // 模拟写入产物，返回全部放得下时为 true；快照需 {@link #commit()} 才生效

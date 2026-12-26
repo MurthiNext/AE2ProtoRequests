@@ -28,6 +28,9 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
+import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.api.recipe.ChancedOutput;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
@@ -1061,8 +1064,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     // 速度倍率封顶 INT MAX，单次作业至少 1 tick
     protected int scaledDuration(int baseTicks) {
-        double speed = Math.min(getSpeedMultiplier(), Integer.MAX_VALUE);
-        return (int) Math.max(1L, Math.min((long) Math.ceil(baseTicks / speed), Integer.MAX_VALUE));
+        return MathUtils.scaledDuration(baseTicks, getSpeedMultiplier());
     }
 
     @Override
@@ -1382,9 +1384,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         super.saveAdditional(tag);
         tag.putBoolean(MIRROR_SIDE_ID, mirror.side());
         tag.putBoolean(MIRROR_FRONT_ID, mirror.front());
-        tag.putLongArray(
-                FORMED_CELLS_ID,
-                formedCells.stream().mapToLong(BlockPos::asLong).toArray());
+        NbtUtils.putBlockPosList(tag, FORMED_CELLS_ID, formedCells);
         writeModules(tag);
         upgrades.writeToNBT(tag, TAG_UPGRADES);
         if (baseUpgrade.getSlots() > 0 && !baseUpgrade.getStackInSlot(0).isEmpty()) {
@@ -1466,24 +1466,14 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (!tag.contains(ERROR_ID, Tag.TAG_STRING)) {
             return Error.NONE;
         }
-        String name = tag.getString(ERROR_ID);
-        for (Error value : Error.values()) {
-            if (value.name().equals(name)) {
-                return value;
-            }
-        }
-        return Error.NONE;
+        return EnumUtils.byName(Error.class, tag.getString(ERROR_ID), Error.NONE);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         mirror = Mirror.of(tag.getBoolean(MIRROR_SIDE_ID), tag.getBoolean(MIRROR_FRONT_ID));
-        long[] cells = tag.getLongArray(FORMED_CELLS_ID);
-        List<BlockPos> loadedCells = new ArrayList<>(cells.length);
-        for (long packed : cells) {
-            loadedCells.add(BlockPos.of(packed));
-        }
+        List<BlockPos> loadedCells = NbtUtils.getBlockPosList(tag, FORMED_CELLS_ID);
         formedCells = loadedCells.isEmpty() ? List.of() : List.copyOf(loadedCells);
         modules = readModules(tag);
         upgrades.readFromNBT(tag, TAG_UPGRADES);

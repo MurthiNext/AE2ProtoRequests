@@ -4,86 +4,70 @@ import appeng.api.stacks.AEItemKey;
 import appeng.core.definitions.AEItems;
 import com.murthinext.ae2pr.core.registry.ModEffects;
 import com.murthinext.ae2pr.core.registry.ModItems;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 enum CannonAmmo {
-    SINGULARITY(AEItems.SINGULARITY::asItem, 32, 0.0F, Kind.STANDARD, 0, 0),
-    HIGH_ENERGY_SINGULARITY(ModItems.HIGH_ENERGY_SINGULARITY, 128, 0.0F, Kind.STANDARD, 5, 10),
-    HYPER_ENERGY_SINGULARITY(ModItems.HYPER_ENERGY_SINGULARITY, 512, 0.0F, Kind.STANDARD, 15, 20),
-    STELLAR_ENERGY_SINGULARITY(ModItems.STELLAR_ENERGY_SINGULARITY, 2048, 0.0F, Kind.STANDARD, 30, 30),
-    UNCHARGED_SINGULARITY(ModItems.UNCHARGED_SINGULARITY, 0, 0.0F, Kind.ZERO_DAMAGE, 0, 0),
-    MAYBE_SINGULARITY(ModItems.MAYBE_SINGULARITY, 0, 20.0F, Kind.HEAL, 0, 0);
+    SINGULARITY(AEItems.SINGULARITY::asItem, true, AmmoBehavior.standard(32)),
+    HIGH_ENERGY_SINGULARITY(
+            ModItems.HIGH_ENERGY_SINGULARITY,
+            true,
+            AmmoBehavior.standard(128, AmmoHitEffect.mobEffect(ModEffects.IONIZATION, 5, 10))),
+    HYPER_ENERGY_SINGULARITY(
+            ModItems.HYPER_ENERGY_SINGULARITY,
+            true,
+            AmmoBehavior.standard(512, AmmoHitEffect.mobEffect(ModEffects.IONIZATION, 15, 20))),
+    STELLAR_ENERGY_SINGULARITY(
+            ModItems.STELLAR_ENERGY_SINGULARITY,
+            true,
+            AmmoBehavior.standard(2048, AmmoHitEffect.mobEffect(ModEffects.IONIZATION, 30, 30))),
+    UNCHARGED_SINGULARITY(ModItems.UNCHARGED_SINGULARITY, false, AmmoBehavior.zeroDamage()),
+    MAYBE_SINGULARITY(ModItems.MAYBE_SINGULARITY, false, AmmoBehavior.heal(20.0F));
 
-    private static final int TICKS_PER_SECOND = 20;
-
-    enum Kind {
-        STANDARD,
-        ZERO_DAMAGE,
-        HEAL
-    }
+    @Nullable
+    private static volatile Map<Item, CannonAmmo> itemIndex;
 
     private final Supplier<? extends Item> itemSupplier;
-    private final int baseDamage;
-    private final float healAmount;
-    private final Kind kind;
-    private final int ionizationAmplifier;
-    private final int ionizationDurationTicks;
+    private final boolean scalesWithSpeedCard;
+    private final AmmoBehavior behavior;
 
-    CannonAmmo(
-            Supplier<? extends Item> itemSupplier,
-            int baseDamage,
-            float healAmount,
-            Kind kind,
-            int ionizationLevel,
-            int ionizationDurationSeconds) {
+    CannonAmmo(Supplier<? extends Item> itemSupplier, boolean scalesWithSpeedCard, AmmoBehavior behavior) {
         this.itemSupplier = itemSupplier;
-        this.baseDamage = baseDamage;
-        this.healAmount = healAmount;
-        this.kind = kind;
-        this.ionizationAmplifier = ionizationLevel - 1;
-        this.ionizationDurationTicks = ionizationDurationSeconds * TICKS_PER_SECOND;
+        this.scalesWithSpeedCard = scalesWithSpeedCard;
+        this.behavior = behavior;
     }
 
-    int baseDamage() {
-        return baseDamage;
+    boolean scalesWithSpeedCard() {
+        return scalesWithSpeedCard;
     }
 
-    float healAmount() {
-        return healAmount;
-    }
-
-    Kind kind() {
-        return kind;
-    }
-
-    boolean isStandard() {
-        return kind == Kind.STANDARD;
-    }
-
-    void applyHitEffect(LivingEntity target) {
-        if (ionizationAmplifier >= 0 && ionizationDurationTicks > 0) {
-            target.addEffect(new MobEffectInstance(
-                    ModEffects.IONIZATION.get(),
-                    ionizationDurationTicks,
-                    ionizationAmplifier,
-                    false,
-                    true,
-                    true));
-        }
+    void fire(AmmoBehavior.ShotContext context) {
+        behavior.fire(context);
     }
 
     @Nullable
     static CannonAmmo resolve(AEItemKey key) {
-        Item item = key.getItem();
-        for (CannonAmmo ammo : values()) {
-            if (ammo.itemSupplier.get() == item) {
-                return ammo;
+        return getItemIndex().get(key.getItem());
+    }
+
+    private static Map<Item, CannonAmmo> getItemIndex() {
+        Map<Item, CannonAmmo> index = itemIndex;
+        if (index == null) {
+            synchronized (CannonAmmo.class) {
+                index = itemIndex;
+                if (index == null) {
+                    Map<Item, CannonAmmo> built = new IdentityHashMap<>(values().length);
+                    for (CannonAmmo ammo : values()) {
+                        built.put(ammo.itemSupplier.get(), ammo);
+                    }
+                    itemIndex = built;
+                    index = built;
+                }
             }
         }
-        return null;
+        return index;
     }
 }

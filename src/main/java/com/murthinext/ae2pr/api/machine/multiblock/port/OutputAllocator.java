@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.machine.multiblock.port;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -1103,15 +1104,11 @@ final class OutputAllocator {
     }
 
     private static long satAdd(long a, long b) {
-        long sum = a + b;
-        return sum < 0 ? Long.MAX_VALUE : sum;
+        return MathUtils.satAdd(a, b);
     }
 
     private static long satMul(long a, int b) {
-        if (a <= 0 || b <= 0) {
-            return 0;
-        }
-        return a > Long.MAX_VALUE / b ? Long.MAX_VALUE : a * b;
+        return MathUtils.satMul(a, b);
     }
 
     private record EmptySlot(int partIndex, int slotIndex, int capacity, boolean respectsMaxStackSize) {}
