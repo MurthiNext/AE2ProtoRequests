@@ -11,7 +11,7 @@ import appeng.api.orientation.BlockOrientation;
 import appeng.api.stacks.AEKey;
 import appeng.blockentity.grid.AENetworkBlockEntity;
 import appeng.me.helpers.MachineSource;
-import com.murthinext.ae2pr.api.EnergyAmount;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;

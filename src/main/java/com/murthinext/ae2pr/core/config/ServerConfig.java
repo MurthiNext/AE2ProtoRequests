@@ -2,7 +2,7 @@ package com.murthinext.ae2pr.core.config;
 
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.toml.TomlFormat;
-import com.murthinext.ae2pr.api.EnergyAmount;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
 import java.nio.charset.StandardCharsets;

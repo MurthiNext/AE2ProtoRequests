@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock.client;
 
-import com.murthinext.ae2pr.api.EnergyAmount;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;

@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
 import appeng.api.upgrades.Upgrades;
-import com.murthinext.ae2pr.api.EnergyAmount;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineStatsHook;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;

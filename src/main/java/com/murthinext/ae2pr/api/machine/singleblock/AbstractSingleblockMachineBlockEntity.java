@@ -9,7 +9,7 @@ import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.blockentity.grid.AENetworkPowerBlockEntity;
 import appeng.core.definitions.AEItems;
-import com.murthinext.ae2pr.api.EnergyAmount;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.side.SideMode;

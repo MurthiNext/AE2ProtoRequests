@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.api;
+package com.murthinext.ae2pr.api.util;
 
 public final class EnergyAmount {
 
