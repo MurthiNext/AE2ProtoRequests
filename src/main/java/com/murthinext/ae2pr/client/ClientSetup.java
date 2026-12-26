@@ -8,7 +8,6 @@ import com.murthinext.ae2pr.api.material.MaterialItem;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
-import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaTooltip;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
@@ -16,6 +15,7 @@ import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssem
 import com.murthinext.ae2pr.block.machine_part.FluidHatchScreen;
 import com.murthinext.ae2pr.block.machine_part.ItemBusScreen;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferScreen;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
@@ -29,6 +29,7 @@ import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterScree
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
+import com.murthinext.ae2pr.item.matter_armor.MatterArmorClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -190,9 +191,15 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        MatterArmorClient.registerLayerDefinitions(event);
+    }
+
+    @SubscribeEvent
     public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
         DenseMatterCannonClient.registerLayers(event);
         BetterMatterCannonClient.registerLayers(event);
+        MatterArmorClient.bakeModels(event);
     }
 
     @SubscribeEvent

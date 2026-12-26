@@ -2,25 +2,27 @@ package com.murthinext.ae2pr.core.registry;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
-import com.murthinext.ae2pr.item.CircuitTooltips;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterPartItem;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfacePartItem;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlanePartItem;
+import com.murthinext.ae2pr.item.CircuitTooltips;
+import com.murthinext.ae2pr.item.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.CrystalProcessorItem;
 import com.murthinext.ae2pr.item.CrystalineItem;
 import com.murthinext.ae2pr.item.angel_halo.AngelHaloItem;
-import com.murthinext.ae2pr.item.ComputationCellComponentItem;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
+import com.murthinext.ae2pr.item.matter_armor.MatterArmorItem;
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.item.upgrade.BaseUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
@@ -47,6 +49,18 @@ public final class ModItems {
 
     public static final RegistryObject<DenseMatterCannonItem> DENSE_MATTER_CANNON =
             ITEMS.register("dense_matter_cannon", () -> new DenseMatterCannonItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<MatterArmorItem> MATTER_HELMET =
+            ITEMS.register("matter_helmet", () -> new MatterArmorItem(ArmorItem.Type.HELMET, new Item.Properties()));
+
+    public static final RegistryObject<MatterArmorItem> MATTER_CHESTPLATE = ITEMS.register(
+            "matter_chestplate", () -> new MatterArmorItem(ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+
+    public static final RegistryObject<MatterArmorItem> MATTER_LEGGINGS = ITEMS.register(
+            "matter_leggings", () -> new MatterArmorItem(ArmorItem.Type.LEGGINGS, new Item.Properties()));
+
+    public static final RegistryObject<MatterArmorItem> MATTER_BOOTS =
+            ITEMS.register("matter_boots", () -> new MatterArmorItem(ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));

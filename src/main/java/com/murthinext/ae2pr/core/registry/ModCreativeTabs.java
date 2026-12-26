@@ -31,6 +31,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PROTO_TERMINAL.get());
                         output.accept(ModItems.ANGEL_HALO.get());
                         ModItems.DENSE_MATTER_CANNON.get().addToMainCreativeTab(output);
+                        output.accept(ModItems.MATTER_HELMET.get());
+                        output.accept(ModItems.MATTER_CHESTPLATE.get());
+                        output.accept(ModItems.MATTER_LEGGINGS.get());
+                        output.accept(ModItems.MATTER_BOOTS.get());
                         output.accept(ModItems.SUPER_STACK_CARD.get());
                         output.accept(ModItems.AEV_BASE_CARD.get());
                         output.accept(ModItems.AEV_SPEED_CARD.get());
