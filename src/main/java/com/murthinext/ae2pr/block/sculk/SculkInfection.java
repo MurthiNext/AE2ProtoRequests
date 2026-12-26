@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 public final class SculkInfection {
 
@@ -22,6 +23,10 @@ public final class SculkInfection {
     private static final Map<GlobalPos, Long> LAST_CONVERSION = new HashMap<>();
 
     private SculkInfection() {}
+
+    public static void onServerStopped(ServerStoppedEvent event) {
+        LAST_CONVERSION.clear();
+    }
 
     public static void tryInfectAdjacent(ServerLevel level, BlockPos sculkPos) {
         for (Direction direction : Direction.values()) {

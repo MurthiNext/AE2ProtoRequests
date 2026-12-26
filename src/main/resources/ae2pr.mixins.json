@@ -2,6 +2,7 @@
     "required": true,
     "minVersion": "0.8",
     "package": "com.murthinext.ae2pr.mixin",
+    "plugin": "com.murthinext.ae2pr.mixin.OptionalModMixinPlugin",
     "compatibilityLevel": "JAVA_17",
     "refmap": "ae2pr.refmap.json",
     "mixins": [

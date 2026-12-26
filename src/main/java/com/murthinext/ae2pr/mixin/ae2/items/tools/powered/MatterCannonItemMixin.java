@@ -5,6 +5,7 @@ import appeng.core.AppEng;
 import appeng.core.sync.BasePacket;
 import appeng.items.tools.powered.MatterCannonItem;
 import appeng.util.LookDirection;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -30,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <ul>
  *     <li>{@code use}（RETURN）：启用物质炮手感优化时，将 {@code SUCCESS} 结果转为 {@code consume} 以抑制原版挥手动作。</li>
- *     <li>{@code fireCannon}（HEAD / RETURN）：在服务端发射周期内通过 {@code ThreadLocal} 缓存物品级方块破坏允许状态，并维护 {@link BetterMatterCannon} 发射上下文。</li>
+ *     <li>{@code fireCannon}（WrapMethod）：在服务端发射周期内通过 {@code ThreadLocal} 缓存物品级方块破坏允许状态，并维护 {@link BetterMatterCannon} 发射上下文，异常时也在 {@code finally} 中清理。</li>
  *     <li>{@code standardAmmo}（WrapOperation on {@code AEConfig#isMatterCanonBlockDamageEnabled}）：结合元件工作台配置的物品级开关判定是否允许破坏方块。</li>
  *     <li>{@code shootPaintBalls} / {@code standardAmmo}（WrapOperation on {@code AppEng#sendToAllNearExcept}）：启用手感优化时拦截 AE2 原生发包，改为调用 {@link BetterMatterCannon#recordWave} 发送带发射者与手持侧信息的冲击波。</li>
  * </ul>
@@ -54,23 +55,24 @@ public abstract class MatterCannonItemMixin {
         }
     }
 
-    @Inject(method = "fireCannon", at = @At("HEAD"), remap = false)
-    private void ae2pr$beginShot(
-            Level level, ItemStack stack, Player player, LookDirection dir, CallbackInfoReturnable<Boolean> cir) {
-        if (!level.isClientSide()) {
-            ae2pr$BLOCK_DAMAGE_ALLOWED.set(MatterCannonConfig.canDamageBlocks(stack));
-            if (ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
-                BetterMatterCannon.beginShot(player, stack);
-            }
+    @WrapMethod(method = "fireCannon", remap = false)
+    private boolean ae2pr$wrapShot(
+            Level level, ItemStack stack, Player player, LookDirection dir, Operation<Boolean> original) {
+        if (level.isClientSide()) {
+            return original.call(level, stack, player, dir);
         }
-    }
-
-    @Inject(method = "fireCannon", at = @At("RETURN"), remap = false)
-    private void ae2pr$finishShot(
-            Level level, ItemStack stack, Player player, LookDirection dir, CallbackInfoReturnable<Boolean> cir) {
-        if (!level.isClientSide()) {
+        ae2pr$BLOCK_DAMAGE_ALLOWED.set(MatterCannonConfig.canDamageBlocks(stack));
+        boolean betterCannon = ServerConfig.ENABLE_BETTER_MATTER_CANNON.get();
+        if (betterCannon) {
+            BetterMatterCannon.beginShot(player, stack);
+        }
+        try {
+            return original.call(level, stack, player, dir);
+        } finally {
             ae2pr$BLOCK_DAMAGE_ALLOWED.remove();
-            BetterMatterCannon.finishShot();
+            if (betterCannon) {
+                BetterMatterCannon.finishShot();
+            }
         }
     }
 

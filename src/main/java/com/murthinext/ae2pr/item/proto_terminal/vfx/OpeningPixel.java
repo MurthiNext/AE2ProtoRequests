@@ -102,7 +102,7 @@ public final class OpeningPixel {
         firstRow = Math.max(0, Mth.floor(centerY - halfHeight - reach - originY));
         lastRow = Math.min(rows.length - 1, Mth.ceil(centerY + halfHeight + reach - originY));
         for (int row = firstRow; row <= lastRow; row++) {
-            float py = originY + row + 0.5F + (((float) row / CELL * CELL + CELL / 2.0F) - row - 0.5F) * pixelate;
+            float py = originY + row + 0.5F + (((row / CELL) * CELL + CELL / 2.0F) - row - 0.5F) * pixelate;
             float dy = Math.abs(py - centerY) - halfHeight;
             float middle = centerX - (py - centerY) * Panel.EDGE_SLOPE - originX;
             int left = Math.max(0, Mth.floor(middle - halfSpan - reach));
@@ -116,7 +116,7 @@ public final class OpeningPixel {
                     column = coreRight - 1;
                     continue;
                 }
-                float px = column + 0.5F + (((float) column / CELL * CELL + CELL / 2.0F) - column - 0.5F) * pixelate;
+                float px = column + 0.5F + (((column / CELL) * CELL + CELL / 2.0F) - column - 0.5F) * pixelate;
                 float distance = Math.max(Math.abs(px - middle) - halfSpan, dy);
                 float displacement = (noise[row / CELL][column / CELL] + ripple) * roughness;
                 if (distance <= displacement) {

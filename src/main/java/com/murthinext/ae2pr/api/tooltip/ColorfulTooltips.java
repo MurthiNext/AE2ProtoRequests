@@ -2,9 +2,10 @@ package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent.Segment;
-import com.murthinext.ae2pr.core.config.ClientConfig;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
@@ -20,7 +21,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class ColorfulTooltips {
 
+    private static volatile BooleanSupplier colorfulEnabled = () -> true;
+
     private ColorfulTooltips() {}
+
+    public static void setEnabledSupplier(BooleanSupplier supplier) {
+        colorfulEnabled = Objects.requireNonNull(supplier, "supplier");
+    }
 
     public static void replaceTitle(
             List<Either<FormattedText, TooltipComponent>> elements,
@@ -88,7 +95,7 @@ public final class ColorfulTooltips {
             List<Segment> segments = ColorfulComponent.collect(text);
             List<List<Segment>> lines =
                     font == null ? ColorfulComponent.split(segments) : wrap(segments, font, maxWidth);
-            boolean colorful = ClientConfig.ENABLE_COLORFUL_TOOLTIP.get();
+            boolean colorful = colorfulEnabled.getAsBoolean();
             for (List<Segment> line : lines) {
                 if (colorful && ColorfulComponent.hasEffect(line)) {
                     result.add(Either.right(new ColorfulComponent(line)));

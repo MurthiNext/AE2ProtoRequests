@@ -124,10 +124,14 @@ public abstract class RequesterTerminalMenuMixin implements IOurRequesterTermina
         return overview;
     }
 
-    // 取方块打包坐标的绝对值位：ME Requester 自身的 id 从 Long.MIN_VALUE 递增，均为负数，不会冲突
+    // 混入维度哈希并取非负位：ME Requester 自身 id 从 Long.MIN_VALUE 递增为负数，避免跨维度同坐标冲突
     @Unique
     private static long ae2pr$idFor(RedstoneRequesterBlockEntity be) {
-        return be.getBlockPos().asLong() & Long.MAX_VALUE;
+        long posBits = be.getBlockPos().asLong();
+        long dimBits = be.getLevel() != null
+                ? Integer.toUnsignedLong(be.getLevel().dimension().location().hashCode()) << 32
+                : 0L;
+        return (posBits ^ dimBits) & Long.MAX_VALUE;
     }
 
     @Unique

@@ -56,7 +56,7 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
     private final IUpgradeInventory upgrades;
 
     private final Map<Direction, LazyOptional<IItemHandler>> sidedHandlers = new EnumMap<>(Direction.class);
-    private final LazyOptional<IItemHandler> unsidedHandler;
+    private LazyOptional<IItemHandler> unsidedHandler;
 
     private final SideConfig sideConfig = new SideConfig();
 
@@ -438,6 +438,15 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
         super.invalidateCaps();
         unsidedHandler.invalidate();
         sidedHandlers.values().forEach(LazyOptional::invalidate);
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        unsidedHandler = LazyOptional.of(() -> new SidedItemHandler(null));
+        for (Direction direction : Direction.values()) {
+            sidedHandlers.put(direction, LazyOptional.of(() -> new SidedItemHandler(direction)));
+        }
     }
 
     private final class MachineContainer implements Container {

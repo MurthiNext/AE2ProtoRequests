@@ -7,6 +7,8 @@ import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.material.MaterialItem;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltip;
+import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.api.tooltip.FormulaTooltip;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
@@ -61,6 +63,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerScreens(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            ColorfulTooltips.setEnabledSupplier(ClientConfig.ENABLE_COLORFUL_TOOLTIP::get);
             InitScreens.register(
                     ModMenus.MULTI_LEVEL_EMITTER.get(),
                     MultiLevelEmitterScreen::new,

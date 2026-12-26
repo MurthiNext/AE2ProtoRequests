@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.block.feature.molecular_assembly_core;
 
+import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.def.DisassemblableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -34,7 +35,8 @@ public class MolecularAssemblyCoreBlock extends DisassemblableBlock implements E
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide
-                ? (tickLevel, pos, tickState, blockEntity) -> MolecularAssemblyCoreParticles.tick(tickLevel, pos)
+                ? (tickLevel, pos, tickState, blockEntity) ->
+                        ClientHooks.run(() -> () -> MolecularAssemblyCoreParticles.tick(tickLevel, pos))
                 : null;
     }
 }

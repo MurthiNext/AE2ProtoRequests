@@ -70,56 +70,64 @@ public final class ModNetwork {
                 RepeatOrderStatusPacket.class,
                 RepeatOrderStatusPacket::encode,
                 RepeatOrderStatusPacket::decode,
-                RepeatOrderStatusPacket::handle);
+                RepeatOrderStatusPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 RepeatOrderFailedPacket.class,
                 RepeatOrderFailedPacket::encode,
                 RepeatOrderFailedPacket::decode,
-                RepeatOrderFailedPacket::handle);
+                RepeatOrderFailedPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 RepeatOrderRoundPacket.class,
                 RepeatOrderRoundPacket::encode,
                 RepeatOrderRoundPacket::decode,
-                RepeatOrderRoundPacket::handle);
+                RepeatOrderRoundPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 RepeatOrderFinishedPacket.class,
                 RepeatOrderFinishedPacket::encode,
                 RepeatOrderFinishedPacket::decode,
-                RepeatOrderFinishedPacket::handle);
+                RepeatOrderFinishedPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 MachinePartFluidPacket.class,
                 MachinePartFluidPacket::encode,
                 MachinePartFluidPacket::decode,
-                MachinePartFluidPacket::handle);
+                MachinePartFluidPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 MachinePartStackPacket.class,
                 MachinePartStackPacket::encode,
                 MachinePartStackPacket::decode,
-                MachinePartStackPacket::handle);
+                MachinePartStackPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 BusSlotClickPacket.class,
                 BusSlotClickPacket::encode,
                 BusSlotClickPacket::decode,
-                BusSlotClickPacket::handle);
+                BusSlotClickPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         CHANNEL.registerMessage(
                 nextMessageId++,
                 HatchTankClickPacket.class,
                 HatchTankClickPacket::encode,
                 HatchTankClickPacket::decode,
-                HatchTankClickPacket::handle);
+                HatchTankClickPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         NamingFactory.registerPacket(CHANNEL, nextMessageId++);
         AppliedEnergyBatteryStation.registerPacket(CHANNEL, nextMessageId++);

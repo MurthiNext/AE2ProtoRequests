@@ -7,7 +7,6 @@ import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
 import com.murthinext.ae2pr.core.config.ClientConfig;
-import com.murthinext.ae2pr.integration.guideme.GuidebookSceneBridge;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderFailures;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
@@ -28,6 +27,7 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -88,6 +88,8 @@ public final class ClientEvents {
         DenseMatterCannonClient.reset();
         BetterMatterCannonClient.reset();
         SceneMeshController.invalidateAll();
-        GuidebookSceneBridge.clear();
+        if (ModList.get().isLoaded("guideme")) {
+            com.murthinext.ae2pr.integration.guideme.GuideOpener.clearScenes();
+        }
     }
 }

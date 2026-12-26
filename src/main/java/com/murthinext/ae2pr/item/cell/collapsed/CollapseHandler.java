@@ -216,23 +216,27 @@ public final class CollapseHandler {
 
     @Nullable
     private static ItemStack buildCell(List<GenericStack> stacks) {
-        var merged = mergeItems(stacks);
-        long total = 0;
-        for (var stack : merged) {
-            total += stack.amount();
-        }
-        return total >= ServerConfig.COLLAPSE_THRESHOLD.get() ? CollapsedCellItem.create(merged) : null;
-    }
-
-    private static List<GenericStack> mergeItems(List<GenericStack> stacks) {
-        Map<AEKey, Long> merged = new LinkedHashMap<>();
-        for (var stack : stacks) {
-            if (stack != null && stack.what() instanceof AEItemKey) {
-                merged.merge(stack.what(), stack.amount(), Long::sum);
+        Map<AEKey, BigInteger> merged = new LinkedHashMap<>();
+        BigInteger total = BigInteger.ZERO;
+        for (GenericStack stack : stacks) {
+            if (stack != null && stack.what() instanceof AEItemKey && stack.amount() > 0) {
+                BigInteger amount = BigInteger.valueOf(stack.amount());
+                merged.merge(stack.what(), amount, BigInteger::add);
+                total = total.add(amount);
             }
         }
-        var result = new ArrayList<GenericStack>(merged.size());
-        merged.forEach((key, amount) -> result.add(new GenericStack(key, amount)));
-        return result;
+        if (total.compareTo(BigInteger.valueOf(ServerConfig.COLLAPSE_THRESHOLD.get())) < 0) {
+            return null;
+        }
+        List<GenericStack> contents = new ArrayList<>(merged.size());
+        for (Map.Entry<AEKey, BigInteger> entry : merged.entrySet()) {
+            BigInteger remaining = entry.getValue();
+            while (remaining.signum() > 0) {
+                BigInteger chunk = remaining.min(MAX_CELL_AMOUNT);
+                contents.add(new GenericStack(entry.getKey(), chunk.longValueExact()));
+                remaining = remaining.subtract(chunk);
+            }
+        }
+        return CollapsedCellItem.create(contents);
     }
 }

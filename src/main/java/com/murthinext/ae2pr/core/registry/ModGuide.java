@@ -2,10 +2,6 @@ package com.murthinext.ae2pr.core.registry;
 
 import appeng.core.AppEng;
 import com.murthinext.ae2pr.api.Ids;
-import guideme.GuidesCommon;
-import guideme.PageAnchor;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ModGuide {
@@ -34,15 +30,4 @@ public final class ModGuide {
     public static final ResourceLocation CHAMBERS_PAGE = Ids.of("multiblocks/chambers.md");
 
     private ModGuide() {}
-
-    public static void open(PageAnchor anchor) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null) {
-            GuidesCommon.openGuide(player, GUIDE_ID, anchor);
-        }
-    }
-
-    public static void openAt(ResourceLocation pageId) {
-        open(PageAnchor.page(pageId));
-    }
 }

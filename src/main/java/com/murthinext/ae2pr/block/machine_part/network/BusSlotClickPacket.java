@@ -47,7 +47,8 @@ public class BusSlotClickPacket {
             ServerPlayer player = context.getSender();
             if (player != null
                     && player.containerMenu instanceof ItemBusMenu menu
-                    && menu.getBlockPos().equals(packet.pos)) {
+                    && menu.getBlockPos().equals(packet.pos)
+                    && menu.stillValid(player)) {
                 if (packet.creativeClone) {
                     menu.handleCreativeClone(packet.slot, player);
                 } else {

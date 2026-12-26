@@ -53,7 +53,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
             setChanged();
         }
     };
-    private final LazyOptional<IItemHandler> dustCapability = LazyOptional.of(() -> dustSlot);
+    private LazyOptional<IItemHandler> dustCapability = LazyOptional.of(() -> dustSlot);
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
@@ -185,6 +185,12 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         dustCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        dustCapability = LazyOptional.of(() -> dustSlot);
     }
 
     @Override

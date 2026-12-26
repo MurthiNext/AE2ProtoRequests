@@ -86,7 +86,7 @@ public class RedstoneRequesterScreen extends AbstractRedstoneRequesterScreen<Red
     // 复用 AE2 界面自带的帮助按钮，改为打开本模组指南
     @Override
     protected void openHelp() {
-        ModGuide.openAt(ModGuide.INDEX_PAGE);
+        com.murthinext.ae2pr.api.machine.client.GuideOpenerHook.open(ModGuide.INDEX_PAGE);
     }
 
     // 返回非空即可让 AE2 的帮助按钮显示（实际点击由 {@link #openHelp()} 处理）

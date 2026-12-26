@@ -236,7 +236,7 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
         for (int slot = 0; slot < handler.getSlots(); slot++) {
             ItemStack stack = handler.getStackInSlot(slot);
             while (!stack.isEmpty()) {
-                Block.popResource(level, pos, stack.split(Math.min(stack.getCount(), 64)));
+                Block.popResource(level, pos, stack.split(Math.min(stack.getCount(), stack.getMaxStackSize())));
             }
         }
     }

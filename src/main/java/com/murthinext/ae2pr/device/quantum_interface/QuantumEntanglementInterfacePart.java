@@ -61,4 +61,11 @@ public class QuantumEntanglementInterfacePart extends AEBasePart {
         }
         return LazyOptional.empty();
     }
+
+    @Override
+    public void removeFromWorld() {
+        super.removeFromWorld();
+        storageCapability.invalidate();
+        genericCapability.invalidate();
+    }
 }

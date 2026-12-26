@@ -10,7 +10,6 @@ import java.util.function.Predicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -49,11 +48,30 @@ final class TagExpression implements Predicate<AEKey> {
         boolean test(AEKey key);
     }
 
-    private record TagNode(TagKey<Item> tag) implements Node {
+    private static final class TagNode implements Node {
+        private final ResourceLocation id;
+        private final Map<AEKeyType, TagKey<?>> tagCache = new ConcurrentHashMap<>();
+
+        private TagNode(ResourceLocation id) {
+            this.id = id;
+        }
 
         @Override
         public boolean test(AEKey key) {
-            return key.isTagged(tag);
+            AEKeyType type = key.getType();
+            TagKey<?> tag = tagCache.computeIfAbsent(type, keyType -> findTag(keyType, id));
+            return tag != null && key.isTagged(tag);
+        }
+
+        @Nullable
+        private static TagKey<?> findTag(AEKeyType type, ResourceLocation id) {
+            if (type == AEKeyType.items()) {
+                return TagKey.create(Registries.ITEM, id);
+            }
+            return type.getTagNames()
+                    .filter(tag -> tag.location().equals(id))
+                    .findFirst()
+                    .orElse(null);
         }
     }
 
@@ -214,7 +232,7 @@ final class TagExpression implements Predicate<AEKey> {
             if (id == null) {
                 throw new ParseException();
             }
-            return new TagNode(TagKey.create(Registries.ITEM, id));
+            return new TagNode(id);
         }
 
         private boolean atEnd() {

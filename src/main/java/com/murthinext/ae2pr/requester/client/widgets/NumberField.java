@@ -45,7 +45,7 @@ public class NumberField extends EditBox implements ITooltip {
     private static final int DISABLED_BODY_COLOR = 0xFF_878FA5;
     private static final int TOP_LINE_COLOR = 0xFF_696D88;
     private static final int SUFFIX_COLOR = 0xFF_4D4D67;
-    private static final int ERROR_COLOR = 0xFF_0000;
+    private static final int ERROR_COLOR = 0xFFFF_0000;
 
     private static final int MIN_VALUE = 0;
 

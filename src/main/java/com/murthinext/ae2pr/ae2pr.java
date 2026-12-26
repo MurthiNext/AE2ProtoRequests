@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
+import com.murthinext.ae2pr.block.sculk.SculkInfection;
 import com.murthinext.ae2pr.core.ModExplosions;
 import com.murthinext.ae2pr.core.WrenchInteractions;
 import com.murthinext.ae2pr.core.config.ClientConfig;
@@ -110,6 +111,7 @@ public class ae2pr {
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerStopped);
+        MinecraftForge.EVENT_BUS.addListener(SculkInfection::onServerStopped);
         DenseMatterCannonItem.registerEvents(MinecraftForge.EVENT_BUS);
     }
 

@@ -73,7 +73,10 @@ public class CrystalAssemblyLinePatternTransferHandler
             if (fluid.catalyst()) {
                 continue;
             }
-            inputs.add(List.of(GenericStack.fromFluidStack(fluid.stack())));
+            GenericStack fluidStack = GenericStack.fromFluidStack(fluid.stack());
+            if (fluidStack != null) {
+                inputs.add(List.of(fluidStack));
+            }
         }
         return inputs;
     }

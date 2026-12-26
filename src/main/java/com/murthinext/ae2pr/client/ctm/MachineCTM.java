@@ -14,7 +14,6 @@ import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
-import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreview;
 import com.murthinext.ae2pr.machine.applied_energy_battery_station.BatteryStationCTM;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
 import java.util.List;
@@ -147,8 +146,7 @@ public final class MachineCTM implements CTMBinding {
         if (batteryStation != null) {
             return batteryStation;
         }
-        boolean preview = level instanceof MultiblockPreview
-                || (level instanceof SceneBlockAccess access && access.isPreviewWorld());
+        boolean preview = level instanceof SceneBlockAccess access && access.isPreviewWorld();
         if (!preview
                 && level.getBlockState(pos).getBlock() instanceof AECellBlock
                 && level.getBlockEntity(pos) instanceof AECellBlockEntity cell

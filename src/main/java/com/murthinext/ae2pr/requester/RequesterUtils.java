@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -16,11 +17,12 @@ public final class RequesterUtils {
     private RequesterUtils() {}
 
     public static String f(String input, Object... args) {
-        for (var arg : args) {
-            input = PLACEHOLDER.matcher(input).replaceFirst(arg.toString());
+        for (Object arg : args) {
+            String replacement = Matcher.quoteReplacement(String.valueOf(arg));
+            input = PLACEHOLDER.matcher(input).replaceFirst(replacement);
         }
-        for (var i = 0; i < args.length; i++) {
-            input = input.replace("{" + i + "}", args[i].toString());
+        for (int i = 0; i < args.length; i++) {
+            input = input.replace("{" + i + "}", String.valueOf(args[i]));
         }
         return input;
     }
