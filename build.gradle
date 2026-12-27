@@ -46,7 +46,6 @@ configurations {
 
 def nextUi = "com.murthinext:nextui-forge-${minecraft_version}:${nextui_version}".toString()
 def nextUiRange = "[${nextui_version},${nextui_version_limit})".toString()
-def nextUiMavenUrl = providers.gradleProperty('nextui_maven_url').orNull
 
 jarJar.enable()
 
@@ -94,15 +93,8 @@ mixin {
 }
 
 repositories {
-    if (nextUiMavenUrl) {
-        maven {
-            url = uri(nextUiMavenUrl)
-            content {
-                includeModule 'com.murthinext', "nextui-forge-${minecraft_version}"
-            }
-        }
-    }
-    mavenLocal {
+    flatDir {
+        dirs 'libs'
         content {
             includeModule 'com.murthinext', "nextui-forge-${minecraft_version}"
         }

@@ -4,17 +4,18 @@ Working still...
 
 ## Build
 
-Before first build, run `.\gradlew.bat publishToMavenLocal` in the repo `NextUI`.
+Just run `.\gradlew assemble` or `.\gradlew build`.
 
-Then run `.\gradlew.bat assemble` in this repo.
+NextUI is [here](https://github.com/MurthiNext/NextUI), it's in `libs/` by default.
 
 ## LICENSES
 - Original: [MIT License](LICENSE).
   - Except for the content covered below.
 - Ink Runtime：[MIT License](licenses/ink)
 - blade-ink-java: [MIT License](licenses/blade-ink-java)
-- Requester package: [LGPL-3.0](licenses/me-requester)
-  - Covers every file in `src/main/java/com/murthinext/ae2pr/requester/` and all subpackages, including original additions, compatibility code, and registration code.
+- ME Requester: [LGPL-3.0](licenses/me-requester)
+  - Covers every file in `src/main/java/com/murthinext/ae2pr/requester/`, including original additions, compatibility code, and registration code.
+  - It has been registered by `ae2pr` itself.
 - GregTech Modern: [LGPL-3.0](licenses/gregtech-modern)
   - Includes the design of multiblocks, some textures and sounds.
 - Applied Energistics 2
