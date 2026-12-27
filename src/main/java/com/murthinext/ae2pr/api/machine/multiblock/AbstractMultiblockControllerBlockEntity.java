@@ -8,6 +8,7 @@ import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
 import com.murthinext.ae2pr.api.Log;
+import com.murthinext.ae2pr.api.machine.DataStat;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
@@ -36,6 +37,7 @@ import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeHost;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
+import com.murthinext.ae2pr.api.upgrade.UpgradeKind;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.util.EnumUtils;
@@ -140,7 +142,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     private static final int CHECK_INTERVAL = 20;
     private static final int RETRY_INTERVAL = 20;
-    private static final int UPGRADE_SLOTS = 4;
 
     private static final String JOB_RECIPE_ID = "jobRecipe";
     private static final String JOB_TICKS_ID = "jobTicks";
@@ -166,9 +167,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private final AbstractStructureFacade structureFacade;
     private final IUpgradeInventory upgrades;
     private final ItemStackHandler baseUpgrade;
-    // 核心方块的运行指示灯谓词，未配置表示不需要
-    @Nullable
-    private final CoreLight coreLight;
 
     protected final List<MachinePart.ItemPart> inputBuses = new ArrayList<>();
     protected final List<MachinePart.ItemPart> outputBuses = new ArrayList<>();
@@ -225,9 +223,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         this.structureFacade = definition.structure();
         this.structure = new StructureValidator(structureFacade.pattern());
         this.upgrades = UpgradeInventories.forMachine(
-                definition.item(), Math.max(0, definition.speedUpgrades()), this::onUpgradesChanged);
-        this.baseUpgrade = createBaseUpgradeInventory(definition.speedUpgrades() > 0 ? 1 : 0);
-        this.coreLight = definition.coreLight();
+                definition.item(),
+                definition.hasUpgradesTab() ? MultiblockMachineDefinition.UPGRADE_SLOTS : 0,
+                this::onUpgradesChanged);
+        this.baseUpgrade = createBaseUpgradeInventory(
+                definition.hasUpgradesTab() ? MultiblockMachineDefinition.BASE_UPGRADE_SLOTS : 0);
         this.channelRequest = createChannelRequest();
     }
 
@@ -280,6 +280,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected final BaseUpgradeDefinition getBaseUpgradeDefinition() {
+        if (definition.isUpgradeDisabled(UpgradeKind.BASE)) {
+            return BaseUpgradeDefinition.DEFAULT;
+        }
         ItemStack stack = getBaseUpgradeStack();
         return stack.getItem() instanceof BaseUpgradeCard card ? card.baseDefinition() : BaseUpgradeDefinition.DEFAULT;
     }
@@ -296,22 +299,37 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return getBaseUpgradeDefinition().energyBase();
     }
 
+    private MultiblockBonus.Context bonusContext() {
+        return new MultiblockBonus.Context(
+                repeatSlices, structureFacade.pattern().minRepeatSlices(), modules);
+    }
+
+    private double applyBonuses(DataStat stat, double base, @Nullable List<MachineStat.Source> sources) {
+        double current = stat.clamp(base);
+        List<MultiblockBonus> bonuses = definition.bonuses();
+        if (bonuses.isEmpty()) {
+            return current;
+        }
+        MultiblockBonus.Context context = bonusContext();
+        for (MultiblockBonus bonus : bonuses) {
+            if (bonus.stat() != stat) {
+                continue;
+            }
+            double next = bonus.apply(current, context);
+            if (next != current) {
+                if (sources != null) {
+                    sources.add(new MachineStat.Source(bonus.label(context), current, next));
+                }
+                current = next;
+            }
+        }
+        return current;
+    }
+
     public int maxParallel() {
-        return (int) UpgradeModifierHook.apply(upgrades, FormulaUpgradeType.PARALLEL, baseParallel());
-    }
-
-    private double baseParallel() {
-        long total = (long) cardParallelBase() + parallelBonus();
-        return Math.max(1, Math.min(total, Integer.MAX_VALUE));
-    }
-
-    protected long parallelBonus() {
-        return repeatSliceParallelBonus();
-    }
-
-    protected final long repeatSliceParallelBonus() {
-        return (long) Math.max(0, repeatSlices - structureFacade.pattern().minRepeatSlices())
-                * definition.parallelPerRepeatSlice();
+        double base = applyBonuses(DataStat.PARALLEL, cardParallelBase(), null);
+        return (int)
+                UpgradeModifierHook.apply(upgrades, FormulaUpgradeType.PARALLEL, base, definition.disabledUpgrades());
     }
 
     @Nullable
@@ -656,7 +674,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     public double getEnergyMultiplier() {
-        return UpgradeModifierHook.apply(upgrades, FormulaUpgradeType.ENERGY, cardEnergyBase(), 0, null);
+        double base = applyBonuses(DataStat.ENERGY, cardEnergyBase(), null);
+        return UpgradeModifierHook.apply(
+                upgrades, FormulaUpgradeType.ENERGY, base, 0.0D, definition.disabledUpgrades(), null);
     }
 
     private void finishJob() {
@@ -989,77 +1009,42 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     // 加速卡与电力
 
     public double getSpeedMultiplier() {
-        double base = baseSpeedMultiplier();
+        double base = applyBonuses(DataStat.SPEED, cardSpeedBase(), null);
         return UpgradeModifierHook.apply(
-                upgrades, FormulaUpgradeType.SPEED, base, base * MachineTuningHook.speedPerCard(), null);
-    }
-
-    protected double baseSpeedMultiplier() {
-        return Math.min(Integer.MAX_VALUE, Math.max(1.0, cardSpeedBase() + speedBonus()));
-    }
-
-    protected double speedBonus() {
-        return 0.0;
-    }
-
-    protected boolean usesRecipeEnergy() {
-        return true;
-    }
-
-    protected MachineStats.EnergyMode energyStatMode() {
-        return usesRecipeEnergy() ? MachineStats.EnergyMode.FIXED : MachineStats.EnergyMode.PASSIVE;
-    }
-
-    protected void collectBaseStatSources(FormulaUpgradeType type, List<MachineStat.Source> sources) {
-        if (type == FormulaUpgradeType.PARALLEL && parallelBonus() != 0) {
-            sources.add(new MachineStat.Source(
-                    Component.translatable("gui.ae2pr.multiblock.data.structure"), cardParallelBase(), baseParallel()));
-        }
+                upgrades,
+                FormulaUpgradeType.SPEED,
+                base,
+                base * MachineTuningHook.speedPerCard(),
+                definition.disabledUpgrades(),
+                null);
     }
 
     private Component baseSourceName() {
         ItemStack baseStack = getBaseUpgradeStack();
-        return baseStack.isEmpty()
+        return baseStack.isEmpty() || definition.isUpgradeDisabled(UpgradeKind.BASE)
                 ? Component.translatable("gui.ae2pr.multiblock.data.base_default")
                 : Component.translatable("gui.ae2pr.multiblock.data.base_card", baseStack.getHoverName());
     }
 
     public MachineStats getMachineStats() {
         Component baseName = baseSourceName();
-        double speedCardBase = cardSpeedBase();
-        double speedBase = baseSpeedMultiplier();
-        List<MachineStat.Source> speedSources = new ArrayList<>();
-        speedSources.add(new MachineStat.Source(baseName, speedCardBase, speedCardBase));
-        collectBaseStatSources(FormulaUpgradeType.SPEED, speedSources);
-        double speed = UpgradeModifierHook.apply(
-                upgrades,
-                FormulaUpgradeType.SPEED,
-                speedBase,
-                speedBase * MachineTuningHook.speedPerCard(),
-                statRecorder(speedSources));
-
-        int parallelCardBase = cardParallelBase();
-        List<MachineStat.Source> parallelSources = new ArrayList<>();
-        parallelSources.add(new MachineStat.Source(baseName, parallelCardBase, parallelCardBase));
-        collectBaseStatSources(FormulaUpgradeType.PARALLEL, parallelSources);
-        double parallel = UpgradeModifierHook.apply(
-                upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, statRecorder(parallelSources));
-
-        MachineStats.EnergyMode energyMode = energyStatMode();
-        double energyBase = cardEnergyBase();
-        List<MachineStat.Source> energySources = new ArrayList<>();
-        energySources.add(new MachineStat.Source(baseName, energyBase, energyBase));
-        double energy =
-                (energyMode == MachineStats.EnergyMode.PASSIVE || energyMode == MachineStats.EnergyMode.CONSERVED)
-                        ? energyBase
-                        : UpgradeModifierHook.apply(
-                                upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, statRecorder(energySources));
         return new MachineStats(
-                new MachineStat(speed, speedSources),
-                new MachineStat(energy, energySources),
-                new MachineStat(parallel, parallelSources),
-                1.0,
-                energyMode);
+                computeMachineStat(DataStat.SPEED, cardSpeedBase(), baseName),
+                computeMachineStat(DataStat.ENERGY, cardEnergyBase(), baseName),
+                computeMachineStat(DataStat.PARALLEL, cardParallelBase(), baseName));
+    }
+
+    private MachineStat computeMachineStat(DataStat stat, double cardBase, Component baseName) {
+        if (definition.isDataDisabled(stat)) {
+            return new MachineStat(1.0, List.of());
+        }
+        List<MachineStat.Source> sources = new ArrayList<>();
+        sources.add(new MachineStat.Source(baseName, cardBase, cardBase));
+        double base = applyBonuses(stat, cardBase, sources);
+        double speedPerCard = stat == DataStat.SPEED ? base * MachineTuningHook.speedPerCard() : 0.0D;
+        double value = UpgradeModifierHook.apply(
+                upgrades, stat.formulaType(), base, speedPerCard, definition.disabledUpgrades(), statRecorder(sources));
+        return new MachineStat(value, sources);
     }
 
     private static UpgradeModifierHook.StatRecorder statRecorder(List<MachineStat.Source> sources) {
@@ -1252,12 +1237,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return getBlockState().getValue(MultiblockControllerBlock.FACING);
     }
 
-    // 核心方块位置，没有核心的机器返回 null
-    @Nullable
-    public BlockPos getCorePos() {
-        return null;
-    }
-
     protected void applyControllerState() {
         applyControllerState(isFormed());
     }
@@ -1277,29 +1256,20 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         boolean showRunning = shouldShowRunning(formed);
         boolean showPaused = shouldShowPaused(formed);
         BlockState state = getBlockState();
+        boolean wasRunning = state.getValue(MultiblockControllerBlock.RUNNING);
         BlockState updated = state.setValue(MultiblockControllerBlock.FORMED, formed)
                 .setValue(MultiblockControllerBlock.RUNNING, showRunning)
                 .setValue(MultiblockControllerBlock.PAUSED, showPaused);
         if (updated != state) {
             level.setBlock(worldPosition, updated, Block.UPDATE_ALL);
         }
-        updateCoreLight(showRunning);
+        if (formed && showRunning != wasRunning && !formedCells.isEmpty()) {
+            structureFacade.reapply(level, formedCells, showRunning);
+        }
         onControllerStateChanged(formed, showRunning);
     }
 
     protected void onControllerStateChanged(boolean formed, boolean running) {}
-
-    // 核心方块的运行指示灯：由机器定义注入，未配置时不处理
-    protected void updateCoreLight(boolean lit) {
-        BlockPos core = getCorePos();
-        if (level == null || core == null || coreLight == null) {
-            return;
-        }
-        BlockState state = level.getBlockState(core);
-        if (coreLight.matches(state)) {
-            coreLight.apply(level, core, state, lit);
-        }
-    }
 
     public void onControllerRemoved() {
         if (level == null || level.isClientSide) {
@@ -1309,7 +1279,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         dropMEOutput();
         detachParts();
         detachNetworkAccess();
-        updateCoreLight(false);
         structureFacade.reset(level, formedCells);
         formedCells = List.of();
         for (ItemStack upgrade : upgrades) {

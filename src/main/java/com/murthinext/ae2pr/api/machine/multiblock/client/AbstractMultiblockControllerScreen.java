@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock.client;
 
+import com.murthinext.ae2pr.api.machine.DataStat;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
@@ -9,6 +10,7 @@ import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.upgrade.UpgradeKind;
 import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.nextui.client.GuiFluids;
 import com.murthinext.nextui.client.GuiSidebar;
@@ -19,6 +21,7 @@ import com.murthinext.nextui.client.TabButton;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,6 +29,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraftforge.fluids.FluidStack;
@@ -163,13 +167,14 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     }
 
     @Override
+    @Nullable
     protected ItemLike upgradeMachine() {
-        return menu.definition().block();
+        return menu.definition().hasUpgradesTab() ? menu.definition().block() : null;
     }
 
     @Override
     protected boolean hasBaseUpgradeSlot() {
-        return upgradeMachine() != null;
+        return menu.definition().hasUpgradesTab();
     }
 
     @Override
@@ -229,7 +234,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     protected void renderDataLabels(GuiGraphics graphics) {
         MachineStats stats = menu.getMachineStats();
-        if (stats == null) {
+        if (stats == null && !menu.definition().isAllDataDisabled()) {
             graphics.drawString(
                     font,
                     Component.translatable("gui.ae2pr.multiblock.data.waiting"),
@@ -239,36 +244,26 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
                     false);
             return;
         }
-        for (int row = 0; row < 3; row++) {
-            graphics.drawString(font, dataText(stats, row), TEXT_X, DATA_Y + row * DATA_STEP, COLOR_INFO, false);
+        DataStat[] rows = DataStat.values();
+        for (int row = 0; row < rows.length; row++) {
+            DataStat stat = rows[row];
+            boolean disabled = menu.definition().isDataDisabled(stat);
+            graphics.drawString(
+                    font,
+                    dataText(stats, stat, disabled),
+                    TEXT_X,
+                    DATA_Y + row * DATA_STEP,
+                    disabled ? COLOR_GRAY : COLOR_INFO,
+                    false);
         }
     }
 
-    private Component dataText(MachineStats stats, int row) {
-        String value = row == 1 && isEnergyMultiplierHidden(stats.energyMode())
+    private Component dataText(@Nullable MachineStats stats, DataStat stat, boolean disabled) {
+        String value = disabled
                 ? Component.translatable("gui.ae2pr.multiblock.data.not_applicable")
                         .getString()
-                : formatStat(stat(stats, row).value(), row != 2);
-        return Component.translatable(
-                "gui.ae2pr.multiblock.data."
-                        + switch (row) {
-                            case 0 -> "speed";
-                            case 1 -> "energy";
-                            default -> "parallel";
-                        },
-                value);
-    }
-
-    private static boolean isEnergyMultiplierHidden(MachineStats.EnergyMode mode) {
-        return mode == MachineStats.EnergyMode.PASSIVE || mode == MachineStats.EnergyMode.CONSERVED;
-    }
-
-    private static MachineStat stat(MachineStats stats, int row) {
-        return switch (row) {
-            case 0 -> stats.speed();
-            case 1 -> stats.energy();
-            default -> stats.parallel();
-        };
+                : formatStat(stats.stat(stat).value(), stat.isMultiplier());
+        return Component.translatable("gui.ae2pr.multiblock.data." + stat.key(), value);
     }
 
     private static String formatStat(double value, boolean multiplier) {
@@ -277,43 +272,55 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     protected boolean renderDataTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         MachineStats stats = menu.getMachineStats();
-        if (stats == null) {
-            return false;
-        }
-        for (int row = 0; row < 3; row++) {
-            Component text = dataText(stats, row);
+        DataStat[] rows = DataStat.values();
+        for (int row = 0; row < rows.length; row++) {
+            DataStat stat = rows[row];
+            boolean disabled = menu.definition().isDataDisabled(stat);
+            if (!disabled && stats == null) {
+                continue;
+            }
+            Component text = dataText(stats, stat, disabled);
             if (!isHovering(TEXT_X, DATA_Y + row * DATA_STEP, font.width(text), font.lineHeight, mouseX, mouseY)) {
                 continue;
             }
+            if (disabled) {
+                Component description = menu.definition().disabledDataDescription(stat);
+                if (description == null) {
+                    return false;
+                }
+                GuiTooltips.render(graphics, font, List.of(text, description), mouseX, mouseY);
+                return true;
+            }
             List<Component> lines = new ArrayList<>();
             lines.add(text);
-            if (row != 1 || !isEnergyMultiplierHidden(stats.energyMode())) {
-                double scale = row == 1 ? stats.energyBase() : 1;
-                for (MachineStat.Source source : stat(stats, row).sources()) {
-                    String before = formatStat(source.before() / scale, row != 2);
-                    String after = formatStat(source.after() / scale, row != 2);
-                    lines.add(
-                            source.before() == source.after()
-                                    ? Component.translatable(
-                                            "gui.ae2pr.multiblock.data.source.value", source.name(), after)
-                                    : Component.translatable(
-                                            "gui.ae2pr.multiblock.data.source.change", source.name(), before, after));
-                }
-            }
-            if (row == 1) {
-                switch (stats.energyMode()) {
-                    case PASSIVE -> lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.passive"));
-                    case CONSERVED -> lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.conserved"));
-                    case RECIPE ->
-                        lines.add(Component.translatable(
-                                "gui.ae2pr.multiblock.data.energy.recipe", AmountText.exact(stats.energyBase(), 2)));
-                    case FIXED -> {}
-                }
+            for (MachineStat.Source source : stats.stat(stat).sources()) {
+                String before = formatStat(source.before(), stat.isMultiplier());
+                String after = formatStat(source.after(), stat.isMultiplier());
+                lines.add(
+                        source.before() == source.after()
+                                ? Component.translatable("gui.ae2pr.multiblock.data.source.value", source.name(), after)
+                                : Component.translatable(
+                                        "gui.ae2pr.multiblock.data.source.change", source.name(), before, after));
             }
             GuiTooltips.render(graphics, font, lines, mouseX, mouseY);
             return true;
         }
         return false;
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = super.getTooltipFromContainerItem(stack);
+        Slot hovered = getSlotUnderMouse();
+        if (hovered != null && hovered.getItem() == stack && menu.isMachineUpgradeSlot(hovered)) {
+            UpgradeKind kind = UpgradeKind.of(stack);
+            if (kind != null && menu.definition().isUpgradeDisabled(kind)) {
+                lines = new ArrayList<>(lines);
+                lines.add(Component.translatable("gui.ae2pr.multiblock.upgrade.not_applicable")
+                        .withStyle(ChatFormatting.RED));
+            }
+        }
+        return lines;
     }
 
     private void renderJob(GuiGraphics graphics) {

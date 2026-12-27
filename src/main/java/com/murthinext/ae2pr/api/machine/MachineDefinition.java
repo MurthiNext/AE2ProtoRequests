@@ -29,17 +29,13 @@ public abstract class MachineDefinition<E extends BlockEntity> {
     @Nullable
     private final MenuHandle<E, ?> menu;
 
-    private final int speedUpgrades;
-
     protected MachineDefinition(
             String id,
             String entityId,
             Class<E> entityClass,
-            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            int speedUpgrades) {
+            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory) {
         this.id = id;
         this.entityClass = entityClass;
-        this.speedUpgrades = speedUpgrades;
         this.block = registerBlock(id, this::createBlock);
         this.item = MachineRegistryHook.items().register(id, () -> new BlockItem(block(), new Item.Properties()));
         this.blockEntityType = registerBlockEntity(
@@ -56,11 +52,9 @@ public abstract class MachineDefinition<E extends BlockEntity> {
             Class<E> entityClass,
             RegistryObject<? extends Block> block,
             @Nullable RegistryObject<BlockItem> item,
-            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            int speedUpgrades) {
+            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory) {
         this.id = id;
         this.entityClass = entityClass;
-        this.speedUpgrades = speedUpgrades;
         this.block = block;
         this.item = item == null
                 ? MachineRegistryHook.items().register(id, () -> new BlockItem(block(), new Item.Properties()))
@@ -95,10 +89,9 @@ public abstract class MachineDefinition<E extends BlockEntity> {
             String entityId,
             Class<E> entityClass,
             BiFunction<BlockPos, BlockState, E> entityFactory,
-            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            int speedUpgrades) {
+            @Nullable Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory) {
         return new MachineDefinition<>(
-                block.id(), entityId, entityClass, block.holder(), block.itemHolder(), menuFactory, speedUpgrades) {
+                block.id(), entityId, entityClass, block.holder(), block.itemHolder(), menuFactory) {
             @Override
             protected Block createBlock() {
                 return block.get();
@@ -145,10 +138,6 @@ public abstract class MachineDefinition<E extends BlockEntity> {
 
     public final <M extends AbstractContainerMenu> MenuType<M> menuType() {
         return this.<M>menu().type().get();
-    }
-
-    public final int speedUpgrades() {
-        return speedUpgrades;
     }
 
     @Nullable

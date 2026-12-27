@@ -16,6 +16,7 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
     private final Supplier<Block.Properties> blockProperties;
     private final Function<SingleblockMachineDefinition<E>, AbstractSingleblockMachineBlock<E>> blockFactory;
     private final EntityFactory<E> entityFactory;
+    private final int upgradeSlots;
     private final int slots;
     private final DoubleSupplier powerCapacity;
 
@@ -26,13 +27,14 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
             Function<SingleblockMachineDefinition<E>, AbstractSingleblockMachineBlock<E>> blockFactory,
             EntityFactory<E> entityFactory,
             Function<MachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            int speedUpgrades,
+            int upgradeSlots,
             int slots,
             DoubleSupplier powerCapacity) {
-        super(id, id, entityClass, menuFactory, speedUpgrades);
+        super(id, id, entityClass, menuFactory);
         this.blockProperties = blockProperties;
         this.blockFactory = blockFactory;
         this.entityFactory = entityFactory;
+        this.upgradeSlots = Math.max(0, upgradeSlots);
         this.slots = slots;
         this.powerCapacity = powerCapacity;
     }
@@ -46,7 +48,7 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
                     EntityFactory<E> entityFactory,
                     Supplier<MenuType<M>> menuTypeFactory,
                     MenuHandle.MenuFactory<E, M> menuFactory,
-                    int speedUpgrades,
+                    int upgradeSlots,
                     int slots,
                     DoubleSupplier powerCapacity) {
         return new SingleblockMachineDefinition<>(
@@ -56,13 +58,17 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
                 blockFactory,
                 entityFactory,
                 definition -> MenuHandle.register(definition, menuTypeFactory, menuFactory),
-                speedUpgrades,
+                upgradeSlots,
                 slots,
                 powerCapacity);
     }
 
     public Block.Properties properties() {
         return blockProperties.get();
+    }
+
+    public int upgradeSlots() {
+        return upgradeSlots;
     }
 
     // 库存槽位数，包含不参与物流的模板槽

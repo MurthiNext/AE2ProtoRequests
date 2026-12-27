@@ -5,14 +5,12 @@ import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
-import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 
 final class Structure extends AbstractStructureFacade {
 
@@ -61,17 +59,8 @@ final class Structure extends AbstractStructureFacade {
         return controllerPos.relative(back, RADIUS).above(CORE_Y_OFFSET);
     }
 
-    static boolean isStateBlock(BlockState state) {
-        return FormedActiveBlock.isFormedActive(state);
-    }
-
-    static void updateBlockState(Level level, BlockPos pos, boolean formed, boolean active) {
-        FormedActiveBlock.applyState(level, pos, formed, active);
-    }
-
     @Override
     protected void onPartCell(Level level, BlockPos pos, boolean formed, boolean active) {
         EnergyCoreBlock.setHidden(level, pos, formed);
-        updateBlockState(level, pos, formed, active);
     }
 }

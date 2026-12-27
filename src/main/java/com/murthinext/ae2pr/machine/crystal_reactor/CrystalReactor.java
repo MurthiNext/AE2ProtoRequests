@@ -15,7 +15,7 @@ public final class CrystalReactor {
 
     public static MachineDefinition<?> register() {
         definition = MachineDefinition.custom(
-                ModBlocks.HIGH_ENERGY_CORE, "crystal_reactor_core", Core.class, Core::new, null, 0);
+                ModBlocks.HIGH_ENERGY_CORE, "crystal_reactor_core", Core.class, Core::new, null);
         return definition;
     }
 

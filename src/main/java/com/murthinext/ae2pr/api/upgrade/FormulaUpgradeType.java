@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.upgrade;
 
-public enum FormulaUpgradeType {
+public enum FormulaUpgradeType implements UpgradeKind {
     SPEED,
     PARALLEL,
     ENERGY;

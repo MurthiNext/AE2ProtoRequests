@@ -22,7 +22,8 @@ public final class AppliedEnergyBatteryStation {
                 .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_LIGHT_BLUE))
                 .structure(() -> Structure.INSTANCE)
-                .speedUpgrades(0)
+                .disableUpgradesTab()
+                .disableData()
                 .menu(() -> Menu.TYPE, Menu::new)
                 .register();
         return definition;

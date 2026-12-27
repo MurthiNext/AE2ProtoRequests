@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.upgrade;
 
 import appeng.api.upgrades.IUpgradeInventory;
 import com.murthinext.ae2pr.api.util.HookSlot;
+import java.util.Set;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,6 +21,7 @@ public final class UpgradeModifierHook {
                 FormulaUpgradeType type,
                 double value,
                 double speedPerCard,
+                Set<UpgradeKind> disabledUpgrades,
                 @Nullable StatRecorder recorder);
     }
 
@@ -35,8 +37,9 @@ public final class UpgradeModifierHook {
         return HOOK.isInstalled();
     }
 
-    public static double apply(IUpgradeInventory inventory, FormulaUpgradeType type, double value) {
-        return HOOK.require().apply(inventory, type, value, 0.0D, null);
+    public static double apply(
+            IUpgradeInventory inventory, FormulaUpgradeType type, double value, Set<UpgradeKind> disabledUpgrades) {
+        return HOOK.require().apply(inventory, type, value, 0.0D, disabledUpgrades, null);
     }
 
     public static double apply(
@@ -44,7 +47,8 @@ public final class UpgradeModifierHook {
             FormulaUpgradeType type,
             double value,
             double speedPerCard,
+            Set<UpgradeKind> disabledUpgrades,
             @Nullable StatRecorder recorder) {
-        return HOOK.require().apply(inventory, type, value, speedPerCard, recorder);
+        return HOOK.require().apply(inventory, type, value, speedPerCard, disabledUpgrades, recorder);
     }
 }

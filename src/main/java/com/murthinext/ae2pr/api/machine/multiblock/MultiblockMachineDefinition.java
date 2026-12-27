@@ -1,18 +1,25 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
+import com.murthinext.ae2pr.api.machine.DataStat;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.MenuHandle;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
+import com.murthinext.ae2pr.api.upgrade.UpgradeKind;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -25,10 +32,15 @@ import org.jetbrains.annotations.Nullable;
 public final class MultiblockMachineDefinition<E extends AbstractMultiblockControllerBlockEntity>
         extends MachineDefinition<E> {
 
+    public static final int BASE_UPGRADE_SLOTS = 1;
+    public static final int UPGRADE_SLOTS = 4;
+
+    private record DisabledData(@Nullable Supplier<Component> description) {}
+
     private final ControllerFactory<E> controllerFactory;
     private final Supplier<Block.Properties> properties;
     private final Supplier<? extends AbstractStructureFacade> structure;
-    private final IntSupplier parallelPerRepeatSlice;
+    private final List<MultiblockBonus> bonuses;
 
     private final List<MultiblockMode> modes;
 
@@ -36,11 +48,9 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     private final RecipeSpec.Binding recipe;
 
     private final Map<MultiblockMode, RecipeSpec.Binding> modeRecipes;
-
-    @Nullable
-    private final CoreLight coreLight;
-
-    private final boolean energyUpgrades;
+    private final Set<UpgradeKind> disabledUpgrades;
+    private final boolean upgradesTab;
+    private final Map<DataStat, DisabledData> disabledData;
 
     private Consumer<E> clientTicker = controller -> {};
 
@@ -50,26 +60,23 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             ControllerFactory<E> controllerFactory,
             Supplier<Block.Properties> properties,
             Supplier<? extends AbstractStructureFacade> structure,
-            IntSupplier parallelPerRepeatSlice,
+            List<MultiblockBonus> bonuses,
             @Nullable RecipeSpec recipeSpec,
             List<MultiblockMode> modes,
             Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
-            @Nullable CoreLight coreLight,
-            int speedUpgrades,
-            boolean energyUpgrades) {
-        super(
-                id,
-                id,
-                entityClass,
-                definition -> menuFactory.apply((MultiblockMachineDefinition<E>) definition),
-                speedUpgrades);
+            Set<UpgradeKind> disabledUpgrades,
+            boolean upgradesTab,
+            Map<DataStat, DisabledData> disabledData) {
+        super(id, id, entityClass, definition -> menuFactory.apply((MultiblockMachineDefinition<E>) definition));
         this.controllerFactory = controllerFactory;
         this.properties = properties;
         this.structure = structure;
-        this.parallelPerRepeatSlice = parallelPerRepeatSlice;
+        this.bonuses = List.copyOf(bonuses);
         this.modes = modes;
-        this.coreLight = coreLight;
-        this.energyUpgrades = energyUpgrades;
+        this.disabledUpgrades = Set.copyOf(disabledUpgrades);
+        this.upgradesTab = upgradesTab;
+        this.disabledData =
+                disabledData.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(disabledData));
         this.recipe = recipeSpec == null ? null : recipeSpec.register(id);
         Map<MultiblockMode, RecipeSpec.Binding> registeredModeRecipes = new HashMap<>();
         for (MultiblockMode mode : modes) {
@@ -125,8 +132,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return modes;
     }
 
-    public int parallelPerRepeatSlice() {
-        return parallelPerRepeatSlice.getAsInt();
+    public List<MultiblockBonus> bonuses() {
+        return bonuses;
     }
 
     public boolean hasRecipe() {
@@ -174,13 +181,33 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         clientTicker.accept(controller);
     }
 
-    @Nullable
-    public CoreLight coreLight() {
-        return coreLight;
+    public boolean hasUpgradesTab() {
+        return upgradesTab;
     }
 
-    public boolean acceptsEnergyUpgrades() {
-        return energyUpgrades;
+    public Set<UpgradeKind> disabledUpgrades() {
+        return disabledUpgrades;
+    }
+
+    public boolean isUpgradeDisabled(UpgradeKind kind) {
+        return disabledUpgrades.contains(kind);
+    }
+
+    public boolean isDataDisabled(DataStat stat) {
+        return disabledData.containsKey(stat);
+    }
+
+    public boolean isAllDataDisabled() {
+        return disabledData.size() == DataStat.values().length;
+    }
+
+    @Nullable
+    public Component disabledDataDescription(DataStat stat) {
+        DisabledData entry = disabledData.get(stat);
+        if (entry == null || entry.description() == null) {
+            return null;
+        }
+        return entry.description().get();
     }
 
     @FunctionalInterface
@@ -201,14 +228,14 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         private ControllerFactory<E> controller;
         private Supplier<Block.Properties> properties;
         private Supplier<? extends AbstractStructureFacade> structure;
-        private IntSupplier parallelPerRepeatSlice = () -> 0;
+        private final List<MultiblockBonus> bonuses = new ArrayList<>();
         private List<MultiblockMode> modes = List.of();
         private RecipeSpec recipe;
         private Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menu =
                 MultiblockMachineDefinition::defaultMenu;
-        private CoreLight coreLight;
-        private int speedUpgrades = 4;
-        private boolean energyUpgrades = true;
+        private final Set<UpgradeKind> disabledUpgrades = new LinkedHashSet<>();
+        private boolean upgradesTab = true;
+        private final Map<DataStat, DisabledData> disabledData = new EnumMap<>(DataStat.class);
 
         private Builder(String id, Class<E> entityClass) {
             this.id = id;
@@ -230,8 +257,10 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             return this;
         }
 
-        public Builder<E> parallelPerRepeatSlice(IntSupplier parallelPerRepeatSlice) {
-            this.parallelPerRepeatSlice = parallelPerRepeatSlice;
+        public Builder<E> bonus(MultiblockBonus... bonuses) {
+            for (MultiblockBonus bonus : bonuses) {
+                this.bonuses.add(Objects.requireNonNull(bonus, "bonus"));
+            }
             return this;
         }
 
@@ -259,18 +288,55 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             return this;
         }
 
-        public Builder<E> coreLight(CoreLight coreLight) {
-            this.coreLight = coreLight;
+        public Builder<E> disableUpgrades(UpgradeKind... kinds) {
+            for (UpgradeKind kind : kinds) {
+                this.disabledUpgrades.add(Objects.requireNonNull(kind, "kind"));
+            }
             return this;
         }
 
-        public Builder<E> speedUpgrades(int speedUpgrades) {
-            this.speedUpgrades = Math.max(0, speedUpgrades);
+        public Builder<E> disableUpgrades() {
+            this.disabledUpgrades.addAll(UpgradeKind.values());
             return this;
         }
 
-        public Builder<E> disableEnergyUpgrades() {
-            this.energyUpgrades = false;
+        public Builder<E> disableUpgradesTab() {
+            disableUpgrades();
+            this.upgradesTab = false;
+            return this;
+        }
+
+        public Builder<E> disableData(DataStat stat) {
+            this.disabledData.put(Objects.requireNonNull(stat, "stat"), new DisabledData(null));
+            return this;
+        }
+
+        public Builder<E> disableData(DataStat stat, String descriptionKey) {
+            Objects.requireNonNull(descriptionKey, "descriptionKey");
+            this.disabledData.put(
+                    Objects.requireNonNull(stat, "stat"),
+                    new DisabledData(() -> Component.translatable(descriptionKey)));
+            return this;
+        }
+
+        public Builder<E> disableData(DataStat stat, Component description) {
+            Objects.requireNonNull(description, "description");
+            this.disabledData.put(Objects.requireNonNull(stat, "stat"), new DisabledData(() -> description));
+            return this;
+        }
+
+        public Builder<E> disableData() {
+            for (DataStat stat : DataStat.values()) {
+                disableData(stat);
+            }
+            return this;
+        }
+
+        public Builder<E> disableData(String descriptionKey) {
+            Objects.requireNonNull(descriptionKey, "descriptionKey");
+            for (DataStat stat : DataStat.values()) {
+                disableData(stat, descriptionKey);
+            }
             return this;
         }
 
@@ -281,13 +347,13 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
                     Objects.requireNonNull(controller, () -> "Missing controller: " + id),
                     Objects.requireNonNull(properties, () -> "Missing properties: " + id),
                     Objects.requireNonNull(structure, () -> "Missing structure: " + id),
-                    parallelPerRepeatSlice,
+                    bonuses,
                     recipe,
                     modes,
                     menu,
-                    coreLight,
-                    speedUpgrades,
-                    energyUpgrades);
+                    disabledUpgrades,
+                    upgradesTab,
+                    disabledData);
         }
     }
 }

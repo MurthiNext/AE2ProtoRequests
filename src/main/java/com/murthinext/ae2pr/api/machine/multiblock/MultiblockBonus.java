@@ -1,0 +1,105 @@
+package com.murthinext.ae2pr.api.machine.multiblock;
+
+import com.murthinext.ae2pr.api.machine.DataStat;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
+import com.murthinext.ae2pr.api.text.AmountText;
+import java.util.Objects;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
+import java.util.function.IntSupplier;
+import java.util.function.IntToDoubleFunction;
+import java.util.function.ToDoubleFunction;
+import net.minecraft.network.chat.Component;
+
+public final class MultiblockBonus {
+
+    public record Context(int repeatSlices, int minRepeatSlices, ModuleSnapshot modules) {
+
+        public int extraRepeatSlices() {
+            return Math.max(0, repeatSlices - minRepeatSlices);
+        }
+    }
+
+    @FunctionalInterface
+    public interface Modifier {
+        double apply(double current, Context context);
+    }
+
+    private final DataStat stat;
+    private final Modifier modifier;
+    private final Function<Context, Component> label;
+
+    private MultiblockBonus(DataStat stat, Modifier modifier, Function<Context, Component> label) {
+        this.stat = Objects.requireNonNull(stat, "stat");
+        this.modifier = Objects.requireNonNull(modifier, "modifier");
+        this.label = Objects.requireNonNull(label, "label");
+    }
+
+    public static MultiblockBonus of(DataStat stat, Modifier modifier, Function<Context, Component> label) {
+        return new MultiblockBonus(stat, modifier, label);
+    }
+
+    public static MultiblockBonus additive(
+            DataStat stat, ToDoubleFunction<Context> delta, Function<Context, Component> label) {
+        Objects.requireNonNull(delta, "delta");
+        return new MultiblockBonus(stat, (current, context) -> current + delta.applyAsDouble(context), label);
+    }
+
+    public static MultiblockBonus repeatSlice(DataStat stat, DoubleSupplier perSlice) {
+        Objects.requireNonNull(perSlice, "perSlice");
+        return additive(
+                stat,
+                context -> context.extraRepeatSlices() * perSlice.getAsDouble(),
+                context -> Component.translatable("gui.ae2pr.multiblock.data.structure"));
+    }
+
+    public static MultiblockBonus repeatSliceParallel(IntSupplier perSlice) {
+        Objects.requireNonNull(perSlice, "perSlice");
+        return repeatSlice(DataStat.PARALLEL, perSlice::getAsInt);
+    }
+
+    public static MultiblockBonus repeatSliceSpeed(DoubleSupplier perSlice) {
+        return repeatSlice(DataStat.SPEED, perSlice);
+    }
+
+    public static MultiblockBonus moduleCount(DataStat stat, ModuleType module, DoubleSupplier perModule) {
+        Objects.requireNonNull(module, "module");
+        Objects.requireNonNull(perModule, "perModule");
+        return additive(
+                stat,
+                context -> context.modules().count(module) * perModule.getAsDouble(),
+                context -> moduleLabel(module, context));
+    }
+
+    public static MultiblockBonus moduleLevel(DataStat stat, ModuleType module, IntToDoubleFunction bonusByLevel) {
+        Objects.requireNonNull(module, "module");
+        Objects.requireNonNull(bonusByLevel, "bonusByLevel");
+        return additive(
+                stat,
+                context -> {
+                    int level = context.modules().level(module);
+                    return level <= 0 ? 0.0 : bonusByLevel.applyAsDouble(level);
+                },
+                context -> moduleLabel(module, context));
+    }
+
+    private static Component moduleLabel(ModuleType module, Context context) {
+        return Component.translatable(
+                "gui.ae2pr.multiblock.data.modules",
+                Component.translatable(module.translationKey()),
+                AmountText.exact(context.modules().count(module)));
+    }
+
+    public DataStat stat() {
+        return stat;
+    }
+
+    public double apply(double current, Context context) {
+        return stat.clamp(modifier.apply(current, context));
+    }
+
+    public Component label(Context context) {
+        return label.apply(context);
+    }
+}

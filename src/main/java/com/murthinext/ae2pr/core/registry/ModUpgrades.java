@@ -6,6 +6,7 @@ import appeng.core.definitions.AEItems;
 import appeng.core.definitions.AEParts;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
+import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import java.util.List;
@@ -97,16 +98,19 @@ public final class ModUpgrades {
         ItemLike aevEnergyCard = ModItems.AEV_ENERGY_CARD.get();
 
         for (MachineDefinition<?> machine : ModMachines.all()) {
-            int slots = machine.speedUpgrades();
-            if (slots <= 0) {
-                continue;
-            }
-            Upgrades.add(AEItems.SPEED_CARD, machine.block(), slots);
             if (machine instanceof MultiblockMachineDefinition<?> multiblock) {
-                Upgrades.add(aevSpeedCard, machine.block(), slots);
-                Upgrades.add(aevParallelCard, machine.block(), slots);
-                if (multiblock.acceptsEnergyUpgrades()) {
-                    Upgrades.add(aevEnergyCard, machine.block(), slots);
+                if (!multiblock.hasUpgradesTab()) {
+                    continue;
+                }
+                int slots = MultiblockMachineDefinition.UPGRADE_SLOTS;
+                Upgrades.add(AEItems.SPEED_CARD, multiblock.block(), slots);
+                Upgrades.add(aevSpeedCard, multiblock.block(), slots);
+                Upgrades.add(aevParallelCard, multiblock.block(), slots);
+                Upgrades.add(aevEnergyCard, multiblock.block(), slots);
+            } else if (machine instanceof SingleblockMachineDefinition<?> singleblock) {
+                int slots = singleblock.upgradeSlots();
+                if (slots > 0) {
+                    Upgrades.add(AEItems.SPEED_CARD, singleblock.block(), slots);
                 }
             }
         }

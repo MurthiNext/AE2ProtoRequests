@@ -138,11 +138,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
     }
 
     @Override
-    protected boolean usesRecipeEnergy() {
-        return false;
-    }
-
-    @Override
     protected boolean shouldShowRunning(boolean formed) {
         return formed && stationState == StationState.ACTIVE && isNetworkConnected() && cachedStoredPower > EPS;
     }

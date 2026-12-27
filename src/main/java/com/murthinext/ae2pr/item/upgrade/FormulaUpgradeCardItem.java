@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.upgrade;
 
 import appeng.items.materials.UpgradeCardItem;
 import com.murthinext.ae2pr.api.text.Voltage;
+import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeDefinition;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -11,7 +12,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-public class FormulaUpgradeCardItem extends UpgradeCardItem {
+public class FormulaUpgradeCardItem extends UpgradeCardItem implements FormulaUpgradeCard {
     private final FormulaUpgradeDefinition definition;
 
     public FormulaUpgradeCardItem(Properties properties, FormulaUpgradeDefinition definition) {
@@ -30,6 +31,11 @@ public class FormulaUpgradeCardItem extends UpgradeCardItem {
     }
 
     public FormulaUpgradeDefinition definition() {
+        return definition;
+    }
+
+    @Override
+    public FormulaUpgradeDefinition formulaDefinition() {
         return definition;
     }
 

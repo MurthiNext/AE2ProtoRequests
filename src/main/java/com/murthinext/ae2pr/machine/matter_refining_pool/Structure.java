@@ -1,14 +1,12 @@
 package com.murthinext.ae2pr.machine.matter_refining_pool;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 
 final class Structure extends AbstractStructureFacade {
 
@@ -42,11 +40,5 @@ final class Structure extends AbstractStructureFacade {
 
     private Structure() {
         super(PATTERN, MachinePartFacade.ZIRCONIUM_IRON);
-    }
-
-    static BlockPos corePos(BlockPos controllerPos, Direction facing, boolean mirrorSide, boolean mirrorFront) {
-        Direction back = RelativeDirection.BACK.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
-        Direction right = RelativeDirection.RIGHT.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
-        return controllerPos.relative(back, 2).relative(right, 5);
     }
 }

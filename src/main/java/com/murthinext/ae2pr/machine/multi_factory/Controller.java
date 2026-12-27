@@ -72,8 +72,7 @@ final class Controller extends AbstractModeMultiblockControllerBlockEntity<Opera
                 && wrapped.mode() == getMode();
     }
 
-    @Override
-    public BlockPos getCorePos() {
+    BlockPos getCorePos() {
         return Structure.corePos(worldPosition, getFacing(), isMirrorFront());
     }
 

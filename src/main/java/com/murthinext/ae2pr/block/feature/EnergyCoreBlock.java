@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.block.feature;
 
 import com.murthinext.ae2pr.api.def.DisassemblableBlock;
-import com.murthinext.ae2pr.api.machine.multiblock.CoreLight;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.text.AmountText;
@@ -26,21 +25,8 @@ import org.jetbrains.annotations.Nullable;
 public class EnergyCoreBlock extends DisassemblableBlock implements ModuleProvider {
 
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final BooleanProperty PHASE_HIDDEN = BooleanProperty.create("phase_hidden");
-
-    public static final CoreLight CORE_LIGHT = new CoreLight() {
-        @Override
-        public boolean matches(BlockState state) {
-            return isCore(state);
-        }
-
-        @Override
-        public void apply(Level level, BlockPos pos, BlockState state, boolean lit) {
-            if (state.getValue(LIT) != lit) {
-                level.setBlock(pos, state.setValue(LIT, lit), Block.UPDATE_ALL);
-            }
-        }
-    };
 
     public enum Tier {
         HIGH(1),
@@ -62,10 +48,14 @@ public class EnergyCoreBlock extends DisassemblableBlock implements ModuleProvid
     private final ModuleDefinition module;
 
     public EnergyCoreBlock(Tier tier, Properties properties) {
-        super(properties.lightLevel(state -> state.getValue(LIT) ? 15 : 0));
+        super(properties.lightLevel(state -> state.getValue(LIT) || state.getValue(ACTIVE) ? 15 : 0));
         this.tier = tier;
         this.module = ModuleDefinition.of(ModModules.ENERGY_CORE, tier.level());
-        registerDefaultState(stateDefinition.any().setValue(LIT, false).setValue(PHASE_HIDDEN, false));
+        registerDefaultState(stateDefinition
+                .any()
+                .setValue(LIT, false)
+                .setValue(ACTIVE, false)
+                .setValue(PHASE_HIDDEN, false));
     }
 
     public Tier tier() {
@@ -85,6 +75,13 @@ public class EnergyCoreBlock extends DisassemblableBlock implements ModuleProvid
         return isCore(state) && state.getValue(PHASE_HIDDEN);
     }
 
+    public static void setActive(Level level, BlockPos pos, boolean active) {
+        BlockState state = level.getBlockState(pos);
+        if (isCore(state) && state.getValue(ACTIVE) != active) {
+            level.setBlock(pos, state.setValue(ACTIVE, active), Block.UPDATE_ALL);
+        }
+    }
+
     public static void setHidden(Level level, BlockPos pos, boolean hidden) {
         BlockState state = level.getBlockState(pos);
         if (isCore(state) && state.getValue(PHASE_HIDDEN) != hidden) {
@@ -94,7 +91,7 @@ public class EnergyCoreBlock extends DisassemblableBlock implements ModuleProvid
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIT, PHASE_HIDDEN);
+        builder.add(LIT, ACTIVE, PHASE_HIDDEN);
     }
 
     @Override

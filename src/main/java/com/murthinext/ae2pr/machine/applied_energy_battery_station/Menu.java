@@ -41,11 +41,6 @@ final class Menu extends AbstractMultiblockControllerMenu<Controller> {
     }
 
     @Override
-    protected int upgradeSlotCount() {
-        return 0;
-    }
-
-    @Override
     public void broadcastChanges() {
         super.broadcastChanges();
         if (!clientSide && controller != null && owner() instanceof ServerPlayer player) {

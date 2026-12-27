@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.machine.crystal_assembly_line;
 
-import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.port.InputGroup;
@@ -8,77 +7,23 @@ import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
-import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
-import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
-import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 final class Controller extends AbstractMultiblockControllerBlockEntity {
 
-    private static final BooleanProperty ACTIVE = UnitBlock.ACTIVE;
-
     private final List<UnitCell> unitCells = new ArrayList<>();
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
-    }
-
-    @Override
-    protected long parallelBonus() {
-        return repeatSliceParallelBonus()
-                + (long) modules.count(ModModules.PARALLEL)
-                        * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT;
-    }
-
-    @Override
-    protected double speedBonus() {
-        return modules.count(ModModules.SPEED) * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT;
-    }
-
-    @Override
-    protected void collectBaseStatSources(FormulaUpgradeType type, List<MachineStat.Source> sources) {
-        if (type == FormulaUpgradeType.SPEED && modules.count(ModModules.SPEED) > 0) {
-            sources.add(new MachineStat.Source(
-                    Component.translatable(
-                            "gui.ae2pr.multiblock.data.modules",
-                            Component.translatable("module.ae2pr.speed"),
-                            AmountText.exact(modules.count(ModModules.SPEED))),
-                    cardSpeedBase(),
-                    baseSpeedMultiplier()));
-        } else if (type == FormulaUpgradeType.PARALLEL) {
-            double base = cardParallelBase();
-            long repeatBonus = repeatSliceParallelBonus();
-            double extended = Math.min(Integer.MAX_VALUE, base + repeatBonus);
-            if (repeatBonus > 0) {
-                sources.add(new MachineStat.Source(
-                        Component.translatable("gui.ae2pr.multiblock.data.structure"), base, extended));
-            }
-            int count = modules.count(ModModules.PARALLEL);
-            if (count > 0) {
-                double total = Math.min(
-                        Integer.MAX_VALUE,
-                        extended + (long) count * ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT);
-                sources.add(new MachineStat.Source(
-                        Component.translatable(
-                                "gui.ae2pr.multiblock.data.modules",
-                                Component.translatable("module.ae2pr.parallel"),
-                                AmountText.exact(count)),
-                        extended,
-                        total));
-            }
-        }
     }
 
     // 配方匹配
@@ -225,15 +170,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     protected void collectExtraPart(BlockPos pos, @Nullable BlockEntity blockEntity) {
         if (level != null && level.getBlockState(pos).getBlock() instanceof UnitBlock) {
             unitCells.add(new UnitCell(pos, level.getBlockState(pos).getBlock()));
-        }
-    }
-
-    @Override
-    protected void onControllerStateChanged(boolean formed, boolean running) {
-        for (UnitCell cell : unitCells) {
-            if (level != null && level.getBlockState(cell.pos()).hasProperty(ACTIVE)) {
-                Structure.updateUnitActive(level, cell.pos(), running);
-            }
         }
     }
 

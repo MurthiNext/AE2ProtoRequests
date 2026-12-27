@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.machine.crystal_assembly_line;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
@@ -71,11 +71,11 @@ final class Structure extends AbstractStructureFacade {
 
     @Override
     protected void onPartCell(Level level, BlockPos pos, boolean formed, boolean active) {
-        updateUnitActive(level, pos, active);
+        updateUnitActive(level, pos, formed && active);
     }
 
     // 控制外壳与替换模块的工作外观
-    static void updateUnitActive(Level level, BlockPos pos, boolean active) {
+    private static void updateUnitActive(Level level, BlockPos pos, boolean active) {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof UnitBlock && state.getValue(UnitBlock.ACTIVE) != active) {
             level.setBlock(pos, state.setValue(UnitBlock.ACTIVE, active), Block.UPDATE_ALL);

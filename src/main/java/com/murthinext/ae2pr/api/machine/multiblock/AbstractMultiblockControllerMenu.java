@@ -1,11 +1,11 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
 import appeng.api.upgrades.Upgrades;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineStatsHook;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +30,6 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
             PlayerInventoryLayout.STANDARD.y() + EXTRA_CONTENT_HEIGHT,
             PlayerInventoryLayout.STANDARD.hotbarY() + EXTRA_CONTENT_HEIGHT);
 
-    protected static final int UPGRADE_SLOTS = 4;
     private static final int UPGRADE_X = 180;
     private static final int BASE_UPGRADE_Y = 4;
     private static final int UPGRADE_Y = 30;
@@ -124,11 +123,15 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
     }
 
     protected int upgradeSlotCount() {
-        return UPGRADE_SLOTS;
+        return definition.hasUpgradesTab() ? MultiblockMachineDefinition.UPGRADE_SLOTS : 0;
     }
 
     protected boolean hasBaseUpgradeSlot() {
-        return upgradeSlotCount() > 0;
+        return definition.hasUpgradesTab();
+    }
+
+    public boolean isMachineUpgradeSlot(Slot slot) {
+        return controller != null && slot.index >= 0 && slot.index < extraSlotStart;
     }
 
     protected Player owner() {
@@ -196,7 +199,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
             setLongData(data, DATA_POWER_0, power);
             setIntData(data, DATA_PARALLEL_LO, controller.maxParallel());
             writeExtraData(data);
-            if (owner instanceof ServerPlayer player) {
+            if (!definition.isAllDataDisabled() && owner instanceof ServerPlayer player) {
                 MachineStats current = controller.getMachineStats();
                 if (!current.equals(machineStats)) {
                     machineStats = current;

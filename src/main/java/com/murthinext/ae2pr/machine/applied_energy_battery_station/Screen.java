@@ -7,8 +7,6 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.level.ItemLike;
-import org.jetbrains.annotations.Nullable;
 
 final class Screen extends AbstractMultiblockControllerScreen<Menu> {
 
@@ -40,12 +38,6 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
     }
 
     @Override
-    @Nullable
-    protected ItemLike upgradeMachine() {
-        return null;
-    }
-
-    @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         super.renderBg(graphics, partialTick, mouseX, mouseY);
         if (!isDataPage()) {
@@ -64,46 +56,9 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
                 menu.isFormed() ? COLOR_OK : COLOR_FAIL,
                 false);
         graphics.drawString(font, menu.getChannelSupply().coloredText(), TEXT_X, CHANNEL_Y, COLOR_INFO, false);
-        graphics.drawString(
-                font,
-                storedText(),
-                TEXT_X,
-                STORED_Y,
-                menu.isFormed() ? COLOR_INFO : COLOR_GRAY,
-                false);
-        graphics.drawString(
-                font,
-                capacityText(),
-                TEXT_X,
-                CAPACITY_Y,
-                menu.isFormed() ? COLOR_INFO : COLOR_GRAY,
-                false);
+        graphics.drawString(font, storedText(), TEXT_X, STORED_Y, menu.isFormed() ? COLOR_INFO : COLOR_GRAY, false);
+        graphics.drawString(font, capacityText(), TEXT_X, CAPACITY_Y, menu.isFormed() ? COLOR_INFO : COLOR_GRAY, false);
         renderIoGraphHeader(graphics);
-    }
-
-    @Override
-    protected void renderDataLabels(GuiGraphics graphics) {
-        String notApplicable =
-                Component.translatable("gui.ae2pr.multiblock.data.not_applicable").getString();
-        String[] keys = {
-            "gui.ae2pr.multiblock.data.speed",
-            "gui.ae2pr.multiblock.data.energy",
-            "gui.ae2pr.multiblock.data.parallel"
-        };
-        for (int row = 0; row < keys.length; row++) {
-            graphics.drawString(
-                    font,
-                    Component.translatable(keys[row], notApplicable),
-                    TEXT_X,
-                    DATA_Y + row * DATA_STEP,
-                    COLOR_GRAY,
-                    false);
-        }
-    }
-
-    @Override
-    protected boolean renderDataTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        return false;
     }
 
     @Override
@@ -112,7 +67,7 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
             return true;
         }
         if (isDataPage()) {
-            return false;
+            return renderDataTooltip(graphics, mouseX, mouseY);
         }
         if (renderChannelTooltip(graphics, mouseX, mouseY)) {
             return true;
@@ -243,9 +198,7 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
 
         // 右上角峰值纵轴刻度
         double maxPeak = peakScale(menu.getInputPeaks(), menu.getOutputPeaks());
-        String scale = maxPeak <= 0.0
-                ? "0 AE/t"
-                : AmountText.compact(Math.round(maxPeak), 5) + " AE/t";
+        String scale = maxPeak <= 0.0 ? "0 AE/t" : AmountText.compact(Math.round(maxPeak), 5) + " AE/t";
         int scaleWidth = font.width(scale);
         graphics.drawString(font, scale, gx + GRAPH_W - 3 - scaleWidth, gy + 2, COLOR_SCALE, false);
     }

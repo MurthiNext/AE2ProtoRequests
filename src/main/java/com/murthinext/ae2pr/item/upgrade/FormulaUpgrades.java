@@ -5,7 +5,9 @@ import appeng.core.definitions.AEItems;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
+import com.murthinext.ae2pr.api.upgrade.UpgradeKind;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
+import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -18,16 +20,22 @@ public final class FormulaUpgrades {
             FormulaUpgradeType type,
             double base,
             double speedPerCard,
+            Set<UpgradeKind> disabledUpgrades,
             @Nullable UpgradeModifierHook.StatRecorder recorder) {
-        double totalDelta = 0.0;
         double current = type.combine(base, 0.0);
+        if (disabledUpgrades.contains(type)) {
+            return current;
+        }
+        boolean speedDisabled = disabledUpgrades.contains(UpgradeKind.SPEED);
+        double totalDelta = 0.0;
         int lossyEnergyCards = 0;
 
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
             boolean formulaCard = stack.getItem() instanceof FormulaUpgradeCardItem card
                     && card.definition().type() == type;
-            boolean speedCard = AEItems.SPEED_CARD.isSameAs(stack) && type != FormulaUpgradeType.PARALLEL;
+            boolean speedCard =
+                    !speedDisabled && AEItems.SPEED_CARD.isSameAs(stack) && type != FormulaUpgradeType.PARALLEL;
             if (!formulaCard && !speedCard) {
                 continue;
             }

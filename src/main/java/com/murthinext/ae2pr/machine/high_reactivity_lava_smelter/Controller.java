@@ -73,11 +73,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     }
 
     @Override
-    protected boolean usesRecipeEnergy() {
-        return false;
-    }
-
-    @Override
     protected int capParallel(MultiblockRecipe recipe, int parallel) {
         int cost = recipe.getExtraRequirement(HighReactivityLavaSmelter.DURABILITY_COST);
         return cost <= 0 ? parallel : Math.min(parallel, durability / cost);
@@ -204,10 +199,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         durability = Math.max(
-                0,
-                Math.min(
-                        ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY,
-                        tag.getInt(DURABILITY_ID)));
+                0, Math.min(ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY, tag.getInt(DURABILITY_ID)));
         if (tag.contains(DUST_ID)) {
             dustSlot.deserializeNBT(tag.getCompound(DUST_ID));
         }

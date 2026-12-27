@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.machine.filter_press;
 
 import com.murthinext.ae2pr.api.def.BlockProperties;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockBonus;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeConstraints;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.RecipeSpec;
@@ -17,7 +18,7 @@ public final class FilterPress {
         definition = MultiblockMachineDefinition.builder("filter_press")
                 .properties(BlockProperties::metal)
                 .structure(() -> Structure.INSTANCE)
-                .parallelPerRepeatSlice(() -> ExtraConfig.FILTER_PRESS_PARALLEL_PER_REPEAT_SLICE)
+                .bonus(MultiblockBonus.repeatSliceParallel(() -> ExtraConfig.FILTER_PRESS_PARALLEL_PER_REPEAT_SLICE))
                 .recipe(RecipeSpec.simple(200, RecipeConstraints.ENERGY_ONLY))
                 .register();
         return definition;

@@ -5,13 +5,10 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.core.registry.ModModules;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +30,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         }
     }
 
-    private final List<BlockPos> stateCells = new ArrayList<>();
     private CorePhase corePhase = CorePhase.UNFORMED;
     private long coreFormedAt;
     private float clientActiveBlend;
@@ -41,28 +37,6 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
-    }
-
-    @Override
-    protected void onPartsCleared() {
-        stateCells.clear();
-    }
-
-    @Override
-    protected void collectExtraPart(BlockPos pos, @Nullable BlockEntity blockEntity) {
-        if (level != null && Structure.isStateBlock(level.getBlockState(pos))) {
-            stateCells.add(pos.immutable());
-        }
-    }
-
-    @Override
-    protected void onControllerStateChanged(boolean formed, boolean running) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        for (BlockPos pos : stateCells) {
-            Structure.updateBlockState(level, pos, formed, running);
-        }
     }
 
     @Override

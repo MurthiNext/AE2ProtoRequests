@@ -10,7 +10,7 @@ public final class MatterRefiningPoolClient {
 
     public static void registerScreen() {
         MachineClients.registerDefaultScreen(
-                MatterRefiningPool.registered(),
+                MatterRefiningPool.definition(),
                 Style.crystal(ModGuide.MATTER_REFINING_POOL_PAGE, 0x7FD4E8),
                 controller -> {});
     }
