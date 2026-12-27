@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.item.angel_halo;
 
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.ModDamageTypes;
 import com.murthinext.ae2pr.core.registry.ModItems;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -26,6 +28,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.jetbrains.annotations.Nullable;
 
 public final class AngelHaloProtection {
+
+    public static final int LEVEL_BASIC = 1;
+    public static final int LEVEL_PIERCING = 2;
+    public static final int LEVEL_HEALTH_LOCK = 3;
+    public static final int LEVEL_ENTITY_STATE = 4;
+    public static final int LEVEL_DEEP_DATA = 5;
 
     private static final float MIN_MAX_HEALTH = 1.0F;
     private static final float FALLBACK_HEALTH = 1.0F;
@@ -64,7 +72,6 @@ public final class AngelHaloProtection {
         forgeBus.addListener(EventPriority.HIGHEST, false, ProtectionEvents::onExplosionDetonate);
         forgeBus.addListener(EventPriority.HIGHEST, false, ProtectionEvents::onEquipmentChange);
         forgeBus.addListener(EventPriority.HIGHEST, false, ProtectionEvents::onPlayerTick);
-        forgeBus.addListener(SeeYouCommand::register);
     }
 
     public static void registerPacket(SimpleChannel channel, int id) {
@@ -88,12 +95,34 @@ public final class AngelHaloProtection {
         return player instanceof State state && state.ae2pr$isForcedDeath();
     }
 
-    public static boolean isProtected(@Nullable Player player) {
-        return isWearing(player) && !isForcedDeath(player);
+    public static int protectionLevel(@Nullable Player player) {
+        if (!ServerConfig.ENABLE_ANGEL_HALO_PROTECTION.get() || !isWearing(player) || isForcedDeath(player)) {
+            return 0;
+        }
+        return ServerConfig.ANGEL_HALO_PROTECTION_LEVEL.get();
     }
 
-    public static boolean isProtectedEntity(@Nullable Object candidate) {
-        return candidate instanceof Player player && isProtected(player);
+    public static boolean hasProtection(@Nullable Player player, int requiredLevel) {
+        return protectionLevel(player) >= requiredLevel;
+    }
+
+    public static boolean hasProtectionEntity(@Nullable Object candidate, int requiredLevel) {
+        return candidate instanceof Player player && hasProtection(player, requiredLevel);
+    }
+
+    public static boolean shouldBlockDamage(@Nullable Player player, @Nullable DamageSource source) {
+        int level = protectionLevel(player);
+        if (level < LEVEL_BASIC) {
+            return false;
+        }
+        if (level >= LEVEL_PIERCING) {
+            return true;
+        }
+        return source == null || !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+
+    public static boolean shouldBlockDamageEntity(@Nullable Object candidate, @Nullable DamageSource source) {
+        return candidate instanceof Player player && shouldBlockDamage(player, source);
     }
 
     public static boolean isHealthDataKey(EntityDataAccessor<?> key) {
@@ -150,7 +179,7 @@ public final class AngelHaloProtection {
     }
 
     public static boolean shouldBlockRemoval(Player player, Entity.RemovalReason reason) {
-        if (!isProtected(player)) {
+        if (!hasProtection(player, LEVEL_ENTITY_STATE)) {
             return false;
         }
         if (reason == Entity.RemovalReason.KILLED) {
@@ -181,21 +210,28 @@ public final class AngelHaloProtection {
     }
 
     public static void maintain(Player player) {
-        if (!isProtected(player)) {
+        int level = protectionLevel(player);
+        if (level < LEVEL_BASIC) {
             resetHealthFloor(player);
             return;
         }
-        float raw = rawHealth(player);
-        float safe = guardReadHealth(player, raw);
-        if (Float.isNaN(raw) || raw != safe) {
-            player.getEntityData().set(LivingEntityAccessor.ae2pr$getDataHealthId(), safe);
+        if (level < LEVEL_HEALTH_LOCK) {
+            resetHealthFloor(player);
+        } else {
+            float raw = rawHealth(player);
+            float safe = guardReadHealth(player, raw);
+            if (level >= LEVEL_DEEP_DATA && (Float.isNaN(raw) || raw != safe)) {
+                player.getEntityData().set(LivingEntityAccessor.ae2pr$getDataHealthId(), safe);
+            }
         }
-        player.hurtTime = 0;
-        player.hurtDuration = 0;
-        player.deathTime = 0;
-        ((LivingEntityAccessor) player).ae2pr$setDead(false);
-        if (player.getPose() == Pose.DYING) {
-            player.setPose(Pose.STANDING);
+        if (level >= LEVEL_ENTITY_STATE) {
+            player.hurtTime = 0;
+            player.hurtDuration = 0;
+            player.deathTime = 0;
+            ((LivingEntityAccessor) player).ae2pr$setDead(false);
+            if (player.getPose() == Pose.DYING) {
+                player.setPose(Pose.STANDING);
+            }
         }
         if (player.getRemainingFireTicks() > 0) {
             player.clearFire();
@@ -206,23 +242,12 @@ public final class AngelHaloProtection {
         if (player.getAirSupply() < player.getMaxAirSupply()) {
             player.setAirSupply(player.getMaxAirSupply());
         }
-        if (!Float.isFinite(player.getAbsorptionAmount())) {
+        if (level >= LEVEL_PIERCING && !Float.isFinite(player.getAbsorptionAmount())) {
             player.setAbsorptionAmount(0.0F);
         }
     }
 
-    static void resetHealthFloor(Player player) {
-        if (player instanceof State state) {
-            state.ae2pr$setHealthFloor(0.0F);
-        }
-    }
-
-    static void relatchHealthFloor(Player player) {
-        resetHealthFloor(player);
-        maintain(player);
-    }
-
-    static boolean forceKill(ServerPlayer player) {
+    public static boolean forceKill(ServerPlayer player) {
         if (!(player instanceof State state) || state.ae2pr$isForcedDeath() || !player.isAlive()) {
             return false;
         }
@@ -248,6 +273,17 @@ public final class AngelHaloProtection {
         player.connection.send(new ClientboundSetHealthPacket(
                 0.0F, player.getFoodData().getFoodLevel(), player.getFoodData().getSaturationLevel()));
         return true;
+    }
+
+    static void resetHealthFloor(Player player) {
+        if (player instanceof State state) {
+            state.ae2pr$setHealthFloor(0.0F);
+        }
+    }
+
+    static void relatchHealthFloor(Player player) {
+        resetHealthFloor(player);
+        maintain(player);
     }
 
     private static boolean isLegitimateRemoval(Player player) {

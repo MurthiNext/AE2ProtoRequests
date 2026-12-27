@@ -13,11 +13,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 /**
- * 在 {@link SynchedEntityData} 底层拦截绕过 {@code setHealth} 直接向玩家生命值同步项写入降血、归零或非法浮点值的行为。
+ * 在天使之环 5 级及以上保护生效时，于 {@link SynchedEntityData} 底层拦截直接向玩家生命值同步项写入降血、归零或非法浮点值的行为。
  *
  * <ul>
- *     <li>{@code set(EntityDataAccessor, Object, boolean)}（WrapMethod）：对受保护玩家的生命值键进行安全钳制。</li>
- *     <li>{@code assignValue}（WrapMethod）：在同步数据包写入实体数据时同样钳制受保护玩家的生命值键。</li>
+ *     <li>{@code set(EntityDataAccessor, Object, boolean)}（WrapMethod）：5 级及以上对受保护玩家的生命值键进行安全钳制。</li>
+ *     <li>{@code assignValue}（WrapMethod）：5 级及以上在同步数据包写入实体数据时同样钳制生命值键。</li>
  * </ul>
  */
 @Mixin(SynchedEntityData.class)
@@ -32,7 +32,7 @@ abstract class SynchedEntityDataAngelHaloMixin {
             EntityDataAccessor<T> key, T value, boolean force, Operation<Void> original) {
         if (this.entity instanceof Player player
                 && AngelHaloProtection.isHealthDataKey(key)
-                && AngelHaloProtection.isProtected(player)) {
+                && AngelHaloProtection.hasProtection(player, AngelHaloProtection.LEVEL_DEEP_DATA)) {
             @SuppressWarnings("unchecked")
             T safe = (T) AngelHaloProtection.sanitizeHealthObject(player, value);
             original.call(key, safe, force);
@@ -46,7 +46,7 @@ abstract class SynchedEntityDataAngelHaloMixin {
             SynchedEntityData.DataItem<T> item, SynchedEntityData.DataValue<?> value, Operation<Void> original) {
         if (this.entity instanceof Player player
                 && AngelHaloProtection.isHealthDataKey(item.getAccessor())
-                && AngelHaloProtection.isProtected(player)
+                && AngelHaloProtection.hasProtection(player, AngelHaloProtection.LEVEL_DEEP_DATA)
                 && Objects.equals(value.serializer(), item.getAccessor().getSerializer())) {
             @SuppressWarnings("unchecked")
             T safe = (T) AngelHaloProtection.sanitizeHealthObject(player, value.value());

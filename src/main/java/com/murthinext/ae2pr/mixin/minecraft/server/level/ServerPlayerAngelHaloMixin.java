@@ -10,10 +10,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 在 {@link ServerPlayer} 层拦截服务端伤害与死亡，并记录强制死亡流程中 {@code die} 是否已执行完成。
+ * 按天使之环保护等级在 {@link ServerPlayer} 层拦截服务端伤害与死亡，并记录强制死亡流程中 {@code die} 是否已执行完成。
  *
  * <ul>
- *     <li>{@code isInvulnerableTo}、{@code hurt}、{@code die}（HEAD）：在受保护期间直接阻断伤害与死亡结算。</li>
+ *     <li>{@code isInvulnerableTo}、{@code hurt}（HEAD）：1 级拦截常规伤害，2 级及以上拦截全部伤害。</li>
+ *     <li>{@code die}（HEAD）：3 级及以上阻断服务端死亡结算。</li>
  *     <li>{@code die}（TAIL）：标记服务端死亡结算已完成，供 {@code /ae2pr seeyou} 兜底检查避免重复结算。</li>
  * </ul>
  */
@@ -22,21 +23,21 @@ abstract class ServerPlayerAngelHaloMixin {
 
     @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
     private void ae2pr$invulnerableTo(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
-        if (AngelHaloProtection.isProtectedEntity(this)) {
+        if (AngelHaloProtection.shouldBlockDamageEntity(this, source)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void ae2pr$cancelHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (AngelHaloProtection.isProtectedEntity(this)) {
+        if (AngelHaloProtection.shouldBlockDamageEntity(this, source)) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)
     private void ae2pr$cancelDie(DamageSource source, CallbackInfo ci) {
-        if (AngelHaloProtection.isProtectedEntity(this)) {
+        if (AngelHaloProtection.hasProtectionEntity(this, AngelHaloProtection.LEVEL_HEALTH_LOCK)) {
             ci.cancel();
         }
     }

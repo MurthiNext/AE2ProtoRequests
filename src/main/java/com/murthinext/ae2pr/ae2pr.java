@@ -140,6 +140,7 @@ public class ae2pr {
         eventBus.addListener(FluixPearlHandler::onPlayerLoggedOut);
         eventBus.addListener(FluixPearlHandler::onServerStopped);
         eventBus.addListener(SculkInfection::onServerStopped);
+        eventBus.addListener(ModCommands::register);
         AngelHaloProtection.registerEvents(eventBus);
         DenseMatterCannonItem.registerEvents(eventBus);
     }

@@ -21,27 +21,27 @@ final class ProtectionEvents {
     private ProtectionEvents() {}
 
     static void onLivingAttack(LivingAttackEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.shouldBlockDamageEntity(event.getEntity(), event.getSource())) {
             event.setCanceled(true);
         }
     }
 
     static void onLivingHurt(LivingHurtEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.shouldBlockDamageEntity(event.getEntity(), event.getSource())) {
             event.setAmount(0.0F);
             event.setCanceled(true);
         }
     }
 
     static void onLivingDamage(LivingDamageEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.shouldBlockDamageEntity(event.getEntity(), event.getSource())) {
             event.setAmount(0.0F);
             event.setCanceled(true);
         }
     }
 
     static void onLivingDeath(LivingDeathEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.hasProtectionEntity(event.getEntity(), AngelHaloProtection.LEVEL_HEALTH_LOCK)) {
             event.setCanceled(true);
         }
     }
@@ -53,14 +53,14 @@ final class ProtectionEvents {
     }
 
     static void onLivingKnockBack(LivingKnockBackEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.hasProtectionEntity(event.getEntity(), AngelHaloProtection.LEVEL_BASIC)) {
             event.setStrength(0.0F);
             event.setCanceled(true);
         }
     }
 
     static void onLivingFall(LivingFallEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.hasProtectionEntity(event.getEntity(), AngelHaloProtection.LEVEL_BASIC)) {
             event.setDistance(0.0F);
             event.setDamageMultiplier(0.0F);
             event.setCanceled(true);
@@ -68,7 +68,7 @@ final class ProtectionEvents {
     }
 
     static void onLivingHeal(LivingHealEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())
+        if (AngelHaloProtection.hasProtectionEntity(event.getEntity(), AngelHaloProtection.LEVEL_PIERCING)
                 && AngelHaloProtection.shouldBlockHeal(event.getAmount())) {
             event.setAmount(0.0F);
             event.setCanceled(true);
@@ -76,7 +76,7 @@ final class ProtectionEvents {
     }
 
     static void onLivingBreathe(LivingBreatheEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.hasProtectionEntity(event.getEntity(), AngelHaloProtection.LEVEL_BASIC)) {
             event.setCanBreathe(true);
             event.setCanRefillAir(true);
             event.setConsumeAirAmount(0);
@@ -84,7 +84,7 @@ final class ProtectionEvents {
     }
 
     static void onLivingDrown(LivingDrownEvent event) {
-        if (AngelHaloProtection.isProtectedEntity(event.getEntity())) {
+        if (AngelHaloProtection.hasProtectionEntity(event.getEntity(), AngelHaloProtection.LEVEL_BASIC)) {
             event.setDrowning(false);
             event.setDamageAmount(0.0F);
             event.setCanceled(true);
@@ -92,7 +92,8 @@ final class ProtectionEvents {
     }
 
     static void onExplosionDetonate(ExplosionEvent.Detonate event) {
-        event.getAffectedEntities().removeIf(AngelHaloProtection::isProtectedEntity);
+        event.getAffectedEntities()
+                .removeIf(entity -> AngelHaloProtection.hasProtectionEntity(entity, AngelHaloProtection.LEVEL_BASIC));
     }
 
     static void onEquipmentChange(LivingEquipmentChangeEvent event) {

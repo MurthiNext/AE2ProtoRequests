@@ -86,6 +86,19 @@ public final class ServerConfig {
             CONFIG.bool("balance.enableSuperStackCard", true, "是否启用超级堆叠卡的效果");
     public static final Supplier<Integer> SUPER_STACK_AMOUNT =
             CONFIG.range("balance.superStackAmount", Integer.MAX_VALUE, 1, Integer.MAX_VALUE, "超级堆叠卡将槽位堆叠上限提升到的目标值");
+    public static final Supplier<Boolean> ENABLE_ANGEL_HALO_PROTECTION =
+            CONFIG.bool("balance.enableAngelHaloProtection", true, "是否启用穿戴天使之环时的保护效果");
+    public static final Supplier<Integer> ANGEL_HALO_PROTECTION_LEVEL = CONFIG.range(
+            "balance.angelHaloProtectionLevel",
+            5,
+            1,
+            10,
+            "天使之环保护强度等级",
+            "1：基础保护（免疫常规伤害及击退/着火/冰冻/缺氧/爆炸/雷击/护甲损耗）",
+            "2：穿透与异常治疗免疫（额外免疫 /kill、虚空、穿透无敌伤害、直接 actuallyHurt 与负数/溢出/NaN 治疗）",
+            "3：锁血与死亡拦截（额外启用血量只增不减下限锁定，拦截 die/LivingDeathEvent/tickDeath 与客户端受击红闪）",
+            "4：存活与移除防护（额外覆写存活判定、保护最大生命值下限，拦截非法实体移除与非授权死亡界面包）",
+            "5：底层同步与自愈（额外拦截 SynchedEntityData 直接改血，并在读取与每刻自愈反射篡改）");
 
     // change
     public static final Supplier<Boolean> ENABLE_USABLE_FLUIX_PEARL =

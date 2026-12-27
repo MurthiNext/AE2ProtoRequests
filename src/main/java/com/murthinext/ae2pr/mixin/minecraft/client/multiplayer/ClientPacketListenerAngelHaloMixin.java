@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 拦截针对受天使之环保护本地玩家的非授权死亡界面数据包。
+ * 在天使之环 4 级及以上保护生效时，拦截针对本地玩家的非授权死亡界面数据包。
  *
  * <ul>
- *     <li>{@code handlePlayerCombatKill}（主线程 {@code ClientLevel#getEntity} 调用前）：当本地玩家处于天使之环保护且未处于强制死亡状态时取消死亡界面弹出。</li>
+ *     <li>{@code handlePlayerCombatKill}（主线程 {@code ClientLevel#getEntity} 调用前）：当本地玩家处于 4 级及以上保护且未处于强制死亡状态时取消死亡界面弹出。</li>
  * </ul>
  */
 @Mixin(ClientPacketListener.class)
@@ -36,7 +36,9 @@ abstract class ClientPacketListenerAngelHaloMixin {
             cancellable = true)
     private void ae2pr$blockProtectedCombatKill(ClientboundPlayerCombatKillPacket packet, CallbackInfo ci) {
         LocalPlayer player = this.minecraft.player;
-        if (player != null && packet.getPlayerId() == player.getId() && AngelHaloProtection.isProtected(player)) {
+        if (player != null
+                && packet.getPlayerId() == player.getId()
+                && AngelHaloProtection.hasProtection(player, AngelHaloProtection.LEVEL_ENTITY_STATE)) {
             ci.cancel();
         }
     }
