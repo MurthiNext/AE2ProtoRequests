@@ -122,7 +122,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
 
     private void registerSpecialParents() {
         for (String name : SCULK_CLUSTERS) {
-            cross("block/" + name, modLoc("block/" + name));
+            cross("block/" + name, modLoc("block/" + name)).renderType(MC_CUTOUT);
         }
         cubeBottomTop(
                         "block/budding_accelerator",
@@ -393,6 +393,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         String base = "block/pipe/" + material;
         for (Direction.Axis axis : Direction.Axis.values()) {
             BlockModelBuilder builder = withExistingParent(base + "/pipe_axis_" + axis.getName(), mcLoc("block/block"))
+                    .renderType(CUTOUT_MIPPED)
                     .texture("particle", modLoc("block/pipe/particle/" + material))
                     .texture("l0_side", modLoc(base + "/side"))
                     .texture("l0_end", modLoc(base + "/end"));

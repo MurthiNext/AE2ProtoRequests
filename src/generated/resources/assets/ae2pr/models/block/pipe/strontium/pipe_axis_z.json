@@ -46,6 +46,7 @@
             ]
         }
     ],
+    "render_type": "minecraft:cutout_mipped",
     "textures": {
         "l0_end": "ae2pr:block/pipe/strontium/end",
         "l0_side": "ae2pr:block/pipe/strontium/side",
