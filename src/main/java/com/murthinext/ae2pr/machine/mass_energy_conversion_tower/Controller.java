@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.machine.mass_energy_conversion_tower;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
@@ -35,6 +36,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     private CorePhase corePhase = CorePhase.UNFORMED;
     private long coreFormedAt;
     private float clientActiveBlend;
+    private double clientSpinTime;
     private double lastBlendTime = -1.0;
 
     Controller(MultiblockMachineDefinition<Controller> definition, BlockPos pos, BlockState state) {
@@ -132,18 +134,27 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         };
     }
 
-    float smoothActiveBlend(double time) {
-        float target = isRunning() ? 1.0F : 0.0F;
+    void advanceClientAnimation(double time) {
+        boolean running = isFormed() && getBlockState().getValue(MultiblockControllerBlock.RUNNING);
+        float target = running ? 1.0F : 0.0F;
         if (lastBlendTime < 0.0 || time < lastBlendTime) {
             clientActiveBlend = target;
+            clientSpinTime = time % 10000.0;
             lastBlendTime = time;
-            return clientActiveBlend;
+            return;
         }
         double delta = Math.min(2.0, time - lastBlendTime);
         lastBlendTime = time;
-        float step = (float) (delta * 0.14);
-        clientActiveBlend = Mth.approach(clientActiveBlend, target, step);
+        clientActiveBlend = Mth.approach(clientActiveBlend, target, (float) (delta * 0.09));
+        clientSpinTime += delta * (1.0 + clientActiveBlend * 1.45);
+    }
+
+    float activeBlend() {
         return clientActiveBlend;
+    }
+
+    double spinTime() {
+        return clientSpinTime;
     }
 
     int energyCoreTier() {

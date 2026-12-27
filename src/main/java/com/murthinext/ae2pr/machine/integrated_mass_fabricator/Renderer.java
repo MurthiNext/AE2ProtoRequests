@@ -2,14 +2,11 @@ package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
 
 import static com.murthinext.ae2pr.machine.integrated_mass_fabricator.Controller.REVEAL_TICKS;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
@@ -17,36 +14,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
-// AE2 几何压缩奇点与六轴聚焦能量导束渲染器
-final class Renderer extends RenderStateShard implements BlockEntityRenderer<Controller> {
-
-    private static final RenderType SOLID_CORE = RenderType.create(
-            "ae2pr_mass_fabricator_core_solid",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.TRIANGLES,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(NO_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setWriteMaskState(COLOR_DEPTH_WRITE)
-                    .createCompositeState(false));
-
-    private static final RenderType ENERGY_GLOW = RenderType.create(
-            "ae2pr_mass_fabricator_energy_glow",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            true,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(ADDITIVE_TRANSPARENCY)
-                    .setCullState(NO_CULL)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
+// 集成式质量发生器内部渲染：待机保留中央晶核与暗淡双层框，工作时展开六轴聚焦导束与悬浮压缩节点
+final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final float EMITTER_SURFACE = 2.50F;
     private static final float BEAM_END = 0.44F;
@@ -58,28 +27,8 @@ final class Renderer extends RenderStateShard implements BlockEntityRenderer<Con
         {0.0F, 0.0F, -1.0F},
         {0.0F, -1.0F, 0.0F}
     };
-    private static final int[][] OCTAHEDRON_FACES = {
-        {0, 2, 1}, {0, 3, 2}, {0, 4, 3}, {0, 1, 4},
-        {5, 1, 2}, {5, 2, 3}, {5, 3, 4}, {5, 4, 1}
-    };
-    private static final int[][] OCTAHEDRON_EDGES = {
-        {0, 1}, {0, 2}, {0, 3}, {0, 4},
-        {5, 1}, {5, 2}, {5, 3}, {5, 4},
-        {1, 2}, {2, 3}, {3, 4}, {4, 1}
-    };
-    private static final int[][] CUBE_CORNERS = {
-        {-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
-        {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}
-    };
-    private static final int[][] CUBE_EDGES = {
-        {0, 1}, {1, 2}, {2, 3}, {3, 0},
-        {4, 5}, {5, 6}, {6, 7}, {7, 4},
-        {0, 4}, {1, 5}, {2, 6}, {3, 7}
-    };
 
-    Renderer(BlockEntityRendererProvider.Context context) {
-        super("ae2pr_mass_fabricator_renderer", () -> {}, () -> {});
-    }
+    Renderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
     public boolean shouldRenderOffScreen(Controller controller) {
@@ -109,191 +58,178 @@ final class Renderer extends RenderStateShard implements BlockEntityRenderer<Con
         }
 
         double time = (double) level.getGameTime() + partialTick;
+        controller.advanceClientAnimation(time);
         float reveal = Mth.clamp((float) (age / REVEAL_TICKS), 0.0F, 1.0F);
-        float beamReveal = smoothstep(Mth.clamp(reveal / 0.55F, 0.0F, 1.0F));
-        float corePresence = smoothstep(Mth.clamp((reveal - 0.22F) / 0.78F, 0.0F, 1.0F));
-        float active = controller.smoothActiveBlend(time);
+        float corePresence = EnergyGeometryRenderer.smoothstep(reveal);
+        float active = controller.activeBlend();
+        float workReveal = corePresence * EnergyGeometryRenderer.smoothstep(active);
+        double spin = controller.spinTime();
 
-        int tier = controller.energyCoreTier();
-        float[] accent = tierAccent(tier);
+        float[] accent = tierAccent(controller.energyCoreTier());
 
         BlockPos offset = controller.coreCenter().subtract(controller.getBlockPos());
         pose.pushPose();
         pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
 
         if (corePresence > 0.001F) {
-            renderSolidCrystal(pose, buffers.getBuffer(SOLID_CORE), time, corePresence, active, accent);
+            renderSolidCrystal(
+                    pose, buffers.getBuffer(EnergyGeometryRenderer.solidCore()), spin, corePresence, active, accent);
         }
 
-        VertexConsumer glow = buffers.getBuffer(ENERGY_GLOW);
-        if (beamReveal > 0.001F) {
-            renderSixAxisBeams(pose, glow, time, beamReveal, active, accent);
+        VertexConsumer glow = buffers.getBuffer(EnergyGeometryRenderer.energyGlow());
+        if (workReveal > 0.001F) {
+            renderSixAxisBeams(pose, glow, time, spin, workReveal, active, accent);
         }
         if (corePresence > 0.001F) {
-            renderGeometricCoreGlow(pose, glow, time, corePresence, active, accent);
+            renderGeometricCoreGlow(pose, glow, spin, corePresence, workReveal, active, accent);
         }
 
         pose.popPose();
     }
 
-    // 中央实心正八面体压晶核，给予核心稳重锐利的实体重量感
     private static void renderSolidCrystal(
-            PoseStack pose, VertexConsumer consumer, double time, float presence, float active, float[] accent) {
-        float pulse = (float) Math.sin(time * (0.12 + active * 0.14));
-        float scale = presence * (0.41F + active * 0.045F + pulse * (0.015F + active * 0.025F));
+            PoseStack pose, VertexConsumer consumer, double spin, float presence, float active, float[] accent) {
+        float pulse = (float) Math.sin(spin * 0.12);
+        float scale = presence * (0.39F + active * 0.055F + pulse * (0.011F + active * 0.022F));
 
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation((float) (time * (0.028 + active * 0.042))));
-        pose.mulPose(Axis.XP.rotation((float) (0.35 + Math.sin(time * 0.025) * 0.12)));
-        pose.mulPose(Axis.ZP.rotation((float) (time * 0.014)));
+        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.028)));
+        pose.mulPose(Axis.XP.rotation((float) (0.35 + Math.sin(spin * 0.025) * 0.12)));
+        pose.mulPose(Axis.ZP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.014)));
         Matrix4f matrix = pose.last().pose();
 
-        float apexR = Mth.lerp(0.55F + active * 0.25F, 0.42F, accent[0]);
-        float apexG = Mth.lerp(0.55F + active * 0.25F, 0.24F, accent[1]);
-        float apexB = Mth.lerp(0.55F + active * 0.25F, 0.68F, accent[2]);
+        float apexR = Mth.lerp(active, Mth.lerp(0.30F, 0.34F, accent[0]), Mth.lerp(0.75F, 0.44F, accent[0]));
+        float apexG = Mth.lerp(active, Mth.lerp(0.30F, 0.20F, accent[1]), Mth.lerp(0.75F, 0.26F, accent[1]));
+        float apexB = Mth.lerp(active, Mth.lerp(0.30F, 0.56F, accent[2]), Mth.lerp(0.75F, 0.72F, accent[2]));
+        float eqR = Mth.lerp(active, 0.11F, 0.24F);
+        float eqG = Mth.lerp(active, 0.07F, 0.14F);
+        float eqB = Mth.lerp(active, 0.22F, 0.44F);
 
-        for (int faceIndex = 0; faceIndex < OCTAHEDRON_FACES.length; faceIndex++) {
-            int[] face = OCTAHEDRON_FACES[faceIndex];
+        EnergyGeometryRenderer.emitOctahedron(matrix, consumer, OCTAHEDRON_VERTS, scale, (faceIndex, idx, rgb) -> {
             float shade = (faceIndex & 1) == 0 ? 1.0F : 0.72F;
             if (faceIndex >= 4) {
                 shade *= 0.85F;
             }
-            for (int corner = 0; corner < 3; corner++) {
-                int idx = face[corner];
-                float[] v = OCTAHEDRON_VERTS[idx];
-                boolean pole = idx == 0 || idx == 5;
-                float r = (pole ? apexR : 0.13F + active * 0.12F) * shade;
-                float g = (pole ? apexG : 0.08F + active * 0.06F) * shade;
-                float b = (pole ? apexB : 0.26F + active * 0.18F) * shade;
-                consumer.vertex(matrix, v[0] * scale, v[1] * scale, v[2] * scale)
-                        .color(r, g, b, 1.0F)
-                        .endVertex();
-            }
-        }
+            boolean pole = idx == 0 || idx == 5;
+            rgb[0] = (pole ? apexR : eqR) * shade;
+            rgb[1] = (pole ? apexG : eqG) * shade;
+            rgb[2] = (pole ? apexB : eqB) * shade;
+        });
         pose.popPose();
     }
 
-    // 晶核亮棱 + 双层反向 AE2 空间方框笼 + 8 顶点悬浮节点
     private static void renderGeometricCoreGlow(
-            PoseStack pose, VertexConsumer consumer, double time, float presence, float active, float[] accent) {
-        float pulse = 0.5F + 0.5F * (float) Math.sin(time * (0.12 + active * 0.14));
-        float crystalScale = presence * (0.425F + active * 0.045F + (pulse - 0.5F) * (0.03F + active * 0.05F));
+            PoseStack pose,
+            VertexConsumer consumer,
+            double spin,
+            float presence,
+            float workReveal,
+            float active,
+            float[] accent) {
+        float pulse = 0.5F + 0.5F * (float) Math.sin(spin * 0.12);
+        float crystalScale = presence * (0.405F + active * 0.055F + (pulse - 0.5F) * (0.022F + active * 0.044F));
 
-        // 1. 正八面体 12 条自发光锐利棱边
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation((float) (time * (0.028 + active * 0.042))));
-        pose.mulPose(Axis.XP.rotation((float) (0.35 + Math.sin(time * 0.025) * 0.12)));
-        pose.mulPose(Axis.ZP.rotation((float) (time * 0.014)));
+        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.028)));
+        pose.mulPose(Axis.XP.rotation((float) (0.35 + Math.sin(spin * 0.025) * 0.12)));
+        pose.mulPose(Axis.ZP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.014)));
         Matrix4f crystalMatrix = pose.last().pose();
-        float edgeR = Mth.lerp(active, 0.62F, accent[0]);
-        float edgeG = Mth.lerp(active, 0.82F, accent[1]);
-        float edgeB = Mth.lerp(active, 1.00F, accent[2]);
-        float edgeA = presence * (0.55F + active * 0.35F);
-        for (int[] edge : OCTAHEDRON_EDGES) {
-            float[] a = OCTAHEDRON_VERTS[edge[0]];
-            float[] b = OCTAHEDRON_VERTS[edge[1]];
-            emitBeamBar(
-                    crystalMatrix,
-                    consumer,
-                    a[0] * crystalScale,
-                    a[1] * crystalScale,
-                    a[2] * crystalScale,
-                    b[0] * crystalScale,
-                    b[1] * crystalScale,
-                    b[2] * crystalScale,
-                    0.018F + active * 0.008F,
-                    edgeR,
-                    edgeG,
-                    edgeB,
-                    edgeA);
-        }
+        float edgeR = Mth.lerp(active, 0.46F, accent[0]);
+        float edgeG = Mth.lerp(active, 0.68F, accent[1]);
+        float edgeB = Mth.lerp(active, 0.94F, accent[2]);
+        float edgeA = presence * Mth.lerp(active, 0.22F, 0.62F);
+        EnergyGeometryRenderer.emitOctahedronEdges(
+                crystalMatrix,
+                consumer,
+                OCTAHEDRON_VERTS,
+                crystalScale,
+                0.012F + active * 0.008F,
+                edgeA,
+                (edgeIndex, rgb) -> {
+                    rgb[0] = edgeR;
+                    rgb[1] = edgeG;
+                    rgb[2] = edgeB;
+                });
         pose.popPose();
 
-        // 2. 内层赛特斯青陀螺方框笼
-        float innerHalf = presence * (0.58F - active * 0.03F + pulse * 0.02F);
+        // 内层赛特斯青陀螺方框笼：待机偏暗沉静，工作态恢复明亮发光
+        float innerHalf = presence * (0.58F - active * 0.03F + pulse * 0.020F);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation((float) (time * (0.018 + active * 0.030))));
-        pose.mulPose(Axis.XP.rotation((float) (0.62 + time * (0.012 + active * 0.018))));
-        Matrix4f innerMatrix = pose.last().pose();
-        emitCubeWireframe(
-                innerMatrix,
+        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.018)));
+        pose.mulPose(Axis.XP.rotation(EnergyGeometryRenderer.wrapAngle(0.62 + spin * 0.012)));
+        EnergyGeometryRenderer.emitCubeWireframe(
+                pose.last().pose(),
                 consumer,
                 innerHalf,
-                0.019F + active * 0.006F,
-                Mth.lerp(active, 0.45F, 0.62F),
-                Mth.lerp(active, 0.78F, 0.86F),
-                1.00F,
-                presence * (0.36F + active * 0.28F));
+                0.014F + active * 0.006F,
+                Mth.lerp(active, 0.34F, 0.54F),
+                Mth.lerp(active, 0.72F, 0.86F),
+                0.98F,
+                presence * Mth.lerp(active, 0.18F, 0.48F));
         pose.popPose();
 
-        // 3. 外层福鲁伊克斯紫反向陀螺方框笼 + 8 顶点悬浮压缩节点
-        float outerHalf = presence * (0.79F - active * 0.05F + (1.0F - pulse) * 0.025F);
+        // 外层福鲁伊克斯紫反向陀螺方框笼 + 仅工作态显现的 8 悬浮压缩节点
+        float outerHalf = presence * (0.79F - active * 0.05F + (1.0F - pulse) * 0.022F);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation((float) (-time * (0.013 + active * 0.024))));
-        pose.mulPose(Axis.ZP.rotation((float) (0.48 - time * (0.010 + active * 0.016))));
+        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(-spin * 0.013)));
+        pose.mulPose(Axis.ZP.rotation(EnergyGeometryRenderer.wrapAngle(0.48 - spin * 0.010)));
         pose.mulPose(Axis.XP.rotation(0.32F));
         Matrix4f outerMatrix = pose.last().pose();
-        float cageR = Mth.lerp(active, 0.58F, 0.78F);
-        float cageG = Mth.lerp(active, 0.42F, 0.48F);
-        float cageB = Mth.lerp(active, 0.88F, 0.96F);
-        emitCubeWireframe(
+        EnergyGeometryRenderer.emitCubeWireframe(
                 outerMatrix,
                 consumer,
                 outerHalf,
-                0.021F + active * 0.007F,
-                cageR,
-                cageG,
-                cageB,
-                presence * (0.30F + active * 0.26F));
+                0.015F + active * 0.006F,
+                Mth.lerp(active, 0.52F, 0.76F),
+                Mth.lerp(active, 0.32F, 0.44F),
+                0.92F,
+                presence * Mth.lerp(active, 0.16F, 0.44F));
 
-        // 8 个外悬浮小方晶节点，运行时随聚能脉冲微幅向内收缩
-        float nodeDist = outerHalf + presence * (0.14F - active * 0.05F * pulse);
-        float nodeSize = presence * (0.048F + active * 0.018F);
-        float nodeR = Mth.lerp(0.5F, accent[0], 0.96F);
-        float nodeG = Mth.lerp(0.5F, accent[1], 0.88F);
-        float nodeB = Mth.lerp(0.5F, accent[2], 1.00F);
-        float nodeA = presence * (0.45F + active * 0.42F);
-        for (int[] corner : CUBE_CORNERS) {
-            emitBox(
+        if (workReveal > 0.001F) {
+            float nodeDist = outerHalf + workReveal * (0.14F - active * 0.05F * pulse);
+            float nodeSize = workReveal * (0.044F + active * 0.016F);
+            EnergyGeometryRenderer.emitCornerNodes(
                     outerMatrix,
                     consumer,
-                    corner[0] * nodeDist,
-                    corner[1] * nodeDist,
-                    corner[2] * nodeDist,
+                    nodeDist,
                     nodeSize,
-                    nodeSize,
-                    nodeSize,
-                    nodeR,
-                    nodeG,
-                    nodeB,
-                    nodeA);
+                    Mth.lerp(0.45F, accent[0], 0.94F),
+                    Mth.lerp(0.45F, accent[1], 0.86F),
+                    1.00F,
+                    workReveal * 0.60F);
         }
         pose.popPose();
     }
 
-    // 六轴聚焦导束（上下、前后、左右）+ 发射口微光环 + 运行态向心脉冲能量块
     private static void renderSixAxisBeams(
-            PoseStack pose, VertexConsumer consumer, double time, float reveal, float active, float[] accent) {
+            PoseStack pose,
+            VertexConsumer consumer,
+            double time,
+            double spin,
+            float workReveal,
+            float active,
+            float[] accent) {
         Matrix4f matrix = pose.last().pose();
-        float pulse = 0.5F + 0.5F * (float) Math.sin(time * (0.10 + active * 0.16));
-        float reach = Mth.lerp(reveal, EMITTER_SURFACE, BEAM_END);
+        float pulse = 0.5F + 0.5F * (float) Math.sin(spin * 0.10);
+        float reach = Mth.lerp(workReveal, EMITTER_SURFACE, BEAM_END);
 
-        float outerHalf = Mth.lerp(active, 0.052F, 0.095F) + pulse * (0.008F + active * 0.018F);
-        float innerHalf = Mth.lerp(active, 0.020F, 0.042F);
+        float outerHalf = Mth.lerp(active, 0.058F, 0.095F) + pulse * (0.008F + active * 0.016F);
+        float innerHalf = Mth.lerp(active, 0.024F, 0.042F);
 
-        float outerR = Mth.lerp(active, 0.34F, 0.64F);
-        float outerG = Mth.lerp(active, 0.66F, 0.40F);
-        float outerB = Mth.lerp(active, 0.94F, 0.92F);
-        float outerA = reveal * (0.20F + active * 0.24F);
+        float outerR = 0.56F;
+        float outerG = 0.42F;
+        float outerB = 0.94F;
+        float outerA = workReveal * 0.26F;
 
-        float innerR = Mth.lerp(active, 0.72F, Mth.lerp(0.45F, 0.96F, accent[0]));
-        float innerG = Mth.lerp(active, 0.92F, Mth.lerp(0.45F, 0.86F, accent[1]));
+        float innerR = Mth.lerp(0.45F, 0.90F, accent[0]);
+        float innerG = Mth.lerp(0.45F, 0.84F, accent[1]);
         float innerB = 1.00F;
-        float innerA = reveal * (0.42F + active * 0.40F);
+        float innerA = workReveal * 0.54F;
 
         float padHalf = 0.16F + active * 0.04F;
         float padThick = 0.018F;
-        float padA = reveal * (0.34F + active * 0.36F);
+        float padA = workReveal * 0.44F;
+        float pulseStrength = EnergyGeometryRenderer.smoothstep((workReveal - 0.65F) / 0.35F);
 
         for (int axis = 0; axis < 3; axis++) {
             for (int sign = -1; sign <= 1; sign += 2) {
@@ -316,16 +252,13 @@ final class Renderer extends RenderStateShard implements BlockEntityRenderer<Con
                         innerB,
                         padA);
 
-                // 运行态沿六轴飞向奇点的 AE2 几何能量脉冲块
-                if (active > 0.02F && reveal > 0.95F) {
+                if (pulseStrength > 0.01F) {
                     for (int k = 0; k < 2; k++) {
                         double phase = ((time * 0.048) + k * 0.5 + axis * 0.17) % 1.0;
                         float eased = (float) (phase * phase);
                         float dist = Mth.lerp(eased, EMITTER_SURFACE - 0.08F, BEAM_END + 0.08F);
-                        float fade = smoothstep(Mth.clamp((float) phase / 0.16F, 0.0F, 1.0F))
-                                * (1.0F - smoothstep(Mth.clamp(((float) phase - 0.80F) / 0.20F, 0.0F, 1.0F)));
-                        float pA = active * fade * 0.78F;
-                        if (pA > 0.01F) {
+                        float fade = pulseStrength * EnergyGeometryRenderer.edgeFade((float) phase);
+                        if (fade > 0.01F) {
                             emitAxisBox(
                                     matrix,
                                     consumer,
@@ -336,8 +269,18 @@ final class Renderer extends RenderStateShard implements BlockEntityRenderer<Con
                                     accent[0],
                                     accent[1],
                                     accent[2],
-                                    pA);
-                            emitAxisBox(matrix, consumer, axis, sign * dist, 0.10F, 0.044F, 0.96F, 0.94F, 1.00F, pA);
+                                    fade * 0.50F);
+                            emitAxisBox(
+                                    matrix,
+                                    consumer,
+                                    axis,
+                                    sign * dist,
+                                    0.10F,
+                                    0.044F,
+                                    0.94F,
+                                    0.90F,
+                                    1.00F,
+                                    fade * 0.62F);
                         }
                     }
                 }
@@ -357,143 +300,22 @@ final class Renderer extends RenderStateShard implements BlockEntityRenderer<Con
             float b,
             float a) {
         if (axis == 0) {
-            emitBox(matrix, consumer, center, 0.0F, 0.0F, halfLength, halfRadius, halfRadius, r, g, b, a);
+            EnergyGeometryRenderer.emitBox(
+                    matrix, consumer, center, 0.0F, 0.0F, halfLength, halfRadius, halfRadius, r, g, b, a);
         } else if (axis == 1) {
-            emitBox(matrix, consumer, 0.0F, center, 0.0F, halfRadius, halfLength, halfRadius, r, g, b, a);
+            EnergyGeometryRenderer.emitBox(
+                    matrix, consumer, 0.0F, center, 0.0F, halfRadius, halfLength, halfRadius, r, g, b, a);
         } else {
-            emitBox(matrix, consumer, 0.0F, 0.0F, center, halfRadius, halfRadius, halfLength, r, g, b, a);
+            EnergyGeometryRenderer.emitBox(
+                    matrix, consumer, 0.0F, 0.0F, center, halfRadius, halfRadius, halfLength, r, g, b, a);
         }
-    }
-
-    private static void emitCubeWireframe(
-            Matrix4f matrix, VertexConsumer consumer, float half, float radius, float r, float g, float b, float a) {
-        for (int[] edge : CUBE_EDGES) {
-            int[] p0 = CUBE_CORNERS[edge[0]];
-            int[] p1 = CUBE_CORNERS[edge[1]];
-            float cx = (p0[0] + p1[0]) * 0.5F * half;
-            float cy = (p0[1] + p1[1]) * 0.5F * half;
-            float cz = (p0[2] + p1[2]) * 0.5F * half;
-            float hx = p0[0] != p1[0] ? half + radius : radius;
-            float hy = p0[1] != p1[1] ? half + radius : radius;
-            float hz = p0[2] != p1[2] ? half + radius : radius;
-            emitBox(matrix, consumer, cx, cy, cz, hx, hy, hz, r, g, b, a);
-        }
-    }
-
-    // 沿任意两点绘制双正交细光带，避免 3D 棱边出现视角扁平消失
-    private static void emitBeamBar(
-            Matrix4f matrix,
-            VertexConsumer consumer,
-            float ax,
-            float ay,
-            float az,
-            float bx,
-            float by,
-            float bz,
-            float halfWidth,
-            float r,
-            float g,
-            float b,
-            float a) {
-        float dx = bx - ax;
-        float dy = by - ay;
-        float dz = bz - az;
-        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1.0E-5F) {
-            return;
-        }
-        float ux = dx / len;
-        float uy = dy / len;
-        float uz = dz / len;
-
-        // 选取不共线的参考向量构造正交基 (p, q)
-        float rx = Math.abs(uy) < 0.9F ? 0.0F : 1.0F;
-        float ry = Math.abs(uy) < 0.9F ? 1.0F : 0.0F;
-        float rz = 0.0F;
-
-        float px = uy * rz - uz * ry;
-        float py = uz * rx - ux * rz;
-        float pz = ux * ry - uy * rx;
-        float plen = Mth.sqrt(px * px + py * py + pz * pz);
-        px = px / plen * halfWidth;
-        py = py / plen * halfWidth;
-        pz = pz / plen * halfWidth;
-
-        float qx = uy * pz - uz * py;
-        float qy = uz * px - ux * pz;
-        float qz = ux * py - uy * px;
-
-        quad(
-                matrix, consumer, ax - px, ay - py, az - pz, ax + px, ay + py, az + pz, bx + px, by + py, bz + pz,
-                bx - px, by - py, bz - pz, r, g, b, a);
-        quad(
-                matrix, consumer, ax - qx, ay - qy, az - qz, ax + qx, ay + qy, az + qz, bx + qx, by + qy, bz + qz,
-                bx - qx, by - qy, bz - qz, r, g, b, a);
-    }
-
-    private static void emitBox(
-            Matrix4f matrix,
-            VertexConsumer consumer,
-            float cx,
-            float cy,
-            float cz,
-            float hx,
-            float hy,
-            float hz,
-            float r,
-            float g,
-            float b,
-            float a) {
-        float x0 = cx - hx;
-        float x1 = cx + hx;
-        float y0 = cy - hy;
-        float y1 = cy + hy;
-        float z0 = cz - hz;
-        float z1 = cz + hz;
-
-        quad(matrix, consumer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, r, g, b, a);
-        quad(matrix, consumer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, r, g, b, a);
-        quad(matrix, consumer, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, r, g, b, a);
-        quad(matrix, consumer, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, r, g, b, a);
-        quad(matrix, consumer, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, r, g, b, a);
-        quad(matrix, consumer, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, r, g, b, a);
-    }
-
-    private static void quad(
-            Matrix4f matrix,
-            VertexConsumer consumer,
-            float ax,
-            float ay,
-            float az,
-            float bx,
-            float by,
-            float bz,
-            float cx,
-            float cy,
-            float cz,
-            float dx,
-            float dy,
-            float dz,
-            float r,
-            float g,
-            float b,
-            float a) {
-        consumer.vertex(matrix, ax, ay, az).color(r, g, b, a).endVertex();
-        consumer.vertex(matrix, bx, by, bz).color(r, g, b, a).endVertex();
-        consumer.vertex(matrix, cx, cy, cz).color(r, g, b, a).endVertex();
-        consumer.vertex(matrix, dx, dy, dz).color(r, g, b, a).endVertex();
     }
 
     private static float[] tierAccent(int tier) {
         return switch (tier) {
-            case 2 -> new float[] {0.82F, 0.56F, 1.00F};
-            case 3 -> new float[] {1.00F, 0.88F, 0.58F};
-            default -> new float[] {0.58F, 0.86F, 1.00F};
+            case 2 -> new float[] {0.82F, 0.54F, 1.00F};
+            case 3 -> new float[] {1.00F, 0.86F, 0.56F};
+            default -> new float[] {0.56F, 0.84F, 1.00F};
         };
-    }
-
-    private static float smoothstep(float value) {
-        float t = Mth.clamp(value, 0.0F, 1.0F);
-        return t * t * (3.0F - 2.0F * t);
     }
 }
