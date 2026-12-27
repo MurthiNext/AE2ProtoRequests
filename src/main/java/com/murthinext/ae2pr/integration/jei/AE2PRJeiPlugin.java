@@ -77,6 +77,11 @@ public class AE2PRJeiPlugin implements IModPlugin {
                         IntegratedMassFabricatorCategory::new,
                         ModMachines.integratedMassFabricator().item().getDefaultInstance()),
                 new MachineCategory(
+                        MassEnergyConversionTowerCategory.RECIPE_TYPE,
+                        ModMachines.massEnergyConversionTower().recipeType(),
+                        MassEnergyConversionTowerCategory::new,
+                        ModMachines.massEnergyConversionTower().item().getDefaultInstance()),
+                new MachineCategory(
                         CrystalAssemblyLineCategory.RECIPE_TYPE,
                         ModMachines.crystalAssemblyLine().recipeType(),
                         CrystalAssemblyLineCategory::new,

@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +38,7 @@ final class Structure extends AbstractStructureFacade {
                             AppliedEnergyBatteryStation.definition().block()))
             .where(
                     'S',
-                    StructurePredicate.blocks(ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get())
+                    StructurePredicate.blocks(ModBlocks.POTENTIAL_STORAGE_BLOCK.get())
                             .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
                                     .maxCount(1)))
             .where('G', StructurePredicate.blocks(ModBlocks.REINFORCED_GLASS.get()))
@@ -52,7 +52,7 @@ final class Structure extends AbstractStructureFacade {
     static final Structure INSTANCE = new Structure();
 
     private Structure() {
-        super(PATTERN, MachinePartFacade.BATTERY_STATION);
+        super(PATTERN, MachinePartFacade.POTENTIAL_STORAGE);
     }
 
     @Override

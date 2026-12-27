@@ -1,0 +1,18 @@
+{
+    "type": "ae2pr:mass_energy_conversion_tower",
+    "duration": 20,
+    "energy": 1000000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:high_energy_singularity",
+            "count": 1,
+            "catalyst": true
+        }
+    ],
+    "fluid_outputs": [
+        {
+            "fluid": "ae2pr:mass_energy",
+            "amount": 1
+        }
+    ]
+}

@@ -28,7 +28,6 @@ public final class ModBlockModelProvider extends BlockModelProvider {
 
     private static final List<String> SIMPLE_CUBE_ALL = List.of(
             "aev_machine_casing",
-            "battery_station_structure_block",
             "chipped_budding_sculk_crystal",
             "crystal_energy_aggregation_casing",
             "crystal_energy_injection_casing",
@@ -43,6 +42,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             "mass_aggregation_casing",
             "meteor_steel_block",
             "phase_change_heat_vent",
+            "potential_storage_block",
             "quantum_entanglement_interface",
             "redstone_requester",
             "sculk_crystal_block",
@@ -86,6 +86,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             new MachineSpec("high_reactivity_lava_smelter", "lava_process"),
             new MachineSpec("integrated_mass_fabricator", "mass_fabricator"),
             new MachineSpec("jig", "certus_process"),
+            new MachineSpec("mass_energy_conversion_tower", "amethyst_react"),
             new MachineSpec("matter_phase_transformer", "lava_process"),
             new MachineSpec("matter_refining_pool", "lava_process"),
             new MachineSpec("multi_factory", "amethyst_process"));
@@ -194,7 +195,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     }
 
     private void registerFeatureStateModels() {
-        for (String name : List.of("dense_matter_frame", "focusing_unit")) {
+        for (String name : List.of("dense_matter_frame", "focusing_unit", "mass_energy_resonance_coil")) {
             String base = "block/" + name;
             cubeAll(base, modLoc(base)).renderType(CUTOUT_MIPPED);
             emissiveOverlayCube(base + "_formed")

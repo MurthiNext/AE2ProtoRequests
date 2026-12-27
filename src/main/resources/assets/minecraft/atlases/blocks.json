@@ -58,11 +58,23 @@
         },
         {
             "type": "single",
+            "resource": "ae2pr:ctm/mass_energy_resonance_coil_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/mass_energy_resonance_coil_formed_emissive_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/mass_energy_resonance_coil_active_emissive_ctm"
+        },
+        {
+            "type": "single",
             "resource": "ae2pr:ctm/phase_change_heat_vent_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/battery_station_structure_block_ctm"
+            "resource": "ae2pr:ctm/potential_storage_block_ctm"
         },
         {
             "type": "single",

@@ -141,6 +141,7 @@ public final class ModCreativeTabs {
                         output.accept(ModMachines.integratedMassFabricator().item());
                         output.accept(ModMachines.matterRefiningPool().item());
                         output.accept(ModMachines.appliedEnergyBatteryStation().item());
+                        output.accept(ModMachines.massEnergyConversionTower().item());
 
                         // 多方块结构 - 机壳 / 玻璃 / 特色
                         acceptGroup(output, BlockGroup.CASING);

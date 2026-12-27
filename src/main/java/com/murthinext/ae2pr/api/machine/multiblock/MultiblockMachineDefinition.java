@@ -40,6 +40,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
     @Nullable
     private final CoreLight coreLight;
 
+    private final boolean energyUpgrades;
+
     private Consumer<E> clientTicker = controller -> {};
 
     private MultiblockMachineDefinition(
@@ -53,7 +55,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             List<MultiblockMode> modes,
             Function<MultiblockMachineDefinition<E>, MenuHandle<E, ?>> menuFactory,
             @Nullable CoreLight coreLight,
-            int speedUpgrades) {
+            int speedUpgrades,
+            boolean energyUpgrades) {
         super(
                 id,
                 id,
@@ -66,6 +69,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         this.parallelPerRepeatSlice = parallelPerRepeatSlice;
         this.modes = modes;
         this.coreLight = coreLight;
+        this.energyUpgrades = energyUpgrades;
         this.recipe = recipeSpec == null ? null : recipeSpec.register(id);
         Map<MultiblockMode, RecipeSpec.Binding> registeredModeRecipes = new HashMap<>();
         for (MultiblockMode mode : modes) {
@@ -175,6 +179,10 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
         return coreLight;
     }
 
+    public boolean acceptsEnergyUpgrades() {
+        return energyUpgrades;
+    }
+
     @FunctionalInterface
     public interface ControllerFactory<E extends AbstractMultiblockControllerBlockEntity> {
         E create(MultiblockMachineDefinition<E> definition, BlockPos pos, BlockState state);
@@ -200,6 +208,7 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
                 MultiblockMachineDefinition::defaultMenu;
         private CoreLight coreLight;
         private int speedUpgrades = 4;
+        private boolean energyUpgrades = true;
 
         private Builder(String id, Class<E> entityClass) {
             this.id = id;
@@ -260,6 +269,11 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
             return this;
         }
 
+        public Builder<E> disableEnergyUpgrades() {
+            this.energyUpgrades = false;
+            return this;
+        }
+
         public MultiblockMachineDefinition<E> register() {
             return new MultiblockMachineDefinition<>(
                     id,
@@ -272,7 +286,8 @@ public final class MultiblockMachineDefinition<E extends AbstractMultiblockContr
                     modes,
                     menu,
                     coreLight,
-                    speedUpgrades);
+                    speedUpgrades,
+                    energyUpgrades);
         }
     }
 }

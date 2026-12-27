@@ -51,33 +51,23 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
     private static final String KEY_MACHINE = "machine";
     private static final String KEY_MODE = "mode";
     private static final String KEY_DURABILITY = "durability";
-    private static final Map<String, Integer> PROGRESS_COLORS = Map.of(
-            ModMachines.crystalAssemblyLine().id(),
-            0xFF3E9BC8,
-            ModMachines.crystalReactionChamber().id(),
-            0xFF55A3A8,
-            ModMachines.crystalWorkstation().id(),
-            0xFF55A3A8,
-            ModMachines.jig().id(),
-            0xFF7DA9D2,
-            ModMachines.filterPress().id(),
-            0xFF7DA9D2,
-            ModMachines.highReactivityLavaSmelter().id(),
-            0xFFE0681C,
-            ModMachines.matterPhaseTransformer().id(),
-            0xFF62D0DA,
-            ModMachines.multiFactory().id(),
-            0xFFA47BD6,
-            ModMachines.matterRefiningPool().id(),
-            0xFF62D0DA,
-            ModMachines.appliedEnergyBatteryStation().id(),
-            0xFF62B8E8);
+    private static final Map<String, Integer> PROGRESS_COLORS = Map.ofEntries(
+            Map.entry(ModMachines.crystalAssemblyLine().id(), 0xFF3E9BC8),
+            Map.entry(ModMachines.crystalReactionChamber().id(), 0xFF55A3A8),
+            Map.entry(ModMachines.crystalWorkstation().id(), 0xFF55A3A8),
+            Map.entry(ModMachines.jig().id(), 0xFF7DA9D2),
+            Map.entry(ModMachines.filterPress().id(), 0xFF7DA9D2),
+            Map.entry(ModMachines.highReactivityLavaSmelter().id(), 0xFFE0681C),
+            Map.entry(ModMachines.matterPhaseTransformer().id(), 0xFF62D0DA),
+            Map.entry(ModMachines.multiFactory().id(), 0xFFA47BD6),
+            Map.entry(ModMachines.matterRefiningPool().id(), 0xFF62D0DA),
+            Map.entry(ModMachines.appliedEnergyBatteryStation().id(), 0xFF62B8E8),
+            Map.entry(ModMachines.massEnergyConversionTower().id(), 0xFF9E7CE8));
 
     private final ServerData serverData = new ServerData();
     private final ComponentProvider componentProvider = new ComponentProvider();
     private final PatternBufferStorageProviders.Items patternBufferItems = new PatternBufferStorageProviders.Items();
-    private final PatternBufferStorageProviders.Fluids patternBufferFluids =
-            new PatternBufferStorageProviders.Fluids();
+    private final PatternBufferStorageProviders.Fluids patternBufferFluids = new PatternBufferStorageProviders.Fluids();
 
     @Override
     public void register(IWailaCommonRegistration registration) {

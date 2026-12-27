@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.api.machine.multiblock.client;
 
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
@@ -10,6 +9,7 @@ import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.nextui.client.GuiFluids;
 import com.murthinext.nextui.client.GuiSidebar;
 import com.murthinext.nextui.client.GuiTheme;
@@ -245,7 +245,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
     }
 
     private Component dataText(MachineStats stats, int row) {
-        String value = row == 1 && stats.energyMode() == MachineStats.EnergyMode.PASSIVE
+        String value = row == 1 && isEnergyMultiplierHidden(stats.energyMode())
                 ? Component.translatable("gui.ae2pr.multiblock.data.not_applicable")
                         .getString()
                 : formatStat(stat(stats, row).value(), row != 2);
@@ -257,6 +257,10 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
                             default -> "parallel";
                         },
                 value);
+    }
+
+    private static boolean isEnergyMultiplierHidden(MachineStats.EnergyMode mode) {
+        return mode == MachineStats.EnergyMode.PASSIVE || mode == MachineStats.EnergyMode.CONSERVED;
     }
 
     private static MachineStat stat(MachineStats stats, int row) {
@@ -283,7 +287,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             }
             List<Component> lines = new ArrayList<>();
             lines.add(text);
-            if (row != 1 || stats.energyMode() != MachineStats.EnergyMode.PASSIVE) {
+            if (row != 1 || !isEnergyMultiplierHidden(stats.energyMode())) {
                 double scale = row == 1 ? stats.energyBase() : 1;
                 for (MachineStat.Source source : stat(stats, row).sources()) {
                     String before = formatStat(source.before() / scale, row != 2);
@@ -299,6 +303,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             if (row == 1) {
                 switch (stats.energyMode()) {
                     case PASSIVE -> lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.passive"));
+                    case CONSERVED -> lines.add(Component.translatable("gui.ae2pr.multiblock.data.energy.conserved"));
                     case RECIPE ->
                         lines.add(Component.translatable(
                                 "gui.ae2pr.multiblock.data.energy.recipe", AmountText.exact(stats.energyBase(), 2)));

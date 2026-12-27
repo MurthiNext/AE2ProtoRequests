@@ -14,7 +14,6 @@ import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
-import com.murthinext.ae2pr.machine.applied_energy_battery_station.BatteryStationCTM;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -58,6 +57,8 @@ public final class MachineCTM implements CTMBinding {
             Ids.of("block/controller_casing/matter_refining_pool");
     private static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING =
             Ids.of("block/controller_casing/applied_energy_battery_station");
+    private static final ResourceLocation MASS_ENERGY_CONVERSION_TOWER_CONTROLLER_CASING =
+            Ids.of("block/controller_casing/mass_energy_conversion_tower");
     public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("block/crystal_workstation/panel_face");
 
     private MachineCTM() {}
@@ -73,10 +74,13 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerTile47("block/crystal_energy_aggregation_casing");
         CTMTextures.registerTile47("block/zirconia_corundum_bricks");
         CTMTextures.registerQuadrant("block/zirconium_iron_alloy_machine_casing");
-        CTMTextures.registerQuadrant("block/battery_station_structure_block");
+        CTMTextures.registerQuadrant("block/potential_storage_block");
         CTMTextures.registerQuadrant("block/dense_matter_frame");
         CTMTextures.registerQuadrant("block/dense_matter_frame_formed_emissive");
         CTMTextures.registerQuadrant("block/dense_matter_frame_active_emissive");
+        CTMTextures.registerQuadrant("block/mass_energy_resonance_coil");
+        CTMTextures.registerQuadrant("block/mass_energy_resonance_coil_formed_emissive");
+        CTMTextures.registerQuadrant("block/mass_energy_resonance_coil_active_emissive");
         CTMTextures.registerQuadrant("block/phase_change_heat_vent");
         CTMTextures.registerQuadrant("block/high_energy_core");
         CTMTextures.registerQuadrant("block/hyper_energy_core");
@@ -107,12 +111,13 @@ public final class MachineCTM implements CTMBinding {
                 INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING,
                 MATTER_REFINING_POOL_CONTROLLER_CASING,
                 APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING,
+                MASS_ENERGY_CONVERSION_TOWER_CONTROLLER_CASING,
                 WORKSTATION_PANEL_INNER)) {
             CTMTextures.registerSprite(base);
         }
         // 成型外观贴图随注册表自动登记
         for (MachinePartFacade facade : MachinePartFacade.all()) {
-            if (facade == MachinePartFacade.MASS_AGGREGATION || facade == MachinePartFacade.BATTERY_STATION) {
+            if (facade == MachinePartFacade.MASS_AGGREGATION || facade == MachinePartFacade.POTENTIAL_STORAGE) {
                 CTMTextures.registerQuadrant(facade.texture());
             } else if (facade.hasCtm()) {
                 CTMTextures.registerTile47(facade.texture());
@@ -141,9 +146,9 @@ public final class MachineCTM implements CTMBinding {
     @Nullable
     public List<BakedQuad> appearance(
             List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
-        List<BakedQuad> batteryStation = BatteryStationCTM.appearance(quads, level, pos);
-        if (batteryStation != null) {
-            return batteryStation;
+        List<BakedQuad> potentialStorage = PotentialStorageCTM.appearance(quads, level, pos);
+        if (potentialStorage != null) {
+            return potentialStorage;
         }
         boolean preview = level instanceof SceneBlockAccess access && access.isPreviewWorld();
         if (!preview
@@ -233,8 +238,8 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()) {
             return 22;
         }
-        if (block == ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get()) {
-            return MachinePartFacade.BATTERY_STATION.ctmFamily();
+        if (block == ModBlocks.POTENTIAL_STORAGE_BLOCK.get()) {
+            return MachinePartFacade.POTENTIAL_STORAGE.ctmFamily();
         }
         if (block instanceof MultiblockControllerBlock<?>) {
             MachinePartFacade facade = facade(state);
@@ -257,6 +262,9 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModBlocks.DENSE_MATTER_FRAME.get()) {
             return 16;
+        }
+        if (block == ModBlocks.MASS_ENERGY_RESONANCE_COIL.get()) {
+            return 25;
         }
         if (block == ModBlocks.PHASE_CHANGE_HEAT_VENT.get()) {
             return 24;
@@ -293,9 +301,10 @@ public final class MachineCTM implements CTMBinding {
         if (state.is(ModMachines.matterRefiningPool().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
             return MachinePartFacade.ZIRCONIA;
         }
-        if (state.is(ModMachines.appliedEnergyBatteryStation().block())
+        if ((state.is(ModMachines.appliedEnergyBatteryStation().block())
+                        || state.is(ModMachines.massEnergyConversionTower().block()))
                 && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.BATTERY_STATION;
+            return MachinePartFacade.POTENTIAL_STORAGE;
         }
         if (state.is(ModMachines.integratedMassFabricator().block())
                 && state.getValue(MultiblockControllerBlock.FORMED)) {
@@ -359,6 +368,9 @@ public final class MachineCTM implements CTMBinding {
         }
         if (block == ModMachines.appliedEnergyBatteryStation().block()) {
             return CTMTextures.baseSprite(APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING);
+        }
+        if (block == ModMachines.massEnergyConversionTower().block()) {
+            return CTMTextures.baseSprite(MASS_ENERGY_CONVERSION_TOWER_CONTROLLER_CASING);
         }
         if (block == ModMachines.crystalWorkstation().block()) {
             return CTMTextures.baseSprite(CRYSTAL_WORKSTATION_CONTROLLER_CASING);

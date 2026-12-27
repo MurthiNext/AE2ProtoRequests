@@ -44,6 +44,8 @@ navigation:
 
 [集成式质量发生器](integrated_mass_fabricator.md)，跨步有点大，但确实实用。
 
+[质能转换塔](mass_energy_conversion_tower.md)，这回真的是液态能源了！
+
 ## 支线内容
 
 [应能蓄电站](applied_energy_battery_station.md)，解决你的蓄电需求！

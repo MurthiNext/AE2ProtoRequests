@@ -46,6 +46,7 @@ public final class ModMaterials {
     public static Material MATTER_GLUE;
     public static Material REBIRTH_CATALYST;
     public static Material ME_SUPERCONDUCTING_SOLDER;
+    public static Material MASS_ENERGY;
     public static Material DENSE_ALLOY;
     public static Material ENTANGLED_ALLOY;
     public static Material MATTER;
@@ -200,16 +201,14 @@ public final class ModMaterials {
         LIQUID_SCULK = MATERIALS
                 .define("liquid_sculk")
                 .color(0x2A7A68)
-                .fluid(FluidSpec.water("liquid_sculk", 2, 2000, 3000, 293)
-                        .flow(15, 3, 2))
+                .fluid(FluidSpec.water("liquid_sculk", 2, 2000, 3000, 293).flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_sculk_still", "block/fluid/liquid_sculk_flow")
                 .fluidBlock(MapColor.COLOR_CYAN, 2, EchoLiquidBlock::new)
                 .register();
         LIQUID_ECHO = MATERIALS
                 .define("liquid_echo")
                 .color(0x24466E)
-                .fluid(FluidSpec.water("liquid_echo", 4, 2200, 3500, 293)
-                        .flow(15, 3, 2))
+                .fluid(FluidSpec.water("liquid_echo", 4, 2200, 3500, 293).flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
                 .fluidBlock(MapColor.COLOR_BLUE, 4, EchoLiquidBlock::new)
                 .register();
@@ -223,9 +222,7 @@ public final class ModMaterials {
                 .define("quantum_entangled_echo")
                 .color(0x7D4CE0)
                 .fluid(FluidSpec.water("quantum_entangled_echo", 9, 2400, 2800, 293))
-                .fluidTextures(
-                        "block/fluid/quantum_entangled_echo_still",
-                        "block/fluid/quantum_entangled_echo_flow")
+                .fluidTextures("block/fluid/quantum_entangled_echo_still", "block/fluid/quantum_entangled_echo_flow")
                 .register();
         CRYSTALINE = MATERIALS
                 .define("crystaline")
@@ -261,8 +258,13 @@ public final class ModMaterials {
                 .color(0x7EC8F8)
                 .fluid(FluidSpec.lava("me_superconducting_solder", 10, 3200, 4200, 620))
                 .fluidTextures(
-                        "block/fluid/me_superconducting_solder_still",
-                        "block/fluid/me_superconducting_solder_flow")
+                        "block/fluid/me_superconducting_solder_still", "block/fluid/me_superconducting_solder_flow")
+                .register();
+        MASS_ENERGY = MATERIALS
+                .define("mass_energy")
+                .color(0xB894FF)
+                .fluid(FluidSpec.water("mass_energy", 15, 0, 600, 300))
+                .fluidTextures("block/fluid/mass_energy_still", "block/fluid/mass_energy_flow")
                 .register();
 
         DENSE_ALLOY = MATERIALS

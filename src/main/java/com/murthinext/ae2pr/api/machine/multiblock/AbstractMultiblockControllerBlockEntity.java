@@ -7,7 +7,6 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
@@ -28,9 +27,6 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
-import com.murthinext.ae2pr.api.util.EnumUtils;
-import com.murthinext.ae2pr.api.util.MathUtils;
-import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.api.recipe.ChancedOutput;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
 import com.murthinext.ae2pr.api.recipe.FluidOutput;
@@ -41,6 +37,10 @@ import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeHost;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
+import com.murthinext.ae2pr.api.util.EnergyAmount;
+import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1006,6 +1006,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return true;
     }
 
+    protected MachineStats.EnergyMode energyStatMode() {
+        return usesRecipeEnergy() ? MachineStats.EnergyMode.FIXED : MachineStats.EnergyMode.PASSIVE;
+    }
+
     protected void collectBaseStatSources(FormulaUpgradeType type, List<MachineStat.Source> sources) {
         if (type == FormulaUpgradeType.PARALLEL && parallelBonus() != 0) {
             sources.add(new MachineStat.Source(
@@ -1041,15 +1045,15 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         double parallel = UpgradeModifierHook.apply(
                 upgrades, FormulaUpgradeType.PARALLEL, baseParallel(), 0, statRecorder(parallelSources));
 
-        MachineStats.EnergyMode energyMode =
-                usesRecipeEnergy() ? MachineStats.EnergyMode.FIXED : MachineStats.EnergyMode.PASSIVE;
+        MachineStats.EnergyMode energyMode = energyStatMode();
         double energyBase = cardEnergyBase();
         List<MachineStat.Source> energySources = new ArrayList<>();
         energySources.add(new MachineStat.Source(baseName, energyBase, energyBase));
-        double energy = energyMode == MachineStats.EnergyMode.PASSIVE
-                ? energyBase
-                : UpgradeModifierHook.apply(
-                        upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, statRecorder(energySources));
+        double energy =
+                (energyMode == MachineStats.EnergyMode.PASSIVE || energyMode == MachineStats.EnergyMode.CONSERVED)
+                        ? energyBase
+                        : UpgradeModifierHook.apply(
+                                upgrades, FormulaUpgradeType.ENERGY, energyBase, 0, statRecorder(energySources));
         return new MachineStats(
                 new MachineStat(speed, speedSources),
                 new MachineStat(energy, energySources),

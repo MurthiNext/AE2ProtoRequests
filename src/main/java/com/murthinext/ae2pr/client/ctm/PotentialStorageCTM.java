@@ -1,9 +1,8 @@
-package com.murthinext.ae2pr.machine.applied_energy_battery_station;
+package com.murthinext.ae2pr.client.ctm;
 
 import com.murthinext.ae2pr.api.client.ctm.CTMMeshBuilder;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.client.ctm.QuadrantCTMMeshBuilder;
-import com.murthinext.ae2pr.client.ctm.MachineCTM;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,8 +14,8 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-// 变电站结构方块连接外观：整片同面连通区域共享同一条垂直中线
-public final class BatteryStationCTM {
+// 电势蓄能方块连接外观：整片同面连通区域共享同一条垂直中线
+public final class PotentialStorageCTM {
 
     private static final int MAX_RADIUS = 16;
     private static final int GRID_SIZE = MAX_RADIUS * 2 + 1;
@@ -24,13 +23,12 @@ public final class BatteryStationCTM {
     private static final int[] STEP_U = {-1, 1, 0, 0};
     private static final int[] STEP_V = {0, 0, -1, 1};
 
-    private BatteryStationCTM() {}
+    private PotentialStorageCTM() {}
 
     @Nullable
     public static List<BakedQuad> appearance(List<BakedQuad> quads, BlockAndTintGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!MachineCTM.connects(
-                state, ModBlocks.BATTERY_STATION_STRUCTURE_BLOCK.get().defaultBlockState())) {
+        if (!MachineCTM.connects(state, ModBlocks.POTENTIAL_STORAGE_BLOCK.get().defaultBlockState())) {
             return null;
         }
         int worldMask = MachineCTM.INSTANCE.mask(level, pos, state);

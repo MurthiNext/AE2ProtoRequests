@@ -90,8 +90,9 @@ public final class ModBlocks {
     public static BlockSet<FormedActiveBlock> DENSE_MATTER_FRAME;
     public static BlockSet<Block> PHASE_CHANGE_HEAT_VENT;
     public static BlockSet<FormedActiveBlock> FOCUSING_UNIT;
+    public static BlockSet<FormedActiveBlock> MASS_ENERGY_RESONANCE_COIL;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
-    public static BlockSet<Block> BATTERY_STATION_STRUCTURE_BLOCK;
+    public static BlockSet<Block> POTENTIAL_STORAGE_BLOCK;
     public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
     public static BlockSet<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING;
     public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
@@ -287,13 +288,20 @@ public final class ModBlocks {
                 .model(BlockModel.FORMED_ACTIVE)
                 .register();
 
+        MASS_ENERGY_RESONANCE_COIL = REGISTRY.define("mass_energy_resonance_coil")
+                .group(BlockGroup.FEATURE)
+                .properties(ModBlocks::casingProperties)
+                .block(properties -> new FormedActiveBlock(properties, 8, 15))
+                .model(BlockModel.FORMED_ACTIVE)
+                .register();
+
         ZIRCONIUM_IRON_ALLOY_MACHINE_CASING = REGISTRY.define("zirconium_iron_alloy_machine_casing")
                 .group(BlockGroup.CASING)
                 .properties(ModBlocks::casingProperties)
                 .disassemblable()
                 .register();
 
-        BATTERY_STATION_STRUCTURE_BLOCK = REGISTRY.define("battery_station_structure_block")
+        POTENTIAL_STORAGE_BLOCK = REGISTRY.define("potential_storage_block")
                 .group(BlockGroup.CASING)
                 .properties(ModBlocks::casingProperties)
                 .disassemblable()

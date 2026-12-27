@@ -38,8 +38,9 @@
         "ae2pr:dense_matter_frame",
         "ae2pr:phase_change_heat_vent",
         "ae2pr:focusing_unit",
+        "ae2pr:mass_energy_resonance_coil",
         "ae2pr:zirconium_iron_alloy_machine_casing",
-        "ae2pr:battery_station_structure_block",
+        "ae2pr:potential_storage_block",
         "ae2pr:me_computer_casing",
         "ae2pr:me_advanced_computer_casing",
         "ae2pr:me_network_access_hatch",
@@ -89,6 +90,7 @@
         "ae2pr:integrated_mass_fabricator",
         "ae2pr:matter_refining_pool",
         "ae2pr:applied_energy_battery_station",
+        "ae2pr:mass_energy_conversion_tower",
         "ae2pr:naming_factory"
     ]
 }

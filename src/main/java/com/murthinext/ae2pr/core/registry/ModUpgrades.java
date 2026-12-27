@@ -102,10 +102,12 @@ public final class ModUpgrades {
                 continue;
             }
             Upgrades.add(AEItems.SPEED_CARD, machine.block(), slots);
-            if (machine instanceof MultiblockMachineDefinition<?>) {
+            if (machine instanceof MultiblockMachineDefinition<?> multiblock) {
                 Upgrades.add(aevSpeedCard, machine.block(), slots);
                 Upgrades.add(aevParallelCard, machine.block(), slots);
-                Upgrades.add(aevEnergyCard, machine.block(), slots);
+                if (multiblock.acceptsEnergyUpgrades()) {
+                    Upgrades.add(aevEnergyCard, machine.block(), slots);
+                }
             }
         }
     }

@@ -14,7 +14,7 @@ public enum MachinePartFacade implements StructureFacadeStyle {
     CRYSTAL_ENERGY(3, "block/crystal_energy_aggregation_casing", 10),
     ZIRCONIUM_IRON(4, "block/zirconium_iron_alloy_machine_casing", 11),
     MASS_AGGREGATION(5, "block/mass_aggregation_casing", 15),
-    BATTERY_STATION(6, "block/battery_station_structure_block", 23);
+    POTENTIAL_STORAGE(6, "block/potential_storage_block", 23);
 
     public static final int MAX_STYLE =
             Arrays.stream(values()).mapToInt(MachinePartFacade::style).max().orElse(1);

@@ -3,16 +3,13 @@ package com.murthinext.ae2pr.api.machine;
 import net.minecraft.network.FriendlyByteBuf;
 
 public record MachineStats(
-        MachineStat speed,
-        MachineStat energy,
-        MachineStat parallel,
-        double energyBase,
-        EnergyMode energyMode) {
+        MachineStat speed, MachineStat energy, MachineStat parallel, double energyBase, EnergyMode energyMode) {
 
     public enum EnergyMode {
         PASSIVE(0),
         FIXED(1),
-        RECIPE(2);
+        RECIPE(2),
+        CONSERVED(3);
 
         private static final EnergyMode[] BY_ID = buildById();
 

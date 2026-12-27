@@ -12,6 +12,7 @@ import com.murthinext.ae2pr.machine.filter_press.FilterPress;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
 import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricator;
 import com.murthinext.ae2pr.machine.jig.Jig;
+import com.murthinext.ae2pr.machine.mass_energy_conversion_tower.MassEnergyConversionTower;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
 import com.murthinext.ae2pr.machine.matter_refining_pool.MatterRefiningPool;
 import com.murthinext.ae2pr.machine.multi_factory.MultiFactory;
@@ -41,6 +42,7 @@ public final class ModMachines {
                 IntegratedMassFabricator.register(),
                 MatterRefiningPool.register(),
                 AppliedEnergyBatteryStation.register(),
+                MassEnergyConversionTower.register(),
                 NamingFactory.register(),
                 CrystalReactor.register());
     }
@@ -91,6 +93,10 @@ public final class ModMachines {
 
     public static MultiblockMachineDefinition<?> appliedEnergyBatteryStation() {
         return AppliedEnergyBatteryStation.definition();
+    }
+
+    public static MultiblockMachineDefinition<?> massEnergyConversionTower() {
+        return MassEnergyConversionTower.definition();
     }
 
     public static List<MachineDefinition<?>> all() {

@@ -11,11 +11,11 @@
             "entries": [
                 {
                     "type": "minecraft:item",
-                    "name": "ae2pr:battery_station_structure_block"
+                    "name": "ae2pr:potential_storage_block"
                 }
             ],
             "rolls": 1.0
         }
     ],
-    "random_sequence": "ae2pr:blocks/battery_station_structure_block"
+    "random_sequence": "ae2pr:blocks/potential_storage_block"
 }
