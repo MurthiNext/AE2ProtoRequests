@@ -16,6 +16,7 @@ plugins {
 }
 
 apply plugin: 'org.spongepowered.mixin'
+apply from: 'gradle/packaging.gradle'
 
 group = mod_group_id
 version = mod_version
@@ -182,6 +183,7 @@ sourceSets.main.resources.srcDir(storyResources)
 
 tasks.named('processResources', ProcessResources).configure {
     dependsOn compileStories
+    exclude '.cache/**'
     exclude 'assets/ae2pr/story/main.ink'
     exclude 'assets/ae2pr/story/content/**/*.ink'
     var replaceProperties = [minecraft_version: minecraft_version,
@@ -206,6 +208,10 @@ tasks.named('processResources', ProcessResources).configure {
     // licenses
     from('LICENSE')
     from('licenses') { into 'META-INF/licenses' }
+
+    doLast {
+        minifyJsonDirectory(destinationDir)
+    }
 }
 
 tasks.named('compileJava', JavaCompile).configure {
@@ -213,24 +219,52 @@ tasks.named('compileJava', JavaCompile).configure {
     outputs.file(layout.buildDirectory.file("tmp/${name}/${mod_id}.refmap.json"))
 }
 
-tasks.named('jarJar').configure {
-    archiveClassifier = ''
+def compileRelJava = tasks.register('compileRelJava', JavaCompile) {
+    group = 'build'
+    description = 'Compiles main Java sources without local variable debug tables for the release jar.'
+    javaCompiler.set(javaToolchains.compilerFor(java.toolchain))
+    source = sourceSets.main.java
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory.set(layout.buildDirectory.dir('classes/java/rel'))
+    options.debug = true
+    options.debugOptions.debugLevel = 'source,lines'
+    options.compilerArgs += ['-proc:none']
+    options.incremental = false
 }
+
 tasks.named('jar', Jar).configure {
-    archiveClassifier = 'slim'
+    enabled = false
+}
+
+tasks.named('jarJar').configure {
+    destinationDirectory.set(layout.buildDirectory.dir('tmp/jarjar'))
+    archiveClassifier = 'jarjar'
 }
 
 def reobfTaskNames = [
-        jar   : 'reobfJar',
-        jarJar: 'reobfJarJar',
-        allJar: 'reobfAllJar',
+        relJar: 'reobfRelJar',
+        devJar   : 'reobfDevJar',
 ]
 
-tasks.register('allJar', Jar) {
+tasks.register('relJar', Jar) {
     group = 'build'
-    description = 'Builds the full mod jar including util (datagen, ModSelfCheck, InkStoryCompiler) and JarJar dependencies.'
-    archiveClassifier = 'all'
-    dependsOn tasks.named('classes'), tasks.named('utilClasses'), tasks.named('jarJar'), tasks.named('reobfJarJar')
+    description = 'Builds the release mod jar without local variable tables and without util classes.'
+    archiveClassifier = ''
+    dependsOn compileRelJava, tasks.named('compileJava'), tasks.named('processResources'), tasks.named('jarJar')
+    from(compileRelJava)
+    from(sourceSets.main.output.resourcesDir)
+    from({
+        zipTree(tasks.named('jarJar').get().archiveFile.get().asFile)
+    }) {
+        include 'META-INF/jarjar/**'
+    }
+}
+
+tasks.register('devJar', Jar) {
+    group = 'build'
+    description = 'Builds the development mod jar with local variable tables and util classes.'
+    archiveClassifier = 'dev'
+    dependsOn tasks.named('classes'), tasks.named('utilClasses'), tasks.named('jarJar')
     from(sourceSets.main.output)
     from(sourceSets.util.output)
     from({
@@ -239,9 +273,16 @@ tasks.register('allJar', Jar) {
         include 'META-INF/jarjar/**'
     }
 }
-reobf.create('allJar')
+
+reobf.create('relJar')
+reobf.create('devJar')
+
+tasks.matching { it.name in ['reobfJar', 'reobfJarJar'] }.configureEach {
+    enabled = false
+}
+
 tasks.named('assemble').configure {
-    dependsOn tasks.named('reobfAllJar')
+    dependsOn tasks.named('reobfRelJar'), tasks.named('reobfDevJar')
 }
 
 tasks.withType(Jar).matching { it.name in reobfTaskNames.keySet() }.configureEach {
@@ -250,7 +291,7 @@ tasks.withType(Jar).matching { it.name in reobfTaskNames.keySet() }.configureEac
                     "Specification-Vendor"    : mod_authors,
                     "Specification-Version"   : "1",
                     "Implementation-Title"    : project.name,
-                    "Implementation-Version"  : project.jar.archiveVersion,
+                    "Implementation-Version"  : project.version,
                     "Implementation-Vendor"   : mod_authors,
                     "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")])
     }
@@ -264,6 +305,14 @@ tasks.withType(Jar).matching { it.name in reobfTaskNames.keySet() }.configureEac
     finalizedBy reobfTaskNames[name]
 }
 
+reobfTaskNames.each { jarTaskName, reobfTaskName ->
+    tasks.named(reobfTaskName).configure {
+        doLast {
+            repackJar(tasks.named(jarTaskName, Jar).get().archiveFile.get().asFile)
+        }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.forkOptions.jvmArgs += ['-Duser.language=en', '-Duser.country=US']
@@ -274,6 +323,13 @@ tasks.register('formatJson', Exec) {
     description = 'Formats all resource JSON files with four-space indentation.'
     workingDir projectDir
     commandLine 'python', 'tools/format_json.py'
+}
+
+tasks.register('optimizePng', Exec) {
+    group = 'formatting'
+    description = 'Losslessly optimizes all resource PNG textures.'
+    workingDir projectDir
+    commandLine 'python', 'tools/optimize_png.py'
 }
 
 tasks.register('sortLang', Exec) {
@@ -295,5 +351,5 @@ tasks.named('check').configure {
 }
 
 tasks.matching { it.name == 'runData' }.configureEach {
-    finalizedBy 'formatJson'
+    finalizedBy 'formatJson', 'optimizePng'
 }

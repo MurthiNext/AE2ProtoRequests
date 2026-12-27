@@ -1,0 +1,306 @@
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.jar.JarFile
+import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+
+class JarPackaging {
+
+    private static final int DOS_TIME = 0
+    private static final int DOS_DATE = (40 << 9) | (1 << 5) | 1
+    private static final int FLAG_UTF8 = 0x0800
+    private static final int METHOD_STORED = 0
+    private static final int METHOD_DEFLATED = 8
+
+    static String minifyJson(String source) {
+        String text = source.startsWith('\uFEFF') ? source.substring(1) : source
+        StringBuilder out = new StringBuilder(text.length())
+        boolean inString = false
+        boolean escaped = false
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i)
+            if (inString) {
+                out.append(ch)
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '"') {
+                    inString = false
+                }
+            } else {
+                if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
+                    continue
+                }
+                out.append(ch)
+                if (ch == '"') {
+                    inString = true
+                }
+            }
+        }
+        return out.toString()
+    }
+
+    static void minifyJsonDirectory(File directory) {
+        if (!directory.isDirectory()) {
+            return
+        }
+        directory.eachFileRecurse { File file ->
+            if (!file.isFile()) {
+                return
+            }
+            String lower = file.name.toLowerCase(Locale.ROOT)
+            if (!lower.endsWith('.json') && !lower.endsWith('.mcmeta')) {
+                return
+            }
+            String original = file.getText('UTF-8')
+            String minified = minifyJson(original)
+            if (minified.length() < original.length()) {
+                file.setText(minified, 'UTF-8')
+            }
+        }
+    }
+
+    // 使用 Deflate 9、去除 Data Descriptor 与 extra 字段、保留全部目录条目并按需 STORED 重打包 JAR
+    static void repackJar(File jarFile) {
+        if (!jarFile.isFile()) {
+            throw new IllegalStateException("JAR not found for repacking: ${jarFile}")
+        }
+        List<PreparedEntry> entries = []
+        ZipFile sourceZip = new ZipFile(jarFile)
+        try {
+            List<? extends ZipEntry> ordered = Collections.list(sourceZip.entries())
+            ordered.sort { ZipEntry a, ZipEntry b ->
+                int pa = entryPriority(a.name)
+                int pb = entryPriority(b.name)
+                pa != pb ? pa <=> pb : 0
+            }
+            for (ZipEntry entry : ordered) {
+                String name = entry.name
+                byte[] nameBytes = name.getBytes(StandardCharsets.UTF_8)
+                int flags = isAscii(name) ? 0 : FLAG_UTF8
+                if (entry.isDirectory()) {
+                    entries << new PreparedEntry(nameBytes, true, flags, METHOD_STORED, 0L, 0, 0, new byte[0])
+                    continue
+                }
+                byte[] raw = sourceZip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                if (shouldMinifyJarEntry(name)) {
+                    String original = new String(raw, StandardCharsets.UTF_8)
+                    String minified = minifyJson(original)
+                    if (minified.length() < original.length()) {
+                        raw = minified.getBytes(StandardCharsets.UTF_8)
+                    }
+                }
+                CRC32 crc32 = new CRC32()
+                crc32.update(raw)
+                long crc = crc32.value
+                byte[] deflated = deflateBest(raw)
+                int method
+                byte[] payload
+                if (deflated.length < raw.length) {
+                    method = METHOD_DEFLATED
+                    payload = deflated
+                } else {
+                    method = METHOD_STORED
+                    payload = raw
+                }
+                entries << new PreparedEntry(nameBytes, false, flags, method, crc, raw.length, payload.length, payload)
+            }
+        } finally {
+            sourceZip.close()
+        }
+
+        if (entries.size() >= 0xFFFF) {
+            throw new IllegalStateException("Too many ZIP entries for standard JAR header: ${entries.size()}")
+        }
+
+        File tempFile = new File(jarFile.parentFile, jarFile.name + '.repack.tmp')
+        try {
+            writeZip(tempFile, entries)
+            verifyJar(tempFile, entries.size())
+            Files.move(tempFile.toPath(), jarFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            if (tempFile.exists()) {
+                tempFile.delete()
+            }
+        }
+    }
+
+    private static int entryPriority(String name) {
+        if (name == 'META-INF/') {
+            return 0
+        }
+        if (name == 'META-INF/MANIFEST.MF') {
+            return 1
+        }
+        return 2
+    }
+
+    private static boolean shouldMinifyJarEntry(String name) {
+        return name == 'META-INF/jarjar/metadata.json' || name.endsWith('.refmap.json')
+    }
+
+    private static boolean isAscii(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) > 0x7F) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private static byte[] deflateBest(byte[] input) {
+        if (input.length == 0) {
+            return new byte[0]
+        }
+        Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION, true)
+        try {
+            deflater.setInput(input)
+            deflater.finish()
+            ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(64, input.length >> 1))
+            byte[] buffer = new byte[8192]
+            while (!deflater.finished()) {
+                int count = deflater.deflate(buffer)
+                if (count > 0) {
+                    out.write(buffer, 0, count)
+                }
+            }
+            return out.toByteArray()
+        } finally {
+            deflater.end()
+        }
+    }
+
+    private static void writeZip(File target, List<PreparedEntry> entries) {
+        ByteArrayOutputStream centralDir = new ByteArrayOutputStream(entries.size() * 96)
+        long offset = 0L
+        new BufferedOutputStream(new FileOutputStream(target), 65536).withCloseable { OutputStream out ->
+            for (PreparedEntry entry : entries) {
+                int version = entry.method == METHOD_DEFLATED ? 20 : 10
+                long localOffset = offset
+
+                writeIntLE(out, 0x04034B50)
+                writeShortLE(out, version)
+                writeShortLE(out, entry.flags)
+                writeShortLE(out, entry.method)
+                writeShortLE(out, DOS_TIME)
+                writeShortLE(out, DOS_DATE)
+                writeIntLE(out, (int) entry.crc)
+                writeIntLE(out, entry.compressedSize)
+                writeIntLE(out, entry.rawSize)
+                writeShortLE(out, entry.nameBytes.length)
+                writeShortLE(out, 0)
+                out.write(entry.nameBytes)
+                if (entry.payload.length > 0) {
+                    out.write(entry.payload)
+                }
+                offset += 30L + entry.nameBytes.length + entry.payload.length
+
+                writeIntLE(centralDir, 0x02014B50)
+                writeShortLE(centralDir, 20)
+                writeShortLE(centralDir, version)
+                writeShortLE(centralDir, entry.flags)
+                writeShortLE(centralDir, entry.method)
+                writeShortLE(centralDir, DOS_TIME)
+                writeShortLE(centralDir, DOS_DATE)
+                writeIntLE(centralDir, (int) entry.crc)
+                writeIntLE(centralDir, entry.compressedSize)
+                writeIntLE(centralDir, entry.rawSize)
+                writeShortLE(centralDir, entry.nameBytes.length)
+                writeShortLE(centralDir, 0)
+                writeShortLE(centralDir, 0)
+                writeShortLE(centralDir, 0)
+                writeShortLE(centralDir, 0)
+                writeIntLE(centralDir, entry.directory ? 0x10 : 0)
+                writeIntLE(centralDir, (int) localOffset)
+                centralDir.write(entry.nameBytes)
+            }
+
+            byte[] cdBytes = centralDir.toByteArray()
+            long cdOffset = offset
+            out.write(cdBytes)
+
+            writeIntLE(out, 0x06054B50)
+            writeShortLE(out, 0)
+            writeShortLE(out, 0)
+            writeShortLE(out, entries.size())
+            writeShortLE(out, entries.size())
+            writeIntLE(out, cdBytes.length)
+            writeIntLE(out, (int) cdOffset)
+            writeShortLE(out, 0)
+        }
+    }
+
+    private static void verifyJar(File file, int expectedEntries) {
+        new JarFile(file).withCloseable { JarFile jar ->
+            if (jar.manifest == null) {
+                throw new IllegalStateException("Repacked JAR is missing MANIFEST.MF: ${file}")
+            }
+            int count = 0
+            byte[] buffer = new byte[8192]
+            Enumeration<? extends ZipEntry> all = jar.entries()
+            while (all.hasMoreElements()) {
+                ZipEntry entry = all.nextElement()
+                count++
+                if (!entry.isDirectory()) {
+                    jar.getInputStream(entry).withCloseable { InputStream input ->
+                        while (input.read(buffer) != -1) {
+                            // 触发底层 CRC32 校验
+                        }
+                    }
+                }
+            }
+            if (count != expectedEntries) {
+                throw new IllegalStateException("Repacked JAR entry count mismatch: ${count} != ${expectedEntries}")
+            }
+        }
+    }
+
+    private static void writeShortLE(OutputStream out, int value) {
+        out.write(value & 0xFF)
+        out.write((value >>> 8) & 0xFF)
+    }
+
+    private static void writeIntLE(OutputStream out, int value) {
+        out.write(value & 0xFF)
+        out.write((value >>> 8) & 0xFF)
+        out.write((value >>> 16) & 0xFF)
+        out.write((value >>> 24) & 0xFF)
+    }
+
+    private static final class PreparedEntry {
+        final byte[] nameBytes
+        final boolean directory
+        final int flags
+        final int method
+        final long crc
+        final int rawSize
+        final int compressedSize
+        final byte[] payload
+
+        PreparedEntry(
+                byte[] nameBytes,
+                boolean directory,
+                int flags,
+                int method,
+                long crc,
+                int rawSize,
+                int compressedSize,
+                byte[] payload) {
+            this.nameBytes = nameBytes
+            this.directory = directory
+            this.flags = flags
+            this.method = method
+            this.crc = crc
+            this.rawSize = rawSize
+            this.compressedSize = compressedSize
+            this.payload = payload
+        }
+    }
+}
+
+ext.minifyJsonDirectory = { File directory -> JarPackaging.minifyJsonDirectory(directory) }
+ext.repackJar = { File jarFile -> JarPackaging.repackJar(jarFile) }
