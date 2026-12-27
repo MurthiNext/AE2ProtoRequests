@@ -150,6 +150,10 @@ public final class MachineCTM implements CTMBinding {
         if (potentialStorage != null) {
             return potentialStorage;
         }
+        List<BakedQuad> denseFrame = DenseMatterFrameCTM.appearance(quads, level, pos);
+        if (denseFrame != null) {
+            return denseFrame;
+        }
         boolean preview = level instanceof SceneBlockAccess access && access.isPreviewWorld();
         if (!preview
                 && level.getBlockState(pos).getBlock() instanceof AECellBlock
