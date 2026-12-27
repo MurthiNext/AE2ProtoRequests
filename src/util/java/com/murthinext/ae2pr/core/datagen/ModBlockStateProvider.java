@@ -7,6 +7,7 @@ import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.block.feature.FacingFormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
@@ -75,6 +76,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             case MACHINE -> machine(block, path);
             case ASSEMBLY_UNIT -> active(block, path);
             case FORMED_ACTIVE -> formedActive(block, resolveModelPath(path, def));
+            case FACING6_FORMED_ACTIVE -> facing6FormedActive(block, resolveModelPath(path, def));
             case LIT -> lit(block, existing(resolveModelPath(path, def)));
             case ENERGY_CELL -> energyCell(block, resolveModelPath(path, def));
             case CONTROLLER -> controller(block, resolveModelPath(path, def));
@@ -223,6 +225,25 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                         .with(FormedActiveBlock.FORMED, isFormed)
                         .with(FormedActiveBlock.ACTIVE, isActive)
                         .setModels(new ConfiguredModel(model));
+            }
+        }
+    }
+
+    private void facing6FormedActive(Block block, String base) {
+        ModelFile idle = existing(base);
+        ModelFile formed = existing(base + "_formed");
+        ModelFile active = existing(base + "_active");
+        VariantBlockStateBuilder builder = getVariantBuilder(block);
+        for (Direction facing : Direction.values()) {
+            for (boolean isFormed : BOOLEANS) {
+                for (boolean isActive : BOOLEANS) {
+                    ModelFile model = !isFormed ? idle : isActive ? active : formed;
+                    builder.partialState()
+                            .with(FacingFormedActiveBlock.FACING, facing)
+                            .with(FormedActiveBlock.FORMED, isFormed)
+                            .with(FormedActiveBlock.ACTIVE, isActive)
+                            .setModels(rotated(model, facing));
+                }
             }
         }
     }

@@ -23,17 +23,17 @@ final class Structure extends AbstractStructureFacade {
             .sliceOrigin(1)
             .origin(0, 3)
             .slice(".FPPPF.", "FFPPPFF", "PPPPPPP", "PPPPPPP", "PPPPPPP", "FFPPPFF", ".FPPPF.")
-            .slice("..PKP..", ".FPPPF.", "PPFRFPP", "PPRERPP", "PPFRFPP", ".FPPPF.", "..PPP..")
+            .slice("..PKP..", ".FPPPF.", "PPFRFPP", "PPRuRPP", "PPFRFPP", ".FPPPF.", "..PPP..")
             .slice(".......", ".FGGGF.", ".G...G.", ".G...G.", ".G...G.", ".FGGGF.", ".......")
             .slice(".......", ".FGGGF.", ".G...G.", ".G...G.", ".G...G.", ".FGGGF.", ".......")
             .slice(".......", ".FRRRF.", ".R...R.", ".R...R.", ".R...R.", ".FRRRF.", ".......")
             .slice(".......", ".FGGGF.", ".G...G.", ".G.H.G.", ".G...G.", ".FGGGF.", ".......")
-            .slice(".......", ".FGEGF.", ".G...G.", ".E.H.E.", ".G...G.", ".FGEGF.", ".......")
+            .slice(".......", ".FGbGF.", ".G...G.", ".r.H.l.", ".G...G.", ".FGfGF.", ".......")
             .slice(".......", ".FGGGF.", ".G...G.", ".G.H.G.", ".G...G.", ".FGGGF.", ".......")
             .slice(".......", ".FRRRF.", ".R...R.", ".R...R.", ".R...R.", ".FRRRF.", ".......")
             .slice(".......", ".FGGGF.", ".G...G.", ".G...G.", ".G...G.", ".FGGGF.", ".......")
             .slice(".......", ".FGGGF.", ".G...G.", ".G...G.", ".G...G.", ".FGGGF.", ".......")
-            .slice(".......", ".FPPPF.", ".PFRFP.", ".PRERP.", ".PFRFP.", ".FPPPF.", ".......")
+            .slice(".......", ".FPPPF.", ".PFRFP.", ".PRdRP.", ".PFRFP.", ".FPPPF.", ".......")
             .slice(".......", ".......", "..FRF..", "..RPR..", "..FRF..", ".......", ".......")
             .where('.', StructurePredicate.any())
             .where(
@@ -44,9 +44,18 @@ final class Structure extends AbstractStructureFacade {
             .where('F', StructurePredicate.blocks(ModBlocks.DENSE_MATTER_FRAME.get()))
             .where('R', StructurePredicate.blocks(ModBlocks.MASS_ENERGY_RESONANCE_COIL.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()))
-            .where('E', StructurePredicate.blocks(ModBlocks.FOCUSING_UNIT.get()))
+            .where('u', focusingUnit(RelativeDirection.UP))
+            .where('d', focusingUnit(RelativeDirection.DOWN))
+            .where('b', focusingUnit(RelativeDirection.BACK))
+            .where('f', focusingUnit(RelativeDirection.FRONT))
+            .where('r', focusingUnit(RelativeDirection.RIGHT))
+            .where('l', focusingUnit(RelativeDirection.LEFT))
             .where('H', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .build();
+
+    private static StructurePredicate focusingUnit(RelativeDirection facing) {
+        return StructurePredicate.blocks(ModBlocks.FOCUSING_UNIT.get()).facing(facing);
+    }
 
     static final Structure INSTANCE = new Structure();
 

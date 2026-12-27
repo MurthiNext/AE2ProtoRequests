@@ -70,7 +70,7 @@ final class Structure extends AbstractStructureFacade {
                     ".............",
                     ".............",
                     "......F......",
-                    ".....FEF.....",
+                    ".....FuF.....",
                     "......F......",
                     ".............",
                     ".............",
@@ -109,13 +109,13 @@ final class Structure extends AbstractStructureFacade {
                     "...FFFCFFF...",
                     "..VF..V..FV..",
                     ".VF...F...FV.",
-                    "FF....E....FF",
+                    "FF....b....FF",
                     "F...FGGGF...F",
                     "F...G.H.G...F",
-                    "CVFEGHHHGEFVC",
+                    "CVFrGHHHGlFVC",
                     "F...G.H.G...F",
                     "F...FGGGF...F",
-                    "FF....E....FF",
+                    "FF....f....FF",
                     ".VF...F...FV.",
                     "..VF..V..FV..",
                     "...FFFCFFF...")
@@ -154,7 +154,7 @@ final class Structure extends AbstractStructureFacade {
                     ".............",
                     ".............",
                     "......F......",
-                    ".....FEF.....",
+                    ".....FdF.....",
                     "......F......",
                     ".............",
                     ".............",
@@ -211,10 +211,19 @@ final class Structure extends AbstractStructureFacade {
             .where('C', StructurePredicate.casingWithParts(ModBlocks.MASS_AGGREGATION_CASING.get()))
             .where('F', StructurePredicate.blocks(ModBlocks.DENSE_MATTER_FRAME.get()))
             .where('V', StructurePredicate.blocks(ModBlocks.PHASE_CHANGE_HEAT_VENT.get()))
-            .where('E', StructurePredicate.blocks(ModBlocks.FOCUSING_UNIT.get()))
+            .where('u', focusingUnit(RelativeDirection.UP))
+            .where('d', focusingUnit(RelativeDirection.DOWN))
+            .where('b', focusingUnit(RelativeDirection.BACK))
+            .where('f', focusingUnit(RelativeDirection.FRONT))
+            .where('r', focusingUnit(RelativeDirection.RIGHT))
+            .where('l', focusingUnit(RelativeDirection.LEFT))
             .where('G', StructurePredicate.blocks(ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()))
             .where('H', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .build();
+
+    private static StructurePredicate focusingUnit(RelativeDirection facing) {
+        return StructurePredicate.blocks(ModBlocks.FOCUSING_UNIT.get()).facing(facing);
+    }
 
     static final Structure INSTANCE = new Structure();
 

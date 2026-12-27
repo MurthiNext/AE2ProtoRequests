@@ -1,16 +1,116 @@
 {
     "variants": {
-        "active=false,formed=false": {
+        "active=false,facing=down,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "x": 90
+        },
+        "active=false,facing=down,formed=true": {
+            "model": "ae2pr:block/focusing_unit_formed",
+            "uvlock": true,
+            "x": 90
+        },
+        "active=false,facing=east,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "y": 90
+        },
+        "active=false,facing=east,formed=true": {
+            "model": "ae2pr:block/focusing_unit_formed",
+            "uvlock": true,
+            "y": 90
+        },
+        "active=false,facing=north,formed=false": {
             "model": "ae2pr:block/focusing_unit"
         },
-        "active=false,formed=true": {
+        "active=false,facing=north,formed=true": {
             "model": "ae2pr:block/focusing_unit_formed"
         },
-        "active=true,formed=false": {
+        "active=false,facing=south,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "y": 180
+        },
+        "active=false,facing=south,formed=true": {
+            "model": "ae2pr:block/focusing_unit_formed",
+            "uvlock": true,
+            "y": 180
+        },
+        "active=false,facing=up,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "x": 270
+        },
+        "active=false,facing=up,formed=true": {
+            "model": "ae2pr:block/focusing_unit_formed",
+            "uvlock": true,
+            "x": 270
+        },
+        "active=false,facing=west,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "y": 270
+        },
+        "active=false,facing=west,formed=true": {
+            "model": "ae2pr:block/focusing_unit_formed",
+            "uvlock": true,
+            "y": 270
+        },
+        "active=true,facing=down,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "x": 90
+        },
+        "active=true,facing=down,formed=true": {
+            "model": "ae2pr:block/focusing_unit_active",
+            "uvlock": true,
+            "x": 90
+        },
+        "active=true,facing=east,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "y": 90
+        },
+        "active=true,facing=east,formed=true": {
+            "model": "ae2pr:block/focusing_unit_active",
+            "uvlock": true,
+            "y": 90
+        },
+        "active=true,facing=north,formed=false": {
             "model": "ae2pr:block/focusing_unit"
         },
-        "active=true,formed=true": {
+        "active=true,facing=north,formed=true": {
             "model": "ae2pr:block/focusing_unit_active"
+        },
+        "active=true,facing=south,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "y": 180
+        },
+        "active=true,facing=south,formed=true": {
+            "model": "ae2pr:block/focusing_unit_active",
+            "uvlock": true,
+            "y": 180
+        },
+        "active=true,facing=up,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "x": 270
+        },
+        "active=true,facing=up,formed=true": {
+            "model": "ae2pr:block/focusing_unit_active",
+            "uvlock": true,
+            "x": 270
+        },
+        "active=true,facing=west,formed=false": {
+            "model": "ae2pr:block/focusing_unit",
+            "uvlock": true,
+            "y": 270
+        },
+        "active=true,facing=west,formed=true": {
+            "model": "ae2pr:block/focusing_unit_active",
+            "uvlock": true,
+            "y": 270
         }
     }
 }

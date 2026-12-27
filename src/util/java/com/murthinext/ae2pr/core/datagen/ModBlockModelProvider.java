@@ -195,7 +195,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     }
 
     private void registerFeatureStateModels() {
-        for (String name : List.of("dense_matter_frame", "focusing_unit", "mass_energy_resonance_coil")) {
+        for (String name : List.of("dense_matter_frame", "mass_energy_resonance_coil")) {
             String base = "block/" + name;
             cubeAll(base, modLoc(base)).renderType(CUTOUT_MIPPED);
             emissiveOverlayCube(base + "_formed")
@@ -205,6 +205,15 @@ public final class ModBlockModelProvider extends BlockModelProvider {
                     .texture("all", modLoc(base))
                     .texture("overlay", modLoc(base + "_active_emissive"));
         }
+
+        String focusing = "block/focusing_unit";
+        ResourceLocation focusingFront = modLoc(focusing);
+        ResourceLocation focusingSide = modLoc(focusing + "_side");
+        facingFrontCube(focusing, focusingFront, focusingSide);
+        facingFrontEmissiveCube(
+                focusing + "_formed", focusingFront, focusingSide, modLoc(focusing + "_formed_emissive"));
+        facingFrontEmissiveCube(
+                focusing + "_active", focusingFront, focusingSide, modLoc(focusing + "_active_emissive"));
     }
 
     private void registerEnergyCellModels() {
@@ -424,6 +433,31 @@ public final class ModBlockModelProvider extends BlockModelProvider {
                 overlay.end();
             }
         }
+    }
+
+    private BlockModelBuilder facingFrontCube(String path, ResourceLocation front, ResourceLocation side) {
+        BlockModelBuilder builder = withExistingParent(path, mcLoc("block/block"))
+                .renderType(CUTOUT_MIPPED)
+                .texture("particle", side)
+                .texture("front", front)
+                .texture("side", side);
+        ModelBuilder<BlockModelBuilder>.ElementBuilder cube =
+                builder.element().from(0, 0, 0).to(16, 16, 16);
+        for (Direction dir : Direction.values()) {
+            cube.face(dir)
+                    .texture(dir == Direction.NORTH ? "#front" : "#side")
+                    .cullface(dir)
+                    .end();
+        }
+        cube.end();
+        return builder;
+    }
+
+    private BlockModelBuilder facingFrontEmissiveCube(
+            String path, ResourceLocation front, ResourceLocation side, ResourceLocation overlay) {
+        BlockModelBuilder builder = facingFrontCube(path, front, side).texture("overlay", overlay);
+        addNorthOverlay(builder, -OVERLAY_OUTSET, "#overlay", true);
+        return builder;
     }
 
     private BlockModelBuilder emissiveOverlayCube(String path) {

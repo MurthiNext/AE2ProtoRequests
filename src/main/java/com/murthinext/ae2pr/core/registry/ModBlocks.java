@@ -16,6 +16,7 @@ import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.block.feature.FacingFormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
@@ -89,7 +90,7 @@ public final class ModBlocks {
     public static BlockSet<Block> MASS_AGGREGATION_CASING;
     public static BlockSet<FormedActiveBlock> DENSE_MATTER_FRAME;
     public static BlockSet<Block> PHASE_CHANGE_HEAT_VENT;
-    public static BlockSet<FormedActiveBlock> FOCUSING_UNIT;
+    public static BlockSet<FacingFormedActiveBlock> FOCUSING_UNIT;
     public static BlockSet<FormedActiveBlock> MASS_ENERGY_RESONANCE_COIL;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> POTENTIAL_STORAGE_BLOCK;
@@ -284,8 +285,8 @@ public final class ModBlocks {
         FOCUSING_UNIT = REGISTRY.define("focusing_unit")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
-                .block(properties -> new FormedActiveBlock(properties, 9, 15))
-                .model(BlockModel.FORMED_ACTIVE)
+                .block(properties -> new FacingFormedActiveBlock(properties, 9, 15))
+                .model(BlockModel.FACING6_FORMED_ACTIVE)
                 .register();
 
         MASS_ENERGY_RESONANCE_COIL = REGISTRY.define("mass_energy_resonance_coil")

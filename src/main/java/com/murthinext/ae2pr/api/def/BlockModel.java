@@ -13,6 +13,7 @@ public enum BlockModel {
     MACHINE,
     ASSEMBLY_UNIT,
     FORMED_ACTIVE,
+    FACING6_FORMED_ACTIVE,
     LIT,
     ENERGY_CELL,
     CONTROLLER,
