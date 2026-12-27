@@ -70,15 +70,14 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerTile47("block/quantum_containment_glass");
         CTMTextures.registerTile47(AEV_PART_CASING);
         CTMTextures.registerTile47(XPV_PART_CASING);
-        CTMTextures.registerTile47("block/crystal_energy_casing");
+        CTMTextures.registerTile47("block/crystal_energy_aggregation_casing");
         CTMTextures.registerTile47("block/zirconia_corundum_bricks");
         CTMTextures.registerQuadrant("block/zirconium_iron_alloy_machine_casing");
         CTMTextures.registerQuadrant("block/battery_station_structure_block");
-        CTMTextures.registerQuadrant("block/mass_conduit_frame");
-        CTMTextures.registerQuadrant("block/mass_conduit_frame_formed_emissive");
-        CTMTextures.registerQuadrant("block/mass_conduit_frame_active_emissive");
+        CTMTextures.registerQuadrant("block/dense_matter_frame");
+        CTMTextures.registerQuadrant("block/dense_matter_frame_formed_emissive");
+        CTMTextures.registerQuadrant("block/dense_matter_frame_active_emissive");
         CTMTextures.registerQuadrant("block/phase_change_heat_vent");
-        CTMTextures.registerQuadrant("block/phase_change_heat_vent_active_emissive");
         CTMTextures.registerQuadrant("block/high_energy_core");
         CTMTextures.registerQuadrant("block/hyper_energy_core");
         CTMTextures.registerQuadrant("block/stellar_energy_core");
@@ -219,7 +218,7 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.XPV_MACHINE_CASING.get()) {
             return XPV_FAMILY;
         }
-        if (block == ModBlocks.CRYSTAL_ENERGY_CASING.get()) {
+        if (block == ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()) {
             return 10;
         }
         if (block == ModBlocks.CRYSTAL_GLASS.get()) {
@@ -256,7 +255,7 @@ public final class MachineCTM implements CTMBinding {
         if (block == ModBlocks.MASS_AGGREGATION_CASING.get()) {
             return MachinePartFacade.MASS_AGGREGATION.ctmFamily();
         }
-        if (block == ModBlocks.MASS_CONDUIT_FRAME.get()) {
+        if (block == ModBlocks.DENSE_MATTER_FRAME.get()) {
             return 16;
         }
         if (block == ModBlocks.PHASE_CHANGE_HEAT_VENT.get()) {

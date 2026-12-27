@@ -4,7 +4,6 @@ import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
-import com.murthinext.ae2pr.block.feature.ActiveFeatureBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.core.registry.MachinePartFacade;
@@ -212,9 +211,9 @@ final class Structure extends AbstractStructureFacade {
                     StructurePredicate.blocks(
                             IntegratedMassFabricator.definition().block()))
             .where('C', StructurePredicate.casingWithParts(ModBlocks.MASS_AGGREGATION_CASING.get()))
-            .where('F', StructurePredicate.blocks(ModBlocks.MASS_CONDUIT_FRAME.get()))
+            .where('F', StructurePredicate.blocks(ModBlocks.DENSE_MATTER_FRAME.get()))
             .where('V', StructurePredicate.blocks(ModBlocks.PHASE_CHANGE_HEAT_VENT.get()))
-            .where('E', StructurePredicate.blocks(ModBlocks.MASS_FOCUSING_UNIT.get()))
+            .where('E', StructurePredicate.blocks(ModBlocks.FOCUSING_UNIT.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()))
             .where('H', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))
             .build();
@@ -231,12 +230,11 @@ final class Structure extends AbstractStructureFacade {
     }
 
     static boolean isStateBlock(BlockState state) {
-        return FormedActiveBlock.isFormedActive(state) || ActiveFeatureBlock.isActiveFeature(state);
+        return FormedActiveBlock.isFormedActive(state);
     }
 
     static void updateBlockState(Level level, BlockPos pos, boolean formed, boolean active) {
         FormedActiveBlock.applyState(level, pos, formed, active);
-        ActiveFeatureBlock.applyState(level, pos, formed && active);
     }
 
     @Override

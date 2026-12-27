@@ -11,11 +11,11 @@
             "entries": [
                 {
                     "type": "minecraft:item",
-                    "name": "ae2pr:mass_focusing_unit"
+                    "name": "ae2pr:crystal_energy_aggregation_casing"
                 }
             ],
             "rolls": 1.0
         }
     ],
-    "random_sequence": "ae2pr:blocks/mass_focusing_unit"
+    "random_sequence": "ae2pr:blocks/crystal_energy_aggregation_casing"
 }

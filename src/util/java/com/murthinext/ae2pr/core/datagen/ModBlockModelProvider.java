@@ -30,7 +30,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             "aev_machine_casing",
             "battery_station_structure_block",
             "chipped_budding_sculk_crystal",
-            "crystal_energy_casing",
+            "crystal_energy_aggregation_casing",
             "crystal_energy_injection_casing",
             "crystal_reinforced_composite_machine_casing",
             "damaged_budding_sculk_crystal",
@@ -42,6 +42,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             "logistics_control_casing",
             "mass_aggregation_casing",
             "meteor_steel_block",
+            "phase_change_heat_vent",
             "quantum_entanglement_interface",
             "redstone_requester",
             "sculk_crystal_block",
@@ -193,7 +194,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     }
 
     private void registerFeatureStateModels() {
-        for (String name : List.of("mass_conduit_frame", "mass_focusing_unit")) {
+        for (String name : List.of("dense_matter_frame", "focusing_unit")) {
             String base = "block/" + name;
             cubeAll(base, modLoc(base)).renderType(CUTOUT_MIPPED);
             emissiveOverlayCube(base + "_formed")
@@ -203,11 +204,6 @@ public final class ModBlockModelProvider extends BlockModelProvider {
                     .texture("all", modLoc(base))
                     .texture("overlay", modLoc(base + "_active_emissive"));
         }
-        String vent = "block/phase_change_heat_vent";
-        cubeAll(vent, modLoc(vent)).renderType(CUTOUT_MIPPED);
-        emissiveOverlayCube(vent + "_active")
-                .texture("all", modLoc(vent))
-                .texture("overlay", modLoc(vent + "_active_emissive"));
     }
 
     private void registerEnergyCellModels() {

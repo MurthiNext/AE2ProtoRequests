@@ -1,11 +1,11 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ final class Structure extends AbstractStructureFacade {
             .where(
                     'K',
                     StructurePredicate.blocks(CrystalWorkstation.definition().block()))
-            .where('A', StructurePredicate.casingWithParts(ModBlocks.CRYSTAL_ENERGY_CASING.get()))
+            .where('A', StructurePredicate.casingWithParts(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()))
             .where('B', StructurePredicate.blocks(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get()))
             .where('C', StructurePredicate.blocks(ModBlocks.CRYSTAL_ENERGY_INJECTION_CASING.get()))
             .where('D', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))
@@ -71,11 +71,7 @@ final class Structure extends AbstractStructureFacade {
         Direction side = sideAxis(facing, mirrorSide, mirrorFront);
         Direction depth = depthAxis(facing, mirrorSide, mirrorFront);
         List<MultiblockPattern.PatternCell> cells = PATTERN.patternCells(
-                controllerPos,
-                facing,
-                Direction.UP,
-                Mirror.of(mirrorSide, mirrorFront),
-                PATTERN.minRepeatSlices());
+                controllerPos, facing, Direction.UP, Mirror.of(mirrorSide, mirrorFront), PATTERN.minRepeatSlices());
         MultiblockPattern.PatternCell core = null;
         for (MultiblockPattern.PatternCell cell : cells) {
             if (cell.symbol() == 'G') {

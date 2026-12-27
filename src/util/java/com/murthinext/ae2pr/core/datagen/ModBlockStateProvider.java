@@ -6,7 +6,6 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
-import com.murthinext.ae2pr.block.feature.ActiveFeatureBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
@@ -76,7 +75,6 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             case MACHINE -> machine(block, path);
             case ASSEMBLY_UNIT -> active(block, path);
             case FORMED_ACTIVE -> formedActive(block, resolveModelPath(path, def));
-            case ACTIVE -> activeFeature(block, resolveModelPath(path, def));
             case LIT -> lit(block, existing(resolveModelPath(path, def)));
             case ENERGY_CELL -> energyCell(block, resolveModelPath(path, def));
             case CONTROLLER -> controller(block, resolveModelPath(path, def));
@@ -226,17 +224,6 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                         .with(FormedActiveBlock.ACTIVE, isActive)
                         .setModels(new ConfiguredModel(model));
             }
-        }
-    }
-
-    private void activeFeature(Block block, String base) {
-        ModelFile idle = existing(base);
-        ModelFile active = existing(base + "_active");
-        VariantBlockStateBuilder builder = getVariantBuilder(block);
-        for (boolean isActive : BOOLEANS) {
-            builder.partialState()
-                    .with(ActiveFeatureBlock.ACTIVE, isActive)
-                    .setModels(new ConfiguredModel(isActive ? active : idle));
         }
     }
 

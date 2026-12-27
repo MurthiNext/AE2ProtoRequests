@@ -30,7 +30,7 @@
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/crystal_energy_casing_ctm"
+            "resource": "ae2pr:ctm/crystal_energy_aggregation_casing_ctm"
         },
         {
             "type": "single",
@@ -46,23 +46,19 @@
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_conduit_frame_ctm"
+            "resource": "ae2pr:ctm/dense_matter_frame_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_conduit_frame_formed_emissive_ctm"
+            "resource": "ae2pr:ctm/dense_matter_frame_formed_emissive_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_conduit_frame_active_emissive_ctm"
+            "resource": "ae2pr:ctm/dense_matter_frame_active_emissive_ctm"
         },
         {
             "type": "single",
             "resource": "ae2pr:ctm/phase_change_heat_vent_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/phase_change_heat_vent_active_emissive_ctm"
         },
         {
             "type": "single",

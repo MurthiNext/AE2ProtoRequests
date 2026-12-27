@@ -4,9 +4,9 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.client.ctm.CTMMeshBuilder;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.ctm.MachineCTM;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +36,7 @@ final class ShellCTM {
         if (state.is(CrystalWorkstation.definition().block())) {
             return state.getValue(MultiblockControllerBlock.FORMED) ? controller(quads, level, pos) : null;
         }
-        if (!state.is(ModBlocks.CRYSTAL_ENERGY_CASING.get())
+        if (!state.is(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get())
                 && !state.is(ModBlocks.CRYSTAL_ENERGY_INJECTION_CASING.get())
                 && !state.is(ModBlocks.CRYSTAL_GLASS.get())
                 && !(state.getBlock() instanceof EnergyCoreBlock)) {
@@ -45,7 +45,7 @@ final class ShellCTM {
         Shell.Look look = Shell.look(level, pos);
         // 与面板或成型主机相邻的机壳并入工作站外观
         boolean shell = look == null
-                && state.is(ModBlocks.CRYSTAL_ENERGY_CASING.get())
+                && state.is(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get())
                 && (Shell.bordersInjection(level, pos) || bordersController(level, pos));
         if (look == null && !shell) {
             return null;
@@ -182,6 +182,6 @@ final class ShellCTM {
             return neighborState.getValue(MultiblockControllerBlock.FORMED);
         }
         return MachineCTM.connects(
-                neighborState, ModBlocks.CRYSTAL_ENERGY_CASING.get().defaultBlockState());
+                neighborState, ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get().defaultBlockState());
     }
 }

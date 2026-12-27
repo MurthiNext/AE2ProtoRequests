@@ -15,7 +15,6 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
 import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
-import com.murthinext.ae2pr.block.feature.ActiveFeatureBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
@@ -85,12 +84,12 @@ public final class ModBlocks {
     public static BlockSet<Block> AEV_MACHINE_CASING;
     public static BlockSet<Block> XPV_MACHINE_CASING;
     public static BlockSet<CarbonFiberMachineFrameBlock> CARBON_FIBER_MACHINE_FRAME;
-    public static BlockSet<Block> CRYSTAL_ENERGY_CASING;
+    public static BlockSet<Block> CRYSTAL_ENERGY_AGGREGATION_CASING;
     public static BlockSet<Block> CRYSTAL_ENERGY_INJECTION_CASING;
     public static BlockSet<Block> MASS_AGGREGATION_CASING;
-    public static BlockSet<FormedActiveBlock> MASS_CONDUIT_FRAME;
-    public static BlockSet<ActiveFeatureBlock> PHASE_CHANGE_HEAT_VENT;
-    public static BlockSet<FormedActiveBlock> MASS_FOCUSING_UNIT;
+    public static BlockSet<FormedActiveBlock> DENSE_MATTER_FRAME;
+    public static BlockSet<Block> PHASE_CHANGE_HEAT_VENT;
+    public static BlockSet<FormedActiveBlock> FOCUSING_UNIT;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> BATTERY_STATION_STRUCTURE_BLOCK;
     public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
@@ -250,7 +249,7 @@ public final class ModBlocks {
                 .block(CarbonFiberMachineFrameBlock::new)
                 .register();
 
-        CRYSTAL_ENERGY_CASING = REGISTRY.define("crystal_energy_casing")
+        CRYSTAL_ENERGY_AGGREGATION_CASING = REGISTRY.define("crystal_energy_aggregation_casing")
                 .group(BlockGroup.CASING)
                 .properties(ModBlocks::casingProperties)
                 .disassemblable()
@@ -268,7 +267,7 @@ public final class ModBlocks {
                 .disassemblable()
                 .register();
 
-        MASS_CONDUIT_FRAME = REGISTRY.define("mass_conduit_frame")
+        DENSE_MATTER_FRAME = REGISTRY.define("dense_matter_frame")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
                 .block(properties -> new FormedActiveBlock(properties, 7, 13))
@@ -278,11 +277,10 @@ public final class ModBlocks {
         PHASE_CHANGE_HEAT_VENT = REGISTRY.define("phase_change_heat_vent")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
-                .block(properties -> new ActiveFeatureBlock(properties, 5))
-                .model(BlockModel.ACTIVE)
+                .disassemblable()
                 .register();
 
-        MASS_FOCUSING_UNIT = REGISTRY.define("mass_focusing_unit")
+        FOCUSING_UNIT = REGISTRY.define("focusing_unit")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
                 .block(properties -> new FormedActiveBlock(properties, 9, 15))

@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:block/cube_all",
     "textures": {
-        "all": "ae2pr:block/crystal_energy_casing"
+        "all": "ae2pr:block/crystal_energy_aggregation_casing"
     }
 }

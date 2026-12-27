@@ -85,8 +85,8 @@
     ],
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "all": "ae2pr:block/mass_focusing_unit",
-        "overlay": "ae2pr:block/mass_focusing_unit_formed_emissive",
+        "all": "ae2pr:block/dense_matter_frame",
+        "overlay": "ae2pr:block/dense_matter_frame_formed_emissive",
         "particle": "#all"
     }
 }

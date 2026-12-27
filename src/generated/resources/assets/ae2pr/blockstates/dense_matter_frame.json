@@ -1,0 +1,16 @@
+{
+    "variants": {
+        "active=false,formed=false": {
+            "model": "ae2pr:block/dense_matter_frame"
+        },
+        "active=false,formed=true": {
+            "model": "ae2pr:block/dense_matter_frame_formed"
+        },
+        "active=true,formed=false": {
+            "model": "ae2pr:block/dense_matter_frame"
+        },
+        "active=true,formed=true": {
+            "model": "ae2pr:block/dense_matter_frame_active"
+        }
+    }
+}

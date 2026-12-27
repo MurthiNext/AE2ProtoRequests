@@ -1,5 +1,6 @@
 {
     "values": [
+        "ae2pr:redstone_requester",
         "ae2pr:crystal_reinforced_composite_machine_casing",
         "ae2pr:crystal_assembly_line_casing",
         "ae2pr:crystal_assembly_line_unit",
@@ -31,12 +32,12 @@
         "ae2pr:aev_machine_casing",
         "ae2pr:xpv_machine_casing",
         "ae2pr:carbon_fiber_machine_frame",
-        "ae2pr:crystal_energy_casing",
+        "ae2pr:crystal_energy_aggregation_casing",
         "ae2pr:crystal_energy_injection_casing",
         "ae2pr:mass_aggregation_casing",
-        "ae2pr:mass_conduit_frame",
+        "ae2pr:dense_matter_frame",
         "ae2pr:phase_change_heat_vent",
-        "ae2pr:mass_focusing_unit",
+        "ae2pr:focusing_unit",
         "ae2pr:zirconium_iron_alloy_machine_casing",
         "ae2pr:battery_station_structure_block",
         "ae2pr:me_computer_casing",
@@ -88,7 +89,6 @@
         "ae2pr:integrated_mass_fabricator",
         "ae2pr:matter_refining_pool",
         "ae2pr:applied_energy_battery_station",
-        "ae2pr:naming_factory",
-        "ae2pr:redstone_requester"
+        "ae2pr:naming_factory"
     ]
 }

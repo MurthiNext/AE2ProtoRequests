@@ -60,8 +60,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
         VertexConsumer buffer = buffers.getBuffer(RenderType.cutout());
         GlowState glowState = GlowState.of(
-                state.getValue(MultiblockControllerBlock.RUNNING),
-                state.getValue(MultiblockControllerBlock.PAUSED));
+                state.getValue(MultiblockControllerBlock.RUNNING), state.getValue(MultiblockControllerBlock.PAUSED));
         for (Direction normal : Direction.values()) {
             Surface surface = surface(front, normal);
             TextureAtlasSprite base = atlas.apply(surface.panel().base);
@@ -96,7 +95,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 boolean port = state.getBlock() instanceof MachinePartBlock
                         || state.getBlock() instanceof MENetworkAccessHatchBlock
                         || state.is(ModBlocks.ME_PATTERN_BUFFER.get());
-                boolean shell = host || state.is(ModBlocks.CRYSTAL_ENERGY_CASING.get()) || port;
+                boolean shell = host || state.is(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()) || port;
                 // 成型外观统一覆盖机壳和仓室的外表面。
                 if (!shell || !Block.shouldRenderFace(state, level, cell, normal, cell.relative(normal))) {
                     continue;

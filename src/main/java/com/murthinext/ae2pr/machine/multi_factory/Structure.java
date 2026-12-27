@@ -1,10 +1,10 @@
 package com.murthinext.ae2pr.machine.multi_factory;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,7 +18,7 @@ final class Structure extends AbstractStructureFacade {
             .slice("###", "#G#", "###")
             .slice("###", "###", "###")
             .where('K', StructurePredicate.blocks(MultiFactory.definition().block()))
-            .where('#', StructurePredicate.casingWithParts(ModBlocks.CRYSTAL_ENERGY_CASING.get()))
+            .where('#', StructurePredicate.casingWithParts(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.MOLECULAR_ASSEMBLY_CORE.get()))
             .build();
 
