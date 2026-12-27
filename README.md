@@ -4,7 +4,7 @@ Working still...
 
 ## Dev & Build
 
-Suggest to use `open-java-format` to code.
+Suggest using `open-java-format` to code.
 
 Just run `.\gradlew assemble` or `.\gradlew build`.
 
