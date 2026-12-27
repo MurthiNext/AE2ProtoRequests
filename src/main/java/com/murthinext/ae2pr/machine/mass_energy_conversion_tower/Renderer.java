@@ -14,7 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
-// 质能转换塔内部渲染：待机保留中央晶核与暗淡双层框，工作时展开双相主柱、聚焦束流、谐振环与悬浮节点
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final float VERTICAL_EMITTER_Y = 4.50F;

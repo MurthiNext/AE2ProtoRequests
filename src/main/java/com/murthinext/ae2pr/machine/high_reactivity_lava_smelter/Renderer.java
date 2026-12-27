@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import org.joml.Matrix4f;
 
-// 炉膛渲染异星熔岩
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final ResourceLocation ALIEN_LAVA_STILL = Ids.of("block/fluid/alien_lava_still");

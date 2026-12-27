@@ -14,7 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
-// 集成式质量发生器内部渲染：待机保留中央晶核与暗淡双层框，工作时展开六轴聚焦导束与悬浮压缩节点
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final float EMITTER_SURFACE = 2.50F;

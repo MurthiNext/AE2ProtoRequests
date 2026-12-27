@@ -16,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
-// 水晶母岩放射电弧与高能核心自发光
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final RenderType CORE =

@@ -23,7 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 
-// 蓄电站内部渲染：成型时播放元件消失动画，随后按储电比例渲染 AE 模拟流体
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final float INSET = 0.006F;

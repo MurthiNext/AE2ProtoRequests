@@ -18,7 +18,6 @@ import net.minecraft.core.Direction;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-// 晶能工作站成型特效
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final RenderType CORE =
