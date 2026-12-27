@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.mixin.guideme;
 
 import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.integration.guideme.GuidebookSceneBridge;
 import guideme.scene.level.GuidebookLevel;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -112,6 +113,9 @@ public abstract class GuidebookLevelMixin implements GuidebookSceneBridge.Optimi
     // 非区块边界方块直接跳过已点亮区块的重复光照检查
     @Inject(method = "prepareLighting", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2pr$skipPreparedLighting(BlockPos pos, CallbackInfo ci) {
+        if (!ServerConfig.ENABLE_ACCELERATED_GUIDEME.get()) {
+            return;
+        }
         int localX = pos.getX() & 15;
         int localZ = pos.getZ() & 15;
         if (localX > 0 && localX < 15 && localZ > 0 && localZ < 15) {
@@ -125,6 +129,9 @@ public abstract class GuidebookLevelMixin implements GuidebookSceneBridge.Optimi
 
     @Inject(method = "getBounds", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2pr$returnCachedBounds(CallbackInfoReturnable<GuidebookLevel.Bounds> cir) {
+        if (!ServerConfig.ENABLE_ACCELERATED_GUIDEME.get()) {
+            return;
+        }
         if (!ae2pr$boundsDirty && ae2pr$cachedBounds != null) {
             cir.setReturnValue(ae2pr$cachedBounds);
         }

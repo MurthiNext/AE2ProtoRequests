@@ -33,9 +33,9 @@ public final class ServerConfig {
 
     // .gtceu
     public static final Supplier<Boolean> ALLOW_GT_HATCHES =
-            CONFIG.bool("integration.gtceu.allowGtHatches", true, "是否允许本模组多方块使用 GTCEu 常规物品总线、流体仓（1x/4x/9x）与双仓");
+            CONFIG.bool("integration.gtceu.allowGTHatches", true, "是否允许本模组多方块使用 GTCEu 常规物品总线、流体仓（1x/4x/9x）与双仓");
     public static final Supplier<Boolean> ENABLE_GT_POLLUTION = CONFIG.bool(
-            "integration.gtceu.enableGtPollution",
+            "integration.gtceu.enableGTPollution",
             false,
             "是否允许本模组产生 GTCEu 环境污染（熔岩冶炼炉按电力高炉标准排放，需同时开启 GTM 本身的 environmentalHazards）");
 
@@ -96,6 +96,8 @@ public final class ServerConfig {
             CONFIG.bool("change.enableBetterMatterCannon", true, "是否启用物质炮的手感优化特性");
     public static final Supplier<Boolean> ENABLE_EDITABLE_MATTER_CANNON =
             CONFIG.bool("change.enableEditableMatterCannon", true, "是否启用物质炮在元件工作台中的编辑操作");
+    public static final Supplier<Boolean> ENABLE_ACCELERATED_GUIDEME =
+            CONFIG.bool("change.enableAcceleratedGuideME", true, "是否启用本模组对 GuideME 的 VBO 缓存优化等加速渲染特性");
 
     // explode
     public static final Supplier<Boolean> ENABLE_EXPLODE_HURT =

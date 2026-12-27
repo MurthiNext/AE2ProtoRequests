@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
+import com.murthinext.ae2pr.core.config.ServerConfig;
 import guideme.scene.CameraSettings;
 import guideme.scene.GuidebookScene;
 import guideme.scene.SodiumCompat;
@@ -97,6 +98,12 @@ public final class GuidebookSceneBridge {
             MultiBufferSource.BufferSource buffers,
             BlockEntityRendererCallback blockEntityCallback,
             EntitiesRendererCallback entitiesCallback) {
+        if (!ServerConfig.ENABLE_ACCELERATED_GUIDEME.get()) {
+            if (!CONTROLLERS.isEmpty()) {
+                clear();
+            }
+            return false;
+        }
         // 站点导出器等自定义 BufferSource 子类保持走 GuideME 原生路径
         if (buffers.getClass() != MultiBufferSource.BufferSource.class
                 || !(level instanceof OptimizedLevel optimized)) {
