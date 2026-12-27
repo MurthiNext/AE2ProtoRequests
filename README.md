@@ -2,11 +2,13 @@
 
 Working still...
 
-## Build
+## Dev & Build
+
+Suggest to use `open-java-format` to code.
 
 Just run `.\gradlew assemble` or `.\gradlew build`.
 
-NextUI is [here](https://github.com/MurthiNext/NextUI), it's in `libs/` by default.
+NextUI is [here](https://github.com/MurthiNext/NextUI), it's in the `libs/` by default.
 
 ## LICENSES
 - Original: [MIT License](LICENSE).
@@ -14,7 +16,7 @@ NextUI is [here](https://github.com/MurthiNext/NextUI), it's in `libs/` by defau
 - Ink Runtime：[MIT License](licenses/ink)
 - blade-ink-java: [MIT License](licenses/blade-ink-java)
 - ME Requester: [LGPL-3.0](licenses/me-requester)
-  - Covers every file in `src/main/java/com/murthinext/ae2pr/requester/`, including original additions, compatibility code, and registration code.
+  - Covers every file in `src/main/java/com/murthinext/ae2pr/requester/`, including original additions, compatibility code.
   - It has been registered by `ae2pr` itself.
 - GregTech Modern: [LGPL-3.0](licenses/gregtech-modern)
   - Includes the design of multiblocks, some textures and sounds.
