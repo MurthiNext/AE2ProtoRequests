@@ -1,0 +1,33 @@
+{
+    "type": "ae2pr:integrated_mass_fabricator",
+    "duration": 200,
+    "energy": 12800000,
+    "module_requirements": [
+        {
+            "module": "ae2pr:energy_core",
+            "min_level": 2
+        }
+    ],
+    "item_inputs": [
+        {
+            "item": "ae2pr:hyper_energy_singularity",
+            "count": 2
+        },
+        {
+            "item": "ae2:singularity",
+            "count": 256
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:rebirth_catalyst",
+            "amount": 64000
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:hyper_energy_singularity",
+            "count": 4
+        }
+    ]
+}

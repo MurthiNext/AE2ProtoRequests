@@ -1,0 +1,35 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 3200000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:crystal_energy_aggregation_casing",
+            "count": 1
+        },
+        {
+            "tag": "forge:plates/barium",
+            "count": 4
+        },
+        {
+            "item": "ae2pr:anti_reaction_stabilizing_plate",
+            "count": 2
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:me_superconducting_solder",
+            "amount": 1440
+        },
+        {
+            "fluid": "ae2pr:crystal_adhesive",
+            "amount": 720
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:mass_aggregation_casing",
+            "count": 2
+        }
+    ]
+}

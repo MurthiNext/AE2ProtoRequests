@@ -1,0 +1,25 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "AAB",
+        "CD ",
+        "A  "
+    ],
+    "key": {
+        "A": {
+            "tag": "forge:ingots/matter"
+        },
+        "B": {
+            "item": "ae2:annihilation_core"
+        },
+        "C": {
+            "item": "ae2:cell_component_256k"
+        },
+        "D": {
+            "item": "ae2pr:stable_applied_energy_cell"
+        }
+    },
+    "result": {
+        "item": "ae2pr:dense_matter_cannon"
+    }
+}

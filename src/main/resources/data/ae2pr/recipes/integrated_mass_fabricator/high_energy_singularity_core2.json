@@ -1,0 +1,33 @@
+{
+    "type": "ae2pr:integrated_mass_fabricator",
+    "duration": 40,
+    "energy": 640000,
+    "module_requirements": [
+        {
+            "module": "ae2pr:energy_core",
+            "min_level": 2
+        }
+    ],
+    "item_inputs": [
+        {
+            "item": "ae2pr:high_energy_singularity",
+            "count": 2
+        },
+        {
+            "item": "ae2:singularity",
+            "count": 6
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:mass_energy",
+            "amount": 1000
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:high_energy_singularity",
+            "count": 8
+        }
+    ]
+}

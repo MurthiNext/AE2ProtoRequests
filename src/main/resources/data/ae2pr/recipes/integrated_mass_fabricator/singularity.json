@@ -1,6 +1,6 @@
 {
     "type": "ae2pr:integrated_mass_fabricator",
-    "duration": 40,
+    "duration": 20,
     "energy": 640000,
     "item_inputs": [
         {

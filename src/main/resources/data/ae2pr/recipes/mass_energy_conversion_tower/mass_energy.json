@@ -2,6 +2,12 @@
     "type": "ae2pr:mass_energy_conversion_tower",
     "duration": 20,
     "energy": 1000000,
+    "module_requirements": [
+        {
+            "module": "ae2pr:energy_core",
+            "min_level": 2
+        }
+    ],
     "item_inputs": [
         {
             "item": "ae2pr:high_energy_singularity",

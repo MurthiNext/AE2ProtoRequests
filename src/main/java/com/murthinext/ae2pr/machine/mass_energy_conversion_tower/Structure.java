@@ -43,7 +43,7 @@ final class Structure extends AbstractStructureFacade {
             .where('P', StructurePredicate.casingWithParts(ModBlocks.POTENTIAL_STORAGE_BLOCK.get(), MIN_CASING_COUNT))
             .where('F', StructurePredicate.blocks(ModBlocks.DENSE_MATTER_FRAME.get()))
             .where('R', StructurePredicate.blocks(ModBlocks.MASS_ENERGY_RESONANCE_COIL.get()))
-            .where('G', StructurePredicate.blocks(ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()))
+            .where('G', StructurePredicate.blocks(ModBlocks.REINFORCED_GLASS.get()))
             .where('u', focusingUnit(RelativeDirection.UP))
             .where('d', focusingUnit(RelativeDirection.DOWN))
             .where('b', focusingUnit(RelativeDirection.BACK))
