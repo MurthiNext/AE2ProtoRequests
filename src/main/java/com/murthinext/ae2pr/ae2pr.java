@@ -50,6 +50,7 @@ import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import com.murthinext.ae2pr.requester.RedstoneRequesterBlockEntity;
+import java.lang.reflect.InvocationTargetException;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -59,6 +60,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLLoader;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -156,9 +158,33 @@ public class ae2pr {
 
             bindBlockEntities();
 
-            ModSelfCheck.run();
+            if (!FMLLoader.isProduction()) {
+                runSelfCheckIfPresent();
+            }
             LOGGER.info("AE2 Proto Requests initialized");
         });
+    }
+
+    // ModSelfCheck 位于 util sourceSet，默认发行包不包含它；开发环境或 -all 包存在时才执行自检
+    private static void runSelfCheckIfPresent() {
+        try {
+            Class.forName("com.murthinext.ae2pr.ModSelfCheck")
+                    .getMethod("run")
+                    .invoke(null);
+        } catch (ClassNotFoundException ignored) {
+            LOGGER.info("ModSelfCheck is not packaged in this artifact, skipping self-check");
+        } catch (InvocationTargetException exception) {
+            Throwable cause = exception.getCause();
+            if (cause instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new RuntimeException("AE2PR self-check failed", cause);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Failed to invoke ModSelfCheck", exception);
+        }
     }
 
     private static void bindBlockEntities() {
