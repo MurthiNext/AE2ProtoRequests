@@ -11,11 +11,20 @@ public final class ModDamageTypes {
 
     public static final ResourceKey<DamageType> COLLAPSE =
             ResourceKey.create(Registries.DAMAGE_TYPE, Ids.of("collapse"));
+    public static final ResourceKey<DamageType> SEEYOU = ResourceKey.create(Registries.DAMAGE_TYPE, Ids.of("seeyou"));
 
     private ModDamageTypes() {}
 
     public static DamageSource collapse(Level level) {
+        return create(level, COLLAPSE);
+    }
+
+    public static DamageSource seeyou(Level level) {
+        return create(level, SEEYOU);
+    }
+
+    private static DamageSource create(Level level, ResourceKey<DamageType> key) {
         return new DamageSource(
-                level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(COLLAPSE));
+                level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));
     }
 }

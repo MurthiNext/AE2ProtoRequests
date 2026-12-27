@@ -13,6 +13,7 @@ import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFail
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFinishedPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderRoundPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderStatusPacket;
+import com.murthinext.ae2pr.item.angel_halo.AngelHaloProtection;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonShotPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryDigestCheckPacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryFunctionQueryPacket;
@@ -132,6 +133,7 @@ public final class ModNetwork {
 
         NamingFactory.registerPacket(CHANNEL, nextMessageId++);
         AppliedEnergyBatteryStation.registerPacket(CHANNEL, nextMessageId++);
+        AngelHaloProtection.registerPacket(CHANNEL, nextMessageId++);
 
         CHANNEL.registerMessage(
                 nextMessageId++,

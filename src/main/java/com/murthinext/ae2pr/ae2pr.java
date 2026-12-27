@@ -42,6 +42,7 @@ import com.murthinext.ae2pr.effect.ItemEffect;
 import com.murthinext.ae2pr.integration.ae2.item_feat.FluixPearlHandler;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.GenericRepeatOrders;
 import com.murthinext.ae2pr.integration.gtceu.GtceuCompat;
+import com.murthinext.ae2pr.item.angel_halo.AngelHaloProtection;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseEvents;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
@@ -139,6 +140,7 @@ public class ae2pr {
         eventBus.addListener(FluixPearlHandler::onPlayerLoggedOut);
         eventBus.addListener(FluixPearlHandler::onServerStopped);
         eventBus.addListener(SculkInfection::onServerStopped);
+        AngelHaloProtection.registerEvents(eventBus);
         DenseMatterCannonItem.registerEvents(eventBus);
     }
 
@@ -168,9 +170,7 @@ public class ae2pr {
     // ModSelfCheck 位于 util sourceSet，默认发行包不包含它；开发环境或 -all 包存在时才执行自检
     private static void runSelfCheckIfPresent() {
         try {
-            Class.forName("com.murthinext.ae2pr.ModSelfCheck")
-                    .getMethod("run")
-                    .invoke(null);
+            Class.forName("com.murthinext.ae2pr.ModSelfCheck").getMethod("run").invoke(null);
         } catch (ClassNotFoundException ignored) {
             LOGGER.info("ModSelfCheck is not packaged in this artifact, skipping self-check");
         } catch (InvocationTargetException exception) {
