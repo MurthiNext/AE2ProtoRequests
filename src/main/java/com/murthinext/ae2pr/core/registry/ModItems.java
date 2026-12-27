@@ -22,7 +22,9 @@ import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.item.upgrade.BaseUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
+import com.murthinext.ae2pr.requester.RequesterConstants;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
@@ -212,4 +214,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> ZIRCON_BRICK =
             ITEMS.register("zircon_brick", () -> new Item(new Item.Properties()));
+
+    // 外部模块：ME Requester
+    public static final RegistryObject<BlockItem> REDSTONE_REQUESTER = ITEMS.register(
+            RequesterConstants.REQUESTER_ID,
+            () -> new BlockItem(ModBlocks.REDSTONE_REQUESTER.get(), new Item.Properties()));
 }

@@ -123,6 +123,8 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.BUDDING_ACCELERATOR.item());
                         ModBlocks.STABLE_APPLIED_ENERGY_CELL.get().addToMainCreativeTab(output);
                         ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get().addToMainCreativeTab(output);
+                        // 外部模块：ME Requester
+                        output.accept(ModItems.REDSTONE_REQUESTER.get());
 
                         // 单方块机器
                         output.accept(ModMachines.namingFactory().item());

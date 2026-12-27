@@ -39,6 +39,8 @@ import com.murthinext.ae2pr.device.energy_cell.AECellTier;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
+import com.murthinext.ae2pr.requester.RedstoneRequesterBlock;
+import com.murthinext.ae2pr.requester.RequesterConstants;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.util.valueproviders.ConstantInt;
@@ -53,6 +55,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 public final class ModBlocks {
@@ -129,6 +132,10 @@ public final class ModBlocks {
     public static BlockSet<EnergyCoreBlock> STELLAR_ENERGY_CORE;
     public static BlockSet<Block> ZIRCONIA_CORUNDUM_BRICKS;
     public static BlockSet<RebirthCauldronBlock> REBIRTH_CAULDRON;
+
+    // 外部模块：ME Requester
+    public static final RegistryObject<RedstoneRequesterBlock> REDSTONE_REQUESTER =
+            BLOCKS.register(RequesterConstants.REQUESTER_ID, RedstoneRequesterBlock::new);
 
     public static void register() {
         registerAssemblyLine();

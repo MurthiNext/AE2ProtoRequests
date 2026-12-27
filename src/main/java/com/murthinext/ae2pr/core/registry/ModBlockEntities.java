@@ -11,6 +11,8 @@ import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEn
 import com.murthinext.ae2pr.device.computation_controller.ComputationControllerBlockEntity;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
+import com.murthinext.ae2pr.requester.RedstoneRequesterBlockEntity;
+import com.murthinext.ae2pr.requester.RequesterConstants;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -97,5 +99,15 @@ public final class ModBlockEntities {
                     "rebirth_cauldron",
                     () -> BlockEntityType.Builder.of(
                                     RebirthCauldronBlockEntity::new, ModBlocks.REBIRTH_CAULDRON.get())
+                            .build(null));
+
+    // 外部模块：ME Requester
+    public static final RegistryObject<BlockEntityType<RedstoneRequesterBlockEntity>> REDSTONE_REQUESTER =
+            BLOCK_ENTITIES.register(
+                    RequesterConstants.REQUESTER_ID,
+                    () -> BlockEntityType.Builder.of(
+                                    (pos, state) -> new RedstoneRequesterBlockEntity(
+                                            ModBlockEntities.REDSTONE_REQUESTER.get(), pos, state),
+                                    ModBlocks.REDSTONE_REQUESTER.get())
                             .build(null));
 }

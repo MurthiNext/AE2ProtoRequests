@@ -7,6 +7,8 @@ import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMenu;
 import com.murthinext.ae2pr.device.computation_controller.ComputationControllerMenu;
 import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterMenu;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterMenu;
+import com.murthinext.ae2pr.requester.RedstoneRequesterMenu;
+import com.murthinext.ae2pr.requester.RequesterConstants;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -36,4 +38,8 @@ public final class ModMenus {
 
     public static final RegistryObject<MenuType<ComputationControllerMenu>> COMPUTATION_CONTROLLER =
             MENUS.register("computation_controller", () -> ComputationControllerMenu.TYPE);
+
+    // 外部模块：ME Requester
+    public static final RegistryObject<MenuType<RedstoneRequesterMenu>> REDSTONE_REQUESTER =
+            MENUS.register(RequesterConstants.REQUESTER_ID, () -> RedstoneRequesterMenu.TYPE);
 }

@@ -26,6 +26,7 @@ import com.murthinext.ae2pr.item.proto_terminal.network.StoryUpdatePacket;
 import com.murthinext.ae2pr.item.proto_terminal.network.StoryWatchPacket;
 import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergyBatteryStation;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
+import com.murthinext.ae2pr.requester.network.RequesterNetwork;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.HandshakeHandler;
@@ -250,6 +251,9 @@ public final class ModNetwork {
                 MatterCannonShotPacket::decode,
                 MatterCannonShotPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // 外部模块：ME Requester
+        nextMessageId = RequesterNetwork.registerPackets(CHANNEL, nextMessageId);
     }
 
     public static int messageCount() {

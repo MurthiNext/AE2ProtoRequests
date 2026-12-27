@@ -2,7 +2,6 @@ package com.murthinext.ae2pr.client;
 
 import appeng.init.client.InitScreens;
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.material.MaterialItem;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent;
@@ -28,10 +27,12 @@ import com.murthinext.ae2pr.device.level_emitter.MultiLevelEmitterScreen;
 import com.murthinext.ae2pr.device.level_emitter.MultiThresholdLevelEmitterScreen;
 import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
+import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
 import com.murthinext.ae2pr.item.matter_armor.MatterArmorClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
+import com.murthinext.ae2pr.requester.client.RedstoneRequesterScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -56,31 +57,36 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
 
-    private static final ResourceLocation COLLAPSED_ITEM_STORAGE_CELL_MODEL =
-            Ids.of("block/drive/collapsed_item_storage_cell");
+    private static Block[] cachedPipeBlocks;
 
     private ClientSetup() {}
 
     @SubscribeEvent
-    public static void registerScreens(FMLClientSetupEvent event) {
+    public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ColorfulTooltips.setEnabledSupplier(ClientConfig.ENABLE_COLORFUL_TOOLTIP::get);
-            InitScreens.register(
-                    ModMenus.MULTI_LEVEL_EMITTER.get(),
-                    MultiLevelEmitterScreen::new,
-                    "/screens/multi_level_emitter.json");
-            InitScreens.register(
-                    ModMenus.MULTI_THRESHOLD_LEVEL_EMITTER.get(),
-                    MultiThresholdLevelEmitterScreen::new,
-                    "/screens/multi_threshold_level_emitter.json");
-            MachineClients.registerScreens();
-            MenuScreens.register(ModMenus.MACHINE_PART_ITEM_BUS.get(), ItemBusScreen::new);
-            MenuScreens.register(ModMenus.MACHINE_PART_FLUID_HATCH.get(), FluidHatchScreen::new);
-            MenuScreens.register(ModMenus.ME_PATTERN_BUFFER.get(), MEPatternBufferScreen::new);
-            MenuScreens.register(ModMenus.COMPUTATION_CONTROLLER.get(), ComputationControllerScreen::new);
+            registerScreens();
             registerEnergyCellFillProperty(ModBlocks.STABLE_APPLIED_ENERGY_CELL.item());
             registerEnergyCellFillProperty(ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.item());
+            registerFluidRenderLayers();
         });
+    }
+
+    private static void registerScreens() {
+        InitScreens.register(
+                ModMenus.MULTI_LEVEL_EMITTER.get(), MultiLevelEmitterScreen::new, "/screens/multi_level_emitter.json");
+        InitScreens.register(
+                ModMenus.MULTI_THRESHOLD_LEVEL_EMITTER.get(),
+                MultiThresholdLevelEmitterScreen::new,
+                "/screens/multi_threshold_level_emitter.json");
+        MachineClients.registerScreens();
+        MenuScreens.register(ModMenus.MACHINE_PART_ITEM_BUS.get(), ItemBusScreen::new);
+        MenuScreens.register(ModMenus.MACHINE_PART_FLUID_HATCH.get(), FluidHatchScreen::new);
+        MenuScreens.register(ModMenus.ME_PATTERN_BUFFER.get(), MEPatternBufferScreen::new);
+        MenuScreens.register(ModMenus.COMPUTATION_CONTROLLER.get(), ComputationControllerScreen::new);
+        // 外部模块：ME Requester
+        InitScreens.register(
+                ModMenus.REDSTONE_REQUESTER.get(), RedstoneRequesterScreen::new, "/screens/redstone_requester.json");
     }
 
     private static void registerEnergyCellFillProperty(Item item) {
@@ -94,25 +100,14 @@ public final class ClientSetup {
                 });
     }
 
-    @SubscribeEvent
-    public static void registerRenderLayers(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            ItemBlockRenderTypes.setRenderLayer(ModBlocks.SMALL_SCULK_CRYSTAL_BUD.get(), RenderType.cutout());
-            ItemBlockRenderTypes.setRenderLayer(ModBlocks.MEDIUM_SCULK_CRYSTAL_BUD.get(), RenderType.cutout());
-            ItemBlockRenderTypes.setRenderLayer(ModBlocks.LARGE_SCULK_CRYSTAL_BUD.get(), RenderType.cutout());
-            ItemBlockRenderTypes.setRenderLayer(ModBlocks.SCULK_CRYSTAL_CLUSTER.get(), RenderType.cutout());
-            // 管道的叠加层有透明像素，需要带 mipmap 的 cutout 丢弃
-            for (Block pipe : pipeBlocks()) {
-                ItemBlockRenderTypes.setRenderLayer(pipe, RenderType.cutoutMipped());
-            }
-            // 流体图层按流体查表，半透明贴图必须注册在流体上
-            FluidSet solution = ModMaterials.CERTUS_SOLUTION.fluid().orElseThrow();
-            ItemBlockRenderTypes.setRenderLayer(solution.source().get(), RenderType.translucent());
-            ItemBlockRenderTypes.setRenderLayer(solution.flowing().get(), RenderType.translucent());
-            FluidSet glue = ModMaterials.MATTER_GLUE.fluid().orElseThrow();
-            ItemBlockRenderTypes.setRenderLayer(glue.source().get(), RenderType.translucent());
-            ItemBlockRenderTypes.setRenderLayer(glue.flowing().get(), RenderType.translucent());
-        });
+    private static void registerFluidRenderLayers() {
+        // 流体图层按流体查表，半透明贴图必须注册在流体上
+        FluidSet solution = ModMaterials.CERTUS_SOLUTION.fluid().orElseThrow();
+        ItemBlockRenderTypes.setRenderLayer(solution.source().get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(solution.flowing().get(), RenderType.translucent());
+        FluidSet glue = ModMaterials.MATTER_GLUE.fluid().orElseThrow();
+        ItemBlockRenderTypes.setRenderLayer(glue.source().get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(glue.flowing().get(), RenderType.translucent());
     }
 
     @SubscribeEvent
@@ -162,10 +157,13 @@ public final class ClientSetup {
     }
 
     private static Block[] pipeBlocks() {
-        return ModBlocks.BLOCKS.getEntries().stream()
-                .map(RegistryObject::get)
-                .filter(block -> block instanceof PipeBlock)
-                .toArray(Block[]::new);
+        if (cachedPipeBlocks == null) {
+            cachedPipeBlocks = ModBlocks.BLOCKS.getEntries().stream()
+                    .map(RegistryObject::get)
+                    .filter(block -> block instanceof PipeBlock)
+                    .toArray(Block[]::new);
+        }
+        return cachedPipeBlocks;
     }
 
     @SubscribeEvent
@@ -177,7 +175,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         NamingFactoryClient.registerModel(event);
-        event.register(COLLAPSED_ITEM_STORAGE_CELL_MODEL);
+        event.register(CollapsedCellHandler.MODEL);
     }
 
     @SubscribeEvent

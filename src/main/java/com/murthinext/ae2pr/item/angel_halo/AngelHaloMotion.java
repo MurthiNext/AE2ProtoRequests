@@ -16,7 +16,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
 
-@Mod.EventBusSubscriber(modid = ae2pr.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = ae2pr.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class AngelHaloMotion {
     private static final double RETENTION = 0.45;
     private static final double MAX_DRIFT = 0.032;

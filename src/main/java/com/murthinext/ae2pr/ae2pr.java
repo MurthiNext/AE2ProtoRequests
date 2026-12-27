@@ -4,11 +4,14 @@ import appeng.api.client.StorageCellModels;
 import appeng.api.networking.GridServices;
 import appeng.api.parts.PartModels;
 import appeng.api.storage.StorageCells;
+import appeng.block.AEBaseEntityBlock;
+import appeng.blockentity.AEBaseBlockEntity;
 import appeng.items.parts.PartModelsHelper;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.computation.IComputationService;
+import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseHook;
@@ -16,6 +19,7 @@ import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaInteractions;
+import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.ore.MeteoriteOres;
 import com.murthinext.ae2pr.block.sculk.SculkInfection;
 import com.murthinext.ae2pr.core.ModExplosions;
@@ -45,12 +49,17 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
+import com.murthinext.ae2pr.requester.RedstoneRequesterBlockEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -67,56 +76,71 @@ public class ae2pr {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(ServerConfig::onReload);
 
+        installBaseHooks();
+        registerContent();
+        installFeatureHooks();
+        ModRegistries.registerAll(modEventBus);
+
+        context.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
+        context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, ClientConfig.FILE_NAME);
+
+        registerClientPartModels();
+        ModNetwork.register();
+        registerForgeEvents(MinecraftForge.EVENT_BUS);
+    }
+
+    private static void installBaseHooks() {
         MachineRegistryHook.install(
                 ModBlocks.BLOCKS, ModItems.ITEMS,
                 ModBlockEntities.BLOCK_ENTITIES, ModMenus.MENUS,
                 ModRecipes.RECIPE_TYPES, ModRecipes.SERIALIZERS);
         MachineTuningHook.install(
                 () -> ExtraConfig.LOSSY_SPEED_PER_CARD, () -> ExtraConfig.LOSSY_ENERGY_MULTIPLIER_PER_CARD);
+    }
 
+    private static void registerContent() {
         ModModules.register();
         ModBlocks.register();
         ModFluids.register();
         ModMaterials.register();
         ModMachines.register();
+    }
 
+    private static void installFeatureHooks() {
         CollapseHook.install(CollapseHandler::dropBufferedContents);
         UpgradeModifierHook.install(FormulaUpgrades::apply);
         ModBlocks.installStructureHook();
         ExternalPartHook.install(GtceuCompat.externalParts());
+    }
 
-        ModRegistries.registerAll(modEventBus);
-
-        context.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, ServerConfig.FILE_NAME);
-        context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, ClientConfig.FILE_NAME);
-
-        // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期
+    // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期
+    private static void registerClientPartModels() {
         ClientHooks.run(() -> () -> {
             PartModels.registerModels(PartModelsHelper.createModels(MultiLevelEmitterPart.class));
             PartModels.registerModels(PartModelsHelper.createModels(MultiThresholdLevelEmitterPart.class));
             PartModels.registerModels(PartModelsHelper.createModels(SkyDomeAnnihilationPlanePart.class));
             PartModels.registerModels(PartModelsHelper.createModels(QuantumEntanglementInterfacePart.class));
         });
-        ModNetwork.register();
+    }
 
-        MinecraftForge.EVENT_BUS.addListener(GenericRepeatOrders::onServerTick);
-        MinecraftForge.EVENT_BUS.addListener(GenericRepeatOrders::onServerStopped);
-        MinecraftForge.EVENT_BUS.addListener(WrenchInteractions::onRightClickBlock);
-        MinecraftForge.EVENT_BUS.addListener(MeteoriteOres::onBreakSpeed);
-        MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onBlockBreak);
-        MinecraftForge.EVENT_BUS.addListener(CollapseEvents::onExplosionDetonate);
-        MinecraftForge.EVENT_BUS.addListener(ModExplosions::onExplosionDetonate);
-        MinecraftForge.EVENT_BUS.addListener(ItemEffect::onPlayerTick);
-        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onRightClickItem);
-        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerTick);
-        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onPlayerLoggedOut);
-        MinecraftForge.EVENT_BUS.addListener(FluixPearlHandler::onServerStopped);
-        MinecraftForge.EVENT_BUS.addListener(SculkInfection::onServerStopped);
-        DenseMatterCannonItem.registerEvents(MinecraftForge.EVENT_BUS);
+    private static void registerForgeEvents(IEventBus eventBus) {
+        eventBus.addListener(GenericRepeatOrders::onServerTick);
+        eventBus.addListener(GenericRepeatOrders::onServerStopped);
+        eventBus.addListener(WrenchInteractions::onRightClickBlock);
+        eventBus.addListener(MeteoriteOres::onBreakSpeed);
+        eventBus.addListener(CollapseEvents::onBlockBreak);
+        eventBus.addListener(CollapseEvents::onExplosionDetonate);
+        eventBus.addListener(ModExplosions::onExplosionDetonate);
+        eventBus.addListener(ItemEffect::onPlayerTick);
+        eventBus.addListener(FluixPearlHandler::onRightClickItem);
+        eventBus.addListener(FluixPearlHandler::onServerTick);
+        eventBus.addListener(FluixPearlHandler::onPlayerLoggedOut);
+        eventBus.addListener(FluixPearlHandler::onServerStopped);
+        eventBus.addListener(SculkInfection::onServerStopped);
+        DenseMatterCannonItem.registerEvents(eventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        LOGGER.info("AE2 Proto Requests initialized");
         event.enqueueWork(() -> {
             ModUpgrades.register();
             DenseMatterCannonItem.registerDispenserBehavior(ModItems.DENSE_MATTER_CANNON.get());
@@ -125,60 +149,74 @@ public class ae2pr {
 
             StorageCells.addCellHandler(new CollapsedCellHandler());
             StorageCells.addCellGuiHandler(new CollapsedCellGuiHandler());
-            StorageCellModels.registerModel(
-                    ModItems.COLLAPSED_ITEM_STORAGE_CELL.get(), Ids.of("block/drive/collapsed_item_storage_cell"));
+            StorageCellModels.registerModel(ModItems.COLLAPSED_ITEM_STORAGE_CELL.get(), CollapsedCellHandler.MODEL);
 
             AlienLavaInteractions.register();
             RebirthCauldronInteractions.register();
 
-            var networkAccessHatchType = ModBlockEntities.ME_NETWORK_ACCESS_HATCH.get();
-            ModBlocks.ME_NETWORK_ACCESS_HATCH
-                    .get()
-                    .setBlockEntity(
-                            com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity.class,
-                            networkAccessHatchType,
-                            null,
-                            null);
-            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                    networkAccessHatchType, ModBlocks.ME_NETWORK_ACCESS_HATCH.item());
-
-            var quantumInterfaceType = ModBlockEntities.QUANTUM_ENTANGLEMENT_INTERFACE.get();
-            ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE
-                    .get()
-                    .setBlockEntity(QuantumEntanglementInterfaceBlockEntity.class, quantumInterfaceType, null, null);
-            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                    quantumInterfaceType, ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE.item());
-
-            var buddingAcceleratorType = ModBlockEntities.BUDDING_ACCELERATOR.get();
-            ModBlocks.BUDDING_ACCELERATOR
-                    .get()
-                    .setBlockEntity(BuddingAcceleratorBlockEntity.class, buddingAcceleratorType, null, null);
-            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                    buddingAcceleratorType, ModBlocks.BUDDING_ACCELERATOR.item());
-
-            net.minecraft.world.level.block.entity.BlockEntityType<ComputationControllerBlockEntity>
-                    computationControllerType = ModBlockEntities.COMPUTATION_CONTROLLER.get();
-            ModBlocks.COMPUTATION_CONTROLLER
-                    .get()
-                    .setBlockEntity(ComputationControllerBlockEntity.class, computationControllerType, null, null);
-            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                    computationControllerType, ModBlocks.COMPUTATION_CONTROLLER.item());
-
-            bindAECell(ModBlocks.STABLE_APPLIED_ENERGY_CELL, ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get());
-            bindAECell(
-                    ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL,
-                    ModBlockEntities.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get());
-
-            NamingFactory.bindBlockEntity();
+            bindBlockEntities();
 
             ModSelfCheck.run();
+            LOGGER.info("AE2 Proto Requests initialized");
         });
     }
 
-    private static void bindAECell(
-            com.murthinext.ae2pr.api.def.BlockSet<com.murthinext.ae2pr.device.energy_cell.AECellBlock> block,
-            net.minecraft.world.level.block.entity.BlockEntityType<AECellBlockEntity> type) {
-        block.get().setBlockEntity(AECellBlockEntity.class, type, null, AECellBlockEntity::serverTick);
-        appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(type, block.item());
+    private static void bindBlockEntities() {
+        bindAEBlockEntity(
+                ModBlocks.ME_NETWORK_ACCESS_HATCH,
+                ModBlockEntities.ME_NETWORK_ACCESS_HATCH.get(),
+                MENetworkAccessHatchBlockEntity.class,
+                null);
+        bindAEBlockEntity(
+                ModBlocks.QUANTUM_ENTANGLEMENT_INTERFACE,
+                ModBlockEntities.QUANTUM_ENTANGLEMENT_INTERFACE.get(),
+                QuantumEntanglementInterfaceBlockEntity.class,
+                null);
+        bindAEBlockEntity(
+                ModBlocks.BUDDING_ACCELERATOR,
+                ModBlockEntities.BUDDING_ACCELERATOR.get(),
+                BuddingAcceleratorBlockEntity.class,
+                null);
+        bindAEBlockEntity(
+                ModBlocks.COMPUTATION_CONTROLLER,
+                ModBlockEntities.COMPUTATION_CONTROLLER.get(),
+                ComputationControllerBlockEntity.class,
+                null);
+        bindAEBlockEntity(
+                ModBlocks.STABLE_APPLIED_ENERGY_CELL,
+                ModBlockEntities.STABLE_APPLIED_ENERGY_CELL.get(),
+                AECellBlockEntity.class,
+                AECellBlockEntity::serverTick);
+        bindAEBlockEntity(
+                ModBlocks.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL,
+                ModBlockEntities.SEQUENCE_FOLDING_APPLIED_ENERGY_CELL.get(),
+                AECellBlockEntity.class,
+                AECellBlockEntity::serverTick);
+        // 外部模块：ME Requester
+        bindAEBlockEntity(
+                ModBlocks.REDSTONE_REQUESTER.get(),
+                ModItems.REDSTONE_REQUESTER.get(),
+                ModBlockEntities.REDSTONE_REQUESTER.get(),
+                RedstoneRequesterBlockEntity.class,
+                null);
+        NamingFactory.bindBlockEntity();
+    }
+
+    private static <E extends AEBaseBlockEntity, B extends AEBaseEntityBlock<E>> void bindAEBlockEntity(
+            BlockSet<B> block,
+            BlockEntityType<E> type,
+            Class<E> entityClass,
+            @Nullable BlockEntityTicker<E> serverTicker) {
+        bindAEBlockEntity(block.get(), block.item(), type, entityClass, serverTicker);
+    }
+
+    private static <E extends AEBaseBlockEntity, B extends AEBaseEntityBlock<E>> void bindAEBlockEntity(
+            B block,
+            Item item,
+            BlockEntityType<E> type,
+            Class<E> entityClass,
+            @Nullable BlockEntityTicker<E> serverTicker) {
+        block.setBlockEntity(entityClass, type, null, serverTicker);
+        AEBaseBlockEntity.registerBlockEntityItem(type, item);
     }
 }

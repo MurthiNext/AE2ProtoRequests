@@ -11,22 +11,23 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientCTM {
 
-    private ClientCTM() {}
+    private static boolean texturesRegistered;
 
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        MachineCTM.registerTextures();
-    }
+    private ClientCTM() {}
 
     @SubscribeEvent
     public static void onAtlasStitched(TextureStitchEvent.Post event) {
         if (!InventoryMenu.BLOCK_ATLAS.equals(event.getAtlas().location())) {
             return;
+        }
+        // 在首次图集拼接前确保纹理已登记，避免与 FMLClientSetupEvent 并行时漏注册
+        if (!texturesRegistered) {
+            MachineCTM.registerTextures();
+            texturesRegistered = true;
         }
         CTMTextures.stitch(event.getAtlas());
         SceneMeshController.invalidateAll();
