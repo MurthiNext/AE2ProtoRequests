@@ -46,9 +46,8 @@ public final class ExtraConfig {
     // 压滤机
     public static final int FILTER_PRESS_PARALLEL_PER_REPEAT_SLICE = 8;
 
-    // 质能转换塔
-    public static final int MATTER_ENERGY_CONVERSION_TOWER_HYPER_CORE_PARALLEL = 64;
-    public static final int MATTER_ENERGY_CONVERSION_TOWER_STELLAR_CORE_PARALLEL = 256;
+    // 能量核心并行倍率
+    public static final double ENERGY_CORE_PARALLEL_MULTIPLIER_PER_TIER = 2.0;
 
     // 通式加工厂
     public static final int MULTI_FACTORY_INSCRIBING_DURATION = 100;

@@ -20,12 +20,6 @@ item_ids:
 - 配方由催化剂驱动。
 - 不应用任何耗能倍率修正。
 
-## 能量核心加成
-
-- <ItemLink id="ae2pr:high_energy_core" />（Lv.1）：标准配置。
-- <ItemLink id="ae2pr:hyper_energy_core" />（Lv.2）：提供 **+64** 基础并行加成。
-- <ItemLink id="ae2pr:stellar_energy_core" />（Lv.3）：提供 **+256** 基础并行加成。
-
 <GameScene zoom="2" interactive={true}>
   <MultiblockStructure id="ae2pr:matter_energy_conversion_tower" />
 </GameScene>

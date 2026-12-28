@@ -1,11 +1,14 @@
 package com.murthinext.ae2pr.block.feature;
 
 import com.murthinext.ae2pr.api.def.DisassemblableBlock;
+import com.murthinext.ae2pr.api.machine.DataStat;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockBonus;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -69,6 +72,17 @@ public class EnergyCoreBlock extends DisassemblableBlock implements ModuleProvid
 
     public static boolean isCore(BlockState state) {
         return state.getBlock() instanceof EnergyCoreBlock;
+    }
+
+    public static MultiblockBonus parallelTierBonus(double multiplierPerTier) {
+        return MultiblockBonus.moduleLevelExponential(
+                        DataStat.PARALLEL, ModModules.ENERGY_CORE, Tier.HIGH.level(), multiplierPerTier)
+                .withTooltip(() -> Component.translatable(
+                                "tooltip.ae2pr.multiblock.energy_core_parallel_bonus",
+                                Component.literal(AmountText.exact(1)).withStyle(ChatFormatting.WHITE),
+                                Component.literal("×" + AmountText.stat(multiplierPerTier))
+                                        .withStyle(ChatFormatting.WHITE))
+                        .withStyle(ChatFormatting.GRAY));
     }
 
     public static boolean isHidden(BlockState state) {

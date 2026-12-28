@@ -31,6 +31,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -269,10 +270,13 @@ public abstract class AbstractMachineCategory<T extends MultiblockRecipe> implem
     }
 
     private static Component moduleRequirementHint(ModuleRequirement requirement) {
+        Component level = Component.literal("Lv." + AmountText.exact(requirement.minLevel()) + "+")
+                .withStyle(ChatFormatting.WHITE);
         return Component.translatable(
-                "jei.ae2pr.recipe.module_requirement.hint",
-                AmountText.exact(requirement.minLevel()),
-                Component.translatable(requirement.type().translationKey()));
+                        "jei.ae2pr.recipe.module_requirement.hint",
+                        level,
+                        Component.translatable(requirement.type().translationKey()))
+                .withStyle(ChatFormatting.GRAY);
     }
 
     private static float chanceOf(List<? extends ChancedOutput> outputs, int index) {
