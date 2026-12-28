@@ -86,7 +86,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             new MachineSpec("high_reactivity_lava_smelter", "lava_process"),
             new MachineSpec("integrated_mass_fabricator", "mass_fabricator"),
             new MachineSpec("jig", "certus_process"),
-            new MachineSpec("mass_energy_conversion_tower", "amethyst_react"),
+            new MachineSpec("matter_energy_conversion_tower", "amethyst_react"),
             new MachineSpec("matter_phase_transformer", "lava_process"),
             new MachineSpec("matter_refining_pool", "lava_process"),
             new MachineSpec("multi_factory", "amethyst_process"));
@@ -195,7 +195,7 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     }
 
     private void registerFeatureStateModels() {
-        for (String name : List.of("dense_matter_frame", "mass_energy_resonance_coil")) {
+        for (String name : List.of("dense_matter_frame", "matter_energy_resonance_coil")) {
             String base = "block/" + name;
             cubeAll(base, modLoc(base)).renderType(CUTOUT_MIPPED);
             emissiveOverlayCube(base + "_formed")

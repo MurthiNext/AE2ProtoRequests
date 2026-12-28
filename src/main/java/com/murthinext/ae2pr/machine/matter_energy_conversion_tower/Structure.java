@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.machine.mass_energy_conversion_tower;
+package com.murthinext.ae2pr.machine.matter_energy_conversion_tower;
 
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
@@ -39,10 +39,10 @@ final class Structure extends AbstractStructureFacade {
             .where(
                     'K',
                     StructurePredicate.blocks(
-                            MassEnergyConversionTower.definition().block()))
+                            MatterEnergyConversionTower.definition().block()))
             .where('P', StructurePredicate.casingWithParts(ModBlocks.POTENTIAL_STORAGE_BLOCK.get(), MIN_CASING_COUNT))
             .where('F', StructurePredicate.blocks(ModBlocks.DENSE_MATTER_FRAME.get()))
-            .where('R', StructurePredicate.blocks(ModBlocks.MASS_ENERGY_RESONANCE_COIL.get()))
+            .where('R', StructurePredicate.blocks(ModBlocks.MATTER_ENERGY_RESONANCE_COIL.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.REINFORCED_GLASS.get()))
             .where('u', focusingUnit(RelativeDirection.UP))
             .where('d', focusingUnit(RelativeDirection.DOWN))

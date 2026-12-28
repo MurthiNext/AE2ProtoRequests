@@ -11,11 +11,11 @@
             "entries": [
                 {
                     "type": "minecraft:item",
-                    "name": "ae2pr:mass_energy_resonance_coil"
+                    "name": "ae2pr:matter_energy_resonance_coil"
                 }
             ],
             "rolls": 1.0
         }
     ],
-    "random_sequence": "ae2pr:blocks/mass_energy_resonance_coil"
+    "random_sequence": "ae2pr:blocks/matter_energy_resonance_coil"
 }

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.machine.mass_energy_conversion_tower;
+package com.murthinext.ae2pr.machine.matter_energy_conversion_tower;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;

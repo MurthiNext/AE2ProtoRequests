@@ -1,0 +1,16 @@
+{
+    "variants": {
+        "active=false,formed=false": {
+            "model": "ae2pr:block/matter_energy_resonance_coil"
+        },
+        "active=false,formed=true": {
+            "model": "ae2pr:block/matter_energy_resonance_coil_formed"
+        },
+        "active=true,formed=false": {
+            "model": "ae2pr:block/matter_energy_resonance_coil"
+        },
+        "active=true,formed=true": {
+            "model": "ae2pr:block/matter_energy_resonance_coil_active"
+        }
+    }
+}

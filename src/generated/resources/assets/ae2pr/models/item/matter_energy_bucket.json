@@ -1,5 +1,5 @@
 {
     "parent": "forge:item/bucket",
-    "fluid": "ae2pr:mass_energy",
+    "fluid": "ae2pr:matter_energy",
     "loader": "forge:fluid_container"
 }

@@ -2,15 +2,15 @@
 navigation:
   title: 质能转换塔
   parent: multiblocks/multiblocks_index.md
-  icon: ae2pr:mass_energy_conversion_tower
+  icon: ae2pr:matter_energy_conversion_tower
   position: 95
 item_ids:
-  - ae2pr:mass_energy_conversion_tower
+  - ae2pr:matter_energy_conversion_tower
 ---
 
 # 质能转换塔
 
-<BlockImage id="ae2pr:mass_energy_conversion_tower" scale="3" />
+<BlockImage id="ae2pr:matter_energy_conversion_tower" scale="3" />
 
 ## 介绍
 
@@ -27,5 +27,5 @@ item_ids:
 - <ItemLink id="ae2pr:stellar_energy_core" />（Lv.3）：提供 **+256** 基础并行加成。
 
 <GameScene zoom="2" interactive={true}>
-  <MultiblockStructure id="ae2pr:mass_energy_conversion_tower" />
+  <MultiblockStructure id="ae2pr:matter_energy_conversion_tower" />
 </GameScene>

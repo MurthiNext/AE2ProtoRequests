@@ -34,7 +34,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             Map.entry("matter_phase_transformer", ToolTier.STONE),
             Map.entry("matter_refining_pool", ToolTier.STONE),
             Map.entry("applied_energy_battery_station", ToolTier.STONE),
-            Map.entry("mass_energy_conversion_tower", ToolTier.STONE),
+            Map.entry("matter_energy_conversion_tower", ToolTier.STONE),
             Map.entry("crystal_reaction_chamber", ToolTier.STONE),
             Map.entry("crystal_workstation", ToolTier.STONE),
             Map.entry("jig", ToolTier.STONE),

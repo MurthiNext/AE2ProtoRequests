@@ -26,8 +26,8 @@ public final class ModGuide {
     public static final ResourceLocation MATTER_REFINING_POOL_PAGE = Ids.of("multiblocks/matter_refining_pool.md");
     public static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_PAGE =
             Ids.of("multiblocks/applied_energy_battery_station.md");
-    public static final ResourceLocation MASS_ENERGY_CONVERSION_TOWER_PAGE =
-            Ids.of("multiblocks/mass_energy_conversion_tower.md");
+    public static final ResourceLocation MATTER_ENERGY_CONVERSION_TOWER_PAGE =
+            Ids.of("multiblocks/matter_energy_conversion_tower.md");
     public static final ResourceLocation NAMING_FACTORY_PAGE = Ids.of("devices/naming_factory.md");
     public static final ResourceLocation CHAMBERS_PAGE = Ids.of("multiblocks/chambers.md");
 

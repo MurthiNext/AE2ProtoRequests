@@ -11,10 +11,10 @@ import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-public final class MassEnergyConversionTowerCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
+public final class MatterEnergyConversionTowerCategory extends AbstractMachineCategory<SimpleMultiblockRecipe> {
 
     public static final RecipeType<SimpleMultiblockRecipe> RECIPE_TYPE =
-            RecipeType.create(ae2pr.MODID, "mass_energy_conversion_tower", SimpleMultiblockRecipe.class);
+            RecipeType.create(ae2pr.MODID, "matter_energy_conversion_tower", SimpleMultiblockRecipe.class);
 
     private static final int SLOT = SlotArea.SIZE;
     private static final int PROCESS_Y = 4;
@@ -33,10 +33,10 @@ public final class MassEnergyConversionTowerCategory extends AbstractMachineCate
 
     private final IDrawable process;
 
-    public MassEnergyConversionTowerCategory(IGuiHelper guiHelper) {
-        super(guiHelper, ModMachines.massEnergyConversionTower().item().getDefaultInstance(), WIDTH, HEIGHT);
+    public MatterEnergyConversionTowerCategory(IGuiHelper guiHelper) {
+        super(guiHelper, ModMachines.matterEnergyConversionTower().item().getDefaultInstance(), WIDTH, HEIGHT);
         process = new AnimatedTextureDrawable(
-                Ids.of("textures/gui/jei/mass_energy_conversion_tower_process.png"), PROCESS_W, PROCESS_H, 40, 60);
+                Ids.of("textures/gui/jei/matter_energy_conversion_tower_process.png"), PROCESS_W, PROCESS_H, 40, 60);
     }
 
     @Override
@@ -46,7 +46,7 @@ public final class MassEnergyConversionTowerCategory extends AbstractMachineCate
 
     @Override
     public Component getTitle() {
-        return ModMachines.massEnergyConversionTower().block().getName();
+        return ModMachines.matterEnergyConversionTower().block().getName();
     }
 
     @Override

@@ -58,15 +58,15 @@
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_energy_resonance_coil_ctm"
+            "resource": "ae2pr:ctm/matter_energy_resonance_coil_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_energy_resonance_coil_formed_emissive_ctm"
+            "resource": "ae2pr:ctm/matter_energy_resonance_coil_formed_emissive_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_energy_resonance_coil_active_emissive_ctm"
+            "resource": "ae2pr:ctm/matter_energy_resonance_coil_active_emissive_ctm"
         },
         {
             "type": "single",

@@ -44,7 +44,7 @@ navigation:
 
 [集成式质量发生器](integrated_mass_fabricator.md)，跨步有点大，但确实实用。
 
-[质能转换塔](mass_energy_conversion_tower.md)，这回真的是液态能源了！
+[质能转换塔](matter_energy_conversion_tower.md)，这回真的是液态能源了！
 
 ## 支线内容
 

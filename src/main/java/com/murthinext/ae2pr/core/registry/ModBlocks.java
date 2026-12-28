@@ -91,7 +91,7 @@ public final class ModBlocks {
     public static BlockSet<FormedActiveBlock> DENSE_MATTER_FRAME;
     public static BlockSet<Block> PHASE_CHANGE_HEAT_VENT;
     public static BlockSet<FacingFormedActiveBlock> FOCUSING_UNIT;
-    public static BlockSet<FormedActiveBlock> MASS_ENERGY_RESONANCE_COIL;
+    public static BlockSet<FormedActiveBlock> MATTER_ENERGY_RESONANCE_COIL;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> POTENTIAL_STORAGE_BLOCK;
     public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
@@ -289,7 +289,7 @@ public final class ModBlocks {
                 .model(BlockModel.FACING6_FORMED_ACTIVE)
                 .register();
 
-        MASS_ENERGY_RESONANCE_COIL = REGISTRY.define("mass_energy_resonance_coil")
+        MATTER_ENERGY_RESONANCE_COIL = REGISTRY.define("matter_energy_resonance_coil")
                 .group(BlockGroup.FEATURE)
                 .properties(ModBlocks::casingProperties)
                 .block(properties -> new FormedActiveBlock(properties, 8, 15))

@@ -19,7 +19,7 @@ import com.murthinext.ae2pr.machine.filter_press.FilterPressClient;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterClient;
 import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricatorClient;
 import com.murthinext.ae2pr.machine.jig.JigClient;
-import com.murthinext.ae2pr.machine.mass_energy_conversion_tower.MassEnergyConversionTowerClient;
+import com.murthinext.ae2pr.machine.matter_energy_conversion_tower.MatterEnergyConversionTowerClient;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformerClient;
 import com.murthinext.ae2pr.machine.matter_refining_pool.MatterRefiningPoolClient;
 import com.murthinext.ae2pr.machine.multi_factory.MultiFactoryClient;
@@ -57,7 +57,7 @@ public final class MachineClients {
         IntegratedMassFabricatorClient.registerScreen();
         MatterRefiningPoolClient.registerScreen();
         AppliedEnergyBatteryStationClient.registerScreen();
-        MassEnergyConversionTowerClient.registerScreen();
+        MatterEnergyConversionTowerClient.registerScreen();
         NamingFactoryClient.registerScreen();
     }
 
@@ -92,7 +92,7 @@ public final class MachineClients {
         MultiFactoryClient.registerRenderer(event);
         IntegratedMassFabricatorClient.registerRenderer(event);
         AppliedEnergyBatteryStationClient.registerRenderer(event);
-        MassEnergyConversionTowerClient.registerRenderer(event);
+        MatterEnergyConversionTowerClient.registerRenderer(event);
     }
 
     public record Style(

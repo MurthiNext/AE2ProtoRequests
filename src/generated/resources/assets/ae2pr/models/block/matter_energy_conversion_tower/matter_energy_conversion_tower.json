@@ -41,29 +41,27 @@
         },
         {
             "faces": {
-                "down": {
-                    "cullface": "down",
-                    "texture": "#overlay"
-                },
-                "east": {
-                    "cullface": "east",
-                    "texture": "#overlay"
-                },
                 "north": {
                     "cullface": "north",
-                    "texture": "#overlay"
-                },
-                "south": {
-                    "cullface": "south",
-                    "texture": "#overlay"
-                },
-                "up": {
-                    "cullface": "up",
-                    "texture": "#overlay"
-                },
-                "west": {
-                    "cullface": "west",
-                    "texture": "#overlay"
+                    "texture": "#overlay_front"
+                }
+            },
+            "from": [
+                0,
+                0,
+                -0.01
+            ],
+            "to": [
+                16,
+                16,
+                -0.01
+            ]
+        },
+        {
+            "faces": {
+                "north": {
+                    "cullface": "north",
+                    "texture": "#overlay_front_emissive"
                 }
             },
             "forge_data": {
@@ -71,22 +69,23 @@
                 "sky_light": 15
             },
             "from": [
-                -0.01,
-                -0.01,
-                -0.01
+                0,
+                0,
+                -0.02
             ],
             "shade": false,
             "to": [
-                16.01,
-                16.01,
-                16.01
+                16,
+                16,
+                -0.02
             ]
         }
     ],
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "all": "ae2pr:block/mass_energy_resonance_coil",
-        "overlay": "ae2pr:block/mass_energy_resonance_coil_active_emissive",
+        "all": "ae2pr:block/controller_casing/matter_energy_conversion_tower",
+        "overlay_front": "ae2pr:block/controller_front/amethyst_react",
+        "overlay_front_emissive": "ae2pr:block/controller_front/amethyst_react_emissive",
         "particle": "#all"
     }
 }

@@ -20,7 +20,7 @@
     ],
     "fluid_inputs": [
         {
-            "fluid": "ae2pr:mass_energy",
+            "fluid": "ae2pr:matter_energy",
             "amount": 1000
         }
     ],

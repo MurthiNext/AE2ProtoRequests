@@ -1,6 +1,6 @@
-package com.murthinext.ae2pr.machine.mass_energy_conversion_tower;
+package com.murthinext.ae2pr.machine.matter_energy_conversion_tower;
 
-import static com.murthinext.ae2pr.machine.mass_energy_conversion_tower.Controller.REVEAL_TICKS;
+import static com.murthinext.ae2pr.machine.matter_energy_conversion_tower.Controller.REVEAL_TICKS;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;

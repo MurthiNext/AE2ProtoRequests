@@ -46,7 +46,7 @@ public final class ModMaterials {
     public static Material MATTER_GLUE;
     public static Material REBIRTH_CATALYST;
     public static Material ME_SUPERCONDUCTING_SOLDER;
-    public static Material MASS_ENERGY;
+    public static Material MATTER_ENERGY;
     public static Material DENSE_ALLOY;
     public static Material ENTANGLED_ALLOY;
     public static Material MATTER;
@@ -260,11 +260,11 @@ public final class ModMaterials {
                 .fluidTextures(
                         "block/fluid/me_superconducting_solder_still", "block/fluid/me_superconducting_solder_flow")
                 .register();
-        MASS_ENERGY = MATERIALS
-                .define("mass_energy")
+        MATTER_ENERGY = MATERIALS
+                .define("matter_energy")
                 .color(0xB894FF)
-                .fluid(FluidSpec.water("mass_energy", 15, 0, 600, 300))
-                .fluidTextures("block/fluid/mass_energy_still", "block/fluid/mass_energy_flow")
+                .fluid(FluidSpec.water("matter_energy", 15, 0, 600, 300))
+                .fluidTextures("block/fluid/matter_energy_still", "block/fluid/matter_energy_flow")
                 .register();
 
         DENSE_ALLOY = MATERIALS

@@ -80,9 +80,9 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerQuadrant("block/dense_matter_frame");
         CTMTextures.registerQuadrant("block/dense_matter_frame_formed_emissive");
         CTMTextures.registerQuadrant("block/dense_matter_frame_active_emissive");
-        CTMTextures.registerQuadrant("block/mass_energy_resonance_coil");
-        CTMTextures.registerQuadrant("block/mass_energy_resonance_coil_formed_emissive");
-        CTMTextures.registerQuadrant("block/mass_energy_resonance_coil_active_emissive");
+        CTMTextures.registerQuadrant("block/matter_energy_resonance_coil");
+        CTMTextures.registerQuadrant("block/matter_energy_resonance_coil_formed_emissive");
+        CTMTextures.registerQuadrant("block/matter_energy_resonance_coil_active_emissive");
         CTMTextures.registerQuadrant("block/phase_change_heat_vent");
         CTMTextures.registerQuadrant("block/high_energy_core");
         CTMTextures.registerQuadrant("block/hyper_energy_core");
@@ -249,7 +249,7 @@ public final class MachineCTM implements CTMBinding {
         built.put(ModBlocks.REINFORCED_GLASS.get(), 21);
         built.put(ModBlocks.QUANTUM_CONTAINMENT_GLASS.get(), 22);
         built.put(ModBlocks.PHASE_CHANGE_HEAT_VENT.get(), 24);
-        built.put(ModBlocks.MASS_ENERGY_RESONANCE_COIL.get(), 25);
+        built.put(ModBlocks.MATTER_ENERGY_RESONANCE_COIL.get(), 25);
         blockFamilies = built;
         return built;
     }

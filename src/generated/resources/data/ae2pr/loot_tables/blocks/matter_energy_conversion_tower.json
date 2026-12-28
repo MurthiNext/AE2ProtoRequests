@@ -11,11 +11,11 @@
             "entries": [
                 {
                     "type": "minecraft:item",
-                    "name": "ae2pr:mass_energy_conversion_tower"
+                    "name": "ae2pr:matter_energy_conversion_tower"
                 }
             ],
             "rolls": 1.0
         }
     ],
-    "random_sequence": "ae2pr:blocks/mass_energy_conversion_tower"
+    "random_sequence": "ae2pr:blocks/matter_energy_conversion_tower"
 }

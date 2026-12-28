@@ -1,5 +1,5 @@
 {
-    "type": "ae2pr:mass_energy_conversion_tower",
+    "type": "ae2pr:matter_energy_conversion_tower",
     "duration": 20,
     "energy": 1000000,
     "module_requirements": [
@@ -17,7 +17,7 @@
     ],
     "fluid_outputs": [
         {
-            "fluid": "ae2pr:mass_energy",
+            "fluid": "ae2pr:matter_energy",
             "amount": 1
         }
     ]
