@@ -11,8 +11,16 @@ public final class ExtraConfig {
     // 水晶装配线
     public static final int CRYSTAL_ASSEMBLY_LINE_PARALLEL_PER_REPEAT_SLICE = 8;
     public static final int CRYSTAL_ASSEMBLY_LINE_MAX_REPEAT_SLICES = 32;
-    public static final int CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT = 16;
-    public static final double CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT = 0.5;
+    public static final int CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_BASE = 4;
+    public static final double CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_BASE = 0.125;
+
+    public static int crystalAssemblyLineParallelModuleBonus(int level) {
+        return level <= 0 ? 0 : CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_BASE * level;
+    }
+
+    public static double crystalAssemblyLineSpeedModuleBonus(int level) {
+        return level <= 0 ? 0.0 : CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_BASE * level;
+    }
 
     // 名称压印工厂
     public static final double NAMING_FACTORY_MAX_POWER = 16000.0;

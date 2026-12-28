@@ -46,22 +46,27 @@ class UnitBlock extends Block implements Wrenchable {
         }
     }
 
-    // 增益模块显示实际效果，其余模块显示提供的等级
+    // 增益模块同时显示等级与实际效果，其余模块显示提供的等级
     private static Component moduleTooltip(ModuleDefinition definition) {
         ModuleType type = definition.type();
+        int level = definition.level();
         if (type == ModModules.PARALLEL) {
             return Component.translatable(
                     "tooltip.ae2pr.crystal_assembly_line_module.parallel",
-                    AmountText.exact(ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT));
+                    Component.translatable(type.translationKey()),
+                    AmountText.exact(level),
+                    AmountText.exact(ExtraConfig.crystalAssemblyLineParallelModuleBonus(level)));
         }
         if (type == ModModules.SPEED) {
             return Component.translatable(
                     "tooltip.ae2pr.crystal_assembly_line_module.speed",
-                    AmountText.percent(ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT, 3));
+                    Component.translatable(type.translationKey()),
+                    AmountText.exact(level),
+                    AmountText.percent(ExtraConfig.crystalAssemblyLineSpeedModuleBonus(level), 3));
         }
         return Component.translatable(
                 "tooltip.ae2pr.crystal_assembly_line_module",
                 Component.translatable(type.translationKey()),
-                AmountText.exact(definition.level()));
+                AmountText.exact(level));
     }
 }

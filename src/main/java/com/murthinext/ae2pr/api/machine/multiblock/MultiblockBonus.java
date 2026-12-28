@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
 import com.murthinext.ae2pr.api.machine.DataStat;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.api.text.AmountText;
@@ -80,6 +81,25 @@ public final class MultiblockBonus {
                 context -> {
                     int level = context.modules().level(module);
                     return level <= 0 ? 0.0 : bonusByLevel.applyAsDouble(level);
+                },
+                context -> moduleLabel(module, context));
+    }
+
+    // 按同类型每个已安装模块的各自等级累加增益，支持多格与不同等级混装
+    public static MultiblockBonus moduleLevelSum(DataStat stat, ModuleType module, IntToDoubleFunction bonusByLevel) {
+        Objects.requireNonNull(module, "module");
+        Objects.requireNonNull(bonusByLevel, "bonusByLevel");
+        return additive(
+                stat,
+                context -> {
+                    double total = 0.0;
+                    for (ModuleInstance instance : context.modules().modules()) {
+                        if (instance.definition().type() == module) {
+                            total += bonusByLevel.applyAsDouble(
+                                    instance.definition().level());
+                        }
+                    }
+                    return total;
                 },
                 context -> moduleLabel(module, context));
     }

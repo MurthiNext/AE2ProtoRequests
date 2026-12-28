@@ -31,14 +31,12 @@ public final class CrystalAssemblyLine {
                 .bonus(
                         MultiblockBonus.repeatSliceParallel(
                                 () -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_PARALLEL_PER_REPEAT_SLICE),
-                        MultiblockBonus.moduleCount(
+                        MultiblockBonus.moduleLevelSum(
                                 DataStat.PARALLEL,
                                 ModModules.PARALLEL,
-                                () -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_PARALLEL_PER_UNIT),
-                        MultiblockBonus.moduleCount(
-                                DataStat.SPEED,
-                                ModModules.SPEED,
-                                () -> ExtraConfig.CRYSTAL_ASSEMBLY_LINE_MODULE_SPEED_PER_UNIT))
+                                ExtraConfig::crystalAssemblyLineParallelModuleBonus),
+                        MultiblockBonus.moduleLevelSum(
+                                DataStat.SPEED, ModModules.SPEED, ExtraConfig::crystalAssemblyLineSpeedModuleBonus))
                 .recipe(RecipeSpec.simple(
                         100,
                         RecipeConstraints.builder()

@@ -10,6 +10,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.StructureDiagnostic;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
@@ -742,28 +743,33 @@ final class FloatingInfoCardRenderer extends RenderStateShard {
         if (list.isEmpty()) {
             return;
         }
-        Map<ModuleType, Integer> counts = new LinkedHashMap<>();
+        Map<ModuleType, Map<Integer, Integer>> grouped = new LinkedHashMap<>();
         for (ModuleInstance instance : list) {
-            counts.merge(instance.definition().type(), 1, Integer::sum);
+            ModuleDefinition definition = instance.definition();
+            grouped.computeIfAbsent(definition.type(), ignored -> new LinkedHashMap<>())
+                    .merge(definition.level(), 1, Integer::sum);
         }
         entries.add(new Entry(
                 Component.translatable("gui.ae2pr.proto_terminal.inspector.formed.modules"),
                 TEXT_SECONDARY,
                 false,
                 ACCENT_GUIDING));
-        for (Map.Entry<ModuleType, Integer> entry : counts.entrySet()) {
-            ModuleType type = entry.getKey();
-            int count = entry.getValue();
-            Component line = type.uniform() || type.maxCount() == 1
-                    ? Component.translatable(
-                            "gui.ae2pr.proto_terminal.inspector.module.level",
-                            Component.translatable(type.translationKey()),
-                            AmountText.exact(snapshot.level(type)))
-                    : Component.translatable(
-                            "gui.ae2pr.proto_terminal.inspector.module.count",
-                            Component.translatable(type.translationKey()),
-                            AmountText.exact(count));
-            entries.add(new Entry(line, TEXT_MUTED, true, 0));
+        for (Map.Entry<ModuleType, Map<Integer, Integer>> typeEntry : grouped.entrySet()) {
+            ModuleType type = typeEntry.getKey();
+            List<Map.Entry<Integer, Integer>> levels =
+                    new ArrayList<>(typeEntry.getValue().entrySet());
+            levels.sort(Comparator.comparingInt(Map.Entry::getKey));
+            for (Map.Entry<Integer, Integer> levelEntry : levels) {
+                Component moduleLabel = Component.translatable(
+                        "gui.ae2pr.proto_terminal.inspector.module.level",
+                        Component.translatable(type.translationKey()),
+                        AmountText.exact(levelEntry.getKey()));
+                Component line = Component.translatable(
+                        "gui.ae2pr.proto_terminal.inspector.module.count",
+                        moduleLabel,
+                        AmountText.exact(levelEntry.getValue()));
+                entries.add(new Entry(line, TEXT_MUTED, true, 0));
+            }
         }
     }
 
