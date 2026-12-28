@@ -221,7 +221,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
                 PARALLEL_Y,
                 COLOR_INFO,
                 false);
-        graphics.drawString(font, Component.translatable(statusKey()), TEXT_X, JOB_Y, jobColor(), false);
+        graphics.drawString(font, statusText(), TEXT_X, JOB_Y, jobColor(), false);
         Component error = errorText();
         if (error != null) {
             graphics.drawString(font, error, TEXT_X, ERROR_Y, COLOR_FAIL, false);
@@ -272,13 +272,13 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     protected boolean renderDataTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         MachineStats stats = menu.getMachineStats();
+        if (stats == null && !menu.definition().isAllDataDisabled()) {
+            return false;
+        }
         DataStat[] rows = DataStat.values();
         for (int row = 0; row < rows.length; row++) {
             DataStat stat = rows[row];
             boolean disabled = menu.definition().isDataDisabled(stat);
-            if (!disabled && stats == null) {
-                continue;
-            }
             Component text = dataText(stats, stat, disabled);
             if (!isHovering(TEXT_X, DATA_Y + row * DATA_STEP, font.width(text), font.lineHeight, mouseX, mouseY)) {
                 continue;
@@ -286,7 +286,7 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
             if (disabled) {
                 Component description = menu.definition().disabledDataDescription(stat);
                 if (description == null) {
-                    return false;
+                    description = Component.translatable("gui.ae2pr.multiblock.data.not_applicable.desc");
                 }
                 GuiTooltips.render(graphics, font, List.of(text, description), mouseX, mouseY);
                 return true;
@@ -387,6 +387,10 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
                 AmountText.compact(EnergyAmount.toLong(menu.getNetworkStoredPower()), 5));
     }
 
+    private Component statusText() {
+        return Component.translatable(statusKey());
+    }
+
     private String statusKey() {
         return switch (menu.getDisplayState()) {
             case RUNNING -> "gui.ae2pr.multiblock.status.running";
@@ -483,6 +487,9 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
 
     // 界面局部坐标，供配方查看器注册点击区域。
     public Rect2i jobStatusArea() {
-        return new Rect2i(TEXT_X, JOB_Y, 100, 9);
+        if (font == null) {
+            return new Rect2i(TEXT_X, JOB_Y, 0, 0);
+        }
+        return new Rect2i(TEXT_X, JOB_Y, font.width(statusText()), font.lineHeight);
     }
 }

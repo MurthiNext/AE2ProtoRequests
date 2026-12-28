@@ -213,6 +213,7 @@
     "gui.ae2pr.multiblock.data.energy.passive": "此机器采用独立被动耗能，不应用配方耗能倍率。",
     "gui.ae2pr.multiblock.data.modules": "%s模块 × %s",
     "gui.ae2pr.multiblock.data.not_applicable": "不适用",
+    "gui.ae2pr.multiblock.data.not_applicable.desc": "此项数据不适用于当前机器。",
     "gui.ae2pr.multiblock.data.parallel": "并行上限：%s",
     "gui.ae2pr.multiblock.data.slot": "升级槽 %s：%s",
     "gui.ae2pr.multiblock.data.source.change": "%s：%s → %s",

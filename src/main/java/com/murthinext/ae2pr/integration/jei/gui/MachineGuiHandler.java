@@ -33,6 +33,9 @@ public class MachineGuiHandler implements IGuiContainerHandler<AbstractContainer
             return List.of();
         }
         Rect2i area = machineScreen.jobStatusArea();
+        if (area.getWidth() <= 0 || area.getHeight() <= 0) {
+            return List.of();
+        }
         return List.of(
                 IGuiClickableArea.createBasic(area.getX(), area.getY(), area.getWidth(), area.getHeight(), recipeType));
     }

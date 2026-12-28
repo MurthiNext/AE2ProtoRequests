@@ -213,6 +213,7 @@
     "gui.ae2pr.multiblock.data.energy.passive": "This machine uses separate passive power consumption; recipe energy multipliers do not apply.",
     "gui.ae2pr.multiblock.data.modules": "%s modules × %s",
     "gui.ae2pr.multiblock.data.not_applicable": "N/A",
+    "gui.ae2pr.multiblock.data.not_applicable.desc": "This stat does not apply to this machine.",
     "gui.ae2pr.multiblock.data.parallel": "Parallel limit: %s",
     "gui.ae2pr.multiblock.data.slot": "Upgrade slot %s: %s",
     "gui.ae2pr.multiblock.data.source.change": "%s: %s → %s",
