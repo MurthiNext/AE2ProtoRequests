@@ -13,8 +13,6 @@ NextUI is [here](https://github.com/MurthiNext/NextUI), it's in the `libs/` by d
 ## LICENSES
 - Original: [MIT License](LICENSE).
   - Except for the content covered below.
-- Ink Runtime：[MIT License](licenses/ink)
-- blade-ink-java: [MIT License](licenses/blade-ink-java)
 - ME Requester: [LGPL-3.0](licenses/me-requester)
   - Covers every file in `src/main/java/com/murthinext/ae2pr/requester/`, including original additions, compatibility code.
   - It has been registered by `ae2pr` itself.
@@ -27,3 +25,6 @@ NextUI is [here](https://github.com/MurthiNext/NextUI), it's in the `libs/` by d
   - API
     - (c) 2013 - 2020 AlgorithmX2 et al
     - [MIT License](https://opensource.org/license/MIT)
+- Ink Runtime：[MIT License](licenses/ink)
+- blade-ink-java: [MIT License](licenses/blade-ink-java)
+- jsvg: [MIT License](licenses/jsvg)

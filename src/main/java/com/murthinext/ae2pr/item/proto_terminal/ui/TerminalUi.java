@@ -1,8 +1,11 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
+import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.TitleRenderer;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 
 // 终端客户端 UI 子域统一出口
@@ -13,6 +16,8 @@ public final class TerminalUi {
 
     public static void registerEvents(IEventBus modBus, IEventBus forgeBus) {
         modBus.addListener(ShapeRenderer::registerShaders);
+        modBus.addListener((RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener((ResourceManagerReloadListener) TitleRenderer::reload));
         forgeBus.addListener(FadeOut::onRenderGui);
         forgeBus.addListener(FadeOut::onClientTick);
     }
@@ -23,5 +28,6 @@ public final class TerminalUi {
 
     public static void clearFadeOut() {
         FadeOut.clear();
+        TitleRenderer.release();
     }
 }
