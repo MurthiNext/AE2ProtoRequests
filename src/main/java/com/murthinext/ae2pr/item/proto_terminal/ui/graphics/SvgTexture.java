@@ -1,15 +1,8 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
-import com.github.weisj.jsvg.SVGDocument;
-import com.github.weisj.jsvg.parser.LoaderContext;
-import com.github.weisj.jsvg.parser.SVGLoader;
-import com.github.weisj.jsvg.renderer.NullPlatformSupport;
-import com.github.weisj.jsvg.renderer.animation.AnimationState;
-import com.github.weisj.jsvg.renderer.output.Output;
-import com.github.weisj.jsvg.view.FloatSize;
-import com.github.weisj.jsvg.view.ViewBox;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.murthinext.ae2pr.third_party.jsvg.SvgDocument;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -37,7 +30,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class SvgTexture implements AutoCloseable {
 
-    private final SVGDocument document;
+    private final SvgDocument document;
     private final ResourceLocation textureLocation;
     private final DynamicTexture texture;
     private final int pixelWidth;
@@ -51,38 +44,33 @@ public final class SvgTexture implements AutoCloseable {
     private boolean frozen;
     private boolean closed;
 
-    public SvgTexture(SVGDocument document, ResourceLocation textureLocation, int pixelWidth, int pixelHeight) {
+    public SvgTexture(SvgDocument document, ResourceLocation textureLocation, int pixelWidth, int pixelHeight) {
         RenderSystem.assertOnRenderThread();
         this.document = document;
         this.textureLocation = textureLocation;
         this.pixelWidth = Math.max(1, pixelWidth);
         this.pixelHeight = Math.max(1, pixelHeight);
-        this.animated = document.isAnimated() && document.animation().endTime() > 0L;
-        this.animationEndMillis = this.animated ? document.animation().endTime() : 0L;
+        this.animated = document.isAnimated() && document.animationEndMillis() > 0L;
+        this.animationEndMillis = this.animated ? document.animationEndMillis() : 0L;
         this.texture = new DynamicTexture(this.pixelWidth, this.pixelHeight, true);
         this.texture.setFilter(true, false);
         Minecraft.getInstance().getTextureManager().register(textureLocation, this.texture);
     }
 
-    public static SVGDocument loadDocument(ResourceManager resourceManager, ResourceLocation location)
+    public static SvgDocument loadDocument(ResourceManager resourceManager, ResourceLocation location)
             throws IOException {
         Optional<Resource> resource = resourceManager.getResource(location);
         if (resource.isEmpty()) {
             throw new IOException("Missing SVG resource: " + location);
         }
-        SVGLoader loader = new SVGLoader();
         try (InputStream stream = resource.get().open()) {
-            SVGDocument document = loader.load(stream, null, LoaderContext.createDefault());
-            if (document == null) {
-                throw new IOException("Invalid SVG resource: " + location);
-            }
-            return document;
+            return SvgDocument.load(stream);
         }
     }
 
     public float aspectRatio() {
-        FloatSize size = document.size();
-        return size.height > 0.0F ? size.width / size.height : 1.0F;
+        float height = document.height();
+        return height > 0.0F ? document.width() / height : 1.0F;
     }
 
     public int pixelWidth() {
@@ -169,12 +157,11 @@ public final class SvgTexture implements AutoCloseable {
             g2d.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            AnimationState state = animated ? new AnimationState(0L, timestampMillis) : AnimationState.NO_ANIMATION;
-            document.renderWithPlatform(
-                    NullPlatformSupport.INSTANCE,
-                    Output.createForGraphics(g2d),
-                    new ViewBox(0.0F, 0.0F, pixelWidth, pixelHeight),
-                    state);
+            if (animated) {
+                document.render(g2d, 0.0F, 0.0F, pixelWidth, pixelHeight, timestampMillis);
+            } else {
+                document.render(g2d, 0.0F, 0.0F, pixelWidth, pixelHeight);
+            }
         } finally {
             g2d.dispose();
         }

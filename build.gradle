@@ -131,13 +131,11 @@ dependencies {
     implementation fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
     implementation fg.deobf(nextUi)
     implementation "com.bladecoder.ink:blade-ink:${ink_version}"
-    implementation "com.github.weisj:jsvg:${jsvg_version}"
 
     jarJar(nextUi) {
         jarJar.ranged(it, nextUiRange)
     }
     jarJar("com.bladecoder.ink:blade-ink:[$ink_version]")
-    jarJar("com.github.weisj:jsvg:[$jsvg_version]")
     storyCompilerTools "com.bladecoder.ink:blade-ink-compiler:${ink_version}"
     storyCompilerTools "com.bladecoder.ink:blade-ink:${ink_version}"
 

@@ -1,11 +1,10 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
-import com.github.weisj.jsvg.SVGDocument;
-import com.github.weisj.jsvg.view.FloatSize;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.SvgTexture;
+import com.murthinext.ae2pr.third_party.jsvg.SvgDocument;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
@@ -27,7 +26,7 @@ public final class TitleRenderer {
     private static final int MAX_TEXTURE_WIDTH = 1080;
 
     private static final AtomicInteger documentVersion = new AtomicInteger();
-    private static volatile SVGDocument cachedDocument;
+    private static volatile SvgDocument cachedDocument;
     private static volatile boolean loadFailed;
 
     private static SvgTexture activeTexture;
@@ -54,7 +53,7 @@ public final class TitleRenderer {
         if (opacity <= 1.0F / 255.0F || elapsed < 0) {
             return;
         }
-        SVGDocument document = resolveDocument();
+        SvgDocument document = resolveDocument();
         if (document == null) {
             return;
         }
@@ -65,13 +64,14 @@ public final class TitleRenderer {
         if (availW <= 0.0F || availH <= 0.0F) {
             return;
         }
-        FloatSize size = document.size();
-        if (size.width <= 0.0F || size.height <= 0.0F) {
+        float docW = document.width();
+        float docH = document.height();
+        if (docW <= 0.0F || docH <= 0.0F) {
             return;
         }
-        float fit = Math.min(availW / size.width, availH / size.height);
-        float drawW = size.width * fit;
-        float drawH = size.height * fit;
+        float fit = Math.min(availW / docW, availH / docH);
+        float drawW = docW * fit;
+        float drawH = docH * fit;
         float drawX = x + (width - drawW) * 0.5F;
         float drawY = y + (height - drawH) * 0.5F;
 
@@ -79,13 +79,13 @@ public final class TitleRenderer {
         float deviceRatio = pixelSize > 1.0E-5F ? 1.0F / pixelSize : 2.0F;
         // 按物理像素 2x 超采样光栅化，兼顾高分屏锐度与显存占用
         int targetW = Mth.clamp(Mth.ceil(drawW * deviceRatio * 1.5F), MIN_TEXTURE_WIDTH, MAX_TEXTURE_WIDTH);
-        int targetH = Math.max(1, Math.round(targetW * (size.height / size.width)));
+        int targetH = Math.max(1, Math.round(targetW * (docH / docW)));
 
         SvgTexture texture = ensureTexture(document, targetW, targetH);
         texture.render(graphics, drawX, drawY, drawW, drawH, opacity, elapsed);
     }
 
-    private static SvgTexture ensureTexture(SVGDocument document, int targetW, int targetH) {
+    private static SvgTexture ensureTexture(SvgDocument document, int targetW, int targetH) {
         int currentVersion = documentVersion.get();
         boolean resolutionDrifted = activeTexture != null
                 && (Math.abs(activeTexture.pixelWidth() - targetW) > activeTexture.pixelWidth() / 4
@@ -100,8 +100,8 @@ public final class TitleRenderer {
         return activeTexture;
     }
 
-    private static SVGDocument resolveDocument() {
-        SVGDocument current = cachedDocument;
+    private static SvgDocument resolveDocument() {
+        SvgDocument current = cachedDocument;
         if (current != null || loadFailed) {
             return current;
         }
@@ -109,14 +109,14 @@ public final class TitleRenderer {
         if (minecraft == null || minecraft.getResourceManager() == null) {
             return null;
         }
-        SVGDocument loaded = load(minecraft.getResourceManager());
+        SvgDocument loaded = load(minecraft.getResourceManager());
         cachedDocument = loaded;
         loadFailed = loaded == null;
         documentVersion.incrementAndGet();
         return loaded;
     }
 
-    private static SVGDocument load(ResourceManager resourceManager) {
+    private static SvgDocument load(ResourceManager resourceManager) {
         try {
             return SvgTexture.loadDocument(resourceManager, TITLE_SVG);
         } catch (IOException | RuntimeException exception) {
