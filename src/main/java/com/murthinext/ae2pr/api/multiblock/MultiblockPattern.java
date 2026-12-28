@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -253,6 +254,382 @@ public final class MultiblockPattern {
             }
         }
         return attempt.best != null ? attempt.best : StructureResult.EMPTY;
+    }
+
+    // 诊断结构成型状态：自动选择最贴合当前已搭建情况的镜像与片数，并汇总全部异常原因
+    public StructureDiagnostic diagnose(
+            Level level, BlockPos controllerPos, Direction front, Direction up, int maxRepeatSlices) {
+        DiagnosticAttempt attempt = new DiagnosticAttempt();
+        int[] repeats = new int[slices.size()];
+        for (Mirror mirror : Mirror.values()) {
+            StructureOrientation orientation = new StructureOrientation(front, up, mirror);
+            expandDiagnostic(level, controllerPos, orientation, 0, 0, maxRepeatSlices, repeats, attempt);
+            if (attempt.formed != null) {
+                break;
+            }
+        }
+        DiagnosticChoice winner = attempt.formed != null ? attempt.formed : attempt.best;
+        if (winner == null) {
+            return StructureDiagnostic.EMPTY;
+        }
+        return buildDiagnostic(level, controllerPos, winner.orientation(), winner.repeats(), winner.repeatSlices());
+    }
+
+    private void expandDiagnostic(
+            Level level,
+            BlockPos controllerPos,
+            StructureOrientation orientation,
+            int index,
+            int repeatSlices,
+            int maxRepeatSlices,
+            int[] repeats,
+            DiagnosticAttempt attempt) {
+        if (attempt.formed != null) {
+            return;
+        }
+        if (index == slices.size()) {
+            scoreDiagnosticCombination(level, controllerPos, orientation, repeats, repeatSlices, attempt);
+            return;
+        }
+        Slice slice = slices.get(index);
+        int maxRepeats = slice.maxRepeats();
+        if (slice.repeatable()) {
+            int remainingMin = 0;
+            for (int i = index + 1; i < slices.size(); i++) {
+                Slice remaining = slices.get(i);
+                if (remaining.repeatable()) {
+                    remainingMin += remaining.minRepeats();
+                }
+            }
+            maxRepeats = Math.min(maxRepeats, maxRepeatSlices - repeatSlices - remainingMin);
+        }
+        for (int rep = maxRepeats; rep >= slice.minRepeats(); rep--) {
+            repeats[index] = rep;
+            expandDiagnostic(
+                    level,
+                    controllerPos,
+                    orientation,
+                    index + 1,
+                    repeatSlices + (slice.repeatable() ? rep : 0),
+                    maxRepeatSlices,
+                    repeats,
+                    attempt);
+            if (attempt.formed != null) {
+                return;
+            }
+        }
+    }
+
+    private void scoreDiagnosticCombination(
+            Level level,
+            BlockPos controllerPos,
+            StructureOrientation orientation,
+            int[] repeats,
+            int repeatSlices,
+            DiagnosticAttempt attempt) {
+        int[] counts = new int[counted.size()];
+        List<StructurePredicate> trail = new ArrayList<>(4);
+        List<ModuleInstance> modules = new ArrayList<>();
+        Direction sliceFacing = orientation.direction(sliceDir);
+        Direction stringFacing = orientation.direction(stringDir);
+        Direction charFacing = orientation.direction(charDir);
+        int matchedCount = 0;
+        int totalIssues = 0;
+        int nonMissingIssues = 0;
+        int sliceIndex = 0;
+        for (int i = 0; i < slices.size(); i++) {
+            Slice slice = slices.get(i);
+            for (int rep = 0; rep < repeats[i]; rep++, sliceIndex++) {
+                for (int r = 0; r < rows; r++) {
+                    String row = slice.rows()[r];
+                    for (int c = 0; c < cols; c++) {
+                        char symbol = row.charAt(c);
+                        StructurePredicate predicate = predicates.get(symbol);
+                        if (predicate.isAny()) {
+                            continue;
+                        }
+                        BlockPos pos = cell(controllerPos, sliceFacing, stringFacing, charFacing, sliceIndex, r, c);
+                        if (!level.isLoaded(pos)) {
+                            totalIssues++;
+                            nonMissingIssues++;
+                            continue;
+                        }
+                        BlockState state = level.getBlockState(pos);
+                        trail.clear();
+                        StructurePredicate matched = predicate.match(level, pos, state, orientation, trail);
+                        if (matched != null) {
+                            boolean exceeded = false;
+                            for (StructurePredicate node : trail) {
+                                int idx = countIndex.get(node);
+                                counts[idx]++;
+                                if (node.maxCount() >= 0 && counts[idx] > node.maxCount()) {
+                                    exceeded = true;
+                                }
+                            }
+                            if (exceeded) {
+                                totalIssues++;
+                                nonMissingIssues++;
+                            } else {
+                                matchedCount++;
+                                matched.collectModules(pos, state, modules);
+                            }
+                        } else {
+                            totalIssues++;
+                            if (!state.isAir()) {
+                                nonMissingIssues++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (int idx = 0; idx < counted.size(); idx++) {
+            StructurePredicate node = counted.get(idx);
+            if (node.minCount() > 0 && counts[idx] < node.minCount()) {
+                totalIssues++;
+            }
+        }
+        if (ModuleSnapshot.firstConflict(modules) != null) {
+            totalIssues++;
+            nonMissingIssues++;
+        }
+        if (totalIssues == 0) {
+            attempt.formed = new DiagnosticChoice(orientation, repeats.clone(), repeatSlices, matchedCount, 0, 0);
+            return;
+        }
+        DiagnosticChoice candidate = new DiagnosticChoice(
+                orientation, repeats.clone(), repeatSlices, matchedCount, totalIssues, nonMissingIssues);
+        if (attempt.best == null || candidate.isBetterThan(attempt.best)) {
+            attempt.best = candidate;
+        }
+    }
+
+    private StructureDiagnostic buildDiagnostic(
+            Level level, BlockPos controllerPos, StructureOrientation orientation, int[] repeats, int repeatSlices) {
+        int[] counts = new int[counted.size()];
+        BlockPos[] firstExceededPos = new BlockPos[counted.size()];
+        Block[] firstExceededBlock = new Block[counted.size()];
+        List<StructurePredicate> trail = new ArrayList<>(4);
+        List<ModuleInstance> modules = new ArrayList<>();
+        Map<StructurePredicate, Block> expectedCache = new IdentityHashMap<>();
+
+        Direction sliceFacing = orientation.direction(sliceDir);
+        Direction stringFacing = orientation.direction(stringDir);
+        Direction charFacing = orientation.direction(charDir);
+
+        List<StructureDiagnostic.CellDiagnostic> cells = new ArrayList<>();
+        int matchedCells = 0;
+        int missingCount = 0;
+        int wrongBlockCount = 0;
+        int wrongOrientationCount = 0;
+        int pipeDisconnectedCount = 0;
+        int maxCountExceededCount = 0;
+        int unloadedCount = 0;
+
+        int sliceIndex = 0;
+        for (int i = 0; i < slices.size(); i++) {
+            Slice slice = slices.get(i);
+            for (int rep = 0; rep < repeats[i]; rep++, sliceIndex++) {
+                for (int r = 0; r < rows; r++) {
+                    String row = slice.rows()[r];
+                    for (int c = 0; c < cols; c++) {
+                        char symbol = row.charAt(c);
+                        StructurePredicate predicate = predicates.get(symbol);
+                        if (predicate.isAny()) {
+                            continue;
+                        }
+                        BlockPos pos = cell(controllerPos, sliceFacing, stringFacing, charFacing, sliceIndex, r, c);
+                        Block expectedBlock = expectedCache.computeIfAbsent(predicate, MultiblockPattern::primaryBlock);
+                        if (!level.isLoaded(pos)) {
+                            unloadedCount++;
+                            cells.add(new StructureDiagnostic.CellDiagnostic(
+                                    pos,
+                                    symbol,
+                                    predicate,
+                                    StructureDiagnostic.CellStatus.UNLOADED,
+                                    Blocks.AIR.defaultBlockState(),
+                                    expectedBlock));
+                            continue;
+                        }
+                        BlockState state = level.getBlockState(pos);
+                        trail.clear();
+                        StructurePredicate matched = predicate.match(level, pos, state, orientation, trail);
+                        if (matched != null) {
+                            boolean exceeded = false;
+                            for (StructurePredicate node : trail) {
+                                int idx = countIndex.get(node);
+                                counts[idx]++;
+                                if (node.maxCount() >= 0 && counts[idx] > node.maxCount()) {
+                                    exceeded = true;
+                                    if (firstExceededPos[idx] == null) {
+                                        firstExceededPos[idx] = pos;
+                                        firstExceededBlock[idx] = state.getBlock();
+                                    }
+                                }
+                            }
+                            if (exceeded) {
+                                maxCountExceededCount++;
+                                cells.add(new StructureDiagnostic.CellDiagnostic(
+                                        pos,
+                                        symbol,
+                                        predicate,
+                                        StructureDiagnostic.CellStatus.MAX_COUNT_EXCEEDED,
+                                        state,
+                                        expectedBlock));
+                            } else {
+                                matchedCells++;
+                                matched.collectModules(pos, state, modules);
+                                cells.add(new StructureDiagnostic.CellDiagnostic(
+                                        pos,
+                                        symbol,
+                                        predicate,
+                                        StructureDiagnostic.CellStatus.MATCHED,
+                                        state,
+                                        expectedBlock));
+                            }
+                        } else {
+                            StructureDiagnostic.CellStatus status =
+                                    predicate.diagnoseMismatch(level, pos, state, orientation);
+                            switch (status) {
+                                case MISSING -> missingCount++;
+                                case WRONG_ORIENTATION -> wrongOrientationCount++;
+                                case PIPE_DISCONNECTED -> pipeDisconnectedCount++;
+                                default -> wrongBlockCount++;
+                            }
+                            cells.add(new StructureDiagnostic.CellDiagnostic(
+                                    pos, symbol, predicate, status, state, expectedBlock));
+                        }
+                    }
+                }
+            }
+        }
+
+        List<StructureDiagnostic.CountViolation> countViolations = new ArrayList<>();
+        for (int idx = 0; idx < counted.size(); idx++) {
+            StructurePredicate node = counted.get(idx);
+            if (node.maxCount() >= 0 && counts[idx] > node.maxCount()) {
+                Block subject = firstExceededBlock[idx] != null ? firstExceededBlock[idx] : primaryBlock(node);
+                countViolations.add(new StructureDiagnostic.CountViolation(
+                        StructureDiagnostic.CountViolation.Kind.TOO_MANY,
+                        subject,
+                        counts[idx],
+                        node.maxCount(),
+                        firstExceededPos[idx]));
+            }
+            if (node.minCount() > 0 && counts[idx] < node.minCount()) {
+                countViolations.add(new StructureDiagnostic.CountViolation(
+                        StructureDiagnostic.CountViolation.Kind.TOO_FEW,
+                        primaryBlock(node),
+                        counts[idx],
+                        node.minCount(),
+                        null));
+            }
+        }
+
+        List<ModuleSnapshot.Conflict> rawConflicts = ModuleSnapshot.findConflicts(modules);
+        List<StructureDiagnostic.ModuleViolation> moduleViolations = new ArrayList<>(rawConflicts.size());
+        Set<BlockPos> moduleConflictPositions = new HashSet<>();
+        for (ModuleSnapshot.Conflict conflict : rawConflicts) {
+            moduleViolations.add(new StructureDiagnostic.ModuleViolation(
+                    conflict.kind(),
+                    conflict.type(),
+                    conflict.actual(),
+                    conflict.limit(),
+                    conflict.positions(),
+                    conflict.firstBlock(),
+                    conflict.conflictBlock()));
+            moduleConflictPositions.addAll(conflict.positions());
+        }
+
+        int moduleConflictCount = 0;
+        if (!moduleConflictPositions.isEmpty()) {
+            for (int i = 0; i < cells.size(); i++) {
+                StructureDiagnostic.CellDiagnostic entry = cells.get(i);
+                if (entry.status() == StructureDiagnostic.CellStatus.MATCHED
+                        && moduleConflictPositions.contains(entry.pos())) {
+                    matchedCells--;
+                    moduleConflictCount++;
+                    cells.set(
+                            i,
+                            new StructureDiagnostic.CellDiagnostic(
+                                    entry.pos(),
+                                    entry.symbol(),
+                                    entry.predicate(),
+                                    StructureDiagnostic.CellStatus.MODULE_CONFLICT,
+                                    entry.actualState(),
+                                    entry.expectedBlock()));
+                }
+            }
+        }
+
+        boolean formed = missingCount == 0
+                && wrongBlockCount == 0
+                && wrongOrientationCount == 0
+                && pipeDisconnectedCount == 0
+                && maxCountExceededCount == 0
+                && moduleConflictCount == 0
+                && unloadedCount == 0
+                && countViolations.isEmpty()
+                && moduleViolations.isEmpty();
+
+        return new StructureDiagnostic(
+                formed,
+                repeatSlices,
+                orientation.mirror(),
+                cells.size(),
+                matchedCells,
+                missingCount,
+                wrongBlockCount,
+                wrongOrientationCount,
+                pipeDisconnectedCount,
+                maxCountExceededCount,
+                moduleConflictCount,
+                unloadedCount,
+                List.copyOf(cells),
+                List.copyOf(countViolations),
+                List.copyOf(moduleViolations),
+                formed ? ModuleSnapshot.of(modules) : ModuleSnapshot.EMPTY);
+    }
+
+    @Nullable
+    private static Block primaryBlock(StructurePredicate predicate) {
+        for (Block block : predicate.previewBlocks()) {
+            if (!block.defaultBlockState().isAir()) {
+                return block;
+            }
+        }
+        return null;
+    }
+
+    private record DiagnosticChoice(
+            StructureOrientation orientation,
+            int[] repeats,
+            int repeatSlices,
+            int matchedCount,
+            int totalIssues,
+            int nonMissingIssues) {
+
+        boolean isBetterThan(DiagnosticChoice other) {
+            if (matchedCount != other.matchedCount) {
+                return matchedCount > other.matchedCount;
+            }
+            if (totalIssues != other.totalIssues) {
+                return totalIssues < other.totalIssues;
+            }
+            if (nonMissingIssues != other.nonMissingIssues) {
+                return nonMissingIssues < other.nonMissingIssues;
+            }
+            return repeatSlices < other.repeatSlices;
+        }
+    }
+
+    private static final class DiagnosticAttempt {
+
+        @Nullable
+        DiagnosticChoice formed;
+
+        @Nullable
+        DiagnosticChoice best;
     }
 
     // 单次尝试的命中最多方块数，用于在多个镜像方案中挑选最接近成型的一组

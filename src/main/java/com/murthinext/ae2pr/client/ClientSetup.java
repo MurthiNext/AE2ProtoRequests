@@ -31,6 +31,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
 import com.murthinext.ae2pr.item.matter_armor.MatterArmorClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
+import com.murthinext.ae2pr.item.proto_terminal.multiblock.StructureInspector;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import com.murthinext.ae2pr.requester.client.RedstoneRequesterScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -181,6 +182,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onBakingCompleted(ModelEvent.BakingCompleted event) {
         NamingFactoryClient.onBakingCompleted(event);
+        StructureInspector.invalidateMesh();
     }
 
     @SubscribeEvent

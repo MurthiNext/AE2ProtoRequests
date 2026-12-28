@@ -86,6 +86,16 @@ public abstract class StructurePredicate {
         return matched != null && oriented(state, orientation) ? matched : null;
     }
 
+    StructureDiagnostic.CellStatus diagnoseMismatch(
+            Level level, BlockPos pos, BlockState state, StructureOrientation orientation) {
+        if (state.isAir()) {
+            return StructureDiagnostic.CellStatus.MISSING;
+        }
+        return testBlock(level, pos, state) != null
+                ? StructureDiagnostic.CellStatus.WRONG_ORIENTATION
+                : StructureDiagnostic.CellStatus.WRONG_BLOCK;
+    }
+
     // 匹配并记录路径上带数量约束的节点，避免在共享谓词实例上写可变状态
     @Nullable
     StructurePredicate match(
@@ -330,6 +340,17 @@ public abstract class StructurePredicate {
         }
 
         @Override
+        StructureDiagnostic.CellStatus diagnoseMismatch(
+                Level level, BlockPos pos, BlockState state, StructureOrientation orientation) {
+            if (state.isAir()) {
+                return StructureDiagnostic.CellStatus.MISSING;
+            }
+            return state.is(pipe)
+                    ? StructureDiagnostic.CellStatus.PIPE_DISCONNECTED
+                    : StructureDiagnostic.CellStatus.WRONG_BLOCK;
+        }
+
+        @Override
         boolean watchesNeighbors() {
             return true;
         }
@@ -440,6 +461,25 @@ public abstract class StructurePredicate {
                 }
             }
             return null;
+        }
+
+        @Override
+        StructureDiagnostic.CellStatus diagnoseMismatch(
+                Level level, BlockPos pos, BlockState state, StructureOrientation orientation) {
+            if (state.isAir()) {
+                return StructureDiagnostic.CellStatus.MISSING;
+            }
+            if (testBlock(level, pos, state) != null) {
+                return StructureDiagnostic.CellStatus.WRONG_ORIENTATION;
+            }
+            for (StructurePredicate part : parts) {
+                StructureDiagnostic.CellStatus status = part.diagnoseMismatch(level, pos, state, orientation);
+                if (status == StructureDiagnostic.CellStatus.PIPE_DISCONNECTED
+                        || status == StructureDiagnostic.CellStatus.WRONG_ORIENTATION) {
+                    return status;
+                }
+            }
+            return StructureDiagnostic.CellStatus.WRONG_BLOCK;
         }
 
         @Nullable

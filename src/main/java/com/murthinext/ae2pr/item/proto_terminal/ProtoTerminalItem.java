@@ -1,9 +1,12 @@
 package com.murthinext.ae2pr.item.proto_terminal;
 
 import com.murthinext.ae2pr.api.ClientHooks;
+import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.item.proto_terminal.multiblock.Assembler;
+import com.murthinext.ae2pr.item.proto_terminal.multiblock.StructureInspector;
 import com.murthinext.ae2pr.item.proto_terminal.screen.TerminalScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -29,21 +32,31 @@ public class ProtoTerminalItem extends Item {
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
-    // Shift 右键多方块主机时优先补齐结构，需早于主机方块自身的交互
+    // 右键多方块主机切换结构浮空信息与半透明预览；Shift+右键自动补齐结构
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Player player = context.getPlayer();
-        BlockState state = context.getLevel().getBlockState(context.getClickedPos());
-        if (player == null
-                || !player.isShiftKeyDown()
-                || !(state.getBlock() instanceof MultiblockControllerBlock<?> machine)) {
+        BlockPos pos = context.getClickedPos();
+        BlockState state = context.getLevel().getBlockState(pos);
+        if (player == null || !(state.getBlock() instanceof MultiblockControllerBlock<?> machine)) {
             return InteractionResult.PASS;
         }
+        if (player.isShiftKeyDown()) {
+            if (context.getLevel().isClientSide) {
+                ClientHooks.run(() -> () -> StructureInspector.refreshIfInspecting(pos));
+                return InteractionResult.SUCCESS;
+            }
+            if (player instanceof ServerPlayer serverPlayer) {
+                Assembler.assemble(serverPlayer, pos, machine, context.getHand());
+            }
+            return InteractionResult.CONSUME;
+        }
         if (context.getLevel().isClientSide) {
+            ClientHooks.run(() -> () -> StructureInspector.toggle(pos));
             return InteractionResult.SUCCESS;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            Assembler.assemble(serverPlayer, context.getClickedPos(), machine, context.getHand());
+        if (context.getLevel().getBlockEntity(pos) instanceof AbstractMultiblockControllerBlockEntity controller) {
+            controller.validateStructure();
         }
         return InteractionResult.CONSUME;
     }

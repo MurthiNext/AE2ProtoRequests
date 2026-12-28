@@ -2,8 +2,10 @@ package com.murthinext.ae2pr.item.proto_terminal.multiblock;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
+import com.murthinext.ae2pr.api.multiblock.StructureDiagnostic;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.api.text.AmountText;
@@ -85,9 +87,9 @@ public final class Assembler {
         if (!level.mayInteract(player, controllerPos)) {
             return;
         }
-        MultiblockPattern pattern = machine.definition().structure().pattern();
+        AbstractStructureFacade facade = machine.definition().structure();
         Direction facing = level.getBlockState(controllerPos).getValue(MultiblockControllerBlock.FACING);
-        Layout layout = bestLayout(level, pattern, controllerPos, facing);
+        Layout layout = bestLayout(level, facade, controllerPos, facing);
         Plan plan = plan(player, level, layout);
 
         BlockPos center = center(layout.cells());
@@ -158,22 +160,18 @@ public final class Assembler {
         return false;
     }
 
-    // 已有的部分方块可能按镜像搭建，取命中方块最多的镜像方案
-    private static Layout bestLayout(Level level, MultiblockPattern pattern, BlockPos controllerPos, Direction facing) {
-        Layout best = null;
-        int bestScore = -1;
-        for (Mirror mirror : Mirror.values()) {
-            int score = pattern.score(level, controllerPos, facing, Direction.UP, mirror, pattern.minRepeatSlices());
-            if (score > bestScore) {
-                bestScore = score;
-                best = new Layout(
-                        pattern,
-                        pattern.patternCells(
-                                controllerPos, facing, Direction.UP, mirror, pattern.minRepeatSlices()),
-                        new StructureOrientation(facing, Direction.UP, mirror));
-            }
-        }
-        return best;
+    // 自动识别最贴合当前已搭建部分的镜像方案与可变长度片数
+    private static Layout bestLayout(
+            Level level, AbstractStructureFacade facade, BlockPos controllerPos, Direction facing) {
+        MultiblockPattern pattern = facade.pattern();
+        StructureDiagnostic diagnostic =
+                pattern.diagnose(level, controllerPos, facing, Direction.UP, facade.maxRepeatSlices());
+        Mirror mirror = diagnostic.mirror();
+        int repeatSlices = Math.max(pattern.minRepeatSlices(), diagnostic.repeatSlices());
+        return new Layout(
+                pattern,
+                pattern.patternCells(controllerPos, facing, Direction.UP, mirror, repeatSlices),
+                new StructureOrientation(facing, Direction.UP, mirror));
     }
 
     // 谓词的首选方块，取第一个有对应物品的候选

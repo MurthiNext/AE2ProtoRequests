@@ -1,14 +1,32 @@
 package com.murthinext.ae2pr.api.multiblock.module;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 public final class ModuleSnapshot {
 
     public static final ModuleSnapshot EMPTY = new ModuleSnapshot(List.of());
+
+    public record Conflict(
+            Kind kind,
+            ModuleType type,
+            int actual,
+            int limit,
+            List<BlockPos> positions,
+            @Nullable Block firstBlock,
+            @Nullable Block conflictBlock) {
+
+        public enum Kind {
+            TOO_MANY,
+            MIXED_TYPES
+        }
+    }
 
     private final List<ModuleInstance> modules;
     private final Map<ModuleType, Integer> counts = new HashMap<>();
@@ -66,5 +84,70 @@ public final class ModuleSnapshot {
             }
         }
         return null;
+    }
+
+    public static List<Conflict> findConflicts(List<ModuleInstance> modules) {
+        if (modules.isEmpty()) {
+            return List.of();
+        }
+        Map<ModuleType, List<ModuleInstance>> grouped = new LinkedHashMap<>();
+        for (ModuleInstance module : modules) {
+            grouped.computeIfAbsent(module.definition().type(), ignored -> new ArrayList<>())
+                    .add(module);
+        }
+        List<Conflict> conflicts = new ArrayList<>();
+        for (Map.Entry<ModuleType, List<ModuleInstance>> entry : grouped.entrySet()) {
+            ModuleType type = entry.getKey();
+            List<ModuleInstance> instances = entry.getValue();
+            if (type.maxCount() >= 0 && instances.size() > type.maxCount()) {
+                List<BlockPos> positions = new ArrayList<>(instances.size());
+                for (ModuleInstance instance : instances) {
+                    positions.add(instance.pos());
+                }
+                conflicts.add(new Conflict(
+                        Conflict.Kind.TOO_MANY,
+                        type,
+                        instances.size(),
+                        type.maxCount(),
+                        List.copyOf(positions),
+                        instances.get(0).block(),
+                        null));
+            }
+            if (type.uniform() && instances.size() > 1) {
+                Map<Block, Integer> blockCounts = new LinkedHashMap<>();
+                for (ModuleInstance instance : instances) {
+                    blockCounts.merge(instance.block(), 1, Integer::sum);
+                }
+                if (blockCounts.size() > 1) {
+                    Block majority = null;
+                    int majorityCount = -1;
+                    for (Map.Entry<Block, Integer> countEntry : blockCounts.entrySet()) {
+                        if (countEntry.getValue() > majorityCount) {
+                            majorityCount = countEntry.getValue();
+                            majority = countEntry.getKey();
+                        }
+                    }
+                    List<BlockPos> conflictingPositions = new ArrayList<>();
+                    Block conflictBlock = null;
+                    for (ModuleInstance instance : instances) {
+                        if (instance.block() != majority) {
+                            conflictingPositions.add(instance.pos());
+                            if (conflictBlock == null) {
+                                conflictBlock = instance.block();
+                            }
+                        }
+                    }
+                    conflicts.add(new Conflict(
+                            Conflict.Kind.MIXED_TYPES,
+                            type,
+                            instances.size(),
+                            1,
+                            List.copyOf(conflictingPositions),
+                            majority,
+                            conflictBlock));
+                }
+            }
+        }
+        return conflicts.isEmpty() ? List.of() : List.copyOf(conflicts);
     }
 }

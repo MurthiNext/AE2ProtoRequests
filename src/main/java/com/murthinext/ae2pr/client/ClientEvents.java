@@ -12,6 +12,7 @@ import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrde
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderState;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
+import com.murthinext.ae2pr.item.proto_terminal.multiblock.StructureInspector;
 import com.murthinext.ae2pr.item.proto_terminal.story.ProgressCache;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import java.util.List;
@@ -87,6 +88,7 @@ public final class ClientEvents {
         ProgressCache.reset();
         DenseMatterCannonClient.reset();
         BetterMatterCannonClient.reset();
+        StructureInspector.clear();
         SceneMeshController.invalidateAll();
         if (ModList.get().isLoaded("guideme")) {
             com.murthinext.ae2pr.integration.guideme.GuideOpener.clearScenes();
