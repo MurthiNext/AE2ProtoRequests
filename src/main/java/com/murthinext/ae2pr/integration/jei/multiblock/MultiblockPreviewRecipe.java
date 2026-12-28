@@ -37,17 +37,6 @@ public record MultiblockPreviewRecipe(
         return List.copyOf(result);
     }
 
-    public List<ItemStack> ingredients() {
-        return pattern.usedSymbols().stream()
-                .map(pattern::predicate)
-                .distinct()
-                .flatMap(predicate -> predicate.previewBlocks().stream())
-                .distinct()
-                .filter(block -> block.asItem() != Items.AIR)
-                .map(ItemStack::new)
-                .toList();
-    }
-
     public List<ItemStack> defaultMaterials() {
         Map<Block, Integer> totals = new LinkedHashMap<>();
         for (Map.Entry<Character, Integer> entry :

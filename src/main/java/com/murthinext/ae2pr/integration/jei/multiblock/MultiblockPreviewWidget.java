@@ -9,9 +9,15 @@ import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
+import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.inputs.IJeiGuiEventListener;
-import mezz.jei.api.gui.widgets.IRecipeWidget;
+import mezz.jei.api.gui.inputs.RecipeSlotUnderMouse;
+import mezz.jei.api.gui.widgets.ISlottedRecipeWidget;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,7 +33,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
-public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEventListener {
+public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJeiGuiEventListener {
 
     private static final ScreenRectangle AREA =
             new ScreenRectangle(0, 0, MultiblockPreviewCategory.WIDTH, MultiblockPreviewCategory.HEIGHT);
@@ -46,6 +52,7 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
     private static final int SLOT = GuiSlots.SIZE;
     private static final int TEXT = 0xFF404850;
     private static final int MUTED = 0xFF687987;
+    private static final int BORDER = 0xFF8B9AA6;
     private static final int ACCENT = GuiPanels.COLOR_HIGHLIGHT;
 
     private static final Map<ResourceLocation, WeakReference<MultiblockPreviewWidget>> OPEN_WIDGETS = new HashMap<>();
@@ -53,12 +60,16 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
     private final MultiblockPreviewRecipe recipe;
     private final MultiblockPreview preview;
     private final MultiblockPreviewRenderer renderer;
+    private final List<IRecipeSlotDrawable> materialSlots;
 
     @Nullable
     private MultiblockPreview.Cell selected;
 
     private int replacementOffset;
     private int materialOffset;
+    private long syncedMaterialRevision = Long.MIN_VALUE;
+    private int syncedMaterialOffset = -1;
+    private int visibleMaterialCount;
     private boolean rotating;
     private double dragDistance;
 
@@ -77,13 +88,22 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
     private boolean[] cachedCanReplace = new boolean[0];
     private ItemStack[] cachedReplacementStacks = new ItemStack[0];
 
-    public MultiblockPreviewWidget(MultiblockPreviewRecipe recipe) {
+    public MultiblockPreviewWidget(MultiblockPreviewRecipe recipe, List<IRecipeSlotDrawable> materialSlots) {
         this.recipe = recipe;
+        this.materialSlots = List.copyOf(materialSlots);
         Minecraft minecraft = Minecraft.getInstance();
         preview = new MultiblockPreview(
                 recipe.pattern(), minecraft.level == null ? null : minecraft.level.getLightEngine());
         renderer = new MultiblockPreviewRenderer(preview, VIEW.left(), VIEW.top(), VIEW.width(), VIEW.height());
+        syncMaterialSlots();
         OPEN_WIDGETS.put(recipe.id(), new WeakReference<>(this));
+    }
+
+    public static void addMaterialSlots(IRecipeLayoutBuilder builder) {
+        for (int i = 0; i < MATERIAL_COLUMNS; i++) {
+            builder.addSlot(RecipeIngredientRole.RENDER_ONLY, MATERIAL_X + i * SLOT, MATERIAL_Y)
+                    .setCustomRenderer(VanillaTypes.ITEM_STACK, ItemStackAmountRenderer.INSTANCE);
+        }
     }
 
     public static List<ItemStack> materials(MultiblockPreviewRecipe recipe) {
@@ -122,7 +142,7 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
                     graphics, REPEAT_SLICES, "LEN: " + preview.repeatSlices(), canChangeRepeatSlices(), mouseX, mouseY);
         }
 
-        graphics.fill(VIEW.left() - 1, VIEW.top() - 1, VIEW.right() + 1, VIEW.bottom() + 1, 0xFF8B9AA6);
+        graphics.fill(VIEW.left() - 1, VIEW.top() - 1, VIEW.right() + 1, VIEW.bottom() + 1, BORDER);
         graphics.fill(VIEW.left(), VIEW.top(), VIEW.right(), VIEW.bottom(), 0xFFDFE6EB);
         MultiblockPreview.Cell hovered = pickHovered(mouseX, mouseY);
         renderer.render(graphics, selected == null ? null : selected.pos(), hovered == null ? null : hovered.pos());
@@ -153,20 +173,28 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
             graphics.fill(x, top, x + 2, top + thumb, MUTED);
         }
         graphics.drawString(font, text("materials"), 4, 189, TEXT, false);
+        syncMaterialSlots();
         List<ItemStack> materials = preview.materials();
-        materialOffset = Math.min(materialOffset, Math.max(0, materials.size() - MATERIAL_COLUMNS));
-        for (int i = 0; i < MATERIAL_COLUMNS; i++) {
-            int index = i == 0 ? 0 : materialOffset + i;
-            if (index >= materials.size()) {
-                break;
-            }
-            ItemStack stack = materials.get(index);
+        for (int i = 0; i < visibleMaterialCount; i++) {
             int x = MATERIAL_X + i * SLOT;
             GuiSlots.draw(graphics, x, MATERIAL_Y);
-            ItemStackAmountRenderer.INSTANCE.render(graphics, stack, x, MATERIAL_Y);
+            IRecipeSlotDrawable slot = materialSlots.get(i);
+            slot.draw(graphics, slot.isMouseOver(mouseX, mouseY));
         }
         drawButton(graphics, MATERIAL_PREV, "<", materialOffset > 0, mouseX, mouseY);
         drawButton(graphics, MATERIAL_NEXT, ">", materialOffset + MATERIAL_COLUMNS < materials.size(), mouseX, mouseY);
+    }
+
+    @Override
+    public Optional<RecipeSlotUnderMouse> getSlotUnderMouse(double mouseX, double mouseY) {
+        syncMaterialSlots();
+        for (int i = 0; i < visibleMaterialCount; i++) {
+            IRecipeSlotDrawable slot = materialSlots.get(i);
+            if (slot.isMouseOver(mouseX, mouseY)) {
+                return Optional.of(new RecipeSlotUnderMouse(slot, getPosition()));
+            }
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -194,13 +222,6 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
         if (contains(MATERIAL_NEXT, mouseX, mouseY)
                 && materialOffset + MATERIAL_COLUMNS < preview.materials().size()) {
             tooltip.add(text("next_page"));
-            return;
-        }
-        int material = materialIndex(mouseX, mouseY);
-        if (material >= 0) {
-            ItemStack stack = preview.materials().get(material);
-            addItemTooltip(tooltip, stack);
-            tooltip.add(text("total", AmountText.exact(stack.getCount())));
             return;
         }
         int replacement = replacementIndex(mouseX, mouseY);
@@ -267,6 +288,7 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
             }
             preview.replace(selected, replacements().get(index));
         }
+        syncMaterialSlots();
         return true;
     }
 
@@ -311,6 +333,7 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
                     materialOffset - (int) Math.signum(scrollDelta),
                     0,
                     Math.max(0, preview.materials().size() - MATERIAL_COLUMNS));
+            syncMaterialSlots();
         } else {
             return false;
         }
@@ -398,16 +421,27 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
         return index < replacements().size() ? index : -1;
     }
 
-    private int materialIndex(double mouseX, double mouseY) {
-        if (mouseX < MATERIAL_X
-                || mouseX >= MATERIAL_X + MATERIAL_COLUMNS * SLOT
-                || mouseY < MATERIAL_Y
-                || mouseY >= MATERIAL_Y + 16) {
-            return -1;
+    private void syncMaterialSlots() {
+        List<ItemStack> materials = preview.materials();
+        int maxOffset = Math.max(0, materials.size() - MATERIAL_COLUMNS);
+        if (materialOffset > maxOffset) {
+            materialOffset = maxOffset;
         }
-        int column = (int) (mouseX - MATERIAL_X) / SLOT;
-        int index = column == 0 ? 0 : materialOffset + column;
-        return index < preview.materials().size() ? index : -1;
+        long revision = preview.revision();
+        if (syncedMaterialRevision == revision && syncedMaterialOffset == materialOffset) {
+            return;
+        }
+        syncedMaterialRevision = revision;
+        syncedMaterialOffset = materialOffset;
+        visibleMaterialCount = Math.min(materialSlots.size(), materials.size());
+        for (int i = 0; i < materialSlots.size(); i++) {
+            IRecipeSlotDrawable slot = materialSlots.get(i);
+            slot.clearDisplayOverrides();
+            int index = i == 0 ? 0 : materialOffset + i;
+            if (index < materials.size()) {
+                slot.createDisplayOverrides().addItemStack(materials.get(index).copy());
+            }
+        }
     }
 
     private static boolean contains(ScreenRectangle area, double mouseX, double mouseY) {
@@ -420,7 +454,8 @@ public final class MultiblockPreviewWidget implements IRecipeWidget, IJeiGuiEven
         if (!enabled) {
             color = 0xFFE4E8EB;
         }
-        graphics.fill(area.left(), area.top(), area.right(), area.bottom(), color);
+        graphics.fill(area.left(), area.top(), area.right(), area.bottom(), BORDER);
+        graphics.fill(area.left() + 1, area.top() + 1, area.right() - 1, area.bottom() - 1, color);
         Font font = Minecraft.getInstance().font;
         graphics.drawString(
                 font,

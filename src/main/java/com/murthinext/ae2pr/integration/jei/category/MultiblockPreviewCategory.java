@@ -4,8 +4,10 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreviewRecipe;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreviewWidget;
+import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -62,14 +64,16 @@ public class MultiblockPreviewCategory implements IRecipeCategory<MultiblockPrev
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MultiblockPreviewRecipe recipe, IFocusGroup focuses) {
-        builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(recipe.ingredients());
-        builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStack(new ItemStack(recipe.controller()));
+        builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStack(new ItemStack(recipe.controller()));
+        MultiblockPreviewWidget.addMaterialSlots(builder);
     }
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, MultiblockPreviewRecipe recipe, IFocusGroup focuses) {
-        MultiblockPreviewWidget widget = new MultiblockPreviewWidget(recipe);
-        builder.addWidget(widget);
+        List<IRecipeSlotDrawable> materialSlots =
+                List.copyOf(builder.getRecipeSlots().getSlots());
+        MultiblockPreviewWidget widget = new MultiblockPreviewWidget(recipe, materialSlots);
+        builder.addSlottedWidget(widget, materialSlots);
         builder.addGuiEventListener(widget);
     }
 }
