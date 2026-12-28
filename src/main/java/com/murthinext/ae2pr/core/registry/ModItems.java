@@ -22,7 +22,7 @@ import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
 import com.murthinext.ae2pr.item.upgrade.BaseUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import com.murthinext.ae2pr.item.upgrade.SuperStackCardItem;
-import com.murthinext.ae2pr.requester.RequesterConstants;
+import com.murthinext.ae2pr.third_party.merequester.RequesterConstants;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;

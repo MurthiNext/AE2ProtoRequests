@@ -52,7 +52,7 @@ import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
-import com.murthinext.ae2pr.requester.RedstoneRequesterBlockEntity;
+import com.murthinext.ae2pr.third_party.merequester.RedstoneRequesterBlockEntity;
 import java.lang.reflect.InvocationTargetException;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;

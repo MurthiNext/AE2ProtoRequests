@@ -3,13 +3,13 @@
     "minVersion": "0.8",
     "package": "com.murthinext.ae2pr.requester.compat.mixin",
     "compatibilityLevel": "JAVA_17",
-    "plugin": "com.murthinext.ae2pr.requester.compat.MERequesterCompatPlugin",
+    "plugin": "com.murthinext.ae2pr.third_party.merequester.compat.MERequesterCompatPlugin",
     "mixins": [
-        "RequesterTerminalMenuMixin",
-        "AbstractRequesterMenuMixin"
+      "com.murthinext.ae2pr.third_party.requester.compat.mixin.RequesterTerminalMenuMixin",
+      "com.murthinext.ae2pr.third_party.requester.compat.mixin.AbstractRequesterMenuMixin"
     ],
     "client": [
-        "RequestWidgetMixin"
+      "com.murthinext.ae2pr.third_party.requester.compat.mixin.RequestWidgetMixin"
     ],
     "injectors": {
         "defaultRequire": 1

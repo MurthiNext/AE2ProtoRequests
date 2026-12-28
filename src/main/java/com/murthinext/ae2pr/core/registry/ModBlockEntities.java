@@ -11,8 +11,8 @@ import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEn
 import com.murthinext.ae2pr.device.computation_controller.ComputationControllerBlockEntity;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import com.murthinext.ae2pr.device.quantum_interface.QuantumEntanglementInterfaceBlockEntity;
-import com.murthinext.ae2pr.requester.RedstoneRequesterBlockEntity;
-import com.murthinext.ae2pr.requester.RequesterConstants;
+import com.murthinext.ae2pr.third_party.merequester.RedstoneRequesterBlockEntity;
+import com.murthinext.ae2pr.third_party.merequester.RequesterConstants;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;

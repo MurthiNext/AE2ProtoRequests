@@ -33,7 +33,7 @@ import com.murthinext.ae2pr.item.matter_armor.MatterArmorClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
-import com.murthinext.ae2pr.requester.client.RedstoneRequesterScreen;
+import com.murthinext.ae2pr.third_party.merequester.client.RedstoneRequesterScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;

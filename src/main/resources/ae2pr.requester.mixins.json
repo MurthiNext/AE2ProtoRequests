@@ -5,7 +5,7 @@
     "compatibilityLevel": "JAVA_17",
     "refmap": "ae2pr.refmap.json",
     "client": [
-        "EditBoxMixin"
+      "com.murthinext.ae2pr.third_party.requester.mixin.EditBoxMixin"
     ],
     "injectors": {
         "defaultRequire": 1
