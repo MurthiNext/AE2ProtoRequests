@@ -11,9 +11,7 @@ import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.ModMachines;
-import com.murthinext.ae2pr.item.proto_terminal.story.StoryPack;
-import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
-import java.io.IOException;
+import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.level.block.Block;
@@ -80,18 +78,7 @@ public final class ModSelfCheck {
         if (ModNetwork.messageCount() <= 0) {
             missing.add("ModNetwork messages");
         }
-        StoryFunctions.ensureBuiltins();
-        if (StoryFunctions.all().isEmpty()) {
-            missing.add("StoryFunctions");
-        }
-        try {
-            StoryPack builtIn = StoryPack.loadBuiltIn();
-            if (!builtIn.digest().isValid()) {
-                missing.add("StoryPack built-in digest");
-            }
-        } catch (IOException | RuntimeException exception) {
-            missing.add("StoryPack built-in: " + exception.getMessage());
-        }
+        ProtoTerminal.runSelfCheck(missing);
         if (!missing.isEmpty()) {
             throw new IllegalStateException("AE2PR self-check failed: " + String.join(", ", missing));
         }

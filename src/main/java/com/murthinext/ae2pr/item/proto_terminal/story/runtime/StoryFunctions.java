@@ -5,8 +5,10 @@ import com.murthinext.ae2pr.ae2pr;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiPredicate;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -16,8 +18,17 @@ public final class StoryFunctions {
 
     private static final Map<String, StoryFunction> REGISTRY = new ConcurrentHashMap<>();
     private static volatile boolean builtinsInitialized;
+    private static volatile BiPredicate<ServerPlayer, String> serverCompletedLookup = (player, nodeId) -> false;
 
     private StoryFunctions() {}
+
+    public static void installCompletedLookup(BiPredicate<ServerPlayer, String> lookup) {
+        serverCompletedLookup = Objects.requireNonNull(lookup, "lookup");
+    }
+
+    static boolean isStoryCompletedOnServer(ServerPlayer player, String nodeId) {
+        return serverCompletedLookup.test(player, nodeId);
+    }
 
     public static void ensureBuiltins() {
         if (!builtinsInitialized) {

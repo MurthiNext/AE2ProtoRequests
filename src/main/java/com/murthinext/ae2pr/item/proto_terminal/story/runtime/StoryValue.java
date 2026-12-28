@@ -57,7 +57,13 @@ public final class StoryValue {
         if (!element.isJsonPrimitive()) {
             throw new IllegalArgumentException("Story function argument must be a primitive value");
         }
-        JsonPrimitive primitive = element.getAsJsonPrimitive();
+        return fromPrimitive(element.getAsJsonPrimitive());
+    }
+
+    public static Object fromPrimitive(JsonPrimitive primitive) {
+        if (primitive == null) {
+            return null;
+        }
         if (primitive.isBoolean()) {
             return primitive.getAsBoolean();
         }

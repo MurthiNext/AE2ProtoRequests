@@ -5,11 +5,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.item.angel_halo.AngelHaloProtection;
-import com.murthinext.ae2pr.item.proto_terminal.network.StorySyncPacket;
-import com.murthinext.ae2pr.item.proto_terminal.story.ProgressStore;
-import com.murthinext.ae2pr.item.proto_terminal.story.StoryTracker;
+import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -88,11 +85,8 @@ public final class ModCommands {
     }
 
     private static int resetAllStory(CommandSourceStack source, List<ServerPlayer> targets) {
-        ProgressStore data = ProgressStore.get(source.getServer());
         for (ServerPlayer player : targets) {
-            data.resetAll(player.getUUID());
-            StoryTracker.onProgressReset(player);
-            syncStory(data, player);
+            ProtoTerminal.resetAllStory(player);
         }
         source.sendSuccess(
                 () -> Component.translatable("commands.ae2pr.story.reset_all.success", names(targets)), true);
@@ -104,14 +98,11 @@ public final class ModCommands {
         if (location == null) {
             return storyUsage(source);
         }
-        ProgressStore data = ProgressStore.get(source.getServer());
         List<ServerPlayer> reset = new ArrayList<>();
         for (ServerPlayer player : targets) {
-            if (data.resetNode(player.getUUID(), location.toString())) {
+            if (ProtoTerminal.resetStoryNode(player, location.toString())) {
                 reset.add(player);
             }
-            StoryTracker.onProgressReset(player);
-            syncStory(data, player);
         }
         if (reset.isEmpty()) {
             source.sendFailure(Component.translatable("commands.ae2pr.story.reset.none", names(targets), block));
@@ -120,10 +111,6 @@ public final class ModCommands {
         source.sendSuccess(
                 () -> Component.translatable("commands.ae2pr.story.reset.success", names(reset), block), true);
         return reset.size();
-    }
-
-    private static void syncStory(ProgressStore data, ServerPlayer player) {
-        ModNetwork.sendToPlayer(player, new StorySyncPacket(data.get(player.getUUID())));
     }
 
     private static String names(List<ServerPlayer> players) {

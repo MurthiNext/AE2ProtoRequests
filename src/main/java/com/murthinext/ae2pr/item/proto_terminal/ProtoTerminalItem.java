@@ -3,9 +3,7 @@ package com.murthinext.ae2pr.item.proto_terminal;
 import com.murthinext.ae2pr.api.ClientHooks;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.item.proto_terminal.multiblock.Assembler;
-import com.murthinext.ae2pr.item.proto_terminal.multiblock.StructureInspector;
-import com.murthinext.ae2pr.item.proto_terminal.screen.TerminalScreen;
+import com.murthinext.ae2pr.item.proto_terminal.multiblock.MultiblockSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -18,7 +16,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class ProtoTerminalItem extends Item {
+public final class ProtoTerminalItem extends Item {
 
     public ProtoTerminalItem(Properties properties) {
         super(properties);
@@ -27,7 +25,7 @@ public class ProtoTerminalItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (level.isClientSide) {
-            ClientHooks.run(() -> TerminalScreen::open);
+            ClientHooks.run(() -> ProtoTerminalClient::openTerminal);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
@@ -43,16 +41,16 @@ public class ProtoTerminalItem extends Item {
         }
         if (player.isShiftKeyDown()) {
             if (context.getLevel().isClientSide) {
-                ClientHooks.run(() -> () -> StructureInspector.refreshIfInspecting(pos));
+                ClientHooks.run(() -> () -> ProtoTerminalClient.refreshInspector(pos));
                 return InteractionResult.SUCCESS;
             }
             if (player instanceof ServerPlayer serverPlayer) {
-                Assembler.assemble(serverPlayer, pos, machine, context.getHand());
+                MultiblockSupport.assemble(serverPlayer, pos, machine, context.getHand());
             }
             return InteractionResult.CONSUME;
         }
         if (context.getLevel().isClientSide) {
-            ClientHooks.run(() -> () -> StructureInspector.toggle(pos));
+            ClientHooks.run(() -> () -> ProtoTerminalClient.toggleInspector(pos));
             return InteractionResult.SUCCESS;
         }
         if (context.getLevel().getBlockEntity(pos) instanceof AbstractMultiblockControllerBlockEntity controller) {
@@ -64,7 +62,7 @@ public class ProtoTerminalItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getLevel().isClientSide) {
-            ClientHooks.run(() -> TerminalScreen::open);
+            ClientHooks.run(() -> ProtoTerminalClient::openTerminal);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }

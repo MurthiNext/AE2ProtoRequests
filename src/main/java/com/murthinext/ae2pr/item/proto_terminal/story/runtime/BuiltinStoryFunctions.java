@@ -1,7 +1,5 @@
 package com.murthinext.ae2pr.item.proto_terminal.story.runtime;
 
-import com.murthinext.ae2pr.item.proto_terminal.story.Progress;
-import com.murthinext.ae2pr.item.proto_terminal.story.ProgressStore;
 import java.util.function.Predicate;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -196,9 +194,7 @@ final class BuiltinStoryFunctions {
     }
 
     private static boolean storyCompleted(ServerPlayer player, StoryArgs args) {
-        Progress progress = ProgressStore.get(player.server).get(player.getUUID());
-        Progress.NodeProgress node = progress.nodes.get(args.stringAt(0));
-        return node != null && node.finished;
+        return StoryFunctions.isStoryCompletedOnServer(player, args.stringAt(0));
     }
 
     private static int countItem(Player player, String itemId) {

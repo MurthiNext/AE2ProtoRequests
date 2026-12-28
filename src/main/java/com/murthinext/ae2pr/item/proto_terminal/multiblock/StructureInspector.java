@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.item.proto_terminal.multiblock;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPreviewLayout;
@@ -31,15 +30,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
-@Mod.EventBusSubscriber(modid = ae2pr.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
-public final class StructureInspector {
+@OnlyIn(Dist.CLIENT)
+final class StructureInspector {
 
     private static final long OPEN_DURATION_MS = 280L;
     private static final long CLOSE_DURATION_MS = 220L;
@@ -61,7 +59,7 @@ public final class StructureInspector {
 
     private StructureInspector() {}
 
-    public static void toggle(BlockPos pos) {
+    static void toggle(BlockPos pos) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -84,7 +82,7 @@ public final class StructureInspector {
         playFeedback(minecraft.player, 1.32F);
     }
 
-    public static void refreshIfInspecting(BlockPos pos) {
+    static void refreshIfInspecting(BlockPos pos) {
         if (active != null && active.controllerPos.equals(pos)) {
             active.lastChangeAt = Util.getMillis();
             active.closingStarted = -1L;
@@ -93,7 +91,7 @@ public final class StructureInspector {
         }
     }
 
-    public static void clear() {
+    static void clear() {
         if (active != null) {
             active.dispose();
             active = null;
@@ -101,7 +99,7 @@ public final class StructureInspector {
         tickCounter = 0;
     }
 
-    public static void invalidateMesh() {
+    static void invalidateMesh() {
         if (active != null) {
             active.meshDirty = true;
         }
@@ -123,8 +121,7 @@ public final class StructureInspector {
         }
     }
 
-    @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || active == null) {
             return;
         }
@@ -170,8 +167,7 @@ public final class StructureInspector {
         }
     }
 
-    @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent event) {
+    static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || active == null) {
             return;
         }
@@ -250,7 +246,7 @@ public final class StructureInspector {
                 seconds);
         poseStack.popPose();
 
-        FloatingInfoCardRenderer.render(
+        InfoCardRenderer.render(
                 poseStack,
                 buffers,
                 camera,

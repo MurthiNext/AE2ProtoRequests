@@ -48,6 +48,8 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
+import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
+import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import com.murthinext.ae2pr.requester.RedstoneRequesterBlockEntity;
@@ -90,6 +92,7 @@ public class ae2pr {
         registerClientPartModels();
         ModNetwork.register();
         registerForgeEvents(MinecraftForge.EVENT_BUS);
+        ClientHooks.run(() -> () -> ProtoTerminalClient.registerEvents(modEventBus, MinecraftForge.EVENT_BUS));
     }
 
     private static void installBaseHooks() {
@@ -143,6 +146,7 @@ public class ae2pr {
         eventBus.addListener(ModCommands::register);
         AngelHaloProtection.registerEvents(eventBus);
         DenseMatterCannonItem.registerEvents(eventBus);
+        ProtoTerminal.registerEvents(eventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

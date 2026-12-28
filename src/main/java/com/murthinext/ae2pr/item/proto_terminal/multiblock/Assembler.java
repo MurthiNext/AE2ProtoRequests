@@ -41,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  * 按结构模板补齐多方块：已匹配的方块保留，空位用背包内的对应方块填充。
  * 创造模式不消耗物品，生存模式缺料时能搭多少搭多少。
  */
-public final class Assembler {
+final class Assembler {
 
     private Assembler() {}
 
@@ -81,7 +81,7 @@ public final class Assembler {
         }
     }
 
-    public static void assemble(
+    static void assemble(
             ServerPlayer player, BlockPos controllerPos, MultiblockControllerBlock<?> machine, InteractionHand hand) {
         Level level = player.level();
         if (!level.mayInteract(player, controllerPos)) {
