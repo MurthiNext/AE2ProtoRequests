@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
+import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -36,8 +37,8 @@ final class Shell {
     private static final Map<BlockPos, Snapshot> MACHINES = new HashMap<>();
     // 区块网格在后台线程构建，索引整体替换后以 volatile 发布
     private static volatile Map<BlockPos, Look> index = Map.of();
-    // 指南等非 ClientLevel 场景不会驱动客户端 ticker，按场景反向推导成型外观
-    private static final Map<Level, SceneCache> SCENES = new WeakHashMap<>();
+    // 指南与预览等非 ClientLevel 场景不会驱动客户端 ticker，按场景反向推导成型外观
+    private static final Map<BlockAndTintGetter, SceneCache> SCENES = new WeakHashMap<>();
     private static final int SCENE_SCAN_RADIUS = 4;
 
     private static final class SceneCache {
@@ -54,6 +55,9 @@ final class Shell {
     // 单元格的成型外观
     @Nullable
     static Look look(BlockAndTintGetter level, BlockPos pos) {
+        if (level instanceof SceneBlockAccess access && access.isPreviewWorld()) {
+            return sceneLook(level, pos);
+        }
         Look look = index.get(pos);
         if (look != null) {
             return look;
@@ -84,7 +88,7 @@ final class Shell {
     }
 
     @Nullable
-    private static Look sceneLook(Level world, BlockPos pos) {
+    private static Look sceneLook(BlockAndTintGetter world, BlockPos pos) {
         synchronized (SCENES) {
             SceneCache cache = SCENES.computeIfAbsent(world, ignored -> new SceneCache());
             Optional<Look> cached = cache.looks.get(pos);
@@ -95,7 +99,7 @@ final class Shell {
                 for (int dy = -SCENE_SCAN_RADIUS; dy <= SCENE_SCAN_RADIUS; dy++) {
                     for (int dz = -SCENE_SCAN_RADIUS; dz <= SCENE_SCAN_RADIUS; dz++) {
                         BlockPos controllerPos = pos.offset(dx, dy, dz);
-                        BlockState state = world.getBlockState(controllerPos);
+                        BlockState state = structureState(world, controllerPos);
                         if (!state.is(CrystalWorkstation.definition().block())
                                 || !state.getValue(MultiblockControllerBlock.FORMED)) {
                             continue;
@@ -126,6 +130,10 @@ final class Shell {
             cache.looks.put(pos.immutable(), Optional.empty());
             return null;
         }
+    }
+
+    private static BlockState structureState(BlockAndTintGetter world, BlockPos pos) {
+        return world instanceof SceneBlockAccess access ? access.getStructureBlockState(pos) : world.getBlockState(pos);
     }
 
     static void update(Controller controller) {

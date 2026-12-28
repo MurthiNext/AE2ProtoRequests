@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.ctm.MachineCTM;
+import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;
@@ -51,8 +52,8 @@ final class ShellCTM {
             return null;
         }
         if (look != null && look.role() == Structure.PartRole.CORE) {
-            // 核心由方块实体渲染接管
-            return List.of();
+            // 预览世界不执行方块实体渲染，保留核心可见；实世界由方块实体渲染接管
+            return level instanceof SceneBlockAccess access && access.isPreviewWorld() ? null : List.of();
         }
 
         boolean pane = look != null && look.role() == Structure.PartRole.GLASS;
@@ -73,7 +74,10 @@ final class ShellCTM {
             worldMask = outer
                     ? MachineCTM.mask(
                             level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState))
-                    : MachineCTM.mask(level, pos, (neighbor, neighborState) -> Shell.isInjection(level, neighbor));
+                    : MachineCTM.mask(
+                            level,
+                            pos,
+                            (neighbor, neighborState) -> isVisibleInjection(level, neighbor, neighborState));
         } else if (shell) {
             worldMask = MachineCTM.mask(
                     level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState));
@@ -174,8 +178,12 @@ final class ShellCTM {
         return false;
     }
 
+    private static boolean isVisibleInjection(BlockAndTintGetter level, BlockPos neighbor, BlockState neighborState) {
+        return neighborState.is(ModBlocks.CRYSTAL_ENERGY_INJECTION_CASING.get()) && Shell.isInjection(level, neighbor);
+    }
+
     private static boolean connectsShell(BlockAndTintGetter level, BlockPos neighbor, BlockState neighborState) {
-        if (Shell.isInjection(level, neighbor)) {
+        if (isVisibleInjection(level, neighbor, neighborState)) {
             return true;
         }
         if (neighborState.is(CrystalWorkstation.definition().block())) {

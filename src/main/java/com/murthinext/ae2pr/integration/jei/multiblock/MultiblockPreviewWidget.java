@@ -39,8 +39,10 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
             new ScreenRectangle(0, 0, MultiblockPreviewCategory.WIDTH, MultiblockPreviewCategory.HEIGHT);
     private static final ScreenRectangle VIEW = new ScreenRectangle(4, 22, 124, 148);
     private static final ScreenRectangle REPLACEMENTS = new ScreenRectangle(132, 34, 24, 126);
-    private static final ScreenRectangle LAYER = new ScreenRectangle(86, 2, 42, 14);
-    private static final ScreenRectangle REPEAT_SLICES = new ScreenRectangle(36, 2, 46, 14);
+    private static final ScreenRectangle REPEAT_SLICES = new ScreenRectangle(8, 2, 46, 14);
+    private static final ScreenRectangle LAYER = new ScreenRectangle(58, 2, 42, 14);
+    private static final ScreenRectangle LAYER_WITHOUT_FORMED = new ScreenRectangle(86, 2, 42, 14);
+    private static final ScreenRectangle FORMED = new ScreenRectangle(104, 2, 24, 14);
     private static final ScreenRectangle RESET = new ScreenRectangle(132, 2, 24, 14);
     private static final ScreenRectangle MATERIAL_PREV = new ScreenRectangle(2, 200, 12, 18);
     private static final ScreenRectangle MATERIAL_NEXT = new ScreenRectangle(144, 200, 12, 18);
@@ -54,6 +56,7 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
     private static final int MUTED = 0xFF687987;
     private static final int BORDER = 0xFF8B9AA6;
     private static final int ACCENT = GuiPanels.COLOR_HIGHLIGHT;
+    private static final int ACCENT_HOVER = 0xFFA4CCF5;
 
     private static final Map<ResourceLocation, WeakReference<MultiblockPreviewWidget>> OPEN_WIDGETS = new HashMap<>();
 
@@ -93,7 +96,7 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
         this.materialSlots = List.copyOf(materialSlots);
         Minecraft minecraft = Minecraft.getInstance();
         preview = new MultiblockPreview(
-                recipe.pattern(), minecraft.level == null ? null : minecraft.level.getLightEngine());
+                recipe.pattern(), recipe.facade(), minecraft.level == null ? null : minecraft.level.getLightEngine());
         renderer = new MultiblockPreviewRenderer(preview, VIEW.left(), VIEW.top(), VIEW.width(), VIEW.height());
         syncMaterialSlots();
         OPEN_WIDGETS.put(recipe.id(), new WeakReference<>(this));
@@ -131,15 +134,31 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
     public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
         OPEN_WIDGETS.put(recipe.id(), new WeakReference<>(this));
-        drawButton(graphics, RESET, "R", true, mouseX, mouseY);
-        drawButton(graphics, LAYER, preview.layer() < 0 ? "L: *" : "L:" + (preview.layer() + 1), true, mouseX, mouseY);
+        drawButton(graphics, RESET, "R", true, false, mouseX, mouseY);
+        if (preview.supportsFormed()) {
+            drawButton(graphics, FORMED, "F", true, preview.isFormed(), mouseX, mouseY);
+        }
+        drawButton(
+                graphics,
+                layerArea(),
+                preview.layer() < 0 ? "L: *" : "L:" + (preview.layer() + 1),
+                true,
+                false,
+                mouseX,
+                mouseY);
         if (hasRepeatSlices()) {
             int maxRepeatSlices = recipe.maxRepeatSlices().getAsInt();
             if (preview.repeatSlices() > maxRepeatSlices) {
                 changeRepeatSlices(0);
             }
             drawButton(
-                    graphics, REPEAT_SLICES, "LEN: " + preview.repeatSlices(), canChangeRepeatSlices(), mouseX, mouseY);
+                    graphics,
+                    REPEAT_SLICES,
+                    "LEN: " + preview.repeatSlices(),
+                    canChangeRepeatSlices(),
+                    false,
+                    mouseX,
+                    mouseY);
         }
 
         graphics.fill(VIEW.left() - 1, VIEW.top() - 1, VIEW.right() + 1, VIEW.bottom() + 1, BORDER);
@@ -181,8 +200,15 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
             IRecipeSlotDrawable slot = materialSlots.get(i);
             slot.draw(graphics, slot.isMouseOver(mouseX, mouseY));
         }
-        drawButton(graphics, MATERIAL_PREV, "<", materialOffset > 0, mouseX, mouseY);
-        drawButton(graphics, MATERIAL_NEXT, ">", materialOffset + MATERIAL_COLUMNS < materials.size(), mouseX, mouseY);
+        drawButton(graphics, MATERIAL_PREV, "<", materialOffset > 0, false, mouseX, mouseY);
+        drawButton(
+                graphics,
+                MATERIAL_NEXT,
+                ">",
+                materialOffset + MATERIAL_COLUMNS < materials.size(),
+                false,
+                mouseX,
+                mouseY);
     }
 
     @Override
@@ -203,7 +229,11 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
             tooltip.add(text("reset"));
             return;
         }
-        if (contains(LAYER, mouseX, mouseY)) {
+        if (preview.supportsFormed() && contains(FORMED, mouseX, mouseY)) {
+            tooltip.add(text(preview.isFormed() ? "formed" : "unformed"));
+            return;
+        }
+        if (contains(layerArea(), mouseX, mouseY)) {
             tooltip.add(
                     preview.layer() < 0 ? text("all_layers") : text("layer", AmountText.exact(preview.layer() + 1)));
             return;
@@ -248,7 +278,7 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
         if (button != 0 && button != 1) {
             return false;
         }
-        if (contains(LAYER, mouseX, mouseY)) {
+        if (contains(layerArea(), mouseX, mouseY)) {
             changeLayer(button == 0 ? 1 : -1);
             return true;
         }
@@ -264,9 +294,14 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
             rotating = true;
             return true;
         }
+        if (preview.supportsFormed() && contains(FORMED, mouseX, mouseY)) {
+            preview.setFormed(!preview.isFormed());
+            return true;
+        }
         if (contains(RESET, mouseX, mouseY)) {
             renderer.reset();
             preview.setLayer(-1);
+            preview.setFormed(false);
             preview.resetBlocks();
             replacementOffset = 0;
             materialOffset = 0;
@@ -398,7 +433,12 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
             selected = null;
             replacementOffset = 0;
             materialOffset = 0;
+            syncMaterialSlots();
         }
+    }
+
+    private ScreenRectangle layerArea() {
+        return preview.supportsFormed() ? LAYER : LAYER_WITHOUT_FORMED;
     }
 
     private boolean canChangeRepeatSlices() {
@@ -449,11 +489,16 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
     }
 
     private static void drawButton(
-            GuiGraphics graphics, ScreenRectangle area, String label, boolean enabled, double mouseX, double mouseY) {
-        int color = enabled && contains(area, mouseX, mouseY) ? ACCENT : 0xFFC2CCD4;
-        if (!enabled) {
-            color = 0xFFE4E8EB;
-        }
+            GuiGraphics graphics,
+            ScreenRectangle area,
+            String label,
+            boolean enabled,
+            boolean active,
+            double mouseX,
+            double mouseY) {
+        boolean hovered = enabled && contains(area, mouseX, mouseY);
+        int color =
+                !enabled ? 0xFFE4E8EB : (active ? (hovered ? ACCENT_HOVER : ACCENT) : (hovered ? ACCENT : 0xFFC2CCD4));
         graphics.fill(area.left(), area.top(), area.right(), area.bottom(), BORDER);
         graphics.fill(area.left() + 1, area.top() + 1, area.right() - 1, area.bottom() - 1, color);
         Font font = Minecraft.getInstance().font;

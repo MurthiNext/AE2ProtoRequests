@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
+import com.murthinext.ae2pr.api.multiblock.StructureFacadeStyle;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import java.util.ArrayList;
@@ -17,13 +18,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 public record MultiblockPreviewRecipe(
         ResourceLocation id,
         Component title,
         Block controller,
         MultiblockPattern pattern,
-        IntSupplier maxRepeatSlices) {
+        IntSupplier maxRepeatSlices,
+        @Nullable StructureFacadeStyle facade) {
 
     public static List<MultiblockPreviewRecipe> recipes() {
         List<MultiblockPreviewRecipe> result = new ArrayList<>();
@@ -33,7 +36,7 @@ public record MultiblockPreviewRecipe(
             }
         }
         MultiblockPattern reactor = CrystalReactor.pattern();
-        result.add(of("crystal_reactor", CrystalReactor.definition().block(), reactor, reactor::maxRepeatSlices));
+        result.add(of("crystal_reactor", CrystalReactor.definition().block(), reactor, reactor::maxRepeatSlices, null));
         return List.copyOf(result);
     }
 
@@ -53,16 +56,21 @@ public record MultiblockPreviewRecipe(
 
     private static MultiblockPreviewRecipe of(MultiblockMachineDefinition<?> machine) {
         AbstractStructureFacade structure = machine.structure();
-        return of(machine.id(), machine.block(), structure.pattern(), structure::maxRepeatSlices);
+        return of(machine.id(), machine.block(), structure.pattern(), structure::maxRepeatSlices, structure.facade());
     }
 
     private static MultiblockPreviewRecipe of(
-            String name, Block controller, MultiblockPattern pattern, IntSupplier maxRepeatSlices) {
+            String name,
+            Block controller,
+            MultiblockPattern pattern,
+            IntSupplier maxRepeatSlices,
+            @Nullable StructureFacadeStyle facade) {
         return new MultiblockPreviewRecipe(
                 Ids.of("multiblock/" + name),
                 Component.translatable("jei.ae2pr.multiblock.structure." + name),
                 controller,
                 pattern,
-                maxRepeatSlices);
+                maxRepeatSlices,
+                facade);
     }
 }

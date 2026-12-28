@@ -161,8 +161,7 @@ public final class MachineCTM implements CTMBinding {
                 && cell.isModelHidden()) {
             return List.of();
         }
-        // 预览环境下不做成型换装
-        return preview ? null : CrystalWorkstationClient.appearance(quads, side, level, pos);
+        return CrystalWorkstationClient.appearance(quads, side, level, pos);
     }
 
     @Override

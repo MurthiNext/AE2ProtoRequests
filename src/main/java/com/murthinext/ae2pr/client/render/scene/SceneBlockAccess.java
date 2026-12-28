@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.client.render.scene;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,6 +20,11 @@ public interface SceneBlockAccess extends BlockAndTintGetter {
     void forEachVisibleBlock(BlockVisitor visitor);
 
     BlockState getBlockState(int x, int y, int z);
+
+    // 忽略分层裁剪的完整结构方块状态，供预览态成型外观查询使用
+    default BlockState getStructureBlockState(BlockPos pos) {
+        return getBlockState(pos);
+    }
 
     default boolean isPreviewWorld() {
         return false;

@@ -1,15 +1,19 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPreviewLayout;
+import com.murthinext.ae2pr.api.multiblock.StructureFacadeStyle;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
+import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
+import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.integration.jei.scene.VirtualWorld;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -73,6 +77,10 @@ public final class MultiblockPreview implements VirtualWorld {
     }
 
     private final MultiblockPattern pattern;
+
+    @Nullable
+    private final StructureFacadeStyle facade;
+
     private final LevelLightEngine lightEngine;
     private final Map<StructurePredicate, PredicateInfo> predicateInfo = new IdentityHashMap<>();
     private final Map<StructurePredicate, Set<Block>> leafBlocks = new IdentityHashMap<>();
@@ -118,12 +126,15 @@ public final class MultiblockPreview implements VirtualWorld {
     private int exceededMaxCount;
     private boolean hasFilterPlates;
     private boolean hasFluids;
+    private boolean formed;
     private int repeatSlices;
     private int layer = -1;
     private long revision;
 
-    public MultiblockPreview(MultiblockPattern pattern, LevelLightEngine lightEngine) {
+    public MultiblockPreview(
+            MultiblockPattern pattern, @Nullable StructureFacadeStyle facade, LevelLightEngine lightEngine) {
         this.pattern = pattern;
+        this.facade = facade;
         this.lightEngine = lightEngine;
         setRepeatSlices(pattern.minRepeatSlices());
     }
@@ -455,6 +466,35 @@ public final class MultiblockPreview implements VirtualWorld {
         return new AABB(bounds.minX, targetY, bounds.minZ, bounds.maxX, targetY + 1, bounds.maxZ);
     }
 
+    public boolean supportsFormed() {
+        return facade != null;
+    }
+
+    public boolean isFormed() {
+        return formed;
+    }
+
+    public void setFormed(boolean formed) {
+        boolean target = facade != null && formed;
+        if (this.formed == target) {
+            return;
+        }
+        this.formed = target;
+        for (int i = 0; i < cellArray.length; i++) {
+            int x = cellXs[i];
+            int y = cellYs[i];
+            int z = cellZs[i];
+            BlockState current = rawStateAt(x, y, z);
+            if (current != null) {
+                BlockState updated = applyFormed(current);
+                if (updated != current) {
+                    setStateAt(x, y, z, updated);
+                }
+            }
+        }
+        revision++;
+    }
+
     public int layer() {
         return layer;
     }
@@ -752,8 +792,27 @@ public final class MultiblockPreview implements VirtualWorld {
 
     private BlockState stateFor(
             int x, int y, int z, double centerX, double centerZ, StructurePredicate predicate, Block block) {
-        return MultiblockPreviewLayout.stateFor(
+        BlockState state = MultiblockPreviewLayout.stateFor(
                 x, y, z, 0, 0, 0, centerX, centerZ, predicate, block, Direction.NORTH, ORIENTATION);
+        return applyFormed(state);
+    }
+
+    private BlockState applyFormed(BlockState state) {
+        if (facade == null) {
+            return state;
+        }
+        Block block = state.getBlock();
+        if (block instanceof MultiblockControllerBlock<?>) {
+            return state.setValue(MultiblockControllerBlock.FORMED, formed);
+        }
+        if (block instanceof FormedActiveBlock) {
+            return state.setValue(FormedActiveBlock.FORMED, formed).setValue(FormedActiveBlock.ACTIVE, false);
+        }
+        if (state.hasProperty(MachinePartBlock.FORMED) && state.hasProperty(MachinePartBlock.STYLE)) {
+            int style = formed ? facade.style() : MachinePartBlock.DEFAULT_STYLE;
+            return state.setValue(MachinePartBlock.FORMED, formed).setValue(MachinePartBlock.STYLE, style);
+        }
+        return state;
     }
 
     private void rebuildMaterials() {
@@ -910,6 +969,12 @@ public final class MultiblockPreview implements VirtualWorld {
             return AIR;
         }
         BlockState state = rawStateAt(x, y, z);
+        return state == null ? AIR : state;
+    }
+
+    @Override
+    public BlockState getStructureBlockState(BlockPos pos) {
+        BlockState state = rawStateAt(pos.getX(), pos.getY(), pos.getZ());
         return state == null ? AIR : state;
     }
 
@@ -1120,6 +1185,18 @@ public final class MultiblockPreview implements VirtualWorld {
         }
 
         @Override
+        public BlockState getStructureBlockState(BlockPos pos) {
+            int lx = pos.getX() - minX;
+            int ly = pos.getY() - minY;
+            int lz = pos.getZ() - minZ;
+            if (lx < 0 || ly < 0 || lz < 0 || lx >= sizeX || ly >= sizeY || lz >= sizeZ) {
+                return AIR;
+            }
+            BlockState state = grid[ly * strideY + lz * strideZ + lx];
+            return state == null ? AIR : state;
+        }
+
+        @Override
         public FluidState getFluidState(BlockPos pos) {
             return getBlockState(pos).getFluidState();
         }
@@ -1242,6 +1319,12 @@ public final class MultiblockPreview implements VirtualWorld {
                 return AIR;
             }
             BlockState state = states.get(BlockPos.asLong(x, y, z));
+            return state == null ? AIR : state;
+        }
+
+        @Override
+        public BlockState getStructureBlockState(BlockPos pos) {
+            BlockState state = states.get(pos.asLong());
             return state == null ? AIR : state;
         }
 
