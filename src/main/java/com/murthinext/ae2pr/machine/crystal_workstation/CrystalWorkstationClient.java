@@ -6,19 +6,15 @@ import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.client.MachineClients;
 import com.murthinext.ae2pr.client.MachineClients.Style;
 import com.murthinext.ae2pr.client.MachineProcessingSounds;
+import com.murthinext.ae2pr.client.ctm.MachineCTM;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.core.registry.ModGuide;
-import java.util.List;
 import java.util.Map;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.jetbrains.annotations.Nullable;
 
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CrystalWorkstationClient {
@@ -48,12 +44,8 @@ public final class CrystalWorkstationClient {
 
     public static void registerRenderer(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CrystalWorkstation.registered().blockEntityType(), Renderer::new);
-    }
-
-    @Nullable
-    public static List<BakedQuad> appearance(
-            List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
-        return ShellCTM.appearance(quads, side, level, pos);
+        MachineCTM.registerAppearance(ShellCTM::appearance);
+        FormedPreviewRenderer.register(CrystalWorkstation.definition().block(), Renderer.previewRenderer());
     }
 
     @SubscribeEvent

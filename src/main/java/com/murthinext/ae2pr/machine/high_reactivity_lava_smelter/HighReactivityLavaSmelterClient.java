@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.client.MachineClients;
 import com.murthinext.ae2pr.client.MachineClients.Style;
 import com.murthinext.ae2pr.client.MachineProcessingSounds;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.core.registry.ModGuide;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,14 +28,14 @@ public final class HighReactivityLavaSmelterClient {
                 Menu.TYPE,
                 Screen::new,
                 controller -> {
-                    MachineProcessingSounds.tick(
-                            controller, MachineProcessingSounds.Type.HIGH_REACTIVITY_LAVA_SMELTER);
+                    MachineProcessingSounds.tick(controller, MachineProcessingSounds.Type.HIGH_REACTIVITY_LAVA_SMELTER);
                     spawnChimneySmoke(controller);
                 });
     }
 
     public static void registerRenderer(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(HighReactivityLavaSmelter.registered().blockEntityType(), Renderer::new);
+        FormedPreviewRenderer.register(HighReactivityLavaSmelter.definition().block(), Renderer::renderPreview);
     }
 
     private static void spawnChimneySmoke(Controller controller) {

@@ -30,6 +30,10 @@ public interface SceneBlockAccess extends BlockAndTintGetter {
         return false;
     }
 
+    default boolean isLayerSliced() {
+        return false;
+    }
+
     default boolean hasFluidBlocks() {
         return false;
     }

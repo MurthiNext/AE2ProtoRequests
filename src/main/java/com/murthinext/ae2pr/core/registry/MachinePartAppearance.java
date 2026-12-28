@@ -37,9 +37,7 @@ final class MachinePartAppearance {
         }
         int targetStyle = formed ? style : MachinePartBlock.DEFAULT_STYLE;
         BlockState updated = state;
-        if (state.getBlock() instanceof MachinePartBlock
-                || state.is(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
-                || state.is(ModBlocks.ME_PATTERN_BUFFER.get())) {
+        if (MachinePartBlock.isPart(state)) {
             if (state.getValue(MachinePartBlock.FORMED) != formed) {
                 updated = updated.setValue(MachinePartBlock.FORMED, formed);
             }

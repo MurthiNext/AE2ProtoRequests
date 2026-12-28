@@ -1,12 +1,15 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.integration.jei.scene.VirtualWorldRenderer;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -197,7 +200,23 @@ public final class MultiblockPreviewRenderer {
     }
 
     public void render(GuiGraphics graphics, @Nullable BlockPos selected, @Nullable BlockPos hovered) {
-        renderer.render(graphics, (pose, buffers) -> drawHighlights(pose, buffers, selected, hovered), null);
+        FormedPreviewRenderer formedRenderer =
+                preview.showsFormedEffects() ? FormedPreviewRenderer.of(preview.controller()) : null;
+        VirtualWorldRenderer.WorldDecorations content = formedRenderer == null
+                ? null
+                : (pose, buffers) -> formedRenderer.render(
+                        new FormedPreviewRenderer.Context(
+                                preview,
+                                BlockPos.ZERO,
+                                Direction.NORTH,
+                                preview.repeatSlices(),
+                                Util.getMillis() / 50.0,
+                                renderer.cameraRight(),
+                                renderer.cameraUp(),
+                                renderer.cameraForward()),
+                        pose,
+                        buffers);
+        renderer.render(graphics, content, (pose, buffers) -> drawHighlights(pose, buffers, selected, hovered), null);
     }
 
     private void drawHighlights(

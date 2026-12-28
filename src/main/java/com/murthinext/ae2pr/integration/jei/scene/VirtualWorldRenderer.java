@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.integration.jei.scene;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -112,7 +113,35 @@ public final class VirtualWorldRenderer {
         return new Vector2f(projected.x, projected.y);
     }
 
+    public Vec3 cameraRight() {
+        return cameraAxis(1.0F, 0.0F, 0.0F);
+    }
+
+    public Vec3 cameraUp() {
+        return cameraAxis(0.0F, 1.0F, 0.0F);
+    }
+
+    public Vec3 cameraForward() {
+        return cameraAxis(0.0F, 0.0F, 1.0F);
+    }
+
+    private Vec3 cameraAxis(float axisX, float axisY, float axisZ) {
+        Vector3f axis = new Matrix3f()
+                .rotateY(-yaw * Mth.DEG_TO_RAD)
+                .rotateX(-pitch * Mth.DEG_TO_RAD)
+                .transform(new Vector3f(axisX, axisY, axisZ));
+        return new Vec3(axis.x, axis.y, axis.z);
+    }
+
     public void render(GuiGraphics graphics, @Nullable WorldDecorations decorations, @Nullable Runnable overlay) {
+        render(graphics, null, decorations, overlay);
+    }
+
+    public void render(
+            GuiGraphics graphics,
+            @Nullable WorldDecorations content,
+            @Nullable WorldDecorations decorations,
+            @Nullable Runnable overlay) {
         graphics.flush();
         Matrix4f guiTransform = graphics.pose().last().pose();
         Vector3f topLeft = guiTransform.transformPosition(new Vector3f(x, y, 0));
@@ -156,6 +185,21 @@ public final class VirtualWorldRenderer {
 
                     if (meshReady) {
                         meshController.drawOpaque(modelView, projection);
+                    }
+                    if (content != null) {
+                        Lighting.setupFor3DItems();
+                        try {
+                            MultiBufferSource.BufferSource contentBuffers = decorationBuffers();
+                            content.render(pose, contentBuffers);
+                            contentBuffers.endBatch();
+                        } finally {
+                            Lighting.setupForFlatItems();
+                        }
+                        RenderSystem.enableDepthTest();
+                        RenderSystem.depthMask(true);
+                        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    }
+                    if (meshReady) {
                         meshController.drawTranslucent(modelView, projection);
                     }
                     if (decorations != null) {

@@ -140,6 +140,10 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
         return tier;
     }
 
+    public static boolean isPart(BlockState state) {
+        return state.hasProperty(FORMED) && state.hasProperty(STYLE);
+    }
+
     private static MachinePartBlock part(BlockState state) {
         return (MachinePartBlock) state.getBlock();
     }

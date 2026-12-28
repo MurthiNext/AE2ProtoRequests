@@ -5,8 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
@@ -16,12 +16,14 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,21 +60,66 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         if (controller.isMirrorFront()) {
             front = front.getOpposite();
         }
-        VertexConsumer buffer = buffers.getBuffer(RenderType.cutout());
         GlowState glowState = GlowState.of(
                 state.getValue(MultiblockControllerBlock.RUNNING), state.getValue(MultiblockControllerBlock.PAUSED));
+        renderSurfaces(
+                level,
+                controller.getBlockPos(),
+                core,
+                front,
+                glowState,
+                poseStack,
+                buffers,
+                combinedOverlay,
+                false,
+                atlas,
+                random);
+    }
+
+    static void renderPreview(FormedPreviewRenderer.Context context, PoseStack poseStack, MultiBufferSource buffers) {
+        BlockPos origin = context.origin();
+        Direction front = context.facing();
+        BlockPos core = Structure.corePos(origin, front, false);
+        Function<ResourceLocation, TextureAtlasSprite> atlas =
+                Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        renderSurfaces(
+                context.level(),
+                origin,
+                core,
+                front,
+                GlowState.IDLE,
+                poseStack,
+                buffers,
+                OverlayTexture.NO_OVERLAY,
+                true,
+                atlas,
+                RandomSource.create());
+    }
+
+    private static void renderSurfaces(
+            BlockAndTintGetter level,
+            BlockPos controllerPos,
+            BlockPos core,
+            Direction front,
+            GlowState glowState,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int overlay,
+            boolean preview,
+            Function<ResourceLocation, TextureAtlasSprite> atlas,
+            RandomSource random) {
+        VertexConsumer buffer = buffers.getBuffer(RenderType.cutout());
         for (Direction normal : Direction.values()) {
             Surface surface = surface(front, normal);
             TextureAtlasSprite base = atlas.apply(surface.panel().base);
             ResourceLocation glowTexture = surface.panel().glow(glowState);
             TextureAtlasSprite glow = glowTexture == null ? null : atlas.apply(glowTexture);
-            renderSurface(
-                    level, controller.getBlockPos(), core, surface, base, glow, poseStack, buffer, combinedOverlay);
+            renderSurface(level, controllerPos, core, surface, base, glow, poseStack, buffer, overlay, preview, random);
         }
     }
 
-    private void renderSurface(
-            Level level,
+    private static void renderSurface(
+            BlockAndTintGetter level,
             BlockPos controllerPos,
             BlockPos core,
             Surface surface,
@@ -80,21 +127,21 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             @Nullable TextureAtlasSprite glow,
             PoseStack poseStack,
             VertexConsumer buffer,
-            int overlay) {
+            int overlay,
+            boolean preview,
+            RandomSource random) {
         Direction normal = surface.normal();
         float shade = level.getShade(normal, true);
-        int[] lights = surface.lights(level, core);
+        int[] lights = !preview && level instanceof Level world ? surface.lights(world, core) : null;
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
                 BlockPos cell = surface.cell(core, column, row);
-                if (!level.hasChunkAt(cell)) {
+                if (!preview && level instanceof Level world && !world.hasChunkAt(cell)) {
                     continue;
                 }
                 BlockState state = level.getBlockState(cell);
                 boolean host = cell.equals(controllerPos);
-                boolean port = state.getBlock() instanceof MachinePartBlock
-                        || state.getBlock() instanceof MENetworkAccessHatchBlock
-                        || state.is(ModBlocks.ME_PATTERN_BUFFER.get());
+                boolean port = MachinePartBlock.isPart(state);
                 boolean shell = host || state.is(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()) || port;
                 // 成型外观统一覆盖机壳和仓室的外表面。
                 if (!shell || !Block.shouldRenderFace(state, level, cell, normal, cell.relative(normal))) {
@@ -117,7 +164,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                     BlockState overlayState = host ? state.setValue(MultiblockControllerBlock.FACING, normal) : state;
                     var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(overlayState);
                     random.setSeed(overlayState.getSeed(cell));
-                    int light = LevelRenderer.getLightColor(level, cell.relative(normal));
+                    int light = preview
+                            ? LightTexture.FULL_BRIGHT
+                            : LevelRenderer.getLightColor(level, cell.relative(normal));
                     // 主机与仓室共用原模型 overlay，机壳底面仍使用连续成型纹理。
                     for (var quad : model.getQuads(overlayState, normal, random, ModelData.EMPTY, null)) {
                         ResourceLocation texture = quad.getSprite().contents().name();

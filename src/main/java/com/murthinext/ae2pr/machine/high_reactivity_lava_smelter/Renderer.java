@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -42,7 +43,29 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
         BlockPos pos = controller.getBlockPos();
         Direction facing = controller.getBlockState().getValue(MultiblockControllerBlock.FACING);
-        List<BlockPos> cells = Structure.poolCells(pos, facing, controller.isMirrorSide(), controller.isMirrorFront());
+        renderPool(
+                pos,
+                facing,
+                controller.isMirrorSide(),
+                controller.isMirrorFront(),
+                controller.getDurability() > 0,
+                pose,
+                buffers);
+    }
+
+    static void renderPreview(FormedPreviewRenderer.Context context, PoseStack pose, MultiBufferSource buffers) {
+        renderPool(context.origin(), context.facing(), false, false, false, pose, buffers);
+    }
+
+    private static void renderPool(
+            BlockPos pos,
+            Direction facing,
+            boolean mirrorSide,
+            boolean mirrorFront,
+            boolean alienLava,
+            PoseStack pose,
+            MultiBufferSource buffers) {
+        List<BlockPos> cells = Structure.poolCells(pos, facing, mirrorSide, mirrorFront);
 
         int minX = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
@@ -63,7 +86,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float y0 = bottomY - pos.getY() + INSET;
         float y1 = bottomY - pos.getY() + SURFACE_HEIGHT;
 
-        TextureAtlasSprite sprite = sprite(controller.getDurability() > 0 ? ALIEN_LAVA_STILL : LAVA_STILL);
+        TextureAtlasSprite sprite = sprite(alienLava ? ALIEN_LAVA_STILL : LAVA_STILL);
         VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         Matrix4f matrix = pose.last().pose();
 

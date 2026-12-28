@@ -52,8 +52,10 @@ final class ShellCTM {
             return null;
         }
         if (look != null && look.role() == Structure.PartRole.CORE) {
-            // 预览世界不执行方块实体渲染，保留核心可见；实世界由方块实体渲染接管
-            return level instanceof SceneBlockAccess access && access.isPreviewWorld() ? null : List.of();
+            // 预览切层时保留核心方便点选，其余情况交由方块实体渲染接管
+            return level instanceof SceneBlockAccess access && access.isPreviewWorld() && access.isLayerSliced()
+                    ? null
+                    : List.of();
         }
 
         boolean pane = look != null && look.role() == Structure.PartRole.GLASS;
@@ -98,11 +100,6 @@ final class ShellCTM {
     }
 
     private static List<BakedQuad> controller(List<BakedQuad> quads, BlockAndTintGetter level, BlockPos pos) {
-        TextureAtlasSprite base = CTMTextures.baseSprite(MachineCTM.CRYSTAL_WORKSTATION_CONTROLLER_CASING);
-        TextureAtlasSprite facade = CTMTextures.baseSprite(MachinePartFacade.CRYSTAL_ENERGY.texture());
-        if (base != null && facade != null && base != facade) {
-            quads = CTMMeshBuilder.retarget(quads, base, facade);
-        }
         return CTMMeshBuilder.rewrite(
                 quads,
                 MachineCTM.mask(level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState)),

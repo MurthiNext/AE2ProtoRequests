@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -78,6 +79,43 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             Infusion.render(pose.last(), buffers, core, left, right, contact, activity);
         }
         pose.popPose();
+    }
+
+    static FormedPreviewRenderer previewRenderer() {
+        TideSurface previewTide = new TideSurface();
+        return (context, pose, buffers) -> {
+            BlockPos origin = context.origin();
+            Direction facing = context.facing();
+            BlockPos core = Structure.corePos(origin, facing, false);
+            if (!EnergyCoreBlock.isCore(context.level().getStructureBlockState(core))) {
+                return;
+            }
+            Direction sideAxis = Structure.sideAxis(facing, false, false);
+            Direction depthAxis = Structure.depthAxis(facing, false, false);
+            double time = context.time();
+            float activity = Controller.IDLE_TIDE;
+            pose.pushPose();
+            pose.translate(
+                    core.getX() - origin.getX() + 0.5,
+                    core.getY() - origin.getY() + 0.5,
+                    core.getZ() - origin.getZ() + 0.5);
+            float contact = renderCubes(pose, buffers.getBuffer(CORE), time, activity, depthAxis, sideAxis);
+            var water = buffers.getBuffer(TideSurface.MATERIAL);
+            var left = previewTide.render(pose.last(), water, sideAxis.getOpposite(), depthAxis, time, activity);
+            var right = previewTide.render(
+                    pose.last(), water, sideAxis, depthAxis, time + TideSurface.SIDE_OFFSET_TICKS, activity);
+            Infusion.render(
+                    pose.last(),
+                    buffers,
+                    context.eyeDirection(),
+                    context.cameraRight(),
+                    context.cameraUp(),
+                    left,
+                    right,
+                    contact,
+                    activity);
+            pose.popPose();
+        };
     }
 
     // 两颗立方体：棱长各自在 1~2 格之间起伏并周期交错，因此会互相换到内外位置

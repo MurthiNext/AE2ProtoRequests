@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
 import com.murthinext.ae2pr.client.MachineClients;
 import com.murthinext.ae2pr.client.MachineClients.Style;
 import com.murthinext.ae2pr.client.MachineProcessingSounds;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.core.registry.ModGuide;
 import java.util.Map;
 import net.minecraft.world.item.ItemStack;
@@ -33,5 +34,6 @@ public final class MultiFactoryClient {
 
     public static void registerRenderer(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(MultiFactory.registered().blockEntityType(), Renderer::new);
+        FormedPreviewRenderer.register(MultiFactory.definition().block(), Renderer::renderPreview);
     }
 }

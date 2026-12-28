@@ -11,10 +11,17 @@ public abstract class AbstractStructureFacade {
 
     protected final MultiblockPattern pattern;
     protected final StructureFacadeStyle facade;
+    protected final StructureFacadeStyle controllerFacade;
 
     protected AbstractStructureFacade(MultiblockPattern pattern, StructureFacadeStyle facade) {
+        this(pattern, facade, facade);
+    }
+
+    protected AbstractStructureFacade(
+            MultiblockPattern pattern, StructureFacadeStyle facade, StructureFacadeStyle controllerFacade) {
         this.pattern = pattern;
         this.facade = facade;
+        this.controllerFacade = controllerFacade;
     }
 
     public MultiblockPattern pattern() {
@@ -23,6 +30,10 @@ public abstract class AbstractStructureFacade {
 
     public StructureFacadeStyle facade() {
         return facade;
+    }
+
+    public StructureFacadeStyle controllerFacade() {
+        return controllerFacade;
     }
 
     public int maxRepeatSlices() {

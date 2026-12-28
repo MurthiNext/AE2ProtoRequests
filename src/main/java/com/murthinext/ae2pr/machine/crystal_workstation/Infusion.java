@@ -32,12 +32,25 @@ record Infusion(Direction outward, float sourceReach, float beat) {
             float activity) {
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition().subtract(Vec3.atCenterOf(core));
+        Vec3 across = new Vec3(camera.getLeftVector()).scale(-1);
+        Vec3 up = new Vec3(camera.getUpVector());
+        render(pose, buffers, eye, across, up, left, right, contact, activity);
+    }
+
+    static void render(
+            PoseStack.Pose pose,
+            MultiBufferSource buffers,
+            Vec3 eye,
+            Vec3 across,
+            Vec3 up,
+            Infusion left,
+            Infusion right,
+            float contact,
+            float activity) {
         var beams = buffers.getBuffer(BEAM);
         left.beam(pose, beams, eye, contact, activity);
         right.beam(pose, beams, eye, contact, activity);
         var flares = buffers.getBuffer(FLARE);
-        Vec3 across = new Vec3(camera.getLeftVector()).scale(-1);
-        Vec3 up = new Vec3(camera.getUpVector());
         left.flares(pose, flares, across, up, contact, activity);
         right.flares(pose, flares, across, up, contact, activity);
     }

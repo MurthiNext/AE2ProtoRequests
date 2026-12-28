@@ -4,9 +4,10 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.client.ctm.CTMBinding;
 import com.murthinext.ae2pr.api.client.ctm.CTMMask;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
+import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.block.feature.PipeBlock;
-import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.core.registry.MachinePartFacade;
@@ -14,8 +15,11 @@ import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
-import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiPredicate;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -30,38 +34,36 @@ import org.jetbrains.annotations.Nullable;
 
 public final class MachineCTM implements CTMBinding {
 
+    @FunctionalInterface
+    public interface AppearanceHandler {
+        @Nullable
+        List<BakedQuad> apply(List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos);
+    }
+
     public static final MachineCTM INSTANCE = new MachineCTM();
 
     private static final ResourceLocation AEV_PART_CASING = Ids.of("block/aev_machine_casing");
     private static final ResourceLocation XPV_PART_CASING = Ids.of("block/xpv_machine_casing");
     private static final int AEV_FAMILY = 9;
     private static final int XPV_FAMILY = 14;
-    public static final ResourceLocation HIGH_REACTIVITY_LAVA_SMELTER_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/high_reactivity_lava_smelter");
-    public static final ResourceLocation MATTER_PHASE_TRANSFORMER_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/matter_phase_transformer");
-    public static final ResourceLocation CRYSTAL_REACTION_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/crystal_reaction_chamber");
-    public static final ResourceLocation CRYSTAL_ASSEMBLY_LINE_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/crystal_assembly_line");
-    public static final ResourceLocation CRYSTAL_WORKSTATION_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/crystal_workstation");
-    public static final ResourceLocation JIG_CONTROLLER_CASING = Ids.of("block/controller_casing/jig");
-    public static final ResourceLocation MULTI_FACTORY_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/multi_factory");
-    public static final ResourceLocation FILTER_PRESS_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/filter_press");
-    private static final ResourceLocation INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/integrated_mass_fabricator");
-    private static final ResourceLocation MATTER_REFINING_POOL_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/matter_refining_pool");
-    private static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/applied_energy_battery_station");
-    private static final ResourceLocation MASS_ENERGY_CONVERSION_TOWER_CONTROLLER_CASING =
-            Ids.of("block/controller_casing/mass_energy_conversion_tower");
     public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("block/crystal_workstation/panel_face");
 
+    private static final List<AppearanceHandler> APPEARANCES = new CopyOnWriteArrayList<>(List.of(
+            (quads, side, level, pos) -> PotentialStorageCTM.appearance(quads, level, pos),
+            (quads, side, level, pos) -> DenseMatterFrameCTM.appearance(quads, level, pos),
+            MachineCTM::hiddenEnergyCell));
+
+    @Nullable
+    private static volatile Map<Block, Integer> blockFamilies;
+
     private MachineCTM() {}
+
+    public static void registerAppearance(AppearanceHandler handler) {
+        Objects.requireNonNull(handler, "handler");
+        if (!APPEARANCES.contains(handler)) {
+            APPEARANCES.add(handler);
+        }
+    }
 
     public static void registerTextures() {
         CTMTextures.registerTile47("block/crystal_reinforced_composite_machine_casing");
@@ -98,23 +100,13 @@ public final class MachineCTM implements CTMBinding {
                 }
             }
         }
-        // 仅换装用的底图，不参与连接
-        for (ResourceLocation base : List.of(
-                HIGH_REACTIVITY_LAVA_SMELTER_CONTROLLER_CASING,
-                MATTER_PHASE_TRANSFORMER_CONTROLLER_CASING,
-                CRYSTAL_REACTION_CONTROLLER_CASING,
-                CRYSTAL_ASSEMBLY_LINE_CONTROLLER_CASING,
-                CRYSTAL_WORKSTATION_CONTROLLER_CASING,
-                JIG_CONTROLLER_CASING,
-                MULTI_FACTORY_CONTROLLER_CASING,
-                FILTER_PRESS_CONTROLLER_CASING,
-                INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING,
-                MATTER_REFINING_POOL_CONTROLLER_CASING,
-                APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING,
-                MASS_ENERGY_CONVERSION_TOWER_CONTROLLER_CASING,
-                WORKSTATION_PANEL_INNER)) {
-            CTMTextures.registerSprite(base);
+        // 多方块主机换装底图随注册表自动登记
+        for (MachineDefinition<?> machine : ModMachines.all()) {
+            if (machine instanceof MultiblockMachineDefinition<?> multiblock) {
+                CTMTextures.registerSprite(controllerCasingTexture(multiblock));
+            }
         }
+        CTMTextures.registerSprite(WORKSTATION_PANEL_INNER);
         // 成型外观贴图随注册表自动登记
         for (MachinePartFacade facade : MachinePartFacade.all()) {
             if (facade == MachinePartFacade.MASS_AGGREGATION || facade == MachinePartFacade.POTENTIAL_STORAGE) {
@@ -146,22 +138,13 @@ public final class MachineCTM implements CTMBinding {
     @Nullable
     public List<BakedQuad> appearance(
             List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
-        List<BakedQuad> potentialStorage = PotentialStorageCTM.appearance(quads, level, pos);
-        if (potentialStorage != null) {
-            return potentialStorage;
+        for (AppearanceHandler handler : APPEARANCES) {
+            List<BakedQuad> replaced = handler.apply(quads, side, level, pos);
+            if (replaced != null) {
+                return replaced;
+            }
         }
-        List<BakedQuad> denseFrame = DenseMatterFrameCTM.appearance(quads, level, pos);
-        if (denseFrame != null) {
-            return denseFrame;
-        }
-        boolean preview = level instanceof SceneBlockAccess access && access.isPreviewWorld();
-        if (!preview
-                && level.getBlockState(pos).getBlock() instanceof AECellBlock
-                && level.getBlockEntity(pos) instanceof AECellBlockEntity cell
-                && cell.isModelHidden()) {
-            return List.of();
-        }
-        return CrystalWorkstationClient.appearance(quads, side, level, pos);
+        return null;
     }
 
     @Override
@@ -201,91 +184,74 @@ public final class MachineCTM implements CTMBinding {
         return true;
     }
 
+    @Nullable
+    private static List<BakedQuad> hiddenEnergyCell(
+            List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
+        if (level instanceof SceneBlockAccess access && access.isPreviewWorld()) {
+            return null;
+        }
+        if (level.getBlockState(pos).getBlock() instanceof AECellBlock
+                && level.getBlockEntity(pos) instanceof AECellBlockEntity cell
+                && cell.isModelHidden()) {
+            return List.of();
+        }
+        return null;
+    }
+
     // 连接族标识：同一标识之间才连接
     private static int familyKey(BlockState state) {
         Block block = state.getBlock();
-        if (block == ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get()) {
-            return 1;
-        }
         if (block instanceof MachinePartBlock part) {
             return partFamily(
                     state,
                     switch (part.tier()) {
-                        case QUARTZ -> 1;
+                        case QUARTZ -> MachinePartFacade.CRYSTAL.ctmFamily();
                         case AEV -> AEV_FAMILY;
                         case XPV -> XPV_FAMILY;
                     });
         }
-        if (block == ModBlocks.ME_NETWORK_ACCESS_HATCH.get() || block == ModBlocks.ME_PATTERN_BUFFER.get()) {
-            // 接入仓仅成型后加入结构机壳的连接族
+        if (MachinePartBlock.isPart(state)) {
+            // 接入仓与样板缓存仅成型后加入结构机壳的连接族
             return partFamily(state, 0);
-        }
-        if (block == ModBlocks.AEV_MACHINE_CASING.get()) {
-            return AEV_FAMILY;
-        }
-        if (block == ModBlocks.XPV_MACHINE_CASING.get()) {
-            return XPV_FAMILY;
-        }
-        if (block == ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()) {
-            return 10;
-        }
-        if (block == ModBlocks.CRYSTAL_GLASS.get()) {
-            return 3;
-        }
-        if (block == ModBlocks.FIREPROOF_CRYSTAL_GLASS.get()) {
-            return 8;
-        }
-        if (block == ModBlocks.REINFORCED_GLASS.get()) {
-            return 21;
-        }
-        if (block == ModBlocks.QUANTUM_CONTAINMENT_GLASS.get()) {
-            return 22;
-        }
-        if (block == ModBlocks.POTENTIAL_STORAGE_BLOCK.get()) {
-            return MachinePartFacade.POTENTIAL_STORAGE.ctmFamily();
         }
         if (block instanceof MultiblockControllerBlock<?>) {
             MachinePartFacade facade = facade(state);
             return facade != null ? facade.ctmFamily() : 0;
         }
-        if (block == ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get()) {
-            return 4;
-        }
-        if (block == ModBlocks.ZIRCONIUM_IRON_ALLOY_MACHINE_CASING.get()) {
-            return 11;
-        }
-        if (block == ModBlocks.ME_COMPUTER_CASING.get()) {
-            return 12;
-        }
-        if (block == ModBlocks.ME_ADVANCED_COMPUTER_CASING.get()) {
-            return 13;
-        }
-        if (block == ModBlocks.MASS_AGGREGATION_CASING.get()) {
-            return MachinePartFacade.MASS_AGGREGATION.ctmFamily();
-        }
-        if (block == ModBlocks.DENSE_MATTER_FRAME.get()) {
-            return 16;
-        }
-        if (block == ModBlocks.MASS_ENERGY_RESONANCE_COIL.get()) {
-            return 25;
-        }
-        if (block == ModBlocks.PHASE_CHANGE_HEAT_VENT.get()) {
-            return 24;
-        }
-        if (block == ModBlocks.HIGH_ENERGY_CORE.get()) {
-            return 18;
-        }
-        if (block == ModBlocks.HYPER_ENERGY_CORE.get()) {
-            return 19;
-        }
-        if (block == ModBlocks.STELLAR_ENERGY_CORE.get()) {
-            return 20;
-        }
         if (block instanceof PipeBlock pipe) {
-            // 管道按材质分族，同族之间才相连
             return pipe.ctmFamily();
         }
-        return 0;
+        return blockFamilies().getOrDefault(block, 0);
+    }
+
+    private static Map<Block, Integer> blockFamilies() {
+        Map<Block, Integer> map = blockFamilies;
+        if (map != null) {
+            return map;
+        }
+        Map<Block, Integer> built = new IdentityHashMap<>();
+        built.put(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get(), MachinePartFacade.CRYSTAL.ctmFamily());
+        built.put(ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get(), MachinePartFacade.ZIRCONIA.ctmFamily());
+        built.put(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get(), MachinePartFacade.CRYSTAL_ENERGY.ctmFamily());
+        built.put(ModBlocks.ZIRCONIUM_IRON_ALLOY_MACHINE_CASING.get(), MachinePartFacade.ZIRCONIUM_IRON.ctmFamily());
+        built.put(ModBlocks.MASS_AGGREGATION_CASING.get(), MachinePartFacade.MASS_AGGREGATION.ctmFamily());
+        built.put(ModBlocks.POTENTIAL_STORAGE_BLOCK.get(), MachinePartFacade.POTENTIAL_STORAGE.ctmFamily());
+        built.put(ModBlocks.AEV_MACHINE_CASING.get(), AEV_FAMILY);
+        built.put(ModBlocks.XPV_MACHINE_CASING.get(), XPV_FAMILY);
+        built.put(ModBlocks.CRYSTAL_GLASS.get(), 3);
+        built.put(ModBlocks.FIREPROOF_CRYSTAL_GLASS.get(), 8);
+        built.put(ModBlocks.ME_COMPUTER_CASING.get(), 12);
+        built.put(ModBlocks.ME_ADVANCED_COMPUTER_CASING.get(), 13);
+        built.put(ModBlocks.DENSE_MATTER_FRAME.get(), 16);
+        built.put(ModBlocks.HIGH_ENERGY_CORE.get(), 18);
+        built.put(ModBlocks.HYPER_ENERGY_CORE.get(), 19);
+        built.put(ModBlocks.STELLAR_ENERGY_CORE.get(), 20);
+        built.put(ModBlocks.REINFORCED_GLASS.get(), 21);
+        built.put(ModBlocks.QUANTUM_CONTAINMENT_GLASS.get(), 22);
+        built.put(ModBlocks.PHASE_CHANGE_HEAT_VENT.get(), 24);
+        built.put(ModBlocks.MASS_ENERGY_RESONANCE_COIL.get(), 25);
+        blockFamilies = built;
+        return built;
     }
 
     private static int partFamily(BlockState state, int casingFamily) {
@@ -295,54 +261,21 @@ public final class MachineCTM implements CTMBinding {
 
     @Nullable
     public static MachinePartFacade facade(BlockState state) {
-        if (state.is(ModMachines.jig().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.ZIRCONIUM_IRON;
+        if (state.getBlock() instanceof MultiblockControllerBlock<?> controller) {
+            return state.getValue(MultiblockControllerBlock.FORMED)
+                            && controller.definition().structure().controllerFacade()
+                                    instanceof MachinePartFacade facade
+                    ? facade
+                    : null;
         }
-        if (state.is(ModMachines.filterPress().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.ZIRCONIUM_IRON;
-        }
-        if (state.is(ModMachines.matterRefiningPool().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.ZIRCONIA;
-        }
-        if ((state.is(ModMachines.appliedEnergyBatteryStation().block())
-                        || state.is(ModMachines.massEnergyConversionTower().block()))
-                && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.POTENTIAL_STORAGE;
-        }
-        if (state.is(ModMachines.integratedMassFabricator().block())
-                && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.MASS_AGGREGATION;
-        }
-        if ((state.is(ModMachines.crystalWorkstation().block())
-                        || state.is(ModMachines.multiFactory().block()))
-                && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.CRYSTAL_ENERGY;
-        }
-        if (state.is(ModMachines.crystalAssemblyLine().block()) && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.CRYSTAL;
-        }
-        if (state.is(ModMachines.highReactivityLavaSmelter().block())
-                && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.ZIRCONIA;
-        }
-        if (state.is(ModMachines.matterPhaseTransformer().block())
-                && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.ZIRCONIA;
-        }
-        if (state.is(ModMachines.crystalReactionChamber().block())
-                && state.getValue(MultiblockControllerBlock.FORMED)) {
-            return MachinePartFacade.CRYSTAL;
-        }
-        if (state.getBlock() instanceof MachinePartBlock && state.getValue(MachinePartBlock.FORMED)) {
-            return MachinePartFacade.byStyle(state.getValue(MachinePartBlock.STYLE));
-        }
-        if (state.is(ModBlocks.ME_NETWORK_ACCESS_HATCH.get()) && state.getValue(MENetworkAccessHatchBlock.FORMED)) {
-            return MachinePartFacade.byStyle(state.getValue(MENetworkAccessHatchBlock.STYLE));
-        }
-        if (state.is(ModBlocks.ME_PATTERN_BUFFER.get()) && state.getValue(MachinePartBlock.FORMED)) {
+        if (MachinePartBlock.isPart(state) && state.getValue(MachinePartBlock.FORMED)) {
             return MachinePartFacade.byStyle(state.getValue(MachinePartBlock.STYLE));
         }
         return null;
+    }
+
+    private static ResourceLocation controllerCasingTexture(MultiblockMachineDefinition<?> definition) {
+        return Ids.of("block/controller_casing/" + definition.id());
     }
 
     @Nullable
@@ -354,44 +287,11 @@ public final class MachineCTM implements CTMBinding {
     @Nullable
     private static TextureAtlasSprite facadeBaseSprite(BlockState state) {
         Block block = state.getBlock();
-        if (block == ModMachines.multiFactory().block()) {
-            return CTMTextures.baseSprite(MULTI_FACTORY_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.jig().block()) {
-            return CTMTextures.baseSprite(JIG_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.filterPress().block()) {
-            return CTMTextures.baseSprite(FILTER_PRESS_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.integratedMassFabricator().block()) {
-            return CTMTextures.baseSprite(INTEGRATED_MASS_FABRICATOR_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.matterRefiningPool().block()) {
-            return CTMTextures.baseSprite(MATTER_REFINING_POOL_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.appliedEnergyBatteryStation().block()) {
-            return CTMTextures.baseSprite(APPLIED_ENERGY_BATTERY_STATION_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.massEnergyConversionTower().block()) {
-            return CTMTextures.baseSprite(MASS_ENERGY_CONVERSION_TOWER_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.crystalWorkstation().block()) {
-            return CTMTextures.baseSprite(CRYSTAL_WORKSTATION_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.crystalAssemblyLine().block()) {
-            return CTMTextures.baseSprite(CRYSTAL_ASSEMBLY_LINE_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.highReactivityLavaSmelter().block()) {
-            return CTMTextures.baseSprite(HIGH_REACTIVITY_LAVA_SMELTER_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.matterPhaseTransformer().block()) {
-            return CTMTextures.baseSprite(MATTER_PHASE_TRANSFORMER_CONTROLLER_CASING);
-        }
-        if (block == ModMachines.crystalReactionChamber().block()) {
-            return CTMTextures.baseSprite(CRYSTAL_REACTION_CONTROLLER_CASING);
+        if (block instanceof MultiblockControllerBlock<?> controller) {
+            return CTMTextures.baseSprite(controllerCasingTexture(controller.definition()));
         }
         if (block == ModBlocks.ME_NETWORK_ACCESS_HATCH.get() || block == ModBlocks.ME_PATTERN_BUFFER.get()) {
-            // 接入仓成型外壳以水晶强化复合机壳为基础贴图
+            // 接入仓与样板缓存成型外壳以水晶强化复合机壳为基础贴图
             return CTMTextures.baseSprite(MachinePartFacade.CRYSTAL.texture());
         }
         if (!(block instanceof MachinePartBlock part)) {

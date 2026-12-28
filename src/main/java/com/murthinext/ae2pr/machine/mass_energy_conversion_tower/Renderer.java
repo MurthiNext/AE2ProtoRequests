@@ -5,7 +5,9 @@ import static com.murthinext.ae2pr.machine.mass_energy_conversion_tower.Controll
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -71,6 +73,47 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float[] accent = tierAccent(controller.energyCoreTier());
 
         BlockPos offset = controller.coreCenter().subtract(controller.getBlockPos());
+        renderCore(pose, buffers, offset, time, spin, corePresence, workReveal, active, accent);
+    }
+
+    static FormedPreviewRenderer previewRenderer() {
+        return new FormedPreviewRenderer() {
+            @Override
+            public void render(Context context, PoseStack pose, MultiBufferSource buffers) {
+                BlockPos center = Structure.coreCenter(context.origin(), context.facing(), false);
+                int tier = context.level().getStructureBlockState(center).getBlock() instanceof EnergyCoreBlock core
+                        ? core.tier().level()
+                        : 1;
+                double time = context.time();
+                renderCore(
+                        pose,
+                        buffers,
+                        center.subtract(context.origin()),
+                        time,
+                        time,
+                        1.0F,
+                        0.0F,
+                        0.0F,
+                        tierAccent(tier));
+            }
+
+            @Override
+            public boolean hidesEnergyCores() {
+                return true;
+            }
+        };
+    }
+
+    private static void renderCore(
+            PoseStack pose,
+            MultiBufferSource buffers,
+            BlockPos offset,
+            double time,
+            double spin,
+            float corePresence,
+            float workReveal,
+            float active,
+            float[] accent) {
         pose.pushPose();
         pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
 

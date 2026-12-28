@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.device.energy_cell.AECellTier;
 import java.util.List;
@@ -28,6 +29,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     private static final float INSET = 0.006F;
     private static final float OVERLAY_OFFSET = 0.0015F;
     private static final int FLUID_ALPHA = 235;
+    private static final float PREVIEW_FILL_RATIO = 0.7F;
 
     Renderer(BlockEntityRendererProvider.Context context) {}
 
@@ -74,6 +76,34 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float targetFill = (float) controller.getFillRatio();
         float smoothed = controller.smoothFillRatio(targetFill);
         float effectiveFill = vanishProgress < 1.0F ? smoothed * ease : smoothed;
+        renderFluid(pose, buffers, origin, floor, layers, effectiveFill);
+    }
+
+    static FormedPreviewRenderer previewRenderer() {
+        return new FormedPreviewRenderer() {
+            @Override
+            public void render(Context context, PoseStack pose, MultiBufferSource buffers) {
+                int layers = Math.max(AppliedEnergyBatteryStation.MIN_REPEAT_SLICES, context.repeatSlices());
+                List<BlockPos> floor = Structure.cavityFloor(context.origin(), context.facing(), false, false);
+                if (!floor.isEmpty()) {
+                    renderFluid(pose, buffers, context.origin(), floor, layers, PREVIEW_FILL_RATIO);
+                }
+            }
+
+            @Override
+            public boolean hidesEnergyCells() {
+                return true;
+            }
+        };
+    }
+
+    private static void renderFluid(
+            PoseStack pose,
+            MultiBufferSource buffers,
+            BlockPos origin,
+            List<BlockPos> floor,
+            int layers,
+            float effectiveFill) {
         if (effectiveFill <= 0.0005F) {
             return;
         }

@@ -11,10 +11,13 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.integration.jei.scene.VirtualWorld;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -76,6 +79,7 @@ public final class MultiblockPreview implements VirtualWorld {
         }
     }
 
+    private final Block controller;
     private final MultiblockPattern pattern;
 
     @Nullable
@@ -132,7 +136,11 @@ public final class MultiblockPreview implements VirtualWorld {
     private long revision;
 
     public MultiblockPreview(
-            MultiblockPattern pattern, @Nullable StructureFacadeStyle facade, LevelLightEngine lightEngine) {
+            Block controller,
+            MultiblockPattern pattern,
+            @Nullable StructureFacadeStyle facade,
+            LevelLightEngine lightEngine) {
+        this.controller = controller;
         this.pattern = pattern;
         this.facade = facade;
         this.lightEngine = lightEngine;
@@ -466,6 +474,10 @@ public final class MultiblockPreview implements VirtualWorld {
         return new AABB(bounds.minX, targetY, bounds.minZ, bounds.maxX, targetY + 1, bounds.maxZ);
     }
 
+    public Block controller() {
+        return controller;
+    }
+
     public boolean supportsFormed() {
         return facade != null;
     }
@@ -474,12 +486,37 @@ public final class MultiblockPreview implements VirtualWorld {
         return formed;
     }
 
+    public boolean showsFormedEffects() {
+        return formed && layer < 0;
+    }
+
     public void setFormed(boolean formed) {
         boolean target = facade != null && formed;
         if (this.formed == target) {
             return;
         }
         this.formed = target;
+        refreshFormedStates();
+        revision++;
+    }
+
+    public int layer() {
+        return layer;
+    }
+
+    public void setLayer(int layer) {
+        int clamped = Mth.clamp(layer, -1, getHeight() - 1);
+        if (clamped != this.layer) {
+            boolean hadEffects = showsFormedEffects();
+            this.layer = clamped;
+            if (hadEffects != showsFormedEffects()) {
+                refreshFormedStates();
+            }
+            revision++;
+        }
+    }
+
+    private void refreshFormedStates() {
         for (int i = 0; i < cellArray.length; i++) {
             int x = cellXs[i];
             int y = cellYs[i];
@@ -491,19 +528,6 @@ public final class MultiblockPreview implements VirtualWorld {
                     setStateAt(x, y, z, updated);
                 }
             }
-        }
-        revision++;
-    }
-
-    public int layer() {
-        return layer;
-    }
-
-    public void setLayer(int layer) {
-        int clamped = Mth.clamp(layer, -1, getHeight() - 1);
-        if (clamped != this.layer) {
-            this.layer = clamped;
-            revision++;
         }
     }
 
@@ -808,11 +832,27 @@ public final class MultiblockPreview implements VirtualWorld {
         if (block instanceof FormedActiveBlock) {
             return state.setValue(FormedActiveBlock.FORMED, formed).setValue(FormedActiveBlock.ACTIVE, false);
         }
-        if (state.hasProperty(MachinePartBlock.FORMED) && state.hasProperty(MachinePartBlock.STYLE)) {
+        if (MachinePartBlock.isPart(state)) {
             int style = formed ? facade.style() : MachinePartBlock.DEFAULT_STYLE;
             return state.setValue(MachinePartBlock.FORMED, formed).setValue(MachinePartBlock.STYLE, style);
         }
+        if (block instanceof EnergyCoreBlock) {
+            return state.setValue(EnergyCoreBlock.PHASE_HIDDEN, showsFormedEffects() && hidesEnergyCores());
+        }
+        if (block instanceof AECellBlock) {
+            return state.setValue(AECellBlock.HIDDEN, showsFormedEffects() && hidesEnergyCells());
+        }
         return state;
+    }
+
+    private boolean hidesEnergyCores() {
+        FormedPreviewRenderer renderer = FormedPreviewRenderer.of(controller);
+        return renderer != null && renderer.hidesEnergyCores();
+    }
+
+    private boolean hidesEnergyCells() {
+        FormedPreviewRenderer renderer = FormedPreviewRenderer.of(controller);
+        return renderer != null && renderer.hidesEnergyCells();
     }
 
     private void rebuildMaterials() {
@@ -918,6 +958,11 @@ public final class MultiblockPreview implements VirtualWorld {
     @Override
     public boolean isPreviewWorld() {
         return true;
+    }
+
+    @Override
+    public boolean isLayerSliced() {
+        return layer >= 0;
     }
 
     @Override
@@ -1248,6 +1293,11 @@ public final class MultiblockPreview implements VirtualWorld {
         }
 
         @Override
+        public boolean isLayerSliced() {
+            return targetY != Integer.MIN_VALUE;
+        }
+
+        @Override
         public boolean hasFluidBlocks() {
             return hasFluids;
         }
@@ -1382,6 +1432,11 @@ public final class MultiblockPreview implements VirtualWorld {
         @Override
         public boolean isPreviewWorld() {
             return true;
+        }
+
+        @Override
+        public boolean isLayerSliced() {
+            return targetY != Integer.MIN_VALUE;
         }
 
         @Override

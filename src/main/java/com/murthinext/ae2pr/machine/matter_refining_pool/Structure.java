@@ -39,6 +39,6 @@ final class Structure extends AbstractStructureFacade {
     static final Structure INSTANCE = new Structure();
 
     private Structure() {
-        super(PATTERN, MachinePartFacade.ZIRCONIUM_IRON);
+        super(PATTERN, MachinePartFacade.ZIRCONIUM_IRON, MachinePartFacade.ZIRCONIA);
     }
 }

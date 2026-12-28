@@ -96,7 +96,10 @@ public final class MultiblockPreviewWidget implements ISlottedRecipeWidget, IJei
         this.materialSlots = List.copyOf(materialSlots);
         Minecraft minecraft = Minecraft.getInstance();
         preview = new MultiblockPreview(
-                recipe.pattern(), recipe.facade(), minecraft.level == null ? null : minecraft.level.getLightEngine());
+                recipe.controller(),
+                recipe.pattern(),
+                recipe.facade(),
+                minecraft.level == null ? null : minecraft.level.getLightEngine());
         renderer = new MultiblockPreviewRenderer(preview, VIEW.left(), VIEW.top(), VIEW.width(), VIEW.height());
         syncMaterialSlots();
         OPEN_WIDGETS.put(recipe.id(), new WeakReference<>(this));

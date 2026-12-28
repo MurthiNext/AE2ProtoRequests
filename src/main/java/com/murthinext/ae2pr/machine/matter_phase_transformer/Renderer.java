@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.machine.matter_phase_transformer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fluids.FluidStack;
 
 final class Renderer implements BlockEntityRenderer<Controller> {
 
@@ -60,19 +62,61 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         double time = (double) level.getGameTime() + partialTick + (core.hashCode() & 255);
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition().subtract(Vec3.atBottomCenterOf(core));
+        Vec3 right = new Vec3(camera.getLeftVector()).scale(-1);
+        Vec3 up = new Vec3(camera.getUpVector());
+        renderChamber(
+                pose, buffers, core.subtract(origin), eye, right, up, time, power, heat, controller.melt(), pourTime);
+    }
 
+    static FormedPreviewRenderer previewRenderer() {
+        return new FormedPreviewRenderer() {
+            @Override
+            public void render(Context context, PoseStack pose, MultiBufferSource buffers) {
+                BlockPos core = Structure.corePos(context.origin(), context.facing(), false);
+                renderChamber(
+                        pose,
+                        buffers,
+                        core.subtract(context.origin()),
+                        context.eyeDirection(),
+                        context.cameraRight(),
+                        context.cameraUp(),
+                        context.time(),
+                        0.0F,
+                        0.0F,
+                        FluidStack.EMPTY,
+                        0.0);
+            }
+
+            @Override
+            public boolean hidesEnergyCores() {
+                return true;
+            }
+        };
+    }
+
+    private static void renderChamber(
+            PoseStack pose,
+            MultiBufferSource buffers,
+            BlockPos offset,
+            Vec3 eye,
+            Vec3 right,
+            Vec3 up,
+            double time,
+            float power,
+            float heat,
+            FluidStack melt,
+            double pourTime) {
         pose.pushPose();
-        pose.translate(
-                core.getX() - origin.getX() + 0.5, core.getY() - origin.getY(), core.getZ() - origin.getZ() + 0.5);
+        pose.translate(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5);
         var cap = new PhaseChamberMesh(pose.last(), buffers.getBuffer(APERTURE_FACE), APERTURE_INSET);
         cap.panel(Structure.EMITTER_Y, 0xFFFFFFFF);
         PhaseMeltRenderer.crystal(pose, buffers, heat);
         Vec3 focus = PhaseMeltRenderer.IMPACT;
-        PhaseMeltRenderer.pour(pose, buffers, controller.melt(), pourTime, heat);
+        PhaseMeltRenderer.pour(pose, buffers, melt, pourTime, heat);
         float phase = (float) Mth.frac(time / PACKET_TICKS);
         beams(new PhaseChamberMesh(pose.last(), buffers.getBuffer(BEAM)), eye, focus, phase, power);
         var flares = new PhaseChamberMesh(pose.last(), buffers.getBuffer(FLARE));
-        discharge(flares, camera, eye, focus, phase, power);
+        discharge(flares, right, up, eye, focus, phase, power);
         if (power > 0) {
             sparks(flares, eye, focus, time, power);
         }
@@ -105,9 +149,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     }
 
     private static void discharge(
-            PhaseChamberMesh mesh, Camera camera, Vec3 eye, Vec3 focus, float phase, float power) {
-        Vec3 right = new Vec3(camera.getLeftVector()).scale(-1);
-        Vec3 up = new Vec3(camera.getUpVector());
+            PhaseChamberMesh mesh, Vec3 right, Vec3 up, Vec3 eye, Vec3 focus, float phase, float power) {
         for (Vec3 pole : POLES) {
             mesh.sprite(pole.add(0, -0.05, 0), right.scale(0.10), up.scale(0.046), tint(0x8CEBFF, 0.37 + 0.57 * power));
             for (int i = 0; i < 2; i++) {

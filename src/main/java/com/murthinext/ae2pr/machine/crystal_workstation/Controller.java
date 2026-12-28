@@ -10,7 +10,7 @@ import net.minecraft.world.phys.AABB;
 
 final class Controller extends AbstractModeMultiblockControllerBlockEntity<OperatingMode> {
 
-    private static final float IDLE_TIDE = 0.6F;
+    static final float IDLE_TIDE = 0.6F;
     private float previousTide = IDLE_TIDE;
     private float tide = IDLE_TIDE;
 
