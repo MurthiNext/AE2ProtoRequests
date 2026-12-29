@@ -3,6 +3,8 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -74,12 +76,15 @@ record Infusion(Direction outward, float sourceReach, float beat) {
         float radius = (0.19F + 0.22F * lip * lip * lip + 0.085F * packet) * (0.35F + 0.65F * activity);
         float reach = Mth.lerp(progress, sourceReach, contact);
         float alpha = (0.72F + 0.28F * packet) * activity * transmission(reach - contact);
-        return Edge.at(axis.scale(reach), width.scale(radius), FLIGHT_CYCLES * progress - beat, color(0xF4FFFF, alpha));
+        return Edge.at(
+                axis.scale(reach),
+                width.scale(radius),
+                FLIGHT_CYCLES * progress - beat,
+                ColorUtils.withAlpha(0xF4FFFF, alpha));
     }
 
     private static float transmission(float distanceToFace) {
-        float t = Mth.clamp((distanceToFace + ABSORPTION_DEPTH) / (FADE_DISTANCE + ABSORPTION_DEPTH), 0, 1);
-        return t * t * (3 - 2 * t);
+        return MathUtils.smoothstep((distanceToFace + ABSORPTION_DEPTH) / (FADE_DISTANCE + ABSORPTION_DEPTH));
     }
 
     private void flares(
@@ -94,7 +99,7 @@ record Infusion(Direction outward, float sourceReach, float beat) {
                 across,
                 up,
                 (0.19F + 0.07F * launch) * activity,
-                color(0x8EE8F4, (0.38F + 0.36F * launch) * activity));
+                ColorUtils.withAlpha(0x8EE8F4, (0.38F + 0.36F * launch) * activity));
         flare(
                 pose,
                 vertices,
@@ -102,7 +107,7 @@ record Infusion(Direction outward, float sourceReach, float beat) {
                 across,
                 up,
                 (0.22F + 0.08F * arrival) * activity,
-                color(0xC5E8F4, transmission(0) * (0.35F + 0.55F * arrival) * activity));
+                ColorUtils.withAlpha(0xC5E8F4, transmission(0) * (0.35F + 0.55F * arrival) * activity));
     }
 
     private float pulse(float progress) {
@@ -128,10 +133,6 @@ record Infusion(Direction outward, float sourceReach, float beat) {
         vertex(pose, vertices, end.left, 0, end.v, end.color);
         vertex(pose, vertices, end.right, 1, end.v, end.color);
         vertex(pose, vertices, start.right, 1, start.v, start.color);
-    }
-
-    private static int color(int rgb, float alpha) {
-        return Math.round(255 * alpha) << 24 | rgb;
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, Vec3 point, float u, float v, int color) {

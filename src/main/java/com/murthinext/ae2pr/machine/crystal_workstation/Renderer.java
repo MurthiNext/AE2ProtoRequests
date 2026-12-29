@@ -5,15 +5,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.TexturedBoxRenderer;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.joml.Quaternionf;
@@ -134,9 +134,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 pose,
                 consumer,
                 first,
-                spin(time * 0.011),
-                spin(time * 0.0073),
-                spin(time * 0.0046),
+                MathUtils.wrapAngle(time * 0.011),
+                MathUtils.wrapAngle(time * 0.0073),
+                MathUtils.wrapAngle(time * 0.0046),
                 depthAxis,
                 sideAxis,
                 (int) ((96 + 26 * Math.sin(time * 0.055)) * activity),
@@ -147,9 +147,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 pose,
                 consumer,
                 second,
-                spin(-time * 0.0083),
-                spin(time * 0.0121),
-                spin(-time * 0.0061),
+                MathUtils.wrapAngle(-time * 0.0083),
+                MathUtils.wrapAngle(time * 0.0121),
+                MathUtils.wrapAngle(-time * 0.0061),
                 depthAxis,
                 sideAxis,
                 (int) ((84 + 22 * Math.cos(time * 0.049)) * activity),
@@ -157,11 +157,6 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 0.74F,
                 1.0F);
         return Math.max(firstContact, secondContact);
-    }
-
-    // 角度折算到一圈以内，避免长时间运行后精度下降
-    private static float spin(double angle) {
-        return (float) (angle % (Math.PI * 2.0));
     }
 
     private static float renderCube(
@@ -184,39 +179,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         pose.pushPose();
         pose.mulPose(rotation);
         pose.scale(scale, scale, scale);
-        for (Direction direction : Direction.values()) {
-            pose.pushPose();
-            pose.mulPose(direction.getRotation());
-            consumer.vertex(pose.last().pose(), -half, half, -half)
-                    .color(red, green, blue, alpha / 255.0F)
-                    .uv(0, 0)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY)
-                    .uv2(LightTexture.FULL_BRIGHT)
-                    .normal(pose.last().normal(), 0, 1, 0)
-                    .endVertex();
-            consumer.vertex(pose.last().pose(), -half, half, half)
-                    .color(red, green, blue, alpha / 255.0F)
-                    .uv(0, 1)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY)
-                    .uv2(LightTexture.FULL_BRIGHT)
-                    .normal(pose.last().normal(), 0, 1, 0)
-                    .endVertex();
-            consumer.vertex(pose.last().pose(), half, half, half)
-                    .color(red, green, blue, alpha / 255.0F)
-                    .uv(1, 1)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY)
-                    .uv2(LightTexture.FULL_BRIGHT)
-                    .normal(pose.last().normal(), 0, 1, 0)
-                    .endVertex();
-            consumer.vertex(pose.last().pose(), half, half, -half)
-                    .color(red, green, blue, alpha / 255.0F)
-                    .uv(1, 0)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY)
-                    .uv2(LightTexture.FULL_BRIGHT)
-                    .normal(pose.last().normal(), 0, 1, 0)
-                    .endVertex();
-            pose.popPose();
-        }
+        TexturedBoxRenderer.emitEmissiveCube(pose, consumer, half, 0.0F, red, green, blue, alpha / 255.0F);
         pose.popPose();
         // 在立方体局部空间求束轴与外表面的交点；两侧关于核心中心对称。
         Vector3f ray = rotation.transformInverse(new Vector3f(sideAxis.getStepX(), 0, sideAxis.getStepZ()));

@@ -3,14 +3,13 @@ package com.murthinext.ae2pr.device.energy_cell;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.block.fluid.AEEnergyFluid;
+import com.murthinext.ae2pr.client.render.TexturedBoxRenderer;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -18,7 +17,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
@@ -82,9 +80,7 @@ public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEnti
         int b = (int) Mth.lerp(pulse, 255.0F, 205.0F);
         int a = (int) Mth.lerp(pulse, 215.0F, 245.0F);
 
-        TextureAtlasSprite sprite = Minecraft.getInstance()
-                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(AEEnergyFluid.TEXTURE);
+        TextureAtlasSprite sprite = TexturedBoxRenderer.blockSprite(AEEnergyFluid.TEXTURE);
         VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         Matrix4f matrix = pose.last().pose();
 
@@ -94,38 +90,40 @@ public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEnti
         float v1 = sprite.getV1();
 
         if (!fluidAbove) {
-            quad(consumer, matrix, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, u0, v0, u1, v1, 0, 1, 0, r, g, b, a);
+            TexturedBoxRenderer.emitFaceQuad(
+                    consumer, matrix, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, u0, v0, u1, v1, 0, 1, 0, r, g, b,
+                    a);
         }
         if (!fluidBelow) {
-            quad(
+            TexturedBoxRenderer.emitFaceQuad(
                     consumer, matrix, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, u0, v0, u1, v1, 0, -1, 0, r, g, b,
                     a);
         }
         if (northFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, northFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(
+            TexturedBoxRenderer.emitFaceQuad(
                     consumer, matrix, x0, y1, z0, x1, y1, z0, x1, sy0, z0, x0, sy0, z0, u0, sideV0, u1, v1, 0, 0, -1, r,
                     g, b, a);
         }
         if (southFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, southFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(
+            TexturedBoxRenderer.emitFaceQuad(
                     consumer, matrix, x1, y1, z1, x0, y1, z1, x0, sy0, z1, x1, sy0, z1, u0, sideV0, u1, v1, 0, 0, 1, r,
                     g, b, a);
         }
         if (eastFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, eastFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(
+            TexturedBoxRenderer.emitFaceQuad(
                     consumer, matrix, x1, y1, z0, x1, y1, z1, x1, sy0, z1, x1, sy0, z0, u0, sideV0, u1, v1, 1, 0, 0, r,
                     g, b, a);
         }
         if (westFill < localFill - FILL_EPS) {
             float sy0 = Math.max(y0, westFill);
             float sideV0 = Mth.lerp(1.0F - Mth.clamp(y1 - sy0, 0.0F, 1.0F), v0, v1);
-            quad(
+            TexturedBoxRenderer.emitFaceQuad(
                     consumer, matrix, x0, y1, z1, x0, y1, z0, x0, sy0, z0, x0, sy0, z1, u0, sideV0, u1, v1, -1, 0, 0, r,
                     g, b, a);
         }
@@ -182,60 +180,5 @@ public final class AECellRenderer implements BlockEntityRenderer<AECellBlockEnti
             }
             return Mth.clamp(fluidHeight - (pos.getY() - minY), 0.0F, 1.0F);
         }
-    }
-
-    private static void quad(
-            VertexConsumer consumer,
-            Matrix4f matrix,
-            float ax,
-            float ay,
-            float az,
-            float bx,
-            float by,
-            float bz,
-            float cx,
-            float cy,
-            float cz,
-            float dx,
-            float dy,
-            float dz,
-            float u0,
-            float v0,
-            float u1,
-            float v1,
-            float nx,
-            float ny,
-            float nz,
-            int r,
-            int g,
-            int b,
-            int a) {
-        vertex(consumer, matrix, ax, ay, az, u0, v0, nx, ny, nz, r, g, b, a);
-        vertex(consumer, matrix, bx, by, bz, u1, v0, nx, ny, nz, r, g, b, a);
-        vertex(consumer, matrix, cx, cy, cz, u1, v1, nx, ny, nz, r, g, b, a);
-        vertex(consumer, matrix, dx, dy, dz, u0, v1, nx, ny, nz, r, g, b, a);
-    }
-
-    private static void vertex(
-            VertexConsumer consumer,
-            Matrix4f matrix,
-            float x,
-            float y,
-            float z,
-            float u,
-            float v,
-            float nx,
-            float ny,
-            float nz,
-            int r,
-            int g,
-            int b,
-            int a) {
-        consumer.vertex(matrix, x, y, z)
-                .color(r, g, b, a)
-                .uv(u, v)
-                .uv2(LightTexture.FULL_BRIGHT)
-                .normal(nx, ny, nz)
-                .endVertex();
     }
 }

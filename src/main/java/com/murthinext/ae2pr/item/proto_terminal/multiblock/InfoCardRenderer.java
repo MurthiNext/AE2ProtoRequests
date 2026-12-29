@@ -1,12 +1,12 @@
 package com.murthinext.ae2pr.item.proto_terminal.multiblock;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.StructureDiagnostic;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
+import com.murthinext.ae2pr.client.render.ModRenderTypes;
 import com.murthinext.nextui.client.GuiTheme;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -14,8 +14,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -26,7 +24,7 @@ import org.joml.Matrix4f;
 
 // 浮空信息卡 3D 牵引线、外框与文字渲染器
 @OnlyIn(Dist.CLIENT)
-final class InfoCardRenderer extends RenderStateShard {
+final class InfoCardRenderer {
 
     private static final float CARD_SCALE_MULTIPLIER = 2.0F;
     private static final float TITLE_BAR_ACCENT_WIDTH = 14.0F;
@@ -38,54 +36,7 @@ final class InfoCardRenderer extends RenderStateShard {
     private static final int DIVIDER_COLOR = 0x425C7A9E;
     private static final int TRACK_BG = 0xB8182233;
 
-    private static final RenderType CARD_QUADS = RenderType.create(
-            "ae2pr_inspector_card_quads",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(NO_CULL)
-                    .setDepthTestState(NO_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
-
-    private static final RenderType TETHER_VISIBLE = RenderType.create(
-            "ae2pr_inspector_tether_visible",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
-
-    private static final RenderType TETHER_OCCLUDED = RenderType.create(
-            "ae2pr_inspector_tether_occluded",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setDepthTestState(GREATER_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
-
-    private InfoCardRenderer() {
-        super("ae2pr_inspector_card", () -> {}, () -> {});
-    }
+    private InfoCardRenderer() {}
 
     static void render(
             PoseStack poseStack,
@@ -141,7 +92,7 @@ final class InfoCardRenderer extends RenderStateShard {
         poseStack.translate(-layout.cardWidth() * 0.5F, -layout.cardHeight(), 0.0F);
 
         Matrix4f matrix = poseStack.last().pose();
-        VertexConsumer quads = buffers.getBuffer(CARD_QUADS);
+        VertexConsumer quads = buffers.getBuffer(ModRenderTypes.overlayQuads());
         renderCardChrome(
                 matrix,
                 quads,
@@ -151,7 +102,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 smoothedCompletion,
                 visibility,
                 formedFlash);
-        buffers.endBatch(CARD_QUADS);
+        buffers.endBatch(ModRenderTypes.overlayQuads());
 
         if (Math.round(visibility * 255.0F) >= 5) {
             renderCardText(poseStack, buffers, font, layout, effectiveFormed, visibility);
@@ -182,12 +133,22 @@ final class InfoCardRenderer extends RenderStateShard {
         Matrix4f matrix = poseStack.last().pose();
 
         emitTetherGeometry(
-                matrix, buffers.getBuffer(TETHER_VISIBLE), start, elbow, end, r, g, b, visibility, openProgress, 1.0F);
-        buffers.endBatch(TETHER_VISIBLE);
+                matrix,
+                buffers.getBuffer(ModRenderTypes.translucentQuads()),
+                start,
+                elbow,
+                end,
+                r,
+                g,
+                b,
+                visibility,
+                openProgress,
+                1.0F);
+        buffers.endBatch(ModRenderTypes.translucentQuads());
 
         emitTetherGeometry(
                 matrix,
-                buffers.getBuffer(TETHER_OCCLUDED),
+                buffers.getBuffer(ModRenderTypes.xrayQuads()),
                 start,
                 elbow,
                 end,
@@ -197,7 +158,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 visibility,
                 openProgress,
                 0.36F);
-        buffers.endBatch(TETHER_OCCLUDED);
+        buffers.endBatch(ModRenderTypes.xrayQuads());
         poseStack.popPose();
     }
 
@@ -302,10 +263,10 @@ final class InfoCardRenderer extends RenderStateShard {
                 width,
                 height,
                 0.0F,
-                scaleAlpha(BG_TOP, visibility),
-                scaleAlpha(BG_BOTTOM, visibility));
+                ColorUtils.scaleAlpha(BG_TOP, visibility),
+                ColorUtils.scaleAlpha(BG_BOTTOM, visibility));
 
-        int accentStrip = withAlpha(accentRgb, (0.92F + 0.08F * formedFlash) * visibility);
+        int accentStrip = ColorUtils.withAlpha(accentRgb, (0.92F + 0.08F * formedFlash) * visibility);
         fill(matrix, quads, 0, 0, width, 1.6F, 0.0F, accentStrip);
         if (formedFlash > 0.01F) {
             fillGradient(
@@ -316,17 +277,17 @@ final class InfoCardRenderer extends RenderStateShard {
                     width - 1,
                     18.0F,
                     0.0F,
-                    withAlpha(InfoCardContent.ACCENT_FORMED, 0.24F * formedFlash * visibility),
-                    withAlpha(InfoCardContent.ACCENT_FORMED, 0.0F));
+                    ColorUtils.withAlpha(InfoCardContent.ACCENT_FORMED, 0.24F * formedFlash * visibility),
+                    ColorUtils.withAlpha(InfoCardContent.ACCENT_FORMED, 0.0F));
         }
 
-        int borderColor = scaleAlpha(BORDER_BASE, visibility);
+        int borderColor = ColorUtils.scaleAlpha(BORDER_BASE, visibility);
         float border = 0.85F;
         fill(matrix, quads, 0, height - border, width, height, 0.0F, borderColor);
         fill(matrix, quads, 0, 1.6F, border, height - border, 0.0F, borderColor);
         fill(matrix, quads, width - border, 1.6F, width, height - border, 0.0F, borderColor);
 
-        int cornerColor = withAlpha(accentRgb, 0.92F * visibility);
+        int cornerColor = ColorUtils.withAlpha(accentRgb, 0.92F * visibility);
         float arm = 5.0F;
         float thick = 1.2F;
         fill(matrix, quads, 0, 0, arm, thick, 0.0F, cornerColor);
@@ -350,7 +311,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 badgeX + badgeW,
                 badgeY + badgeH,
                 0.0F,
-                withAlpha(accentRgb, 0.16F * visibility));
+                ColorUtils.withAlpha(accentRgb, 0.16F * visibility));
         fill(
                 matrix,
                 quads,
@@ -359,7 +320,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 badgeX + 1.5F,
                 badgeY + badgeH,
                 0.0F,
-                withAlpha(accentRgb, 0.88F * visibility));
+                ColorUtils.withAlpha(accentRgb, 0.88F * visibility));
         fill(matrix, quads, badgeX + 4.2F, badgeY + 4.1F, badgeX + 7.0F, badgeY + 6.9F, 0.0F, cornerColor);
 
         float sepLeft = InfoCardContent.PAD_X;
@@ -374,7 +335,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 sepRight,
                 titleSepY + 1.0F,
                 0.0F,
-                scaleAlpha(TITLE_SEPARATOR, visibility));
+                ColorUtils.scaleAlpha(TITLE_SEPARATOR, visibility));
         fill(
                 matrix,
                 quads,
@@ -383,7 +344,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 accentEnd,
                 titleSepY + 1.0F,
                 0.0F,
-                scaleAlpha(theme.accent(), visibility));
+                ColorUtils.scaleAlpha(theme.accent(), visibility));
         fill(
                 matrix,
                 quads,
@@ -392,7 +353,7 @@ final class InfoCardRenderer extends RenderStateShard {
                 accentEnd,
                 titleSepY + 2.0F,
                 0.0F,
-                scaleAlpha(theme.accentShade(), visibility));
+                ColorUtils.scaleAlpha(theme.accentShade(), visibility));
 
         if (!formed) {
             float barX = InfoCardContent.PAD_X;
@@ -407,7 +368,7 @@ final class InfoCardRenderer extends RenderStateShard {
                     barX + barW,
                     progressBarY + barH,
                     0.0F,
-                    scaleAlpha(TRACK_BG, visibility));
+                    ColorUtils.scaleAlpha(TRACK_BG, visibility));
             float fillW = barW * Mth.clamp(smoothedCompletion, 0.0F, 1.0F);
             if (fillW > 0.4F) {
                 fill(
@@ -418,7 +379,7 @@ final class InfoCardRenderer extends RenderStateShard {
                         barX + fillW,
                         progressBarY + barH,
                         0.0F,
-                        withAlpha(accentRgb, 0.86F * visibility));
+                        ColorUtils.withAlpha(accentRgb, 0.86F * visibility));
                 float tipW = Math.min(2.2F, fillW);
                 fill(
                         matrix,
@@ -428,7 +389,7 @@ final class InfoCardRenderer extends RenderStateShard {
                         barX + fillW,
                         progressBarY + barH,
                         0.0F,
-                        withAlpha(0xFFFFFF, 0.55F * visibility));
+                        ColorUtils.withAlpha(0xFFFFFF, 0.55F * visibility));
             }
             if (!layout.body().isEmpty()) {
                 int bodyDividerY = layout.bodyDividerY();
@@ -440,7 +401,7 @@ final class InfoCardRenderer extends RenderStateShard {
                         width - InfoCardContent.PAD_X,
                         bodyDividerY + 0.75F,
                         0.0F,
-                        scaleAlpha(DIVIDER_COLOR, visibility));
+                        ColorUtils.scaleAlpha(DIVIDER_COLOR, visibility));
             }
         }
 
@@ -456,7 +417,7 @@ final class InfoCardRenderer extends RenderStateShard {
                             InfoCardContent.PAD_X + 3.3F,
                             rowY + 5.4F,
                             0.0F,
-                            withAlpha(entry.bulletRgb(), 0.94F * visibility));
+                            ColorUtils.withAlpha(entry.bulletRgb(), 0.94F * visibility));
                 }
                 rowY += entry.indent() ? InfoCardContent.SUB_LINE_HEIGHT : InfoCardContent.LINE_HEIGHT;
             }
@@ -472,8 +433,8 @@ final class InfoCardRenderer extends RenderStateShard {
             float visibility) {
         Matrix4f textMatrix = poseStack.last().pose();
 
-        int titleColor = withAlpha(layout.theme().titleColor(), visibility);
-        int badgeColor = withAlpha(InfoCardContent.blendLight(layout.accentRgb(), 0.35F), visibility);
+        int titleColor = ColorUtils.withAlpha(layout.theme().titleColor(), visibility);
+        int badgeColor = ColorUtils.withAlpha(InfoCardContent.blendLight(layout.accentRgb(), 0.35F), visibility);
         font.drawInBatch(
                 layout.title(),
                 InfoCardContent.PAD_X,
@@ -504,7 +465,7 @@ final class InfoCardRenderer extends RenderStateShard {
                     layout.progressLine(),
                     InfoCardContent.PAD_X,
                     layout.progressStartY(),
-                    withAlpha(InfoCardContent.TEXT_SECONDARY, visibility),
+                    ColorUtils.withAlpha(InfoCardContent.TEXT_SECONDARY, visibility),
                     false,
                     textMatrix,
                     buffers,
@@ -520,7 +481,7 @@ final class InfoCardRenderer extends RenderStateShard {
                     entry.text(),
                     x,
                     y,
-                    withAlpha(entry.rgb(), visibility),
+                    ColorUtils.withAlpha(entry.rgb(), visibility),
                     false,
                     textMatrix,
                     buffers,
@@ -529,16 +490,6 @@ final class InfoCardRenderer extends RenderStateShard {
                     LightTexture.FULL_BRIGHT);
             y += entry.indent() ? InfoCardContent.SUB_LINE_HEIGHT : InfoCardContent.LINE_HEIGHT;
         }
-    }
-
-    private static int withAlpha(int rgb, float alpha) {
-        return (Mth.clamp(Math.round(alpha * 255.0F), 0, 255) << 24) | (rgb & 0xFFFFFF);
-    }
-
-    private static int scaleAlpha(int argb, float factor) {
-        int baseAlpha = (argb >>> 24) & 0xFF;
-        int scaled = Mth.clamp(Math.round(baseAlpha * factor), 0, 255);
-        return (scaled << 24) | (argb & 0xFFFFFF);
     }
 
     private static void fill(

@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.Camera;
@@ -132,7 +133,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 0.04 + 0.065 * power,
                 -phase,
                 2 - phase,
-                tint(0xFFFFFF, 0.18 + 0.82 * power));
+                ColorUtils.withAlpha(0xFFFFFF, 0.18 + 0.82 * power));
         if (power > 0) {
             for (Vec3 pole : POLES) {
                 mesh.ribbon(
@@ -143,7 +144,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         0.037 * power,
                         -phase,
                         2 - phase,
-                        tint(0xB3C8FF, 0.83 * power));
+                        ColorUtils.withAlpha(0xB3C8FF, 0.83 * power));
             }
         }
     }
@@ -151,7 +152,11 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     private static void discharge(
             PhaseChamberMesh mesh, Vec3 right, Vec3 up, Vec3 eye, Vec3 focus, float phase, float power) {
         for (Vec3 pole : POLES) {
-            mesh.sprite(pole.add(0, -0.05, 0), right.scale(0.10), up.scale(0.046), tint(0x8CEBFF, 0.37 + 0.57 * power));
+            mesh.sprite(
+                    pole.add(0, -0.05, 0),
+                    right.scale(0.10),
+                    up.scale(0.046),
+                    ColorUtils.withAlpha(0x8CEBFF, 0.37 + 0.57 * power));
             for (int i = 0; i < 2; i++) {
                 double head = (phase + i) * 0.5;
                 Vec3 tail = pole.lerp(focus, Math.max(0, head - 0.025 - 0.072 * power));
@@ -163,7 +168,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         0.026 + 0.013 * power,
                         0,
                         1,
-                        tint(0xD9FAFF, 0.32 + 0.68 * power));
+                        ColorUtils.withAlpha(0xD9FAFF, 0.32 + 0.68 * power));
             }
         }
         double pulse = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * phase), 4);
@@ -172,12 +177,12 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 focus.add(0, 0.009, 0),
                 right.scale(size),
                 up.scale(size * 0.65),
-                tint(0xFF9C39, power * (0.72 + 0.28 * pulse)));
+                ColorUtils.withAlpha(0xFF9C39, power * (0.72 + 0.28 * pulse)));
         mesh.sprite(
                 focus.add(0, 0.015, 0),
                 right.scale(size * 0.72),
                 up.scale(size * 0.27),
-                tint(0xFFF6D8, 0.2 + 0.8 * power));
+                ColorUtils.withAlpha(0xFFF6D8, 0.2 + 0.8 * power));
     }
 
     private static void sparks(PhaseChamberMesh mesh, Vec3 eye, Vec3 focus, double time, float power) {
@@ -192,11 +197,15 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             double rise = 1.18 + 0.23 * (i % 4);
             Vec3 a = focus.add(tail * x, rise * tail * (1 - tail), tail * z);
             Vec3 b = focus.add(f * x, rise * f * (1 - f), f * z);
-            mesh.ribbon(eye, a, b, 0.009, 0.023, 0, 1, tint(i % 3 == 0 ? 0xFF8839 : 0xFFE6A3, power * (1 - f * f)));
+            mesh.ribbon(
+                    eye,
+                    a,
+                    b,
+                    0.009,
+                    0.023,
+                    0,
+                    1,
+                    ColorUtils.withAlpha(i % 3 == 0 ? 0xFF8839 : 0xFFE6A3, power * (1 - f * f)));
         }
-    }
-
-    private static int tint(int rgb, double alpha) {
-        return (int) (255 * alpha) << 24 | rgb;
     }
 }

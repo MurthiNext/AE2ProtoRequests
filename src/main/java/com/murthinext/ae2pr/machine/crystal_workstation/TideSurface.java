@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -92,8 +93,7 @@ final class TideSurface {
             this.y = y;
             float across = x + 0.22F * y;
             pullWeight = (float) Math.exp(-5.8F * across * across - 4.2F * y * y);
-            float rim = Mth.clamp((HALF_SPAN - Math.max(Math.abs(x), Math.abs(y))) / 0.36F, 0, 1);
-            pin = rim * rim * (3 - 2 * rim);
+            pin = MathUtils.smoothstep((HALF_SPAN - Math.max(Math.abs(x), Math.abs(y))) / 0.36F);
         }
 
         void move(float swell, float drift, float pull, float activity) {

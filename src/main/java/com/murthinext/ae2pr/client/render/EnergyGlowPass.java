@@ -84,19 +84,19 @@ final class EnergyGlowPass {
             RenderSystem.enableCull();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             MultiBufferSource.BufferSource buffers = buffers();
-            VertexConsumer consumer = buffers.getBuffer(EnergyGeometryRenderer.energyGlow());
+            VertexConsumer consumer = buffers.getBuffer(ModRenderTypes.translucentQuads());
             for (Entry entry : SORTED) {
                 emitEntry(poseStack, consumer, cameraPos, entry);
             }
-            buffers.endBatch(EnergyGeometryRenderer.energyGlow());
+            buffers.endBatch(ModRenderTypes.translucentQuads());
 
             // 极佳画质下粒子目标依赖深度参与合成，着色后补写深度以与水体按真实前后关系排序
             if (Minecraft.useShaderTransparency()) {
-                VertexConsumer depth = buffers.getBuffer(EnergyGeometryRenderer.energyGlowDepth());
+                VertexConsumer depth = buffers.getBuffer(ModRenderTypes.translucentQuadsDepth());
                 for (Entry entry : SORTED) {
                     emitEntry(poseStack, depth, cameraPos, entry);
                 }
-                buffers.endBatch(EnergyGeometryRenderer.energyGlowDepth());
+                buffers.endBatch(ModRenderTypes.translucentQuadsDepth());
             }
         } finally {
             RenderSystem.setShaderColor(prevColor[0], prevColor[1], prevColor[2], prevColor[3]);

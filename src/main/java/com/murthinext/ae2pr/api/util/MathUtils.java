@@ -45,6 +45,29 @@ public final class MathUtils {
         return c * c * (3.0D - 2.0D * c);
     }
 
+    public static float easeOutCubic(float t) {
+        float inv = 1.0F - clamp(t, 0.0F, 1.0F);
+        return 1.0F - inv * inv * inv;
+    }
+
+    public static float easeInOutCubic(float t) {
+        float c = clamp(t, 0.0F, 1.0F);
+        if (c < 0.5F) {
+            return 4.0F * c * c * c;
+        }
+        float k = -2.0F * c + 2.0F;
+        return 1.0F - (k * k * k) * 0.5F;
+    }
+
+    public static float edgeFade(float phase) {
+        return smoothstep(clamp(phase / 0.16F, 0.0F, 1.0F))
+                * (1.0F - smoothstep(clamp((phase - 0.82F) / 0.18F, 0.0F, 1.0F)));
+    }
+
+    public static float wrapAngle(double radians) {
+        return (float) (radians % (Math.PI * 2.0));
+    }
+
     public static int hash2D(int x, int y, int salt) {
         int h = x * 0x1F1F1F1F ^ y * 0x6C8E9CF5 ^ salt;
         h ^= h >>> 16;

@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPreviewLayout;
 import com.murthinext.ae2pr.api.multiblock.StructureDiagnostic;
 import com.murthinext.ae2pr.api.multiblock.StructureOrientation;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -178,12 +179,10 @@ final class StructureInspector {
         }
         Session session = active;
         long now = Util.getMillis();
-        float openProgress = easeOutCubic(Mth.clamp((now - session.openedAt) / (float) OPEN_DURATION_MS, 0.0F, 1.0F));
+        float openProgress = MathUtils.easeOutCubic((now - session.openedAt) / (float) OPEN_DURATION_MS);
         float closeFade = session.closingStarted < 0L
                 ? 1.0F
-                : 1.0F
-                        - easeOutCubic(
-                                Mth.clamp((now - session.closingStarted) / (float) CLOSE_DURATION_MS, 0.0F, 1.0F));
+                : 1.0F - MathUtils.easeOutCubic((now - session.closingStarted) / (float) CLOSE_DURATION_MS);
         float visibility = openProgress * closeFade;
         if (visibility <= 0.004F) {
             return;
@@ -202,7 +201,7 @@ final class StructureInspector {
         float seconds = (now - session.openedAt) / 1000.0F;
         float formedFlash = session.formedFlashAt < 0L
                 ? 0.0F
-                : 1.0F - easeOutCubic(Mth.clamp((now - session.formedFlashAt) / (float) FORMED_FLASH_MS, 0.0F, 1.0F));
+                : 1.0F - MathUtils.easeOutCubic((now - session.formedFlashAt) / (float) FORMED_FLASH_MS);
 
         PoseStack poseStack = event.getPoseStack();
         Camera camera = event.getCamera();
@@ -269,11 +268,6 @@ final class StructureInspector {
             sharedBuffers = MultiBufferSource.immediate(new BufferBuilder(4096));
         }
         return sharedBuffers;
-    }
-
-    private static float easeOutCubic(float t) {
-        float inv = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
-        return 1.0F - inv * inv * inv;
     }
 
     private static double diagonal(AABB bounds) {

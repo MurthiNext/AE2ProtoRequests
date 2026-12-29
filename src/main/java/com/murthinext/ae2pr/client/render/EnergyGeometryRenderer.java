@@ -1,12 +1,8 @@
 package com.murthinext.ae2pr.client.render;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -15,52 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /** 质能转换塔与集成式质量发生器共用的核心几何与能量发光渲染工具。 */
-public final class EnergyGeometryRenderer extends RenderStateShard {
-
-    private static final RenderType SOLID_CORE = RenderType.create(
-            "ae2pr_energy_core_solid",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.TRIANGLES,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(NO_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setWriteMaskState(COLOR_DEPTH_WRITE)
-                    .createCompositeState(false));
-
-    // 使用标准半透明混合（与 position_color 着色器内置混合一致），避免不同视角状态切换导致的加法过曝
-    private static final RenderType ENERGY_GLOW = RenderType.create(
-            "ae2pr_energy_glow",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
-
-    private static final RenderType ENERGY_GLOW_DEPTH = RenderType.create(
-            "ae2pr_energy_glow_depth",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(NO_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .setWriteMaskState(DEPTH_WRITE)
-                    .createCompositeState(false));
+public final class EnergyGeometryRenderer {
 
     private static final int[][] OCTAHEDRON_FACES = {
         {0, 2, 1}, {0, 3, 2}, {0, 4, 3}, {0, 1, 4},
@@ -99,21 +50,7 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
         void emit(PoseStack pose, VertexConsumer consumer);
     }
 
-    private EnergyGeometryRenderer() {
-        super("ae2pr_energy_geometry_renderer", () -> {}, () -> {});
-    }
-
-    public static RenderType solidCore() {
-        return SOLID_CORE;
-    }
-
-    public static RenderType energyGlow() {
-        return ENERGY_GLOW;
-    }
-
-    static RenderType energyGlowDepth() {
-        return ENERGY_GLOW_DEPTH;
-    }
+    private EnergyGeometryRenderer() {}
 
     public static void renderOrDeferGlow(
             @Nullable Level level,
@@ -129,7 +66,7 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
         pose.pushPose();
         BlockPos offset = coreCenter.subtract(controllerPos);
         pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
-        emitter.emit(pose, buffers.getBuffer(ENERGY_GLOW));
+        emitter.emit(pose, buffers.getBuffer(ModRenderTypes.translucentQuads()));
         pose.popPose();
     }
 
@@ -384,20 +321,6 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
         consumer.vertex(matrix, bx, by, bz).color(cr, cg, cb, ca).endVertex();
         consumer.vertex(matrix, cx, cy, cz).color(cr, cg, cb, ca).endVertex();
         consumer.vertex(matrix, dx, dy, dz).color(cr, cg, cb, ca).endVertex();
-    }
-
-    public static float edgeFade(float phase) {
-        return smoothstep(Mth.clamp(phase / 0.16F, 0.0F, 1.0F))
-                * (1.0F - smoothstep(Mth.clamp((phase - 0.82F) / 0.18F, 0.0F, 1.0F)));
-    }
-
-    public static float smoothstep(float value) {
-        float t = Mth.clamp(value, 0.0F, 1.0F);
-        return t * t * (3.0F - 2.0F * t);
-    }
-
-    public static float wrapAngle(double radians) {
-        return (float) (radians % (Math.PI * 2.0));
     }
 
     private static float clamp01(float value) {

@@ -5,8 +5,10 @@ import static com.murthinext.ae2pr.machine.matter_energy_conversion_tower.Contro
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
+import com.murthinext.ae2pr.client.render.ModRenderTypes;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -65,9 +67,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         double time = (double) level.getGameTime() + partialTick;
         controller.advanceClientAnimation(time);
         float reveal = Mth.clamp((float) (age / REVEAL_TICKS), 0.0F, 1.0F);
-        float corePresence = EnergyGeometryRenderer.smoothstep(reveal);
+        float corePresence = MathUtils.smoothstep(reveal);
         float active = controller.activeBlend();
-        float workReveal = corePresence * EnergyGeometryRenderer.smoothstep(active);
+        float workReveal = corePresence * MathUtils.smoothstep(active);
         double spin = controller.spinTime();
 
         float[] accent = tierAccent(controller.energyCoreTier());
@@ -79,7 +81,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             pose.pushPose();
             pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
             renderDualPhaseCrystal(
-                    pose, buffers.getBuffer(EnergyGeometryRenderer.solidCore()), spin, corePresence, active, accent);
+                    pose, buffers.getBuffer(ModRenderTypes.solidTriangles()), spin, corePresence, active, accent);
             pose.popPose();
         }
         if (corePresence > 0.001F || workReveal > 0.001F) {
@@ -137,11 +139,11 @@ final class Renderer implements BlockEntityRenderer<Controller> {
 
         if (corePresence > 0.001F) {
             renderDualPhaseCrystal(
-                    pose, buffers.getBuffer(EnergyGeometryRenderer.solidCore()), spin, corePresence, active, accent);
+                    pose, buffers.getBuffer(ModRenderTypes.solidTriangles()), spin, corePresence, active, accent);
         }
         renderCoreGlow(
                 pose,
-                buffers.getBuffer(EnergyGeometryRenderer.energyGlow()),
+                buffers.getBuffer(ModRenderTypes.translucentQuads()),
                 time,
                 spin,
                 corePresence,
@@ -177,7 +179,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float scale = presence * (0.46F + active * 0.06F + pulse * (0.012F + active * 0.024F));
 
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.026)));
+        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(spin * 0.026)));
         pose.mulPose(Axis.XP.rotation((float) (Math.sin(spin * 0.03) * 0.14)));
         Matrix4f matrix = pose.last().pose();
 
@@ -317,12 +319,12 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 1.00F,
                 padA);
 
-        float pulseStrength = EnergyGeometryRenderer.smoothstep((workReveal - 0.65F) / 0.35F);
+        float pulseStrength = MathUtils.smoothstep((workReveal - 0.65F) / 0.35F);
         if (pulseStrength > 0.01F) {
             for (int k = 0; k < 3; k++) {
                 double p = ((time * 0.055) + k / 3.0) % 1.0;
                 float y = Mth.lerp((float) p, -VERTICAL_EMITTER_Y + 0.15F, -CORE_BEAM_STOP - 0.10F);
-                float fade = pulseStrength * EnergyGeometryRenderer.edgeFade((float) p);
+                float fade = pulseStrength * MathUtils.edgeFade((float) p);
                 if (fade > 0.01F) {
                     EnergyGeometryRenderer.emitBox(
                             matrix, consumer, 0.0F, y, 0.0F, 0.15F, 0.18F, 0.15F, 0.36F, 0.86F, 1.00F, fade * 0.50F);
@@ -337,7 +339,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 float radius = Mth.lerp((float) p, 0.42F, 0.18F);
                 float sx = Mth.cos(angle) * radius;
                 float sz = Mth.sin(angle) * radius;
-                float fade = pulseStrength * EnergyGeometryRenderer.edgeFade((float) p);
+                float fade = pulseStrength * MathUtils.edgeFade((float) p);
                 if (fade > 0.01F) {
                     EnergyGeometryRenderer.emitBox(
                             matrix,
@@ -367,7 +369,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float innerHalf = Mth.lerp(active, 0.022F, 0.036F);
         float outerA = workReveal * 0.24F;
         float innerA = workReveal * 0.50F;
-        float pulseStrength = EnergyGeometryRenderer.smoothstep((workReveal - 0.65F) / 0.35F);
+        float pulseStrength = MathUtils.smoothstep((workReveal - 0.65F) / 0.35F);
 
         for (int axis = 0; axis < 2; axis++) {
             for (int sign = -1; sign <= 1; sign += 2) {
@@ -395,7 +397,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 if (pulseStrength > 0.01F) {
                     double p = ((time * 0.065) + axis * 0.5) % 1.0;
                     float dist = Mth.lerp((float) (p * p), HORIZONTAL_EMITTER_DIST - 0.06F, CORE_BEAM_STOP + 0.06F);
-                    float a = pulseStrength * EnergyGeometryRenderer.edgeFade((float) p) * 0.60F;
+                    float a = pulseStrength * MathUtils.edgeFade((float) p) * 0.60F;
                     if (a > 0.01F) {
                         if (axis == 0) {
                             EnergyGeometryRenderer.emitBox(
@@ -456,7 +458,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float crystalScale = presence * (0.475F + active * 0.06F + (pulse - 0.5F) * (0.024F + active * 0.048F));
 
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.026)));
+        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(spin * 0.026)));
         pose.mulPose(Axis.XP.rotation((float) (Math.sin(spin * 0.03) * 0.14)));
         Matrix4f crystalMatrix = pose.last().pose();
         float edgeA = presence * Mth.lerp(active, 0.22F, 0.62F);
@@ -484,8 +486,8 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         // 内层赛特斯青陀螺框：待机偏暗沉静，工作态恢复明亮发光
         float innerHalf = presence * (0.64F - active * 0.03F + pulse * 0.022F);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(spin * 0.020)));
-        pose.mulPose(Axis.XP.rotation(EnergyGeometryRenderer.wrapAngle(0.58 + spin * 0.012)));
+        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(spin * 0.020)));
+        pose.mulPose(Axis.XP.rotation(MathUtils.wrapAngle(0.58 + spin * 0.012)));
         EnergyGeometryRenderer.emitCubeWireframe(
                 pose.last().pose(),
                 consumer,
@@ -500,8 +502,8 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         // 外层福鲁伊克斯紫反向陀螺框 + 仅工作态显现的 8 悬浮量子节点
         float outerHalf = presence * (0.86F - active * 0.05F + (1.0F - pulse) * 0.022F);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(EnergyGeometryRenderer.wrapAngle(-spin * 0.015)));
-        pose.mulPose(Axis.ZP.rotation(EnergyGeometryRenderer.wrapAngle(0.45 - spin * 0.010)));
+        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(-spin * 0.015)));
+        pose.mulPose(Axis.ZP.rotation(MathUtils.wrapAngle(0.45 - spin * 0.010)));
         pose.mulPose(Axis.XP.rotation(0.28F));
         Matrix4f outerMatrix = pose.last().pose();
         EnergyGeometryRenderer.emitCubeWireframe(

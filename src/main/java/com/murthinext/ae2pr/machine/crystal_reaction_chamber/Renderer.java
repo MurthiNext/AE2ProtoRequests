@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
-import com.murthinext.ae2pr.client.render.EmissiveCubeRenderer;
+import com.murthinext.ae2pr.client.render.TexturedBoxRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -147,6 +147,6 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     }
 
     private static void renderCore(PoseStack pose, VertexConsumer consumer) {
-        EmissiveCubeRenderer.render(pose, consumer, 1.0F);
+        TexturedBoxRenderer.emitEmissiveCube(pose, consumer, 1.0F);
     }
 }

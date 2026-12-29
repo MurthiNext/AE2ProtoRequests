@@ -5,6 +5,7 @@ import appeng.items.materials.NamePressItem;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -121,8 +122,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         }
         float elapsed = level.getGameTime() + partialTicks - workStart;
         return switch (state) {
-            case PRESSING -> TRAVEL * easeOutCubic(Mth.clamp(elapsed / pressTicks, 0, 1));
-            case RETRACTING -> TRAVEL * (1 - easeInOutCubic(Mth.clamp(elapsed / retractTicks, 0, 1)));
+            case PRESSING -> TRAVEL * MathUtils.easeOutCubic(elapsed / pressTicks);
+            case RETRACTING -> TRAVEL * (1 - MathUtils.easeInOutCubic(elapsed / retractTicks));
             case CHARGING, IDLE -> 0;
         };
     }
@@ -237,15 +238,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         this.workStart = level != null ? level.getGameTime() : 0;
         setChanged();
         markForUpdate();
-    }
-
-    private static float easeOutCubic(float x) {
-        float inverse = 1 - x;
-        return 1 - inverse * inverse * inverse;
-    }
-
-    private static float easeInOutCubic(float x) {
-        return x < 0.5F ? 4 * x * x * x : 1 - (float) Math.pow(-2 * x + 2, 3) / 2;
     }
 
     private static WorkState parseState(String name) {

@@ -35,6 +35,18 @@ public final class ColorUtils {
         return (clampChannel(alpha) << 24) | (color & 0x00FFFFFF);
     }
 
+    public static int withAlpha(int color, float alpha) {
+        return withAlpha(color, Math.round(MathUtils.clamp(alpha, 0.0F, 1.0F) * 255.0F));
+    }
+
+    public static int withAlpha(int color, double alpha) {
+        return withAlpha(color, (float) alpha);
+    }
+
+    public static int scaleAlpha(int argb, float factor) {
+        return withAlpha(argb, Math.round(alpha(argb) * MathUtils.clamp(factor, 0.0F, 1.0F)));
+    }
+
     public static int fillColorAlpha(@Nullable ChatFormatting formatting, int fallbackRgb) {
         Integer rgb = formatting != null ? formatting.getColor() : null;
         return 0xFF000000 | ((rgb != null ? rgb : fallbackRgb) & 0x00FFFFFF);

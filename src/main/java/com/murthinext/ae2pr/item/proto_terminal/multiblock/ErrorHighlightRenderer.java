@@ -1,14 +1,11 @@
 package com.murthinext.ae2pr.item.proto_terminal.multiblock;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.murthinext.ae2pr.api.multiblock.StructureDiagnostic;
 import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
+import com.murthinext.ae2pr.client.render.ModRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -17,7 +14,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 @OnlyIn(Dist.CLIENT)
-final class ErrorHighlightRenderer extends RenderStateShard {
+final class ErrorHighlightRenderer {
 
     private static final float BOX_HALF = 0.504F;
     private static final float FACE_HALF = 0.502F;
@@ -31,39 +28,7 @@ final class ErrorHighlightRenderer extends RenderStateShard {
     private static final float[] COLOR_FORMED = {0.24F, 0.89F, 0.64F};
     private static final float[] COLOR_BOUNDS = {0.37F, 0.76F, 0.95F};
 
-    private static final RenderType DEPTH_QUADS = RenderType.create(
-            "ae2pr_inspector_highlight_depth",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
-
-    private static final RenderType XRAY_QUADS = RenderType.create(
-            "ae2pr_inspector_highlight_xray",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            RenderType.TRANSIENT_BUFFER_SIZE,
-            false,
-            false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setDepthTestState(GREATER_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .createCompositeState(false));
-
-    private ErrorHighlightRenderer() {
-        super("ae2pr_inspector_highlight", () -> {}, () -> {});
-    }
+    private ErrorHighlightRenderer() {}
 
     static void renderDepthTested(
             PoseStack poseStack,
@@ -78,7 +43,7 @@ final class ErrorHighlightRenderer extends RenderStateShard {
         if (visibility <= 0.004F) {
             return;
         }
-        VertexConsumer consumer = buffers.getBuffer(DEPTH_QUADS);
+        VertexConsumer consumer = buffers.getBuffer(ModRenderTypes.translucentQuads());
         Matrix4f base = poseStack.last().pose();
         float pulse = 0.72F + 0.28F * Mth.sin(seconds * 4.2F);
 
@@ -125,7 +90,7 @@ final class ErrorHighlightRenderer extends RenderStateShard {
                 poseStack.popPose();
             }
         }
-        buffers.endBatch(DEPTH_QUADS);
+        buffers.endBatch(ModRenderTypes.translucentQuads());
     }
 
     static void renderXrayErrors(
@@ -139,7 +104,7 @@ final class ErrorHighlightRenderer extends RenderStateShard {
         if (visibility <= 0.004F || effectiveFormed) {
             return;
         }
-        VertexConsumer consumer = buffers.getBuffer(XRAY_QUADS);
+        VertexConsumer consumer = buffers.getBuffer(ModRenderTypes.xrayQuads());
         float pulse = 0.72F + 0.28F * Mth.sin(seconds * 4.2F);
         int anchorX = anchor.getX();
         int anchorY = anchor.getY();
@@ -166,7 +131,7 @@ final class ErrorHighlightRenderer extends RenderStateShard {
             poseStack.popPose();
         }
         if (any) {
-            buffers.endBatch(XRAY_QUADS);
+            buffers.endBatch(ModRenderTypes.xrayQuads());
         }
     }
 
