@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -153,8 +152,7 @@ final class PatternBufferStorageProviders {
                 return;
             }
             if (!data.getBoolean(KEY_BOUND)) {
-                tooltip.add(Component.translatable("gui.ae2pr.me_pattern_buffer_mirror.unbound")
-                        .withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("gui.ae2pr.me_pattern_buffer_mirror.unbound"));
                 return;
             }
             ResourceLocation dimId = ResourceLocation.tryParse(data.getString(KEY_DIM));
@@ -164,17 +162,11 @@ final class PatternBufferStorageProviders {
             ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, dimId);
             GlobalPos master = GlobalPos.of(dimension, BlockPos.of(data.getLong(KEY_POS)));
             tooltip.add(
-                    PatternBufferLink.formatTarget(master, accessor.getLevel().dimension())
-                            .copy()
-                            .withStyle(ChatFormatting.AQUA));
+                    PatternBufferLink.formatTarget(master, accessor.getLevel().dimension()));
             if (!data.getBoolean(KEY_MASTER_LOADED)) {
-                tooltip.add(Component.translatable("gui.ae2pr.me_pattern_buffer_mirror.master_unloaded")
-                        .withStyle(ChatFormatting.GRAY));
-            } else {
-                boolean online = data.getBoolean(KEY_ONLINE);
-                tooltip.add(Component.translatable(
-                                online ? "gui.ae2pr.me_pattern_buffer.online" : "gui.ae2pr.me_pattern_buffer.offline")
-                        .withStyle(online ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("gui.ae2pr.me_pattern_buffer_mirror.master_unloaded"));
+            } else if (!data.getBoolean(KEY_ONLINE)) {
+                tooltip.add(Component.translatable("gui.ae2pr.me_pattern_buffer.offline"));
             }
         }
 
