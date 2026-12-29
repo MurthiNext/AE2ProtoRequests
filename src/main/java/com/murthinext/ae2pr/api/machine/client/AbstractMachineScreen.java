@@ -104,11 +104,15 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, topPos + SIDEBAR_Y, 1);
     }
 
+    protected int upgradeSlots() {
+        return UPGRADE_SLOTS;
+    }
+
     private GuiSidebar upgradePanel() {
         int y = hasBaseUpgradeSlot()
                 ? topPos + SIDEBAR_Y + baseUpgradePanel().bounds().getHeight() + BASE_PANEL_GAP
                 : topPos + SIDEBAR_Y;
-        return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, y, UPGRADE_SLOTS);
+        return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, y, upgradeSlots());
     }
 
     protected GuiTheme theme() {
@@ -185,7 +189,8 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         }
         GuiSidebar panel = upgradePanel();
         panel.draw(graphics);
-        for (int i = 0; i < UPGRADE_SLOTS; i++) {
+        int slots = upgradeSlots();
+        for (int i = 0; i < slots; i++) {
             int x = panel.cellX() + 1;
             int y = panel.cellY(i) + 1;
             drawSlot(graphics, x, y);

@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,6 +28,7 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
 
     private final MachineDefinition<E> definition;
     private final int upgradeSlotStart;
+    private final int upgradeSlots;
     private final int playerSlotStart;
 
     protected AbstractSingleblockMachineMenu(
@@ -35,20 +37,19 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
         this.definition = definition;
         this.machine = machine;
         this.upgradeSlotStart = machine == null ? 0 : machine.slotCount();
-        this.playerSlotStart =
-                upgradeSlotStart + (machine == null ? 0 : AbstractSingleblockMachineBlockEntity.UPGRADE_SLOTS);
+        this.upgradeSlots = machine == null ? 0 : machine.upgradeSlotCount();
+        this.playerSlotStart = upgradeSlotStart + upgradeSlots;
 
         if (machine != null) {
             addMachineSlots(machine);
-            var upgrades = machine.getUpgrades().toItemHandler();
-            for (int i = 0; i < AbstractSingleblockMachineBlockEntity.UPGRADE_SLOTS; i++) {
+            IItemHandler upgrades = machine.getUpgrades().toItemHandler();
+            for (int i = 0; i < upgradeSlots; i++) {
                 addSlot(new SlotItemHandler(upgrades, i, UPGRADE_X, UPGRADE_Y + i * UPGRADE_STEP));
             }
         }
         PlayerInventoryLayout.STANDARD.forEachSlot((index, x, y) -> addSlot(new Slot(playerInventory, index, x, y)));
     }
 
-    // 子类按机器布局添加机器自身的槽位
     protected abstract void addMachineSlots(E machine);
 
     @Nullable
@@ -60,9 +61,12 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
         return definition;
     }
 
-    // 可放入的机器槽位：判定交给方块实体，作业中不可收货
+    public int upgradeSlotCount() {
+        return upgradeSlots;
+    }
+
     protected final Slot machineSlot(E machine, int slot, int x, int y) {
-        return new Slot(machine.getInventory(), slot, x, y) {
+        return new SlotItemHandler(machine.getInternalInventory().toItemHandler(), slot, x, y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return machine.canInsert(slot, stack);
@@ -70,9 +74,8 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
         };
     }
 
-    // 只能取出、不能放入的机器槽位
     protected final Slot outputSlot(E machine, int slot, int x, int y) {
-        return new Slot(machine.getInventory(), slot, x, y) {
+        return new SlotItemHandler(machine.getInternalInventory().toItemHandler(), slot, x, y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -80,7 +83,6 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
         };
     }
 
-    // 背包 shift 点击时的目标槽位，默认放入机器槽位
     protected boolean moveToMachine(ItemStack stack) {
         return moveItemStackTo(stack, 0, upgradeSlotStart, false);
     }
@@ -96,7 +98,7 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
         boolean moved;
         if (index < playerSlotStart) {
             moved = moveItemStackTo(stack, playerSlotStart, playerSlotStart + PlayerInventoryLayout.SLOT_COUNT, true);
-        } else if (Upgrades.isUpgradeCardItem(stack)) {
+        } else if (upgradeSlots > 0 && Upgrades.isUpgradeCardItem(stack)) {
             moved = moveItemStackTo(stack, upgradeSlotStart, playerSlotStart, false);
         } else {
             moved = moveToMachine(stack);
@@ -120,7 +122,6 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
                 && player.distanceToSqr(Vec3.atCenterOf(machine.getBlockPos())) <= 64.0;
     }
 
-    // 面配置按钮：0-5 对应六个面，6/7 自动拉取/推出，8 清空
     @Override
     public boolean clickMenuButton(Player player, int id) {
         return machine != null && stillValid(player) && machine.applySideConfigButton(id);

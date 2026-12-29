@@ -17,7 +17,6 @@ import com.murthinext.ae2pr.item.angel_halo.AngelHaloProtection;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonShotPacket;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
 import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergyBatteryStation;
-import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import com.murthinext.ae2pr.third_party.merequester.network.RequesterNetwork;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
@@ -121,7 +120,6 @@ public final class ModNetwork {
                 HatchTankClickPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
-        NamingFactory.registerPacket(CHANNEL, nextMessageId++);
         AppliedEnergyBatteryStation.registerPacket(CHANNEL, nextMessageId++);
         AngelHaloProtection.registerPacket(CHANNEL, nextMessageId++);
         nextMessageId = ProtoTerminal.registerPackets(CHANNEL, nextMessageId);

@@ -78,15 +78,15 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     }
 
     ItemStack getTemplateStack() {
-        return getInventory().getItem(SLOT_TEMPLATE);
+        return getInternalInventory().getStackInSlot(SLOT_TEMPLATE);
     }
 
     ItemStack getInputStack() {
-        return getInventory().getItem(SLOT_INPUT);
+        return getInternalInventory().getStackInSlot(SLOT_INPUT);
     }
 
     ItemStack getOutputStack() {
-        return getInventory().getItem(SLOT_OUTPUT);
+        return getInternalInventory().getStackInSlot(SLOT_OUTPUT);
     }
 
     @Nullable
@@ -215,14 +215,14 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         ItemStack result = renamed(input, name);
         ItemStack output = getOutputStack();
         if (output.isEmpty()) {
-            getInventory().setItem(SLOT_OUTPUT, result);
+            getInternalInventory().setItemDirect(SLOT_OUTPUT, result);
         } else if (ItemStack.isSameItemSameTags(output, result)) {
-            output.grow(result.getCount());
-            getInventory().setItem(SLOT_OUTPUT, output);
+            getInternalInventory()
+                    .setItemDirect(SLOT_OUTPUT, output.copyWithCount(output.getCount() + result.getCount()));
         } else {
             return;
         }
-        getInventory().setItem(SLOT_INPUT, ItemStack.EMPTY);
+        getInternalInventory().setItemDirect(SLOT_INPUT, ItemStack.EMPTY);
     }
 
     private static ItemStack renamed(ItemStack input, String name) {

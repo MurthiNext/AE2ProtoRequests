@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.api.machine.side;
 
+import appeng.api.orientation.BlockOrientation;
+import appeng.api.orientation.RelativeSide;
 import java.util.EnumMap;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -9,22 +11,23 @@ import org.jetbrains.annotations.Nullable;
 public final class SideConfig {
 
     public enum Button {
-        DOWN(Direction.DOWN, 0),
-        UP(Direction.UP, 1),
-        NORTH(Direction.NORTH, 2),
-        SOUTH(Direction.SOUTH, 3),
-        WEST(Direction.WEST, 4),
-        EAST(Direction.EAST, 5),
+        BOTTOM(RelativeSide.BOTTOM, 0),
+        TOP(RelativeSide.TOP, 1),
+        FRONT(RelativeSide.FRONT, 2),
+        BACK(RelativeSide.BACK, 3),
+        LEFT(RelativeSide.LEFT, 4),
+        RIGHT(RelativeSide.RIGHT, 5),
         AUTO_PULL(null, 6),
         AUTO_PUSH(null, 7),
         CLEAR(null, 8);
 
         @Nullable
-        private final Direction direction;
+        private final RelativeSide side;
+
         private final int id;
 
-        Button(@Nullable Direction direction, int id) {
-            this.direction = direction;
+        Button(@Nullable RelativeSide side, int id) {
+            this.side = side;
             this.id = id;
         }
 
@@ -33,8 +36,8 @@ public final class SideConfig {
         }
 
         @Nullable
-        public Direction direction() {
-            return direction;
+        public RelativeSide side() {
+            return side;
         }
 
         @Nullable
@@ -47,34 +50,38 @@ public final class SideConfig {
             return null;
         }
 
-        public static Button fromDirection(Direction dir) {
-            return switch (dir) {
-                case DOWN -> DOWN;
-                case UP -> UP;
-                case NORTH -> NORTH;
-                case SOUTH -> SOUTH;
-                case WEST -> WEST;
-                case EAST -> EAST;
+        public static Button fromSide(RelativeSide side) {
+            return switch (side) {
+                case BOTTOM -> BOTTOM;
+                case TOP -> TOP;
+                case FRONT -> FRONT;
+                case BACK -> BACK;
+                case LEFT -> LEFT;
+                case RIGHT -> RIGHT;
             };
         }
     }
 
     private static final String TAG_MODES = "modes";
 
-    private final EnumMap<Direction, SideMode> modes = new EnumMap<>(Direction.class);
+    private final EnumMap<RelativeSide, SideMode> modes = new EnumMap<>(RelativeSide.class);
     private final EnumMap<AutoTransfer, Boolean> autoTransfers = new EnumMap<>(AutoTransfer.class);
 
     public SideConfig() {
         reset(SideMode.INPUT);
     }
 
-    public SideMode get(Direction dir) {
-        return modes.getOrDefault(dir, SideMode.INPUT);
+    public SideMode get(RelativeSide side) {
+        return modes.getOrDefault(side, SideMode.INPUT);
+    }
+
+    public SideMode get(BlockOrientation orientation, Direction worldSide) {
+        return get(orientation.getRelativeSide(worldSide));
     }
 
     public void reset(SideMode mode) {
-        for (Direction dir : Direction.values()) {
-            modes.put(dir, mode);
+        for (RelativeSide side : RelativeSide.values()) {
+            modes.put(side, mode);
         }
     }
 
@@ -98,7 +105,6 @@ public final class SideConfig {
         return isAutoTransfer(AutoTransfer.PUSH);
     }
 
-    // 菜单按钮协议边界：按 id 解析为按钮枚举，未知 id 返回 false
     public boolean pressButton(int id) {
         Button button = Button.fromId(id);
         return button != null && pressButton(button);
@@ -109,9 +115,9 @@ public final class SideConfig {
             return false;
         }
         switch (button) {
-            case DOWN, UP, NORTH, SOUTH, WEST, EAST -> {
-                Direction dir = button.direction();
-                modes.put(dir, get(dir).next());
+            case BOTTOM, TOP, FRONT, BACK, LEFT, RIGHT -> {
+                RelativeSide side = button.side();
+                modes.put(side, get(side).next());
             }
             case AUTO_PULL -> toggleAutoTransfer(AutoTransfer.PULL);
             case AUTO_PUSH -> toggleAutoTransfer(AutoTransfer.PUSH);
@@ -120,14 +126,10 @@ public final class SideConfig {
         return true;
     }
 
-    public static int directionButton(Direction dir) {
-        return Button.fromDirection(dir).id();
-    }
-
     public void save(CompoundTag tag) {
         CompoundTag modesTag = new CompoundTag();
-        for (Direction dir : Direction.values()) {
-            modesTag.putString(dir.getName(), get(dir).name());
+        for (RelativeSide side : RelativeSide.values()) {
+            modesTag.putString(side.name(), get(side).name());
         }
         tag.put(TAG_MODES, modesTag);
         for (AutoTransfer transfer : AutoTransfer.values()) {
@@ -139,13 +141,13 @@ public final class SideConfig {
         reset(SideMode.INPUT);
         if (tag.contains(TAG_MODES)) {
             CompoundTag modesTag = tag.getCompound(TAG_MODES);
-            for (Direction dir : Direction.values()) {
-                String name = modesTag.getString(dir.getName());
+            for (RelativeSide side : RelativeSide.values()) {
+                String name = modesTag.getString(side.name());
                 if (name.isEmpty()) {
                     continue;
                 }
                 try {
-                    modes.put(dir, SideMode.valueOf(name));
+                    modes.put(side, SideMode.valueOf(name));
                 } catch (IllegalArgumentException ignored) {
                 }
             }
@@ -156,8 +158,8 @@ public final class SideConfig {
     }
 
     public void writeToStream(FriendlyByteBuf buffer) {
-        for (Direction dir : Direction.values()) {
-            buffer.writeByte(get(dir).id());
+        for (RelativeSide side : RelativeSide.values()) {
+            buffer.writeByte(get(side).id());
         }
         for (AutoTransfer transfer : AutoTransfer.values()) {
             buffer.writeBoolean(isAutoTransfer(transfer));
@@ -165,8 +167,8 @@ public final class SideConfig {
     }
 
     public void readFromStream(FriendlyByteBuf buffer) {
-        for (Direction dir : Direction.values()) {
-            modes.put(dir, SideMode.byId(buffer.readUnsignedByte()));
+        for (RelativeSide side : RelativeSide.values()) {
+            modes.put(side, SideMode.byId(buffer.readUnsignedByte()));
         }
         for (AutoTransfer transfer : AutoTransfer.values()) {
             setAutoTransfer(transfer, buffer.readBoolean());

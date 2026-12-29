@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine.singleblock.client;
 
+import appeng.api.orientation.RelativeSide;
 import com.murthinext.ae2pr.api.machine.client.GuiTextures;
 import com.murthinext.ae2pr.api.machine.side.AutoTransfer;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
@@ -13,14 +14,12 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-// 主界面左侧独立弹出的面配置窗口
 @OnlyIn(Dist.CLIENT)
 final class SideConfigPanel {
 
@@ -35,12 +34,10 @@ final class SideConfigPanel {
     private static final int COLOR_TITLE = 0x55FFFF;
 
     private final SideConfig config;
-    private final Direction facing;
     private final Consumer<SideConfig.Button> clickHandler;
 
-    SideConfigPanel(SideConfig config, Direction facing, Consumer<SideConfig.Button> clickHandler) {
+    SideConfigPanel(SideConfig config, Consumer<SideConfig.Button> clickHandler) {
         this.config = config;
-        this.facing = facing;
         this.clickHandler = clickHandler;
     }
 
@@ -54,7 +51,7 @@ final class SideConfigPanel {
         for (Face face : Face.values()) {
             int bx = x + face.x();
             int by = y + face.y();
-            drawFaceButton(graphics, bx, by, config.get(face.resolve(facing)), mouseX, mouseY);
+            drawFaceButton(graphics, bx, by, config.get(face.side), mouseX, mouseY);
         }
 
         for (Action action : Action.values()) {
@@ -64,7 +61,6 @@ final class SideConfigPanel {
         renderTooltip(graphics, font, x, y, mouseX, mouseY);
     }
 
-    // 返回 true 表示点击已被窗口消费
     public boolean mouseClicked(double mouseX, double mouseY, int button, Rect2i bounds) {
         if (button != 0 || !GuiExtraAreas.contains(bounds, mouseX, mouseY)) {
             return false;
@@ -73,7 +69,7 @@ final class SideConfigPanel {
         int y = bounds.getY();
         for (Face face : Face.values()) {
             if (isInside(mouseX, mouseY, x + face.x(), y + face.y())) {
-                clickHandler.accept(SideConfig.Button.fromDirection(face.resolve(facing)));
+                clickHandler.accept(SideConfig.Button.fromSide(face.side));
                 return true;
             }
         }
@@ -86,7 +82,6 @@ final class SideConfigPanel {
         return true;
     }
 
-    // 六个面按钮只靠纯色区分模式，不用图标
     private static void drawFaceButton(GuiGraphics graphics, int x, int y, SideMode mode, int mouseX, int mouseY) {
         GuiTextures.solidBlock(graphics, x, y, modeColor(mode), isInside(mouseX, mouseY, x, y));
     }
@@ -112,13 +107,8 @@ final class SideConfigPanel {
             if (!isInside(mouseX, mouseY, bx, by)) {
                 continue;
             }
-            Direction dir = face.resolve(facing);
             GuiTooltips.render(
-                    graphics,
-                    font,
-                    List.of(face.label(), config.get(dir).displayName()),
-                    mouseX,
-                    mouseY);
+                    graphics, font, List.of(face.label(), config.get(face.side).displayName()), mouseX, mouseY);
             return;
         }
         int toggleX = x + toggleX();
@@ -142,23 +132,25 @@ final class SideConfigPanel {
         return GuiExtraAreas.contains(mouseX, mouseY, x, y, IconButton.SIZE, IconButton.SIZE);
     }
 
-    // 0 顶，1 左，2 前，3 右，4 后，5 下；左右按玩家面向正面的直觉换算
+    // 面板以玩家面向正面为准，左右与 AE2 RelativeSide 相反
     private enum Face {
-        UP("up", 1, 0),
-        LEFT("left", 0, 1),
-        FRONT("front", 1, 1),
-        RIGHT("right", 2, 1),
-        BACK("back", 0, 2),
-        DOWN("down", 1, 2);
+        UP("up", 1, 0, RelativeSide.TOP),
+        LEFT("left", 0, 1, RelativeSide.RIGHT),
+        FRONT("front", 1, 1, RelativeSide.FRONT),
+        RIGHT("right", 2, 1, RelativeSide.LEFT),
+        BACK("back", 0, 2, RelativeSide.BACK),
+        DOWN("down", 1, 2, RelativeSide.BOTTOM);
 
         private final String key;
         private final int column;
         private final int row;
+        private final RelativeSide side;
 
-        Face(String key, int column, int row) {
+        Face(String key, int column, int row, RelativeSide side) {
             this.key = key;
             this.column = column;
             this.row = row;
+            this.side = side;
         }
 
         private int x() {
@@ -167,17 +159,6 @@ final class SideConfigPanel {
 
         private int y() {
             return ORIGIN_Y + row * STEP;
-        }
-
-        private Direction resolve(Direction facing) {
-            return switch (this) {
-                case UP -> Direction.UP;
-                case LEFT -> facing.getClockWise();
-                case FRONT -> facing;
-                case RIGHT -> facing.getCounterClockWise();
-                case BACK -> facing.getOpposite();
-                case DOWN -> Direction.DOWN;
-            };
         }
 
         private Component label() {
@@ -192,6 +173,7 @@ final class SideConfigPanel {
 
         private final int row;
         private final SideConfig.Button button;
+
         @Nullable
         private final AutoTransfer transfer;
 
@@ -217,8 +199,7 @@ final class SideConfigPanel {
                 return List.of(Component.translatable("gui.ae2pr.side_config.clear"));
             }
             return List.of(
-                    Component.translatable(transfer.panelTitleKey()),
-                    stateLine(config.isAutoTransfer(transfer)));
+                    Component.translatable(transfer.panelTitleKey()), stateLine(config.isAutoTransfer(transfer)));
         }
     }
 }

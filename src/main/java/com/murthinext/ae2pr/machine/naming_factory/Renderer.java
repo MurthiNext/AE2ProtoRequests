@@ -67,7 +67,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             return;
         }
         float offset = blockEntity.getPressOffset(partialTicks);
-        Direction facing = blockEntity.getBlockState().getValue(FactoryBlock.FACING);
+        Direction facing = blockEntity.getFront();
         VertexConsumer buffer = buffers.getBuffer(RenderType.cutout());
 
         // forge 与连杆由方块实体单独绘制，不在 blockstate 模型内，需自行复现模型的 y 旋转才能跟随朝向：

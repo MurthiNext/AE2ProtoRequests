@@ -3,7 +3,6 @@ package com.murthinext.ae2pr.api.machine.singleblock.client;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.client.MachineStyleHook;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
-import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlock;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineMenu;
 import com.murthinext.nextui.client.GuiSidebar;
@@ -14,7 +13,6 @@ import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,7 +26,6 @@ import org.lwjgl.glfw.GLFW;
 public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleblockMachineMenu<?>>
         extends AbstractMachineScreen<M> {
 
-    // 面配置窗口弹在主界面与左侧工具栏之外
     private static final int PANEL_MARGIN = 4;
 
     @Nullable
@@ -49,8 +46,14 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
     }
 
     @Override
+    protected int upgradeSlots() {
+        return menu.upgradeSlotCount();
+    }
+
+    @Override
+    @Nullable
     protected ItemLike upgradeMachine() {
-        return menu.definition().block();
+        return upgradeSlots() > 0 ? menu.definition().block() : null;
     }
 
     @Override
@@ -58,7 +61,6 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
         return MachineStyleHook.of(menu.definition()).theme();
     }
 
-    // 指南 + 面配置
     @Override
     protected int toolbarButtons() {
         return 2;
@@ -69,10 +71,7 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
         super.init();
         AbstractSingleblockMachineBlockEntity machine = menu.getMachine();
         SideConfig config = machine != null ? machine.getSideConfig() : new SideConfig();
-        Direction facing = machine != null
-                ? machine.getBlockState().getValue(AbstractSingleblockMachineBlock.FACING)
-                : Direction.NORTH;
-        sideConfigPanel = new SideConfigPanel(config, facing, this::pressSideConfigButton);
+        sideConfigPanel = new SideConfigPanel(config, this::pressSideConfigButton);
         GuiSidebar toolbar = toolbar();
         sideConfigButton =
                 new SideConfigButton(toolbar.cellX(), toolbar.cellY(1), () -> sideConfigOpen, this::toggleSideConfig);
@@ -87,7 +86,6 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
         }
     }
 
-    // 面配置窗口独立于主界面，点击优先交给它处理
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (sideConfigOpen && sideConfigPanel().mouseClicked(mouseX, mouseY, button, panelBounds())) {
@@ -96,7 +94,6 @@ public abstract class AbstractSingleblockMachineScreen<M extends AbstractSingleb
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    // 面配置展开时 ESC 先收起窗口，而不是直接关闭界面
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (sideConfigOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {

@@ -8,9 +8,7 @@ import com.murthinext.ae2pr.core.registry.ModGuide;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.Level;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 
@@ -40,13 +38,5 @@ public final class NamingFactoryClient {
             TextureAtlasSprite sprite = atlas.getSprite(Ids.of("block/" + path));
             ae2pr.LOGGER.info("atlas sprite {} -> {}", path, sprite.contents().name());
         }
-    }
-
-    static void openRenameScreen(Level level, BlockPos pos) {
-        Controller factory = NamingFactory.registered().controller(level.getBlockEntity(pos));
-        String currentName = factory != null && factory.getCustomName() != null
-                ? factory.getCustomName().getString()
-                : "";
-        RenameScreen.open(pos, currentName);
     }
 }

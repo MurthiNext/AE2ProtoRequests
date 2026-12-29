@@ -37,7 +37,7 @@ public abstract class MachineDefinition<E extends BlockEntity> {
         this.id = id;
         this.entityClass = entityClass;
         this.block = registerBlock(id, this::createBlock);
-        this.item = MachineRegistryHook.items().register(id, () -> new BlockItem(block(), new Item.Properties()));
+        this.item = MachineRegistryHook.items().register(id, this::createItem);
         this.blockEntityType = registerBlockEntity(
                 entityId,
                 () -> BlockEntityType.Builder.of(this::createBlockEntity, block())
@@ -56,9 +56,7 @@ public abstract class MachineDefinition<E extends BlockEntity> {
         this.id = id;
         this.entityClass = entityClass;
         this.block = block;
-        this.item = item == null
-                ? MachineRegistryHook.items().register(id, () -> new BlockItem(block(), new Item.Properties()))
-                : item;
+        this.item = item == null ? MachineRegistryHook.items().register(id, this::createItem) : item;
         this.blockEntityType = registerBlockEntity(
                 entityId,
                 () -> BlockEntityType.Builder.of(this::createBlockEntity, block())
@@ -106,7 +104,15 @@ public abstract class MachineDefinition<E extends BlockEntity> {
 
     protected abstract Block createBlock();
 
+    protected BlockItem createItem() {
+        return new BlockItem(block(), new Item.Properties());
+    }
+
     protected abstract E createBlockEntity(BlockPos pos, BlockState state);
+
+    protected final Class<E> entityClass() {
+        return entityClass;
+    }
 
     public final String id() {
         return id;

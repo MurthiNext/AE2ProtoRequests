@@ -12,9 +12,11 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.Log;
 import com.murthinext.ae2pr.api.computation.IComputationService;
 import com.murthinext.ae2pr.api.def.BlockSet;
+import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseHook;
+import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
@@ -51,7 +53,6 @@ import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
-import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import com.murthinext.ae2pr.third_party.merequester.RedstoneRequesterBlockEntity;
 import java.lang.reflect.InvocationTargetException;
 import net.minecraft.world.item.Item;
@@ -230,7 +231,11 @@ public class ae2pr {
                 ModBlockEntities.REDSTONE_REQUESTER.get(),
                 RedstoneRequesterBlockEntity.class,
                 null);
-        NamingFactory.bindBlockEntity();
+        for (MachineDefinition<?> machine : ModMachines.all()) {
+            if (machine instanceof SingleblockMachineDefinition<?> singleblock) {
+                singleblock.bindBlockEntity();
+            }
+        }
     }
 
     private static <E extends AEBaseBlockEntity, B extends AEBaseEntityBlock<E>> void bindAEBlockEntity(

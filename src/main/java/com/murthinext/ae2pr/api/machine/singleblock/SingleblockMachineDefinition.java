@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.api.machine.singleblock;
 
+import appeng.block.AEBaseBlockItem;
+import appeng.blockentity.AEBaseBlockEntity;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.MenuHandle;
 import java.util.function.DoubleSupplier;
@@ -7,7 +9,10 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class SingleblockMachineDefinition<E extends AbstractSingleblockMachineBlockEntity>
@@ -44,6 +49,30 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
                     String id,
                     Class<E> entityClass,
                     Supplier<Block.Properties> blockProperties,
+                    EntityFactory<E> entityFactory,
+                    Supplier<MenuType<M>> menuTypeFactory,
+                    MenuHandle.MenuFactory<E, M> menuFactory,
+                    int upgradeSlots,
+                    int slots,
+                    DoubleSupplier powerCapacity) {
+        return create(
+                id,
+                entityClass,
+                blockProperties,
+                DefaultBlock::new,
+                entityFactory,
+                menuTypeFactory,
+                menuFactory,
+                upgradeSlots,
+                slots,
+                powerCapacity);
+    }
+
+    public static <E extends AbstractSingleblockMachineBlockEntity, M extends AbstractSingleblockMachineMenu<E>>
+            SingleblockMachineDefinition<E> create(
+                    String id,
+                    Class<E> entityClass,
+                    Supplier<Block.Properties> blockProperties,
                     Function<SingleblockMachineDefinition<E>, AbstractSingleblockMachineBlock<E>> blockFactory,
                     EntityFactory<E> entityFactory,
                     Supplier<MenuType<M>> menuTypeFactory,
@@ -71,7 +100,6 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
         return upgradeSlots;
     }
 
-    // 库存槽位数，包含不参与物流的模板槽
     public int slots() {
         return slots;
     }
@@ -80,9 +108,20 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
         return powerCapacity.getAsDouble();
     }
 
+    public void bindBlockEntity() {
+        BlockEntityType<E> type = blockEntityType();
+        block().setBlockEntity(entityClass(), type, null, (level, pos, state, machine) -> machine.serverTick());
+        AEBaseBlockEntity.registerBlockEntityItem(type, item());
+    }
+
     @Override
     protected AbstractSingleblockMachineBlock<E> createBlock() {
         return blockFactory.apply(this);
+    }
+
+    @Override
+    protected BlockItem createItem() {
+        return new AEBaseBlockItem(block(), new Item.Properties());
     }
 
     @Override
@@ -91,7 +130,7 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
     }
 
     @Override
-    @SuppressWarnings("unchecked") // 方块由 blockFactory 创建，类型由构造参数保证
+    @SuppressWarnings("unchecked")
     public AbstractSingleblockMachineBlock<E> block() {
         return (AbstractSingleblockMachineBlock<E>) super.block();
     }
@@ -99,5 +138,13 @@ public final class SingleblockMachineDefinition<E extends AbstractSingleblockMac
     @FunctionalInterface
     public interface EntityFactory<E extends AbstractSingleblockMachineBlockEntity> {
         E create(SingleblockMachineDefinition<E> definition, BlockPos pos, BlockState state);
+    }
+
+    private static final class DefaultBlock<E extends AbstractSingleblockMachineBlockEntity>
+            extends AbstractSingleblockMachineBlock<E> {
+
+        private DefaultBlock(SingleblockMachineDefinition<E> definition) {
+            super(definition);
+        }
     }
 }
