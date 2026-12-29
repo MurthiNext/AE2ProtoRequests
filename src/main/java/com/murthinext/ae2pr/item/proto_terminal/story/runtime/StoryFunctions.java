@@ -117,21 +117,31 @@ public final class StoryFunctions {
     }
 
     public static void bindAll(Story story, StoryRuntimeContext context) throws Exception {
+        bindAll(story, context, true);
+    }
+
+    public static void bindAll(Story story, StoryRuntimeContext context, boolean allowLookahead) throws Exception {
         ensureBuiltins();
         for (StoryFunction function : REGISTRY.values()) {
             story.bindExternalFunction(
-                    function.name(), rawArgs -> invokeSafely(function, context, rawArgs), function.lookaheadSafe());
+                    function.name(),
+                    rawArgs -> invokeSafely(function, context, rawArgs),
+                    allowLookahead && function.lookaheadSafe());
         }
         story.validateExternalBindings();
     }
 
     private static Object invokeSafely(StoryFunction function, StoryRuntimeContext context, Object... rawArgs) {
+        StoryArgs args = StoryArgs.of(rawArgs);
+        Object result;
         try {
-            return function.evaluateOnClient(context, StoryArgs.of(rawArgs));
+            result = function.evaluateOnClient(context, args);
         } catch (RuntimeException exception) {
             ae2pr.LOGGER.error("Story external function '{}' threw an exception", function.name(), exception);
-            return function.defaultValue();
+            result = function.defaultValue();
         }
+        context.recordToolCall(function.name(), args.asList(), result);
+        return result;
     }
 
     public static Optional<Object> evaluateOnServer(ServerPlayer player, StoryFunctionCall call) {

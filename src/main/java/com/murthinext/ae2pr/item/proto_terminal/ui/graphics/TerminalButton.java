@@ -25,6 +25,7 @@ public final class TerminalButton extends Button {
     private float offsetX;
     private float offsetY;
     private boolean locked;
+    private boolean completed;
 
     public TerminalButton(int x, int y, int width, int height, Component label, OnPress action) {
         this(x, y, width, height, null, label, action);
@@ -80,11 +81,14 @@ public final class TerminalButton extends Button {
                 return;
             }
             Font font = Minecraft.getInstance().font;
+            if (height > 22) {
+                renderNodeDetails(graphics, highlighted, border);
+            }
             if (locked) {
                 // 未解锁的剧情块不显示标题
                 graphics.fill(14, height - 7, 24, height - 6, border);
             } else if (height > 22) {
-                List<FormattedCharSequence> lines = font.split(getMessage(), width - 30);
+                List<FormattedCharSequence> lines = font.split(getMessage(), width - 34);
                 int count = Math.min(2, lines.size());
                 for (int i = 0; i < count; i++) {
                     FormattedCharSequence line = lines.get(i);
@@ -96,12 +100,63 @@ public final class TerminalButton extends Button {
                             text,
                             false);
                 }
-                graphics.fill(14, height - 7, 24, height - 6, border);
             } else {
                 graphics.drawCenteredString(font, getMessage(), width / 2, 7, text);
             }
         } finally {
             graphics.pose().popPose();
+        }
+    }
+
+    private void renderNodeDetails(GuiGraphics graphics, boolean highlighted, int border) {
+        int accentBase;
+        if (locked) {
+            accentBase = highlighted ? TerminalPanel.LOCKED_ACCENT : TerminalPanel.LOCKED_BORDER;
+        } else if (completed) {
+            accentBase = highlighted ? 0xFF6CF2C9 : 0xFF52C9A8;
+        } else {
+            accentBase = highlighted ? 0xFF5CE8FF : TerminalPanel.ACCENT;
+        }
+        int accent = TerminalPanel.alpha(accentBase, opacity * (locked ? 0.72F : 0.92F));
+        float slope = slant / Math.max(1, height);
+        graphics.drawManaged(() -> {
+            // 沿左斜边内侧绘制斜向状态强调条
+            float inset = 3.5F;
+            float topY = 5.0F;
+            float bottomY = height - 5.0F;
+            TerminalPanel.line(
+                    graphics,
+                    slant - slope * topY + inset,
+                    topY,
+                    slant - slope * bottomY + inset,
+                    bottomY,
+                    accent,
+                    1.6F);
+            // 顶部内微光边，提升卡片立体层次
+            TerminalPanel.line(
+                    graphics,
+                    slant + 6.0F,
+                    2.5F,
+                    width - 8.0F,
+                    2.5F,
+                    TerminalPanel.alpha(accentBase, opacity * (highlighted ? 0.36F : 0.16F)),
+                    1.0F);
+            if (!locked && completed) {
+                float cx = width - 12.0F;
+                float cy = 8.5F;
+                TerminalPanel.line(graphics, cx - 2.4F, cy, cx - 0.6F, cy + 1.9F, accent, 1.0F);
+                TerminalPanel.line(graphics, cx - 0.6F, cy + 1.9F, cx + 2.6F, cy - 2.0F, accent, 1.0F);
+            }
+        });
+        if (!locked) {
+            graphics.fill(14, height - 7, 25, height - 6, accent);
+            graphics.fill(27, height - 7, 30, height - 6, TerminalPanel.alpha(accentBase, opacity * 0.52F));
+            if (!completed) {
+                int dotX = width - 13;
+                graphics.fill(dotX, 7, dotX + 2, 9, TerminalPanel.alpha(accentBase, opacity * 0.8F));
+            }
+        } else {
+            graphics.fill(26, height - 7, 28, height - 6, TerminalPanel.alpha(border, opacity * 0.5F));
         }
     }
 
@@ -120,6 +175,10 @@ public final class TerminalButton extends Button {
 
     public void setLocked(boolean locked) {
         this.locked = locked;
+    }
+
+    public void setCompleted(boolean completed) {
+        this.completed = completed;
     }
 
     @Override

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import javax.annotation.Nullable;
 
 /**
  * 玩家阅读进度。
@@ -29,12 +30,13 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class Progress {
 
-    static final int SCHEMA_VERSION = 5;
+    static final int SCHEMA_VERSION = 6;
     static final int MAX_JSON_BYTES = 1048576;
     public static final int MAX_UPDATE_BYTES = 30000;
     public static final int MAX_SNAPSHOT_BYTES = 1000000;
     public static final int MAX_LOG_LINES = 1024;
     public static final int MAX_DECISIONS = 8192;
+    public static final int MAX_STEP_TOOL_CALLS = 16;
     private static final Gson GSON = new Gson();
 
     public int schemaVersion = SCHEMA_VERSION;
@@ -49,9 +51,37 @@ public final class Progress {
     public Set<String> revealedNodes = new LinkedHashSet<>();
     public Set<String> unlockedNodes = new LinkedHashSet<>();
 
-    public record Line(String id, String speaker, String text, int delay, boolean option, boolean reply) {
+    public record ToolCall(String name, String args, String result) {
+
+        public String signature() {
+            return name + "(" + args + ")";
+        }
+    }
+
+    public record Line(
+            String id,
+            String speaker,
+            String text,
+            int delay,
+            boolean option,
+            boolean auto,
+            @Nullable ToolCall toolCall) {
 
         public static final int UNSET_DELAY = -1;
+
+        public static Line dialogue(String id, String speaker, String text, int delay, boolean option, boolean auto) {
+            return new Line(id, speaker, text, delay, option, auto, null);
+        }
+
+        public static Line toolCall(String nodeId, ToolCall toolCall, int index) {
+            String rawId = (nodeId == null ? "story" : nodeId) + "/tool/" + toolCall.name() + "/" + index;
+            String id = rawId.length() <= 256 ? rawId : rawId.substring(0, 256);
+            return new Line(id, "", "", UNSET_DELAY, false, false, toolCall);
+        }
+
+        public boolean isToolCall() {
+            return toolCall != null;
+        }
 
         public String prefix() {
             return speaker.isBlank() ? "" : "<" + speaker + "> ";
@@ -73,7 +103,8 @@ public final class Progress {
         public int typed;
         public int delay;
         public Line pendingLine;
-        public boolean held;
+        public List<ToolCall> pendingToolCalls = new ArrayList<>();
+        public boolean pendingAuto;
     }
 
     static Progress fromJson(String json) {
@@ -133,12 +164,23 @@ public final class Progress {
                 validate(line);
             }
             Playback playback = node.playback;
+            if (playback.pendingToolCalls == null) {
+                playback.pendingToolCalls = new ArrayList<>();
+            }
+            if (playback.pendingToolCalls.size() > MAX_STEP_TOOL_CALLS) {
+                throw new IllegalArgumentException("Too many pending tool calls: " + entry.getKey());
+            }
+            for (ToolCall call : playback.pendingToolCalls) {
+                validate(call);
+            }
+            boolean hasPendingStep = playback.pendingLine != null || !playback.pendingToolCalls.isEmpty();
             if (playback.delay < 0
                     || playback.delay > 60000
                     || playback.typed < 0
                     || playback.typed > 17000
-                    || playback.pendingLine != null && playback.typing
-                    || playback.pendingLine == null && playback.held) {
+                    || playback.typing && (hasPendingStep || playback.pendingAuto)
+                    || playback.pendingAuto && hasPendingStep
+                    || playback.delay > 0 && !playback.pendingAuto && !hasPendingStep) {
                 throw new IllegalArgumentException("Invalid story playback state: " + entry.getKey());
             }
             if (playback.pendingLine != null) {
@@ -173,6 +215,19 @@ public final class Progress {
         }
     }
 
+    public static void validate(ToolCall call) {
+        if (call == null
+                || call.name() == null
+                || call.name().isBlank()
+                || call.name().length() > 128
+                || call.args() == null
+                || call.args().length() > 256
+                || call.result() == null
+                || call.result().length() > 256) {
+            throw new IllegalArgumentException("Invalid story tool call");
+        }
+    }
+
     public static void validate(Line line) {
         if (line == null
                 || line.id() == null
@@ -185,6 +240,9 @@ public final class Progress {
                 || line.delay() < Line.UNSET_DELAY
                 || line.delay() > 60000) {
             throw new IllegalArgumentException("Invalid story line");
+        }
+        if (line.toolCall() != null) {
+            validate(line.toolCall());
         }
     }
 

@@ -7,6 +7,7 @@ import com.google.gson.JsonPrimitive;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.Line;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.NodeProgress;
+import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryValue;
@@ -17,8 +18,10 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 
 /**
  * 单玩家的 Ink 运行器。
@@ -33,20 +36,41 @@ public final class StoryRunner {
     private static final String ADVANCE = "a";
     private static final String CHOOSE = "c";
     private static final Pattern LINE_BREAK = Pattern.compile("<br\\s*/?\\s*>", Pattern.CASE_INSENSITIVE);
+    private static final int MAX_FORMATTED_TEXT = 256;
 
     public record Choice(String id, String text, int index) {}
+
+    public record Step(@Nullable Line line, List<ToolCall> toolCalls) {
+
+        public boolean isEmpty() {
+            return line == null && toolCalls.isEmpty();
+        }
+    }
+
+    public enum NextAction {
+        WAIT,
+        AUTO,
+        CONTINUE
+    }
+
+    public record StepPreview(NextAction action, int delay) {}
 
     private final Story story;
     private final Progress progress;
     private String activeNode;
     private boolean programChanged;
+    private boolean peeking;
+    private List<ToolCall> stepToolCalls;
 
     public StoryRunner(String program, Progress saved, StoryRuntimeContext runtime) {
         try {
             story = new Story(program);
             progress = saved;
-            StoryRuntimeContext boundRuntime = runtime.withCompletedLookup(this::completed);
-            StoryFunctions.bindAll(story, boundRuntime);
+            StoryRuntimeContext boundRuntime = runtime.withCompletedLookup(this::completed)
+                    .withToolCallListener(this::captureToolCall)
+                    .withSilentMode(() -> peeking);
+            // 关闭 Ink 对外部函数的 lookahead，避免下一句前的 ~ temp 调用提前归属到上一句
+            StoryFunctions.bindAll(story, boundRuntime, false);
             String programId = programId(program);
             boolean programDiffers = !saved.programId.isEmpty() && !saved.programId.equals(programId);
             if (!programDiffers && !saved.inkState.isEmpty()) {
@@ -120,16 +144,50 @@ public final class StoryRunner {
         }
     }
 
-    public Line advance() {
+    public Step advance() {
         try {
-            Line line = nextLine();
-            if (line != null) {
+            Step step = nextStep();
+            if (!step.isEmpty()) {
                 recordAdvance();
             }
             snapshot();
-            return line;
+            return step;
         } catch (Exception exception) {
             throw new IllegalStateException("Failed to advance story: " + activeNode, exception);
+        }
+    }
+
+    // 只读探测下一步是否带 #auto 或仅余通向选项/结束的逻辑，并在探测后原子回滚虚拟机状态
+    public StepPreview previewNext() {
+        if (!story.canContinue()) {
+            return new StepPreview(NextAction.WAIT, 0);
+        }
+        String savedState;
+        try {
+            savedState = story.getState().toJson();
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to snapshot story state before preview: " + activeNode, exception);
+        }
+        peeking = true;
+        try {
+            Step step = nextStep();
+            if (step.line() == null) {
+                return new StepPreview(NextAction.CONTINUE, 0);
+            }
+            if (step.line().auto()) {
+                return new StepPreview(NextAction.AUTO, Math.max(0, step.line().delay()));
+            }
+            return new StepPreview(NextAction.WAIT, 0);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to preview next story step: " + activeNode, exception);
+        } finally {
+            peeking = false;
+            try {
+                story.getState().loadJson(savedState);
+            } catch (Exception exception) {
+                throw new IllegalStateException(
+                        "Failed to restore story state after preview: " + activeNode, exception);
+            }
         }
     }
 
@@ -218,48 +276,124 @@ public final class StoryRunner {
         return value instanceof String text ? new JsonPrimitive(text) : null;
     }
 
-    private Line nextLine() throws Exception {
-        long deadline = System.nanoTime() + 100000000L;
-        for (int i = 0; i < 256 && story.canContinue(); i++) {
-            if (System.nanoTime() >= deadline) {
-                throw new IllegalStateException("Story execution timed out, check for loops without output");
+    private Step nextStep() throws Exception {
+        List<ToolCall> calls = new ArrayList<>();
+        stepToolCalls = calls;
+        try {
+            long deadline = System.nanoTime() + 100000000L;
+            for (int i = 0; i < 256 && story.canContinue(); i++) {
+                if (System.nanoTime() >= deadline) {
+                    throw new IllegalStateException("Story execution timed out, check for loops without output");
+                }
+                story.continueAsync(20);
+                if (!story.asyncContinueComplete()) {
+                    throw new IllegalStateException("Story execution timed out, check for loops without output");
+                }
+                String output = story.getCurrentText().strip();
+                if (output.isBlank()) {
+                    continue;
+                }
+                List<String> tags = story.getCurrentTags();
+                String id = tag(tags, "id", story.getState().getCurrentPathString());
+                String speaker = tag(tags, "speaker", "");
+                int separator = output.indexOf(':');
+                if (speaker.isEmpty()
+                        && separator > 0
+                        && separator <= 64
+                        && !output.substring(0, separator).contains("\n")) {
+                    speaker = output.substring(0, separator).strip();
+                    output = output.substring(separator + 1).stripLeading();
+                }
+                boolean auto = hasTag(tags, "auto");
+                String rawDelay = tag(tags, "delay", null);
+                int delay = rawDelay != null ? Integer.parseInt(rawDelay) : auto ? 1000 : Line.UNSET_DELAY;
+                if (rawDelay != null && (delay < 0 || delay > 60000)) {
+                    throw new IllegalArgumentException("Story delay must be between 0 and 60000 ms");
+                }
+                Line line = Line.dialogue(
+                        id == null ? activeNode + "/end" : id,
+                        speaker,
+                        LINE_BREAK.matcher(output).replaceAll("\n"),
+                        delay,
+                        hasTag(tags, "option"),
+                        auto);
+                Progress.validate(line);
+                return new Step(line, List.copyOf(calls));
             }
-            story.continueAsync(20);
-            if (!story.asyncContinueComplete()) {
-                throw new IllegalStateException("Story execution timed out, check for loops without output");
-            }
-            String output = story.getCurrentText().strip();
-            if (output.isBlank()) {
-                continue;
-            }
-            List<String> tags = story.getCurrentTags();
-            String id = tag(tags, "id", story.getState().getCurrentPathString());
-            String speaker = tag(tags, "speaker", "");
-            int separator = output.indexOf(':');
-            if (speaker.isEmpty()
-                    && separator > 0
-                    && separator <= 64
-                    && !output.substring(0, separator).contains("\n")) {
-                speaker = output.substring(0, separator).strip();
-                output = output.substring(separator + 1).stripLeading();
-            }
-            boolean reply = hasTag(tags, "reply");
-            String rawDelay = tag(tags, "delay", null);
-            int delay = rawDelay != null ? Integer.parseInt(rawDelay) : reply ? 1000 : Line.UNSET_DELAY;
-            if (rawDelay != null && (delay < 0 || delay > 60000)) {
-                throw new IllegalArgumentException("Story delay must be between 0 and 60000 ms");
-            }
-            Line line = new Line(
-                    id == null ? activeNode + "/end" : id,
-                    speaker,
-                    LINE_BREAK.matcher(output).replaceAll("\n"),
-                    delay,
-                    hasTag(tags, "option"),
-                    reply);
-            Progress.validate(line);
-            return line;
+            return new Step(null, List.copyOf(calls));
+        } finally {
+            stepToolCalls = null;
         }
-        return null;
+    }
+
+    private void captureToolCall(String name, List<Object> args, Object result) {
+        if (stepToolCalls == null || stepToolCalls.size() >= Progress.MAX_STEP_TOOL_CALLS) {
+            return;
+        }
+        ToolCall call = new ToolCall(name, formatArgs(args), formatValue(result));
+        Progress.validate(call);
+        stepToolCalls.add(call);
+    }
+
+    private static String formatArgs(List<Object> args) {
+        if (args == null || args.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < args.size(); i++) {
+            if (i > 0) {
+                builder.append(", ");
+            }
+            builder.append(formatValue(args.get(i)));
+        }
+        return truncate(builder.toString(), MAX_FORMATTED_TEXT);
+    }
+
+    private static String formatValue(Object value) {
+        if (value == null) {
+            return "null";
+        }
+        if (value instanceof Boolean || value instanceof Integer) {
+            return String.valueOf(value);
+        }
+        if (value instanceof Float number) {
+            return formatFloat(number);
+        }
+        if (value instanceof Number number) {
+            return formatFloat(number.floatValue());
+        }
+        String escaped = String.valueOf(value)
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "");
+        return "\"" + truncate(escaped, MAX_FORMATTED_TEXT - 2) + "\"";
+    }
+
+    private static String formatFloat(float value) {
+        if (!Float.isFinite(value)) {
+            return "0";
+        }
+        float rounded = Math.round(value);
+        if (Math.abs(value - rounded) < 1.0E-4F && Math.abs(rounded) < 1.0E7F) {
+            return String.valueOf(Math.round(value));
+        }
+        String formatted = String.format(Locale.ROOT, "%.2f", value);
+        int end = formatted.length();
+        while (end > 0 && formatted.charAt(end - 1) == '0') {
+            end--;
+        }
+        if (end > 0 && formatted.charAt(end - 1) == '.') {
+            end--;
+        }
+        return formatted.substring(0, end);
+    }
+
+    private static String truncate(String text, int maxLength) {
+        if (text.length() <= maxLength) {
+            return text;
+        }
+        return maxLength <= 3 ? text.substring(0, maxLength) : text.substring(0, maxLength - 3) + "...";
     }
 
     private static String tag(List<String> tags, String key, String fallback) {
@@ -341,11 +475,16 @@ public final class StoryRunner {
                 if (decision.startsWith(ADVANCE)) {
                     int count = Integer.parseInt(decision.substring(ADVANCE.length()));
                     for (int i = 0; i < count; i++) {
-                        Line line = nextLine();
-                        if (line == null) {
+                        Step step = nextStep();
+                        if (step.isEmpty()) {
                             return false;
                         }
-                        replayed.add(line);
+                        for (ToolCall call : step.toolCalls()) {
+                            replayed.add(Line.toolCall(id, call, replayed.size()));
+                        }
+                        if (step.line() != null) {
+                            replayed.add(step.line());
+                        }
                     }
                 } else if (decision.startsWith(CHOOSE)) {
                     String choiceId = decision.substring(CHOOSE.length());

@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -32,6 +33,11 @@ public final class TerminalPanel {
 
     public static void panel(
             GuiGraphics graphics, float x, float y, int width, int height, float slant, int fill, int border) {
+        panel(graphics, x, y, (float) width, (float) height, slant, fill, border);
+    }
+
+    public static void panel(
+            GuiGraphics graphics, float x, float y, float width, float height, float slant, int fill, int border) {
         if (width <= slant || height <= 0 || (fill | border) >>> 24 == 0) {
             return;
         }
@@ -40,7 +46,7 @@ public final class TerminalPanel {
                 ShapeRenderer.panel(graphics, x, y, width, height, slant, fill, border);
             } else {
                 quad(graphics, x + slant, y, x, y + height, x + width - slant, y + height, x + width, y, fill, fill);
-                outline(graphics, x, y, width, height, slant, border);
+                outline(graphics, x, y, Math.round(width), Math.round(height), slant, border);
             }
         });
     }
@@ -160,6 +166,98 @@ public final class TerminalPanel {
                 y,
                 color,
                 color);
+    }
+
+    public static void text(GuiGraphics graphics, Font font, String content, float x, float y, int color) {
+        graphics.pose().pushPose();
+        try {
+            graphics.pose().translate(x, y, 0.0F);
+            graphics.drawString(font, content, 0, 0, color, false);
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    public static void sweep(
+            GuiGraphics graphics,
+            float x,
+            float y,
+            float span,
+            int height,
+            float slant,
+            float progress,
+            float halfWidth,
+            float peakAlpha,
+            int color) {
+        if (peakAlpha < 2.0F / 255.0F || span <= 2.0F || height <= 2) {
+            return;
+        }
+        float center = Mth.lerp(progress, -halfWidth, span + halfWidth);
+        float slope = slant / Math.max(1, height);
+        graphics.drawManaged(() -> {
+            Matrix4f matrix = graphics.pose().last().pose();
+            VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
+            sweepBand(
+                    vertices,
+                    matrix,
+                    x,
+                    y,
+                    slant,
+                    slope,
+                    span,
+                    height,
+                    center - halfWidth,
+                    center,
+                    0.0F,
+                    peakAlpha,
+                    color);
+            sweepBand(
+                    vertices,
+                    matrix,
+                    x,
+                    y,
+                    slant,
+                    slope,
+                    span,
+                    height,
+                    center,
+                    center + halfWidth,
+                    peakAlpha,
+                    0.0F,
+                    color);
+        });
+    }
+
+    private static void sweepBand(
+            VertexConsumer vertices,
+            Matrix4f matrix,
+            float x,
+            float y,
+            float slant,
+            float slope,
+            float span,
+            int height,
+            float startU,
+            float endU,
+            float startAlpha,
+            float endAlpha,
+            int color) {
+        if (endU <= 0.0F || startU >= span || endU <= startU) {
+            return;
+        }
+        float clampedStart = Math.max(0.0F, startU);
+        float clampedEnd = Math.min(span, endU);
+        float total = endU - startU;
+        int leftColor = alpha(color, Mth.lerp((clampedStart - startU) / total, startAlpha, endAlpha));
+        int rightColor = alpha(color, Mth.lerp((clampedEnd - startU) / total, startAlpha, endAlpha));
+        float topLeftX = x + slant + clampedStart;
+        float topRightX = x + slant + clampedEnd;
+        float bottomLeftX = topLeftX - slope * height;
+        float bottomRightX = topRightX - slope * height;
+        vertex(vertices, matrix, topLeftX, y + 1.0F, leftColor);
+        vertex(vertices, matrix, bottomLeftX, y + height - 1.0F, leftColor);
+        vertex(vertices, matrix, bottomRightX, y + height - 1.0F, rightColor);
+        vertex(vertices, matrix, topRightX, y + 1.0F, rightColor);
     }
 
     private static void quad(

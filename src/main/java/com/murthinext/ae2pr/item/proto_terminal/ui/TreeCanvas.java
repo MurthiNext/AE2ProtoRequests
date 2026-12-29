@@ -120,6 +120,7 @@ final class TreeCanvas {
             float opacity = nodeOpacity(elapsed, node, hasRunner);
             boolean locked = opacity > 0 && !isNodeUnlocked(node, hasRunner);
             button.setLocked(locked);
+            button.setCompleted(!locked && isNodeCompleted(node.id()));
             button.visible = opacity > 0;
             button.active = button.visible
                     && !showingDetail

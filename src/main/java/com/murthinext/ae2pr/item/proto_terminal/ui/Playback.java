@@ -3,15 +3,21 @@ package com.murthinext.ae2pr.item.proto_terminal.ui;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner.Choice;
+import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner.Step;
+import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner.StepPreview;
 import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.Line;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.NodeProgress;
+import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.util.Mth;
@@ -22,88 +28,118 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 final class Playback {
 
     static final long OPTION_ENTER_DURATION = 320;
+    static final long LINE_ENTER_DURATION = 190;
+    static final long TOOL_RUNNING_DURATION = 620;
+    static final long TOOL_SETTLE_DURATION = 260;
+    static final long TOOL_TOTAL_DURATION = TOOL_RUNNING_DURATION + TOOL_SETTLE_DURATION;
 
     private final StoryRunner runner;
     private final String nodeId;
     private final Consumer<String> narrator;
     private final List<Entry> log = new ArrayList<>();
     private final List<Entry> logView = Collections.unmodifiableList(log);
+    private final Deque<ToolCall> queuedToolCalls = new ArrayDeque<>();
     private NodeProgress progress;
     private List<Choice> choices = List.of();
     private long choiceStarted = -1;
-    private PendingLine pendingLine;
+    private Line queuedLine;
+    private long stepDelayUntil = -1;
+    private long autoAdvanceAt = -1;
+    private boolean playingToolCall;
+    private long toolCallStarted = -1;
     private boolean typing;
     private int typedGlyphs;
     private long typingStarted;
     private boolean failed;
 
-    // held 为真表示这句话要等玩家点击，否则在 revealAt 之后自动出现
-    private record PendingLine(Line line, long revealAt) {
-
-        static PendingLine held(Line line) {
-            return new PendingLine(line, -1);
-        }
-
-        boolean isHeld() {
-            return revealAt < 0;
-        }
-    }
-
     static final class Entry {
 
         private final ScriptText text;
+        private final String speaker;
         private final String prefix;
+        private final boolean option;
+
+        @Nullable
+        private final ToolCall toolCall;
+
         private List<String> wrapped = List.of();
         private int wrappedWidth = -1;
         private final long enteredAt;
-        private final long speakerStarted;
+        private long toolCompletedAt;
         private long pastStarted = -1;
 
         private Entry(Line line, long now) {
-            text = ScriptText.of(line.text());
-            prefix = ScriptText.plainOf(line.prefix());
-            enteredAt = line.option() ? now : -1;
-            speakerStarted = now;
+            toolCall = line.toolCall();
+            option = line.option();
+            speaker = toolCall == null ? line.speaker() : "";
+            text = toolCall == null ? ScriptText.of(line.text()) : ScriptText.of("");
+            prefix = toolCall == null ? ScriptText.plainOf(line.prefix()) : "";
+            enteredAt = now;
+            toolCompletedAt = now < 0 ? 0 : -1;
         }
 
-        List<String> wrapped(Font font, int width) {
+        boolean isToolCall() {
+            return toolCall != null;
+        }
+
+        @Nullable
+        ToolCall toolCall() {
+            return toolCall;
+        }
+
+        String speaker() {
+            return speaker;
+        }
+
+        boolean isOption() {
+            return option;
+        }
+
+        List<String> wrappedBody(Font font, int width) {
             if (wrappedWidth != width) {
-                wrapped = ScriptText.wrap(font, plain(), width);
+                wrapped = ScriptText.wrap(font, text.plain(), width);
                 wrappedWidth = width;
             }
             return wrapped;
         }
 
-        int length() {
-            return prefixLength() + text.length();
+        int bodyLength() {
+            return text.length();
         }
 
-        String plain() {
+        String body() {
+            return text.plain();
+        }
+
+        String narration() {
+            if (toolCall != null) {
+                return toolCall.signature() + " -> " + toolCall.result();
+            }
             return prefix + text.plain();
-        }
-
-        int prefixLength() {
-            return prefix.length();
         }
 
         long enteredAt() {
             return enteredAt;
         }
 
-        long speakerStarted() {
-            return speakerStarted;
+        long toolCompletedAt() {
+            return toolCompletedAt;
         }
 
         long pastStarted() {
             return pastStarted;
         }
 
-        int glyphsAt(long elapsedMillis) {
-            return prefixLength() + text.glyphsAt(elapsedMillis / 1000.0);
+        boolean isToolRunning(long now) {
+            return toolCall != null && enteredAt >= 0 && toolCompletedAt < 0 && now - enteredAt < TOOL_RUNNING_DURATION;
         }
 
-        long durationAt(int glyphs) {
-            return Math.round(text.durationAt(glyphs - prefixLength()) * 1000);
+        int bodyGlyphsAt(long elapsedMillis) {
+            return text.glyphsAt(elapsedMillis / 1000.0);
+        }
+
+        long durationAt(int bodyGlyphs) {
+            return Math.round(text.durationAt(bodyGlyphs) * 1000);
         }
 
         long totalDuration() {
@@ -125,22 +161,27 @@ final class Playback {
             for (Line line : progress.log) {
                 log.add(new Entry(line, -1));
             }
-            Progress.Playback playback = progress.playback;
+            Progress.Playback saved = progress.playback;
             Entry current = current();
-            typedGlyphs = current == null ? 0 : Mth.clamp(playback.typed, current.prefixLength(), current.length());
-            typing = current != null
-                    && playback.typing
-                    && (typedGlyphs < current.length() || current.hasTrailingDelay());
-            if (typing) {
-                typingStarted = now - current.durationAt(typedGlyphs);
+            if (current != null && !current.isToolCall()) {
+                typedGlyphs = Mth.clamp(saved.typed, 0, current.bodyLength());
+                typing = saved.typing && (typedGlyphs < current.bodyLength() || current.hasTrailingDelay());
+                if (typing) {
+                    typingStarted = now - current.durationAt(typedGlyphs);
+                }
             }
-            if (playback.pendingLine != null) {
-                pendingLine = playback.held
-                        ? PendingLine.held(playback.pendingLine)
-                        : new PendingLine(playback.pendingLine, now + Mth.clamp(playback.delay, 0, 60000));
-            }
-            if (log.isEmpty() && pendingLine == null && !progress.finished) {
-                revealNext(now);
+            if (saved.pendingAuto) {
+                autoAdvanceAt = now + Mth.clamp(saved.delay, 0, 60000);
+            } else if (!saved.pendingToolCalls.isEmpty() || saved.pendingLine != null) {
+                queuedToolCalls.addAll(saved.pendingToolCalls);
+                queuedLine = saved.pendingLine;
+                if (saved.delay > 0) {
+                    stepDelayUntil = now + Mth.clamp(saved.delay, 0, 60000);
+                } else {
+                    playQueued(now);
+                }
+            } else if (log.isEmpty() && !progress.finished) {
+                advanceStep(now, true);
             } else {
                 refreshChoicesAndCompletion(now);
             }
@@ -169,6 +210,14 @@ final class Playback {
         return typing;
     }
 
+    boolean playingToolCall() {
+        return playingToolCall;
+    }
+
+    boolean finished() {
+        return progress != null && progress.finished;
+    }
+
     int typedGlyphs() {
         return typedGlyphs;
     }
@@ -180,8 +229,13 @@ final class Playback {
     boolean waitingForAdvance() {
         return !failed
                 && !typing
+                && !playingToolCall
+                && autoAdvanceAt < 0
+                && stepDelayUntil < 0
+                && queuedToolCalls.isEmpty()
+                && queuedLine == null
                 && choices.isEmpty()
-                && (pendingLine == null ? runner.canContinue() : pendingLine.isHeld());
+                && runner.canContinue();
     }
 
     void update(long now) {
@@ -189,14 +243,30 @@ final class Playback {
             return;
         }
         try {
-            if (pendingLine != null && !pendingLine.isHeld() && now >= pendingLine.revealAt()) {
-                startLine(pendingLine.line(), now);
+            if (autoAdvanceAt >= 0 && now >= autoAdvanceAt) {
+                autoAdvanceAt = -1;
+                advanceStep(now, false);
+            }
+            if (stepDelayUntil >= 0 && now >= stepDelayUntil) {
+                playQueued(now);
+            }
+            if (playingToolCall) {
+                Entry current = current();
+                long elapsed = now - toolCallStarted;
+                if (current != null && current.toolCompletedAt < 0 && elapsed >= TOOL_RUNNING_DURATION) {
+                    current.toolCompletedAt = toolCallStarted + TOOL_RUNNING_DURATION;
+                }
+                if (elapsed >= TOOL_TOTAL_DURATION) {
+                    playingToolCall = false;
+                    toolCallStarted = -1;
+                    playQueued(now);
+                }
             }
             Entry current = current();
             if (typing && current != null) {
                 long elapsed = now - typingStarted;
-                typedGlyphs = Math.min(current.length(), Math.max(typedGlyphs, current.glyphsAt(elapsed)));
-                if (typedGlyphs >= current.length() && elapsed >= current.totalDuration()) {
+                typedGlyphs = Math.min(current.bodyLength(), Math.max(typedGlyphs, current.bodyGlyphsAt(elapsed)));
+                if (typedGlyphs >= current.bodyLength() && elapsed >= current.totalDuration()) {
                     finishTyping(now);
                 }
             }
@@ -206,17 +276,23 @@ final class Playback {
     }
 
     void advance() {
-        if (failed || pendingLine != null && !pendingLine.isHeld()) {
+        if (failed || autoAdvanceAt >= 0 || stepDelayUntil >= 0) {
             return;
         }
         try {
             long now = Util.getMillis();
-            if (typing) {
+            if (playingToolCall) {
+                Entry current = current();
+                if (current != null && current.toolCompletedAt < 0) {
+                    current.toolCompletedAt = now;
+                }
+                playingToolCall = false;
+                toolCallStarted = -1;
+                playQueued(now);
+            } else if (typing) {
                 finishTyping(now);
-            } else if (pendingLine != null) {
-                startLine(pendingLine.line(), now);
             } else if (waitingForAdvance()) {
-                revealNext(now);
+                advanceStep(now, true);
             }
         } catch (RuntimeException exception) {
             fail(exception);
@@ -224,14 +300,14 @@ final class Playback {
     }
 
     void choose(Choice choice) {
-        if (failed || typing || !choices.contains(choice)) {
+        if (failed || typing || playingToolCall || !choices.contains(choice)) {
             return;
         }
         try {
             choices = List.of();
             choiceStarted = -1;
             runner.choose(choice.id());
-            revealNext(Util.getMillis());
+            advanceStep(Util.getMillis(), true);
         } catch (RuntimeException exception) {
             fail(exception);
         }
@@ -249,80 +325,138 @@ final class Playback {
     }
 
     private void persist(long now) {
-        Progress.Playback playback = progress.playback;
-        playback.typing = typing;
-        playback.typed = typedGlyphs;
-        playback.pendingLine = pendingLine == null ? null : pendingLine.line();
-        playback.held = pendingLine != null && pendingLine.isHeld();
-        playback.delay =
-                pendingLine == null || playback.held ? 0 : (int) Mth.clamp(pendingLine.revealAt() - now, 0L, 60000L);
+        Progress.Playback saved = progress.playback;
+        saved.typing = typing;
+        saved.typed = typedGlyphs;
+        saved.pendingAuto = autoAdvanceAt >= 0;
+        saved.pendingLine = queuedLine;
+        saved.pendingToolCalls = new ArrayList<>(queuedToolCalls);
+        if (autoAdvanceAt >= 0) {
+            saved.delay = (int) Mth.clamp(autoAdvanceAt - now, 0L, 60000L);
+        } else if (stepDelayUntil >= 0) {
+            saved.delay = (int) Mth.clamp(stepDelayUntil - now, 0L, 60000L);
+        } else {
+            saved.delay = 0;
+        }
         StoryClient.recordProgress(runner.snapshot(), nodeId);
     }
 
-    private void revealNext(long now) {
+    private void advanceStep(long now, boolean honorLineDelay) {
         typing = false;
         choices = List.of();
-        Line line = runner.advance();
-        if (line != null) {
-            if (line.delay() > 0) {
-                pendingLine = new PendingLine(line, now + line.delay());
-                persist(now);
-            } else {
-                startLine(line, now);
-            }
+        Step step = runner.advance();
+        if (step.isEmpty()) {
+            refreshChoicesAndCompletion(now);
+            persist(now);
+            return;
+        }
+        queuedToolCalls.clear();
+        queuedToolCalls.addAll(step.toolCalls());
+        queuedLine = step.line();
+        if (honorLineDelay && queuedLine != null && queuedLine.delay() > 0) {
+            stepDelayUntil = now + queuedLine.delay();
+            persist(now);
+            return;
+        }
+        playQueued(now);
+    }
+
+    private void playQueued(long now) {
+        stepDelayUntil = -1;
+        if (!queuedToolCalls.isEmpty()) {
+            startToolCall(queuedToolCalls.pollFirst(), now);
+            return;
+        }
+        if (queuedLine != null) {
+            Line next = queuedLine;
+            queuedLine = null;
+            startLine(next, now);
             return;
         }
         refreshChoicesAndCompletion(now);
+        if (choices.isEmpty() && runner.canContinue()) {
+            scheduleNext(now);
+        } else {
+            persist(now);
+        }
+    }
+
+    private void startToolCall(ToolCall call, long now) {
+        markPreviousPast(now);
+        Line toolLine = Line.toolCall(nodeId, call, log.size());
+        appendLog(new Entry(toolLine, now), toolLine);
+        playingToolCall = true;
+        toolCallStarted = now;
         persist(now);
     }
 
     private void startLine(Line line, long now) {
-        pendingLine = null;
-        if (!log.isEmpty()) {
-            current().pastStarted = now;
-        }
+        markPreviousPast(now);
         Entry entry = new Entry(line, now);
+        appendLog(entry, line);
+        typing = !line.option();
+        typedGlyphs = typing ? 0 : entry.bodyLength();
+        typingStarted = now;
+        narrator.accept(entry.narration());
+        if (line.option()) {
+            scheduleNext(now);
+        } else {
+            persist(now);
+        }
+    }
+
+    private void markPreviousPast(long now) {
+        if (!log.isEmpty()) {
+            Entry previous = current();
+            if (previous.pastStarted < 0) {
+                previous.pastStarted = now;
+            }
+        }
+    }
+
+    private void appendLog(Entry entry, Line line) {
         log.add(entry);
         runner.append(line);
         if (log.size() > Progress.MAX_LOG_LINES) {
             log.remove(0);
         }
-        typing = !line.option();
-        typedGlyphs = typing ? entry.prefixLength() : entry.length();
-        typingStarted = now;
-        narrator.accept(entry.plain());
-        persist(now);
-        if (line.option()) {
-            queueAfterOption(now);
-        }
-    }
-
-    /**
-     * 选项之后的下一句话：带 {@code reply} 标签或显式 delay（含 0）时按 delay 自己出现，
-     * 否则先取下来挂起，等玩家点击才显示。
-     */
-    private void queueAfterOption(long now) {
-        Line line = runner.advance();
-        if (line == null) {
-            refreshChoicesAndCompletion(now);
-            persist(now);
-            return;
-        }
-        pendingLine = line.reply() || line.delay() >= 0
-                ? new PendingLine(line, now + Math.max(0, line.delay()))
-                : PendingLine.held(line);
-        persist(now);
     }
 
     private void finishTyping(long now) {
         typing = false;
-        typedGlyphs = current() == null ? 0 : current().length();
-        refreshChoicesAndCompletion(now);
-        persist(now);
+        Entry current = current();
+        typedGlyphs = current == null ? 0 : current.bodyLength();
+        scheduleNext(now);
+    }
+
+    private void scheduleNext(long now) {
+        if (!runner.canContinue()) {
+            refreshChoicesAndCompletion(now);
+            persist(now);
+            return;
+        }
+        StepPreview preview = runner.previewNext();
+        switch (preview.action()) {
+            case AUTO -> {
+                if (preview.delay() <= 0) {
+                    advanceStep(now, false);
+                } else {
+                    autoAdvanceAt = now + preview.delay();
+                    persist(now);
+                }
+            }
+            case CONTINUE -> advanceStep(now, false);
+            case WAIT -> persist(now);
+        }
     }
 
     private void refreshChoicesAndCompletion(long now) {
-        if (typing || pendingLine != null) {
+        if (typing
+                || playingToolCall
+                || autoAdvanceAt >= 0
+                || stepDelayUntil >= 0
+                || !queuedToolCalls.isEmpty()
+                || queuedLine != null) {
             return;
         }
         List<Choice> available = runner.choices();
@@ -340,6 +474,10 @@ final class Playback {
         failed = true;
         choices = List.of();
         typing = false;
-        pendingLine = null;
+        playingToolCall = false;
+        queuedToolCalls.clear();
+        queuedLine = null;
+        stepDelayUntil = -1;
+        autoAdvanceAt = -1;
     }
 }
