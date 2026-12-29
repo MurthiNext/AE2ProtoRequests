@@ -50,6 +50,11 @@ public final class ChannelRequest {
         return allocation != null;
     }
 
+    @Nullable
+    public ControllerHost host() {
+        return allocation != null ? allocation.host() : null;
+    }
+
     public boolean tryBind(Allocation allocation) {
         if (this.allocation != null) {
             return false;

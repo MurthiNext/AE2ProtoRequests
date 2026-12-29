@@ -33,6 +33,7 @@ final class Structure extends AbstractStructureFacade {
                     'F',
                     StructurePredicate.blocks(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get())
                             .or(StructurePredicate.blocks(ModBlocks.ME_PATTERN_BUFFER.get()))
+                            .or(StructurePredicate.blocks(ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()))
                             .or(StructurePredicate.blocks(
                                     ModBlocks.QUARTZ_PARTS.inputHatch().get()))
                             .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())

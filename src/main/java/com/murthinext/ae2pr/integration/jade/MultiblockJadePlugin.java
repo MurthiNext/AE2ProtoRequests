@@ -7,7 +7,9 @@ import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerB
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.text.AmountText;
-import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
+import com.murthinext.ae2pr.block.machine_part.AbstractPatternBufferBlockEntity;
+import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlock;
+import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlockEntity;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
@@ -68,17 +70,21 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
     private final ComponentProvider componentProvider = new ComponentProvider();
     private final PatternBufferStorageProviders.Items patternBufferItems = new PatternBufferStorageProviders.Items();
     private final PatternBufferStorageProviders.Fluids patternBufferFluids = new PatternBufferStorageProviders.Fluids();
+    private final PatternBufferStorageProviders.MirrorInfo patternBufferMirror =
+            new PatternBufferStorageProviders.MirrorInfo();
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(serverData, AbstractMultiblockControllerBlockEntity.class);
-        registration.registerItemStorage(patternBufferItems, MEPatternBufferBlockEntity.class);
-        registration.registerFluidStorage(patternBufferFluids, MEPatternBufferBlockEntity.class);
+        registration.registerBlockDataProvider(patternBufferMirror, MEPatternBufferMirrorBlockEntity.class);
+        registration.registerItemStorage(patternBufferItems, AbstractPatternBufferBlockEntity.class);
+        registration.registerFluidStorage(patternBufferFluids, AbstractPatternBufferBlockEntity.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(componentProvider, MultiblockControllerBlock.class);
+        registration.registerBlockComponent(patternBufferMirror, MEPatternBufferMirrorBlock.class);
         registration.registerItemStorageClient(patternBufferItems);
         registration.registerFluidStorageClient(patternBufferFluids);
     }

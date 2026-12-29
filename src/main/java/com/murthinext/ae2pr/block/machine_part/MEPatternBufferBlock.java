@@ -5,12 +5,15 @@ import static com.murthinext.ae2pr.block.machine_part.MachinePartBlock.FACING;
 import static com.murthinext.ae2pr.block.machine_part.MachinePartBlock.FORMED;
 import static com.murthinext.ae2pr.block.machine_part.MachinePartBlock.STYLE;
 
+import appeng.api.implementations.items.IMemoryCard;
+import appeng.util.InteractionUtil;
 import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -68,8 +71,15 @@ public final class MEPatternBufferBlock extends Block implements EntityBlock, Wr
     @Override
     public InteractionResult use(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.getItemInHand(hand).is(WrenchTags.WRENCH)) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.is(WrenchTags.WRENCH)) {
             return InteractionResult.PASS;
+        }
+        if (held.getItem() instanceof IMemoryCard card && InteractionUtil.isInAlternateUseMode(player)) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof MEPatternBufferBlockEntity) {
+                PatternBufferLink.saveToCard(card, held, player, GlobalPos.of(level.dimension(), pos));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!level.isClientSide
                 && player instanceof ServerPlayer serverPlayer
@@ -78,7 +88,7 @@ public final class MEPatternBufferBlock extends Block implements EntityBlock, Wr
                     serverPlayer,
                     new SimpleMenuProvider(
                             (id, inventory, owner) -> new MEPatternBufferMenu(id, inventory, pos, buffer), getName()),
-                    pos);
+                    buf -> MEPatternBufferMenu.writeOpenData(buf, pos, buffer));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -86,7 +96,7 @@ public final class MEPatternBufferBlock extends Block implements EntityBlock, Wr
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MEPatternBufferBlockEntity buffer) {
-            buffer.dropContents();
+            buffer.onBlockRemoved();
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

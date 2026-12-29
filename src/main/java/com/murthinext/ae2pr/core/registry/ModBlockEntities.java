@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlockEntity;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
+import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
 import com.murthinext.ae2pr.device.computation_controller.ComputationControllerBlockEntity;
@@ -45,6 +46,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register(
                     "me_pattern_buffer",
                     () -> BlockEntityType.Builder.of(MEPatternBufferBlockEntity::new, ModBlocks.ME_PATTERN_BUFFER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<MEPatternBufferMirrorBlockEntity>> ME_PATTERN_BUFFER_MIRROR =
+            BLOCK_ENTITIES.register(
+                    "me_pattern_buffer_mirror",
+                    () -> BlockEntityType.Builder.of(
+                                    MEPatternBufferMirrorBlockEntity::new, ModBlocks.ME_PATTERN_BUFFER_MIRROR.get())
                             .build(null));
 
     public static final RegistryObject<BlockEntityType<QuantumEntanglementInterfaceBlockEntity>>
@@ -97,8 +105,7 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<RebirthCauldronBlockEntity>> REBIRTH_CAULDRON =
             BLOCK_ENTITIES.register(
                     "rebirth_cauldron",
-                    () -> BlockEntityType.Builder.of(
-                                    RebirthCauldronBlockEntity::new, ModBlocks.REBIRTH_CAULDRON.get())
+                    () -> BlockEntityType.Builder.of(RebirthCauldronBlockEntity::new, ModBlocks.REBIRTH_CAULDRON.get())
                             .build(null));
 
     // 外部模块：ME Requester

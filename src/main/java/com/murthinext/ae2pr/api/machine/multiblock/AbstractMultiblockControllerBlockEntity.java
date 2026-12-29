@@ -1519,10 +1519,12 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return shouldShowRunning(isFormed());
     }
 
+    @Override
     public boolean isPaused() {
         return shouldShowPaused(isFormed());
     }
 
+    @Override
     public boolean isWorkPaused() {
         return phase.workPaused;
     }

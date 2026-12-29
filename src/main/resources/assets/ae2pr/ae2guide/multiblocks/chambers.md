@@ -17,15 +17,16 @@ item_ids:
   - ae2pr:aev_dual_input_hatch
   - ae2pr:aev_dual_output_hatch
   - ae2pr:me_pattern_buffer
+  - ae2pr:me_pattern_buffer_mirror
 ---
 
 # 仓室与总线
 
 <Row>
-  <BlockImage id="ae2pr:certus_quartz_crystal_input_bus" scale="3" />
-  <BlockImage id="ae2pr:certus_quartz_crystal_input_hatch" scale="3" />
-  <BlockImage id="ae2pr:certus_quartz_crystal_output_bus" scale="3" />
-  <BlockImage id="ae2pr:certus_quartz_crystal_output_hatch" scale="3" />
+    <BlockImage id="ae2pr:certus_quartz_crystal_input_bus" scale="3" />
+    <BlockImage id="ae2pr:certus_quartz_crystal_input_hatch" scale="3" />
+    <BlockImage id="ae2pr:certus_quartz_crystal_output_bus" scale="3" />
+    <BlockImage id="ae2pr:certus_quartz_crystal_output_hatch" scale="3" />
 </Row>
 
 机器部件（或称仓室）是多方块机器与外界的接口：**总线**搬运物品、**仓**搬运流体、**ME 网络接入仓**连接 ME 网络并为机器提供电力与频道。
@@ -66,10 +67,15 @@ item_ids:
 
 ## ME 样板总成仓
 
-<BlockImage id="ae2pr:me_pattern_buffer" scale="3" />
+<Row>
+    <BlockImage id="ae2pr:me_pattern_buffer" scale="3" />
+    <BlockImage id="ae2pr:me_pattern_buffer_mirror" scale="3" />
+</Row>
 
-XPV 阶段解锁的便携式样板发配仓室，只需要放入处理样板并确保其联网，即可通过 AE 网络发配材料来实现自动化合成。不再需要<ItemLink id="ae2:pattern_provider" />、<ItemLink id="ae2:storage_bus" />或其它什么东西了！
+XPV 阶段解锁的便携式样板仓室，只需要放入处理样板并确保其联网，即可通过 AE 网络发配材料来实现自动化合成。不再需要<ItemLink id="ae2:pattern_provider" />、<ItemLink id="ae2:storage_bus" />或其它什么东西了！
 
 *Q: 既然是 AE2 附属，为什么不开局就能做这个？非得搞一大堆仓室吗？*
 
 *A: 当然，你也可以大幅增难此仓室的获取手段……以及我确信，被动化产线也是 AE2 的特色之一。*
+
+样板总成镜像需要使用内存卡进行配置链接，可以自动均分请求。

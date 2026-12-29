@@ -14,4 +14,12 @@ public interface ControllerHost {
     List<ChannelRequest> partChannelRequests();
 
     BlockPos getControllerPos();
+
+    default boolean isPaused() {
+        return false;
+    }
+
+    default boolean isWorkPaused() {
+        return false;
+    }
 }

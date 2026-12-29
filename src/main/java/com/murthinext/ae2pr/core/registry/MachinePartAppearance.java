@@ -19,7 +19,8 @@ final class MachinePartAppearance {
         StructureHook.install(
                 () -> Stream.concat(
                                 ModBlocks.machineParts().stream().map(BlockSet::get),
-                                Stream.<Block>of(ModBlocks.ME_PATTERN_BUFFER.get()))
+                                Stream.<Block>of(
+                                        ModBlocks.ME_PATTERN_BUFFER.get(), ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()))
                         .toList(),
                 ModBlocks.ME_NETWORK_ACCESS_HATCH::get,
                 MachinePartAppearance::apply);

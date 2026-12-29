@@ -23,6 +23,7 @@ import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssem
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
+import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Storage;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock.Tier;
@@ -95,6 +96,7 @@ public final class ModBlocks {
     public static BlockSet<Block> POTENTIAL_STORAGE_BLOCK;
     public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
     public static BlockSet<MEPatternBufferBlock> ME_PATTERN_BUFFER;
+    public static BlockSet<MEPatternBufferMirrorBlock> ME_PATTERN_BUFFER_MIRROR;
     public static BlockSet<QuantumEntanglementInterfaceBlock> QUANTUM_ENTANGLEMENT_INTERFACE;
     public static BlockSet<Block> LOGISTICS_CONTROL_CASING;
     public static BlockSet<AlienLavaBlock> ALIEN_LAVA;
@@ -319,6 +321,13 @@ public final class ModBlocks {
                 .model(BlockModel.FORMED6)
                 .modelPath("block/me_pattern_buffer")
                 .loot(LootSpec.custom())
+                .register();
+
+        ME_PATTERN_BUFFER_MIRROR = REGISTRY.define("me_pattern_buffer_mirror")
+                .group(BlockGroup.MACHINE_PART)
+                .block(MEPatternBufferMirrorBlock::new)
+                .model(BlockModel.FORMED6)
+                .modelPath("block/me_pattern_buffer_mirror")
                 .register();
 
         QUANTUM_ENTANGLEMENT_INTERFACE = REGISTRY.define("quantum_entanglement_interface")

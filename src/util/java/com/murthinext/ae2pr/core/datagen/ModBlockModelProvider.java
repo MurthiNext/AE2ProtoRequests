@@ -326,6 +326,13 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         withExistingParent("block/me_pattern_buffer_formed", modLoc(hatchBase + "_formed"))
                 .texture("overlay", modLoc("block/overlay/pattern_buffer"))
                 .texture("overlay_emissive", modLoc("block/overlay/pattern_buffer_emissive"));
+
+        withExistingParent("block/me_pattern_buffer_mirror", modLoc(hatchBase))
+                .texture("overlay", modLoc("block/overlay/pattern_buffer_mirror"))
+                .texture("overlay_emissive", modLoc("block/overlay/pattern_buffer_mirror_emissive"));
+        withExistingParent("block/me_pattern_buffer_mirror_formed", modLoc(hatchBase + "_formed"))
+                .texture("overlay", modLoc("block/overlay/pattern_buffer_mirror"))
+                .texture("overlay_emissive", modLoc("block/overlay/pattern_buffer_mirror_emissive"));
     }
 
     private void busOrHatchTemplate(String path, String overlay, String emissive) {
