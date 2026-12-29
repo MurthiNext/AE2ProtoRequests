@@ -144,40 +144,12 @@ record PhaseChamberMesh(PoseStack.Pose pose, VertexConsumer vertices, float surf
         vertex(x, y, z, u, v, color, (float) normal.x, (float) normal.y, (float) normal.z);
     }
 
-    void ribbon(Vec3 eye, Vec3 start, Vec3 end, double startWidth, double endWidth, float v0, float v1, int color) {
-        Vec3 axis = end.subtract(start);
-        Vec3 side = eye.subtract(start).cross(axis);
-        if (side.lengthSqr() < 1.0E-10) {
-            side = axis.cross(Math.abs(axis.y) > Math.abs(axis.x) ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0));
-        }
-        side = side.normalize();
-        Vec3 a = side.scale(startWidth);
-        Vec3 b = side.scale(endWidth);
-        vertex(start.subtract(a), 0, v0, color);
-        vertex(end.subtract(b), 0, v1, color);
-        vertex(end.add(b), 1, v1, color);
-        vertex(start.add(a), 1, v0, color);
-    }
-
-    void sprite(Vec3 center, Vec3 right, Vec3 up, int color) {
-        Vec3 left = center.subtract(right);
-        Vec3 edge = center.add(right);
-        vertex(left.subtract(up), 0, 1, color);
-        vertex(edge.subtract(up), 1, 1, color);
-        vertex(edge.add(up), 1, 0, color);
-        vertex(left.add(up), 0, 0, color);
-    }
-
     void panel(float y, int color) {
         float face = y - surfaceOffset;
         vertex(-0.5F, face, 0.5F, 0, 1, color, 0, -1, 0);
         vertex(-0.5F, face, -0.5F, 0, 0, color, 0, -1, 0);
         vertex(0.5F, face, -0.5F, 1, 0, color, 0, -1, 0);
         vertex(0.5F, face, 0.5F, 1, 1, color, 0, -1, 0);
-    }
-
-    private void vertex(Vec3 point, float u, float v, int color) {
-        vertex((float) point.x, (float) point.y, (float) point.z, u, v, color, 0, 0, 1);
     }
 
     private void vertex(float x, float y, float z, float u, float v, int color, float nx, float ny, float nz) {

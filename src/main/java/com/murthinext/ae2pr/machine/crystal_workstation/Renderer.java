@@ -7,6 +7,7 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.CameraBasis;
 import com.murthinext.ae2pr.client.render.TexturedBoxRenderer;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -76,7 +78,14 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         var right = tide.render(
                 pose.last(), water, sideAxis, depthAxis, tideTime + TideSurface.SIDE_OFFSET_TICKS, activity);
         if (level instanceof ClientLevel) {
-            Infusion.render(pose.last(), buffers, core, left, right, contact, activity);
+            Infusion.render(
+                    pose.last(),
+                    buffers,
+                    CameraBasis.fromMainCamera(Vec3.atCenterOf(core)),
+                    left,
+                    right,
+                    contact,
+                    activity);
         }
         pose.popPose();
     }
@@ -104,16 +113,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             var left = previewTide.render(pose.last(), water, sideAxis.getOpposite(), depthAxis, time, activity);
             var right = previewTide.render(
                     pose.last(), water, sideAxis, depthAxis, time + TideSurface.SIDE_OFFSET_TICKS, activity);
-            Infusion.render(
-                    pose.last(),
-                    buffers,
-                    context.eyeDirection(),
-                    context.cameraRight(),
-                    context.cameraUp(),
-                    left,
-                    right,
-                    contact,
-                    activity);
+            Infusion.render(pose.last(), buffers, CameraBasis.fromPreview(context), left, right, contact, activity);
             pose.popPose();
         };
     }

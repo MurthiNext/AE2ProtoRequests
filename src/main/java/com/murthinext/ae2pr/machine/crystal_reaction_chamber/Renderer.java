@@ -5,8 +5,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.BillboardVfx;
+import com.murthinext.ae2pr.client.render.CameraBasis;
 import com.murthinext.ae2pr.client.render.TexturedBoxRenderer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 final class Renderer implements BlockEntityRenderer<Controller> {
 
@@ -48,12 +50,8 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 quartz.getY() - origin.getY() + 0.5,
                 quartz.getZ() - origin.getZ() + 0.5);
         double time = controller.getLevel().getGameTime() + partialTick;
-        Vec3 view = Minecraft.getInstance()
-                .gameRenderer
-                .getMainCamera()
-                .getPosition()
-                .subtract(Vec3.atCenterOf(quartz));
-        renderArcs(pose.last(), buffers.getBuffer(RenderType.lightning()), view, time, quartz.asLong());
+        Vec3 view = CameraBasis.fromMainCamera(Vec3.atCenterOf(quartz)).eye();
+        renderArcs(pose.last().pose(), buffers.getBuffer(RenderType.lightning()), view, time, quartz.asLong());
         if (EnergyCoreBlock.isCore(controller.getLevel().getBlockState(controller.getCorePos()))) {
             pose.translate(0, 2, 0);
             renderCore(pose, buffers.getBuffer(CORE));
@@ -61,7 +59,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         pose.popPose();
     }
 
-    private static void renderArcs(PoseStack.Pose pose, VertexConsumer consumer, Vec3 view, double time, long seed) {
+    private static void renderArcs(Matrix4f matrix, VertexConsumer consumer, Vec3 view, double time, long seed) {
         for (int arc = 0; arc < ARC_COUNT; arc++) {
             double clock = time + arc * 1.7;
             long epoch = (long) Math.floor(clock / 4.0);
@@ -82,7 +80,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                                 (random.nextDouble() - 0.5) * jitter * 2,
                                 (random.nextDouble() - 0.5) * jitter * 2,
                                 (random.nextDouble() - 0.5) * jitter * 2);
-                renderDischarge(pose, consumer, previous, next, view, strength, 1.0);
+                renderDischarge(matrix, consumer, previous, next, view, strength, 1.0);
                 if (segment == 3 || segment == 5) {
                     Vec3 fork = next.add(direction.scale(0.25))
                             .add(
@@ -98,8 +96,8 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                             Mth.clamp(tip.x, -ARC_REACH, ARC_REACH),
                             Mth.clamp(tip.y, -ARC_REACH, ARC_REACH),
                             Mth.clamp(tip.z, -ARC_REACH, ARC_REACH));
-                    renderDischarge(pose, consumer, next, fork, view, strength * 0.65F, 0.55);
-                    renderDischarge(pose, consumer, fork, tip, view, strength * 0.35F, 0.3);
+                    renderDischarge(matrix, consumer, next, fork, view, strength * 0.65F, 0.55);
+                    renderDischarge(matrix, consumer, fork, tip, view, strength * 0.35F, 0.3);
                 }
                 previous = next;
             }
@@ -107,43 +105,13 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     }
 
     private static void renderDischarge(
-            PoseStack.Pose pose,
-            VertexConsumer consumer,
-            Vec3 start,
-            Vec3 end,
-            Vec3 view,
-            float strength,
-            double scale) {
-        Vec3 direction = end.subtract(start);
-        Vec3 side = view.subtract(start).cross(direction);
-        if (side.lengthSqr() < 1.0E-8) {
-            side = direction.cross(
-                    Math.abs(direction.y) < direction.length() * 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0));
-        }
-        side = side.normalize().scale(scale);
-        renderRibbon(pose, consumer, start, end, side.scale(0.038), 0.15F, 0.45F, 1.0F, strength * 0.16F);
-        renderRibbon(pose, consumer, start, end, side.scale(0.017), 0.35F, 0.8F, 1.0F, strength * 0.6F);
-        renderRibbon(pose, consumer, start, end, side.scale(0.006), 0.9F, 0.98F, 1.0F, strength);
-    }
-
-    private static void renderRibbon(
-            PoseStack.Pose pose,
-            VertexConsumer consumer,
-            Vec3 start,
-            Vec3 end,
-            Vec3 side,
-            float red,
-            float green,
-            float blue,
-            float alpha) {
-        for (int corner = 0; corner < 4; corner++) {
-            Vec3 point = corner == 1 || corner == 2 ? end : start;
-            double sign = corner < 2 ? -1.0 : 1.0;
-            consumer.vertex(pose.pose(), (float) (point.x + side.x * sign), (float) (point.y + side.y * sign), (float)
-                            (point.z + side.z * sign))
-                    .color(red, green, blue, alpha)
-                    .endVertex();
-        }
+            Matrix4f matrix, VertexConsumer consumer, Vec3 start, Vec3 end, Vec3 view, float strength, double scale) {
+        Vec3 side = BillboardVfx.ribbonSide(view, start, end.subtract(start)).scale(scale);
+        BillboardVfx.emitColoredRibbon(
+                matrix, consumer, start, end, side.scale(0.038), 0.15F, 0.45F, 1.0F, strength * 0.16F);
+        BillboardVfx.emitColoredRibbon(
+                matrix, consumer, start, end, side.scale(0.017), 0.35F, 0.8F, 1.0F, strength * 0.6F);
+        BillboardVfx.emitColoredRibbon(matrix, consumer, start, end, side.scale(0.006), 0.9F, 0.98F, 1.0F, strength);
     }
 
     private static void renderCore(PoseStack pose, VertexConsumer consumer) {

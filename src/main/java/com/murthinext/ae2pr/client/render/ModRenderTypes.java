@@ -84,6 +84,21 @@ public final class ModRenderTypes extends RenderStateShard {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false));
 
+    private static final RenderType ADDITIVE_TRIANGLES = RenderType.create(
+            "ae2pr_position_color_additive_triangles",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.TRIANGLES,
+            RenderType.TRANSIENT_BUFFER_SIZE,
+            false,
+            false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+
     private ModRenderTypes() {
         super("ae2pr_render_types", () -> {}, () -> {});
     }
@@ -106,5 +121,9 @@ public final class ModRenderTypes extends RenderStateShard {
 
     public static RenderType overlayQuads() {
         return OVERLAY_QUADS;
+    }
+
+    public static RenderType additiveTriangles() {
+        return ADDITIVE_TRIANGLES;
     }
 }

@@ -1,34 +1,46 @@
 package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
 
-import static com.murthinext.ae2pr.machine.integrated_mass_fabricator.Controller.REVEAL_TICKS;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.util.MathUtils;
-import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
-import com.murthinext.ae2pr.client.render.ModRenderTypes;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final float EMITTER_SURFACE = 2.50F;
     private static final float BEAM_END = 0.44F;
-    private static final float[][] OCTAHEDRON_VERTS = {
-        {0.0F, 1.0F, 0.0F},
-        {1.0F, 0.0F, 0.0F},
-        {0.0F, 0.0F, 1.0F},
-        {-1.0F, 0.0F, 0.0F},
-        {0.0F, 0.0F, -1.0F},
-        {0.0F, -1.0F, 0.0F}
+
+    private static final EnergyGeometryRenderer.GyroCageSpec CAGE_SPEC = new EnergyGeometryRenderer.GyroCageSpec(
+            0.58F, 0.020F, 0.018, 0.62, 0.012, 0.34F, 0.54F, 0.72F, 0.86F, 0.98F, 0.18F, 0.48F, 0.79F, 0.022F, -0.013,
+            0.48, -0.010, 0.32F, 0.52F, 0.76F, 0.32F, 0.44F, 0.92F, 0.16F, 0.44F);
+
+    private static final EnergyGeometryRenderer.CoreRenderer CORE_RENDERER = new EnergyGeometryRenderer.CoreRenderer() {
+        @Override
+        public void renderSolid(
+                PoseStack pose, VertexConsumer consumer, double spin, float presence, float active, float[] accent) {
+            renderSolidCrystal(pose, consumer, spin, presence, active, accent);
+        }
+
+        @Override
+        public void renderGlow(
+                PoseStack pose,
+                VertexConsumer consumer,
+                double time,
+                double spin,
+                float presence,
+                float workReveal,
+                float active,
+                float[] accent) {
+            renderCoreGlow(pose, consumer, time, spin, presence, workReveal, active, accent);
+        }
     };
 
     Renderer(BlockEntityRendererProvider.Context context) {}
@@ -54,100 +66,25 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         if (!controller.isFormed()) {
             return;
         }
-        Level level = controller.getLevel();
-        double age = controller.coreAnimationAge(partialTick);
-        if (level == null || age < 0.0) {
-            return;
-        }
-
-        double time = (double) level.getGameTime() + partialTick;
-        controller.advanceClientAnimation(time);
-        float reveal = Mth.clamp((float) (age / REVEAL_TICKS), 0.0F, 1.0F);
-        float corePresence = MathUtils.smoothstep(reveal);
-        float active = controller.activeBlend();
-        float workReveal = corePresence * MathUtils.smoothstep(active);
-        double spin = controller.spinTime();
-
-        float[] accent = tierAccent(controller.energyCoreTier());
-
-        BlockPos controllerPos = controller.getBlockPos();
-        BlockPos coreCenter = controller.coreCenter();
-        if (corePresence > 0.001F) {
-            BlockPos offset = coreCenter.subtract(controllerPos);
-            pose.pushPose();
-            pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
-            renderSolidCrystal(
-                    pose, buffers.getBuffer(ModRenderTypes.solidTriangles()), spin, corePresence, active, accent);
-            pose.popPose();
-        }
-        if (corePresence > 0.001F || workReveal > 0.001F) {
-            EnergyGeometryRenderer.renderOrDeferGlow(
-                    level,
-                    controllerPos,
-                    coreCenter,
-                    pose,
-                    buffers,
-                    (glowPose, glow) ->
-                            renderCoreGlow(glowPose, glow, time, spin, corePresence, workReveal, active, accent));
-        }
+        boolean running = controller.getBlockState().getValue(MultiblockControllerBlock.RUNNING);
+        EnergyGeometryRenderer.renderAnimatedCore(
+                controller.getLevel(),
+                controller.getBlockPos(),
+                controller.coreCenter(),
+                controller.coreAnimator(),
+                running,
+                tierAccent(controller.energyCoreTier()),
+                partialTick,
+                pose,
+                buffers,
+                CORE_RENDERER);
     }
 
     static FormedPreviewRenderer previewRenderer() {
-        return new FormedPreviewRenderer() {
-            @Override
-            public void render(Context context, PoseStack pose, MultiBufferSource buffers) {
-                BlockPos center = Structure.coreCenter(context.origin(), context.facing(), false);
-                int tier = context.level().getStructureBlockState(center).getBlock() instanceof EnergyCoreBlock core
-                        ? core.tier().level()
-                        : 1;
-                double time = context.time();
-                renderPreviewCore(
-                        pose,
-                        buffers,
-                        center.subtract(context.origin()),
-                        time,
-                        time,
-                        1.0F,
-                        0.0F,
-                        0.0F,
-                        tierAccent(tier));
-            }
-
-            @Override
-            public boolean hidesEnergyCores() {
-                return true;
-            }
-        };
-    }
-
-    private static void renderPreviewCore(
-            PoseStack pose,
-            MultiBufferSource buffers,
-            BlockPos offset,
-            double time,
-            double spin,
-            float corePresence,
-            float workReveal,
-            float active,
-            float[] accent) {
-        pose.pushPose();
-        pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
-
-        if (corePresence > 0.001F) {
-            renderSolidCrystal(
-                    pose, buffers.getBuffer(ModRenderTypes.solidTriangles()), spin, corePresence, active, accent);
-        }
-        renderCoreGlow(
-                pose,
-                buffers.getBuffer(ModRenderTypes.translucentQuads()),
-                time,
-                spin,
-                corePresence,
-                workReveal,
-                active,
-                accent);
-
-        pose.popPose();
+        return EnergyGeometryRenderer.corePreviewRenderer(
+                context -> Structure.coreCenter(context.origin(), context.facing(), false),
+                Renderer::tierAccent,
+                CORE_RENDERER);
     }
 
     private static void renderCoreGlow(
@@ -185,16 +122,17 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         float eqG = Mth.lerp(active, 0.07F, 0.14F);
         float eqB = Mth.lerp(active, 0.22F, 0.44F);
 
-        EnergyGeometryRenderer.emitOctahedron(matrix, consumer, OCTAHEDRON_VERTS, scale, (faceIndex, idx, rgb) -> {
-            float shade = (faceIndex & 1) == 0 ? 1.0F : 0.72F;
-            if (faceIndex >= 4) {
-                shade *= 0.85F;
-            }
-            boolean pole = idx == 0 || idx == 5;
-            rgb[0] = (pole ? apexR : eqR) * shade;
-            rgb[1] = (pole ? apexG : eqG) * shade;
-            rgb[2] = (pole ? apexB : eqB) * shade;
-        });
+        EnergyGeometryRenderer.emitOctahedron(
+                matrix, consumer, EnergyGeometryRenderer.UNIT_OCTAHEDRON, scale, (faceIndex, idx, rgb) -> {
+                    float shade = (faceIndex & 1) == 0 ? 1.0F : 0.72F;
+                    if (faceIndex >= 4) {
+                        shade *= 0.85F;
+                    }
+                    boolean pole = idx == 0 || idx == 5;
+                    rgb[0] = (pole ? apexR : eqR) * shade;
+                    rgb[1] = (pole ? apexG : eqG) * shade;
+                    rgb[2] = (pole ? apexB : eqB) * shade;
+                });
         pose.popPose();
     }
 
@@ -221,7 +159,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         EnergyGeometryRenderer.emitOctahedronEdges(
                 crystalMatrix,
                 consumer,
-                OCTAHEDRON_VERTS,
+                EnergyGeometryRenderer.UNIT_OCTAHEDRON,
                 crystalScale,
                 0.012F + active * 0.008F,
                 edgeA,
@@ -232,53 +170,8 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 });
         pose.popPose();
 
-        // 内层赛特斯青陀螺方框笼：待机偏暗沉静，工作态恢复明亮发光
-        float innerHalf = presence * (0.58F - active * 0.03F + pulse * 0.020F);
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(spin * 0.018)));
-        pose.mulPose(Axis.XP.rotation(MathUtils.wrapAngle(0.62 + spin * 0.012)));
-        EnergyGeometryRenderer.emitCubeWireframe(
-                pose.last().pose(),
-                consumer,
-                innerHalf,
-                0.014F + active * 0.006F,
-                Mth.lerp(active, 0.34F, 0.54F),
-                Mth.lerp(active, 0.72F, 0.86F),
-                0.98F,
-                presence * Mth.lerp(active, 0.18F, 0.48F));
-        pose.popPose();
-
-        // 外层福鲁伊克斯紫反向陀螺方框笼 + 仅工作态显现的 8 悬浮压缩节点
-        float outerHalf = presence * (0.79F - active * 0.05F + (1.0F - pulse) * 0.022F);
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(-spin * 0.013)));
-        pose.mulPose(Axis.ZP.rotation(MathUtils.wrapAngle(0.48 - spin * 0.010)));
-        pose.mulPose(Axis.XP.rotation(0.32F));
-        Matrix4f outerMatrix = pose.last().pose();
-        EnergyGeometryRenderer.emitCubeWireframe(
-                outerMatrix,
-                consumer,
-                outerHalf,
-                0.015F + active * 0.006F,
-                Mth.lerp(active, 0.52F, 0.76F),
-                Mth.lerp(active, 0.32F, 0.44F),
-                0.92F,
-                presence * Mth.lerp(active, 0.16F, 0.44F));
-
-        if (workReveal > 0.001F) {
-            float nodeDist = outerHalf + workReveal * (0.14F - active * 0.05F * pulse);
-            float nodeSize = workReveal * (0.044F + active * 0.016F);
-            EnergyGeometryRenderer.emitCornerNodes(
-                    outerMatrix,
-                    consumer,
-                    nodeDist,
-                    nodeSize,
-                    Mth.lerp(0.45F, accent[0], 0.94F),
-                    Mth.lerp(0.45F, accent[1], 0.86F),
-                    1.00F,
-                    workReveal * 0.60F);
-        }
-        pose.popPose();
+        EnergyGeometryRenderer.emitCoreCages(
+                pose, consumer, spin, pulse, presence, workReveal, active, accent, CAGE_SPEC);
     }
 
     private static void renderSixAxisBeams(
@@ -318,9 +211,11 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 float mid = (start + end) * 0.5F;
                 float halfLen = Math.abs(start - end) * 0.5F;
 
-                emitAxisBox(matrix, consumer, axis, mid, halfLen, outerHalf, outerR, outerG, outerB, outerA);
-                emitAxisBox(matrix, consumer, axis, mid, halfLen, innerHalf, innerR, innerG, innerB, innerA);
-                emitAxisBox(
+                EnergyGeometryRenderer.emitAxisBox(
+                        matrix, consumer, axis, mid, halfLen, outerHalf, outerR, outerG, outerB, outerA);
+                EnergyGeometryRenderer.emitAxisBox(
+                        matrix, consumer, axis, mid, halfLen, innerHalf, innerR, innerG, innerB, innerA);
+                EnergyGeometryRenderer.emitAxisBox(
                         matrix,
                         consumer,
                         axis,
@@ -339,7 +234,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         float dist = Mth.lerp(eased, EMITTER_SURFACE - 0.08F, BEAM_END + 0.08F);
                         float fade = pulseStrength * MathUtils.edgeFade((float) phase);
                         if (fade > 0.01F) {
-                            emitAxisBox(
+                            EnergyGeometryRenderer.emitAxisBox(
                                     matrix,
                                     consumer,
                                     axis,
@@ -350,7 +245,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                                     accent[1],
                                     accent[2],
                                     fade * 0.50F);
-                            emitAxisBox(
+                            EnergyGeometryRenderer.emitAxisBox(
                                     matrix,
                                     consumer,
                                     axis,
@@ -365,29 +260,6 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                     }
                 }
             }
-        }
-    }
-
-    private static void emitAxisBox(
-            Matrix4f matrix,
-            VertexConsumer consumer,
-            int axis,
-            float center,
-            float halfLength,
-            float halfRadius,
-            float r,
-            float g,
-            float b,
-            float a) {
-        if (axis == 0) {
-            EnergyGeometryRenderer.emitBox(
-                    matrix, consumer, center, 0.0F, 0.0F, halfLength, halfRadius, halfRadius, r, g, b, a);
-        } else if (axis == 1) {
-            EnergyGeometryRenderer.emitBox(
-                    matrix, consumer, 0.0F, center, 0.0F, halfRadius, halfLength, halfRadius, r, g, b, a);
-        } else {
-            EnergyGeometryRenderer.emitBox(
-                    matrix, consumer, 0.0F, 0.0F, center, halfRadius, halfRadius, halfLength, r, g, b, a);
         }
     }
 

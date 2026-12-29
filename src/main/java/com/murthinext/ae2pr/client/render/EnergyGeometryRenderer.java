@@ -2,6 +2,13 @@ package com.murthinext.ae2pr.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.murthinext.ae2pr.api.machine.multiblock.CoreRevealAnimator;
+import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
+import java.util.function.Function;
+import java.util.function.IntFunction;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -10,8 +17,17 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
-/** 质能转换塔与集成式质量发生器共用的核心几何与能量发光渲染工具。 */
+/** 核心多方块与奇点特效共用的核心几何与能量发光渲染工具。 */
 public final class EnergyGeometryRenderer {
+
+    public static final float[][] UNIT_OCTAHEDRON = {
+        {0.0F, 1.0F, 0.0F},
+        {1.0F, 0.0F, 0.0F},
+        {0.0F, 0.0F, 1.0F},
+        {-1.0F, 0.0F, 0.0F},
+        {0.0F, 0.0F, -1.0F},
+        {0.0F, -1.0F, 0.0F}
+    };
 
     private static final int[][] OCTAHEDRON_FACES = {
         {0, 2, 1}, {0, 3, 2}, {0, 4, 3}, {0, 1, 4},
@@ -50,7 +66,129 @@ public final class EnergyGeometryRenderer {
         void emit(PoseStack pose, VertexConsumer consumer);
     }
 
+    public interface CoreRenderer {
+        void renderSolid(
+                PoseStack pose, VertexConsumer consumer, double spin, float presence, float active, float[] accent);
+
+        void renderGlow(
+                PoseStack pose,
+                VertexConsumer consumer,
+                double time,
+                double spin,
+                float presence,
+                float workReveal,
+                float active,
+                float[] accent);
+    }
+
+    public record GyroCageSpec(
+            float innerBaseHalf,
+            float innerPulseAmp,
+            double innerYawSpeed,
+            double innerPitchOffset,
+            double innerPitchSpeed,
+            float innerIdleR,
+            float innerActiveR,
+            float innerIdleG,
+            float innerActiveG,
+            float innerB,
+            float innerIdleA,
+            float innerActiveA,
+            float outerBaseHalf,
+            float outerPulseAmp,
+            double outerYawSpeed,
+            double outerRollOffset,
+            double outerRollSpeed,
+            float outerPitch,
+            float outerIdleR,
+            float outerActiveR,
+            float outerIdleG,
+            float outerActiveG,
+            float outerB,
+            float outerIdleA,
+            float outerActiveA) {}
+
     private EnergyGeometryRenderer() {}
+
+    public static void renderAnimatedCore(
+            @Nullable Level level,
+            BlockPos controllerPos,
+            BlockPos coreCenter,
+            CoreRevealAnimator animator,
+            boolean running,
+            float[] accent,
+            float partialTick,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            CoreRenderer renderer) {
+        double age = animator.animationAge(level, partialTick);
+        if (level == null || age < 0.0) {
+            return;
+        }
+        double time = (double) level.getGameTime() + partialTick;
+        animator.advanceClient(time, running);
+        float reveal = Mth.clamp((float) (age / animator.revealTicks()), 0.0F, 1.0F);
+        float corePresence = MathUtils.smoothstep(reveal);
+        float active = animator.activeBlend();
+        float workReveal = corePresence * MathUtils.smoothstep(active);
+        double spin = animator.spinTime();
+
+        if (corePresence > 0.001F) {
+            BlockPos offset = coreCenter.subtract(controllerPos);
+            pose.pushPose();
+            pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
+            renderer.renderSolid(
+                    pose, buffers.getBuffer(ModRenderTypes.solidTriangles()), spin, corePresence, active, accent);
+            pose.popPose();
+        }
+        if (corePresence > 0.001F || workReveal > 0.001F) {
+            renderOrDeferGlow(
+                    level,
+                    controllerPos,
+                    coreCenter,
+                    pose,
+                    buffers,
+                    (glowPose, glow) ->
+                            renderer.renderGlow(glowPose, glow, time, spin, corePresence, workReveal, active, accent));
+        }
+    }
+
+    public static FormedPreviewRenderer corePreviewRenderer(
+            Function<FormedPreviewRenderer.Context, BlockPos> centerResolver,
+            IntFunction<float[]> accentResolver,
+            CoreRenderer renderer) {
+        return new FormedPreviewRenderer() {
+            @Override
+            public void render(Context context, PoseStack pose, MultiBufferSource buffers) {
+                BlockPos center = centerResolver.apply(context);
+                int tier = context.level().getStructureBlockState(center).getBlock() instanceof EnergyCoreBlock core
+                        ? core.tier().level()
+                        : 1;
+                double time = context.time();
+                float[] accent = accentResolver.apply(tier);
+                BlockPos offset = center.subtract(context.origin());
+                pose.pushPose();
+                pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
+                renderer.renderSolid(
+                        pose, buffers.getBuffer(ModRenderTypes.solidTriangles()), time, 1.0F, 0.0F, accent);
+                renderer.renderGlow(
+                        pose,
+                        buffers.getBuffer(ModRenderTypes.translucentQuads()),
+                        time,
+                        time,
+                        1.0F,
+                        0.0F,
+                        0.0F,
+                        accent);
+                pose.popPose();
+            }
+
+            @Override
+            public boolean hidesEnergyCores() {
+                return true;
+            }
+        };
+    }
 
     public static void renderOrDeferGlow(
             @Nullable Level level,
@@ -93,6 +231,167 @@ public final class EnergyGeometryRenderer {
                 consumer.vertex(matrix, v[0] * scale, v[1] * scale, v[2] * scale)
                         .color(clamp01(rgb[0]), clamp01(rgb[1]), clamp01(rgb[2]), 1.0F)
                         .endVertex();
+            }
+        }
+    }
+
+    public static void emitUnitOctahedron(
+            Matrix4f matrix, VertexConsumer consumer, float radius, float r, float g, float b, float a) {
+        if (radius <= 1.0E-4F || a <= 1.0E-4F) {
+            return;
+        }
+        float cr = clamp01(r);
+        float cg = clamp01(g);
+        float cb = clamp01(b);
+        float ca = clamp01(a);
+        for (int[] face : OCTAHEDRON_FACES) {
+            for (int corner = 0; corner < 3; corner++) {
+                float[] v = UNIT_OCTAHEDRON[face[corner]];
+                consumer.vertex(matrix, v[0] * radius, v[1] * radius, v[2] * radius)
+                        .color(cr, cg, cb, ca)
+                        .endVertex();
+            }
+        }
+    }
+
+    public static void emitCoreCages(
+            PoseStack pose,
+            VertexConsumer consumer,
+            double spin,
+            float pulse,
+            float presence,
+            float workReveal,
+            float active,
+            float[] accent,
+            GyroCageSpec spec) {
+        float innerHalf = presence * (spec.innerBaseHalf() - active * 0.03F + pulse * spec.innerPulseAmp());
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(spin * spec.innerYawSpeed())));
+        pose.mulPose(Axis.XP.rotation(MathUtils.wrapAngle(spec.innerPitchOffset() + spin * spec.innerPitchSpeed())));
+        emitCubeWireframe(
+                pose.last().pose(),
+                consumer,
+                innerHalf,
+                0.014F + active * 0.006F,
+                Mth.lerp(active, spec.innerIdleR(), spec.innerActiveR()),
+                Mth.lerp(active, spec.innerIdleG(), spec.innerActiveG()),
+                spec.innerB(),
+                presence * Mth.lerp(active, spec.innerIdleA(), spec.innerActiveA()));
+        pose.popPose();
+
+        float outerHalf = presence * (spec.outerBaseHalf() - active * 0.05F + (1.0F - pulse) * spec.outerPulseAmp());
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotation(MathUtils.wrapAngle(spin * spec.outerYawSpeed())));
+        pose.mulPose(Axis.ZP.rotation(MathUtils.wrapAngle(spec.outerRollOffset() + spin * spec.outerRollSpeed())));
+        pose.mulPose(Axis.XP.rotation(spec.outerPitch()));
+        Matrix4f outerMatrix = pose.last().pose();
+        emitCubeWireframe(
+                outerMatrix,
+                consumer,
+                outerHalf,
+                0.015F + active * 0.006F,
+                Mth.lerp(active, spec.outerIdleR(), spec.outerActiveR()),
+                Mth.lerp(active, spec.outerIdleG(), spec.outerActiveG()),
+                spec.outerB(),
+                presence * Mth.lerp(active, spec.outerIdleA(), spec.outerActiveA()));
+
+        if (workReveal > 0.001F) {
+            float nodeDist = outerHalf + workReveal * (0.14F - active * 0.05F * pulse);
+            float nodeSize = workReveal * (0.044F + active * 0.016F);
+            emitCornerNodes(
+                    outerMatrix,
+                    consumer,
+                    nodeDist,
+                    nodeSize,
+                    Mth.lerp(0.45F, accent[0], 0.94F),
+                    Mth.lerp(0.45F, accent[1], 0.86F),
+                    1.00F,
+                    workReveal * 0.60F);
+        }
+        pose.popPose();
+    }
+
+    public static void emitAxisBox(
+            Matrix4f matrix,
+            VertexConsumer consumer,
+            int axis,
+            float center,
+            float halfLength,
+            float halfRadius,
+            float r,
+            float g,
+            float b,
+            float a) {
+        if (axis == 0) {
+            emitBox(matrix, consumer, center, 0.0F, 0.0F, halfLength, halfRadius, halfRadius, r, g, b, a);
+        } else if (axis == 1) {
+            emitBox(matrix, consumer, 0.0F, center, 0.0F, halfRadius, halfLength, halfRadius, r, g, b, a);
+        } else {
+            emitBox(matrix, consumer, 0.0F, 0.0F, center, halfRadius, halfRadius, halfLength, r, g, b, a);
+        }
+    }
+
+    public static void emitPolygonRing(
+            Matrix4f matrix,
+            VertexConsumer consumer,
+            int segments,
+            float innerRadius,
+            float outerRadius,
+            boolean doubleSided,
+            float r,
+            float g,
+            float b,
+            float a) {
+        if (segments < 3 || outerRadius <= innerRadius || a <= 1.0E-4F) {
+            return;
+        }
+        for (int i = 0; i < segments; i++) {
+            float a0 = (float) (i * Math.PI * 2.0D / segments);
+            float a1 = (float) ((i + 1) * Math.PI * 2.0D / segments);
+            float c0 = Mth.cos(a0);
+            float s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1);
+            float s1 = Mth.sin(a1);
+
+            quad(
+                    matrix,
+                    consumer,
+                    c0 * innerRadius,
+                    0.0F,
+                    s0 * innerRadius,
+                    c0 * outerRadius,
+                    0.0F,
+                    s0 * outerRadius,
+                    c1 * outerRadius,
+                    0.0F,
+                    s1 * outerRadius,
+                    c1 * innerRadius,
+                    0.0F,
+                    s1 * innerRadius,
+                    r,
+                    g,
+                    b,
+                    a);
+            if (doubleSided) {
+                quad(
+                        matrix,
+                        consumer,
+                        c1 * innerRadius,
+                        0.0F,
+                        s1 * innerRadius,
+                        c1 * outerRadius,
+                        0.0F,
+                        s1 * outerRadius,
+                        c0 * outerRadius,
+                        0.0F,
+                        s0 * outerRadius,
+                        c0 * innerRadius,
+                        0.0F,
+                        s0 * innerRadius,
+                        r,
+                        g,
+                        b,
+                        a);
             }
         }
     }

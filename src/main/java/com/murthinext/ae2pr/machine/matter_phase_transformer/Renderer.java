@@ -1,18 +1,21 @@
 package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.client.render.BillboardVfx;
+import com.murthinext.ae2pr.client.render.CameraBasis;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -46,27 +49,23 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             MultiBufferSource buffers,
             int light,
             int overlay) {
-        var level = controller.getLevel();
+        Level level = controller.getLevel();
         if (!controller.isFormed() || level == null) {
             return;
         }
         BlockPos core = controller.getCorePos();
-        var coreState = level.getBlockState(core);
+        BlockState coreState = level.getBlockState(core);
         if (!EnergyCoreBlock.isHidden(coreState)) {
             return;
         }
         BlockPos origin = controller.getBlockPos();
-        var animation = controller.animation();
+        Animation animation = controller.animation();
         float power = animation.power(partialTick);
         float heat = animation.heat(partialTick);
         double pourTime = animation.pourTime(partialTick);
         double time = (double) level.getGameTime() + partialTick + (core.hashCode() & 255);
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vec3 eye = camera.getPosition().subtract(Vec3.atBottomCenterOf(core));
-        Vec3 right = new Vec3(camera.getLeftVector()).scale(-1);
-        Vec3 up = new Vec3(camera.getUpVector());
-        renderChamber(
-                pose, buffers, core.subtract(origin), eye, right, up, time, power, heat, controller.melt(), pourTime);
+        CameraBasis camera = CameraBasis.fromMainCamera(Vec3.atBottomCenterOf(core));
+        renderChamber(pose, buffers, core.subtract(origin), camera, time, power, heat, controller.melt(), pourTime);
     }
 
     static FormedPreviewRenderer previewRenderer() {
@@ -78,9 +77,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         pose,
                         buffers,
                         core.subtract(context.origin()),
-                        context.eyeDirection(),
-                        context.cameraRight(),
-                        context.cameraUp(),
+                        CameraBasis.fromPreview(context),
                         context.time(),
                         0.0F,
                         0.0F,
@@ -99,9 +96,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             PoseStack pose,
             MultiBufferSource buffers,
             BlockPos offset,
-            Vec3 eye,
-            Vec3 right,
-            Vec3 up,
+            CameraBasis camera,
             double time,
             float power,
             float heat,
@@ -109,23 +104,27 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             double pourTime) {
         pose.pushPose();
         pose.translate(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5);
-        var cap = new PhaseChamberMesh(pose.last(), buffers.getBuffer(APERTURE_FACE), APERTURE_INSET);
+        PoseStack.Pose last = pose.last();
+        PhaseChamberMesh cap = new PhaseChamberMesh(last, buffers.getBuffer(APERTURE_FACE), APERTURE_INSET);
         cap.panel(Structure.EMITTER_Y, 0xFFFFFFFF);
         PhaseMeltRenderer.crystal(pose, buffers, heat);
         Vec3 focus = PhaseMeltRenderer.IMPACT;
         PhaseMeltRenderer.pour(pose, buffers, melt, pourTime, heat);
         float phase = (float) Mth.frac(time / PACKET_TICKS);
-        beams(new PhaseChamberMesh(pose.last(), buffers.getBuffer(BEAM)), eye, focus, phase, power);
-        var flares = new PhaseChamberMesh(pose.last(), buffers.getBuffer(FLARE));
-        discharge(flares, right, up, eye, focus, phase, power);
+        beams(last, buffers.getBuffer(BEAM), camera.eye(), focus, phase, power);
+        VertexConsumer flares = buffers.getBuffer(FLARE);
+        discharge(last, flares, camera, focus, phase, power);
         if (power > 0) {
-            sparks(flares, eye, focus, time, power);
+            sparks(last, flares, camera.eye(), focus, time, power);
         }
         pose.popPose();
     }
 
-    private static void beams(PhaseChamberMesh mesh, Vec3 eye, Vec3 focus, float phase, float power) {
-        mesh.ribbon(
+    private static void beams(
+            PoseStack.Pose pose, VertexConsumer consumer, Vec3 eye, Vec3 focus, float phase, float power) {
+        BillboardVfx.emitTexturedRibbon(
+                pose,
+                consumer,
                 eye,
                 EMITTER,
                 focus,
@@ -136,7 +135,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                 ColorUtils.withAlpha(0xFFFFFF, 0.18 + 0.82 * power));
         if (power > 0) {
             for (Vec3 pole : POLES) {
-                mesh.ribbon(
+                BillboardVfx.emitTexturedRibbon(
+                        pose,
+                        consumer,
                         eye,
                         pole,
                         focus,
@@ -150,9 +151,14 @@ final class Renderer implements BlockEntityRenderer<Controller> {
     }
 
     private static void discharge(
-            PhaseChamberMesh mesh, Vec3 right, Vec3 up, Vec3 eye, Vec3 focus, float phase, float power) {
+            PoseStack.Pose pose, VertexConsumer consumer, CameraBasis camera, Vec3 focus, float phase, float power) {
+        Vec3 right = camera.right();
+        Vec3 up = camera.up();
+        Vec3 eye = camera.eye();
         for (Vec3 pole : POLES) {
-            mesh.sprite(
+            BillboardVfx.emitSprite(
+                    pose,
+                    consumer,
                     pole.add(0, -0.05, 0),
                     right.scale(0.10),
                     up.scale(0.046),
@@ -160,7 +166,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             for (int i = 0; i < 2; i++) {
                 double head = (phase + i) * 0.5;
                 Vec3 tail = pole.lerp(focus, Math.max(0, head - 0.025 - 0.072 * power));
-                mesh.ribbon(
+                BillboardVfx.emitTexturedRibbon(
+                        pose,
+                        consumer,
                         eye,
                         tail,
                         pole.lerp(focus, head),
@@ -173,19 +181,24 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         }
         double pulse = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * phase), 4);
         double size = 0.11 + 0.11 * power + 0.045 * pulse * power;
-        mesh.sprite(
+        BillboardVfx.emitSprite(
+                pose,
+                consumer,
                 focus.add(0, 0.009, 0),
                 right.scale(size),
                 up.scale(size * 0.65),
                 ColorUtils.withAlpha(0xFF9C39, power * (0.72 + 0.28 * pulse)));
-        mesh.sprite(
+        BillboardVfx.emitSprite(
+                pose,
+                consumer,
                 focus.add(0, 0.015, 0),
                 right.scale(size * 0.72),
                 up.scale(size * 0.27),
                 ColorUtils.withAlpha(0xFFF6D8, 0.2 + 0.8 * power));
     }
 
-    private static void sparks(PhaseChamberMesh mesh, Vec3 eye, Vec3 focus, double time, float power) {
+    private static void sparks(
+            PoseStack.Pose pose, VertexConsumer consumer, Vec3 eye, Vec3 focus, double time, float power) {
         for (int i = 0; i < 8; i++) {
             double beat = time / PACKET_TICKS - i * 0.037;
             double f = Mth.frac(beat);
@@ -197,7 +210,9 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             double rise = 1.18 + 0.23 * (i % 4);
             Vec3 a = focus.add(tail * x, rise * tail * (1 - tail), tail * z);
             Vec3 b = focus.add(f * x, rise * f * (1 - f), f * z);
-            mesh.ribbon(
+            BillboardVfx.emitTexturedRibbon(
+                    pose,
+                    consumer,
                     eye,
                     a,
                     b,
