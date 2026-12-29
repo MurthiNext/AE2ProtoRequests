@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalButton;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
@@ -177,7 +178,12 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
     private boolean isInteractive() {
         return terminalClosingStarted < 0
                 && openingStarted >= 0
-                && Util.getMillis() - openingStarted >= EntranceTimeline.OPEN_DURATION;
+                && Util.getMillis() - openingStarted >= EntranceTimeline.INTERACTIVE_START;
+    }
+
+    private boolean insideAperture(double x, double y, long elapsed) {
+        return elapsed >= EntranceTimeline.OPEN_DURATION
+                || openingPixels.contains((float) x, (float) y, (float) x + 1, (float) y + 1);
     }
 
     @Override
@@ -213,28 +219,36 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
             int localMouseX = (int) viewport.localX(mouseX);
             int localMouseY = (int) viewport.localY(mouseY);
             if (elapsed >= EntranceTimeline.CONTENT_START) {
+                boolean allowHover = !showingDetail && insideAperture(localMouseX, localMouseY, elapsed);
                 treeCanvas.render(
                         graphics,
                         viewport,
                         minecraft.getWindow(),
                         openingPixels,
                         hasRunner,
-                        !showingDetail,
+                        allowHover,
                         localMouseX,
                         localMouseY,
                         partialTick,
                         elapsed);
                 renderTitle(graphics, elapsed);
                 if (detail != null) {
-                    TerminalPanel.panel(
-                            graphics,
-                            TreeViewport.MAIN_X,
-                            TreeViewport.MAIN_Y,
-                            TreeViewport.MAIN_WIDTH,
-                            TreeViewport.MAIN_HEIGHT,
-                            TreeViewport.MAIN_SLANT,
-                            TerminalPanel.alpha(0x020712, detailOpacity * 0.72F),
-                            0);
+                    int dimColor = TerminalPanel.alpha(0x020712, detailOpacity * 0.72F);
+                    if (progress < 1) {
+                        for (ClipBand band : openingPixels.bands()) {
+                            graphics.fill(band.left(), band.top(), band.right(), band.bottom(), dimColor);
+                        }
+                    } else {
+                        TerminalPanel.panel(
+                                graphics,
+                                TreeViewport.MAIN_X,
+                                TreeViewport.MAIN_Y,
+                                TreeViewport.MAIN_WIDTH,
+                                TreeViewport.MAIN_HEIGHT,
+                                TreeViewport.MAIN_SLANT,
+                                dimColor,
+                                0);
+                    }
                     renderDetail(graphics, now, detailOpacity, localMouseX, localMouseY);
                     backButton.render(graphics, localMouseX, localMouseY, partialTick);
                 }
@@ -478,13 +492,15 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 return true;
             }
         }
-        if (TerminalPanel.contains(x, y, TITLE_X, TreeViewport.MAIN_Y, TITLE_WIDTH, TITLE_HEIGHT, TITLE_SLANT)) {
+        long elapsed = Util.getMillis() - openingStarted;
+        if (timeline.headerOpacity(elapsed) > 0
+                && TerminalPanel.contains(x, y, TITLE_X, TreeViewport.MAIN_Y, TITLE_WIDTH, TITLE_HEIGHT, TITLE_SLANT)) {
             return true;
         }
         if (!viewport.insideTree(x, y)) {
             return backButton.mouseClicked(x, y, button);
         }
-        if (super.mouseClicked(x, y, button)) {
+        if (insideAperture(x, y, elapsed) && super.mouseClicked(x, y, button)) {
             if (detail != null) {
                 setFocused(backButton);
             }

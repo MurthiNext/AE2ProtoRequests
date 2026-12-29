@@ -45,6 +45,21 @@ public final class TerminalPanel {
         });
     }
 
+    public record ConnectionPath(float[] xs, float[] ys) {}
+
+    public static ConnectionPath connectionPath(
+            float x1, float y1, float x2, float y2, float nodeSlant, int nodeHeight, boolean vertical) {
+        float middle = vertical ? (y1 + y2) / 2.0F : (x1 + x2) / 2.0F;
+        float diagonal = vertical ? -(x2 - x1) * nodeHeight / nodeSlant : -(y2 - y1) * nodeSlant / nodeHeight;
+        float[] xs = vertical
+                ? new float[] {x1, x1, x2, x2}
+                : new float[] {x1, middle - diagonal / 2, middle + diagonal / 2, x2};
+        float[] ys = vertical
+                ? new float[] {y1, middle - diagonal / 2, middle + diagonal / 2, y2}
+                : new float[] {y1, y1, y2, y2};
+        return new ConnectionPath(xs, ys);
+    }
+
     // 沿水平段与斜段逐步绘制剧情连线；vertical 指示是否走上下竖直段
     public static void connection(
             GuiGraphics graphics,
@@ -61,14 +76,9 @@ public final class TerminalPanel {
         if (progress <= 0) {
             return;
         }
-        float middle = vertical ? (y1 + y2) / 2.0F : (x1 + x2) / 2.0F;
-        float diagonal = vertical ? -(x2 - x1) * nodeHeight / nodeSlant : -(y2 - y1) * nodeSlant / nodeHeight;
-        float[] xs = vertical
-                ? new float[] {x1, x1, x2, x2}
-                : new float[] {x1, middle - diagonal / 2, middle + diagonal / 2, x2};
-        float[] ys = vertical
-                ? new float[] {y1, middle - diagonal / 2, middle + diagonal / 2, y2}
-                : new float[] {y1, y1, y2, y2};
+        ConnectionPath path = connectionPath(x1, y1, x2, y2, nodeSlant, nodeHeight, vertical);
+        float[] xs = path.xs();
+        float[] ys = path.ys();
         float[] lengths = new float[3];
         float total = 0;
         for (int i = 0; i < 3; i++) {
@@ -201,5 +211,10 @@ public final class TerminalPanel {
     public static float ease(float progress) {
         float value = Mth.clamp(progress, 0, 1);
         return 1 - (1 - value) * (1 - value) * (1 - value);
+    }
+
+    public static float easeIn(float progress) {
+        float value = Mth.clamp(progress, 0, 1);
+        return value * value * value;
     }
 }

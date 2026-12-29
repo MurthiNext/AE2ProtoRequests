@@ -16,7 +16,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public final class EntranceTimeline {
 
     public static final long OPEN_DURATION = 900;
-    public static final long CONTENT_START = 250;
+    public static final long INTERACTIVE_START = 220;
+    public static final long CONTENT_START = 340;
     public static final long HEADER_START = OPEN_DURATION - 150;
     public static final long NODE_DURATION = 240;
     public static final long CONNECTION_DURATION = 180;
@@ -80,10 +81,6 @@ public final class EntranceTimeline {
 
     public float headerOpacity(long elapsed) {
         return TerminalPanel.ease((elapsed - HEADER_START) / (float) HEADER_DURATION);
-    }
-
-    public long connectionStart(StoryTree.Node node) {
-        return CONTENT_START + layer(node) * (CONNECTION_DURATION + NODE_DURATION);
     }
 
     public int layer(StoryTree.Node node) {

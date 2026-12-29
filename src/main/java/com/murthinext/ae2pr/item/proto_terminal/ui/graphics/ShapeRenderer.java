@@ -63,7 +63,10 @@ public final class ShapeRenderer extends RenderStateShard {
     }
 
     public static float pixelSize(Matrix4f pose) {
-        return 1 / (float) (pose.m00() * Minecraft.getInstance().getWindow().getGuiScale());
+        float scale = (float) Math.hypot(pose.m00(), pose.m01());
+        return 1
+                / (float) (Math.max(1.0E-5F, scale)
+                        * Minecraft.getInstance().getWindow().getGuiScale());
     }
 
     public static void line(GuiGraphics graphics, float x1, float y1, float x2, float y2, int color, float width) {
