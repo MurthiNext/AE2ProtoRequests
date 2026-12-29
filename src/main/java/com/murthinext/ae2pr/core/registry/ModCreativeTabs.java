@@ -36,6 +36,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MATTER_LEGGINGS.get());
                         output.accept(ModItems.MATTER_BOOTS.get());
                         output.accept(ModItems.SUPER_STACK_CARD.get());
+                        output.accept(ModItems.PAST_BASE_CARD.get());
+                        output.accept(ModItems.PAST_SPEED_CARD.get());
+                        output.accept(ModItems.PAST_PARALLEL_CARD.get());
+                        output.accept(ModItems.PAST_ENERGY_CARD.get());
                         output.accept(ModItems.AEV_BASE_CARD.get());
                         output.accept(ModItems.AEV_SPEED_CARD.get());
                         output.accept(ModItems.AEV_PARALLEL_CARD.get());

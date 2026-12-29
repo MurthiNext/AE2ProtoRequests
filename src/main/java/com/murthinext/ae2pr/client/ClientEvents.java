@@ -61,7 +61,7 @@ public final class ClientEvents {
                 ColorfulTooltips.replaceTitle(
                         elements,
                         Component.translatable(descriptionId, voltage.label()).getContents(),
-                        Component.translatable(descriptionId, voltage.gradientLabel())
+                        Component.translatable(descriptionId, voltage.effectLabel())
                                 .getContents());
             }
         }

@@ -16,7 +16,7 @@ public record LatexFormula(String source, Expression expression) {
         } else if (text.startsWith("\\(") && text.endsWith("\\)")) {
             text = text.substring(2, text.length() - 2);
         }
-        text = text.replaceFirst("^\\s*f\\s*\\(\\s*x\\s*\\)\\s*=\\s*", "");
+        text = text.replaceFirst("^\\s*(?:(?:\\\\Delta|Δ)\\s*a|f\\s*\\(\\s*x\\s*\\))\\s*=\\s*", "");
         Parser parser = new Parser(text);
         Expression expression = parser.expression();
         if (!parser.atEnd()) {
@@ -372,6 +372,7 @@ public record LatexFormula(String source, Expression expression) {
         private Expression atom() {
             String value = token;
             if (take("x")) {
+                consumeBaseSubscript();
                 return new Variable();
             }
             if (take("e")) {
@@ -440,8 +441,37 @@ public record LatexFormula(String source, Expression expression) {
                 next();
                 return new Literal(value, number);
             } catch (NumberFormatException exception) {
-                throw error("Expected a number, x or a supported LaTeX command");
+                throw error("Expected a number, x_base or a supported LaTeX command");
             }
+        }
+
+        private void consumeBaseSubscript() {
+            if (!take("_")) {
+                return;
+            }
+            if (take("{")) {
+                boolean wrapped = take("\\text") || take("\\mathrm") || take("\\operatorname");
+                if (wrapped) {
+                    require("{");
+                }
+                StringBuilder subscript = new StringBuilder();
+                while (!token.equals("}") && !atEnd()) {
+                    subscript.append(token);
+                    next();
+                }
+                require("}");
+                if (wrapped) {
+                    require("}");
+                }
+                if (!subscript.toString().equals("base")) {
+                    throw error("Unsupported variable subscript: " + subscript);
+                }
+                return;
+            }
+            require("b");
+            require("a");
+            require("s");
+            require("e");
         }
     }
 }

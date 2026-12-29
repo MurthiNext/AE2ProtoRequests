@@ -67,6 +67,18 @@ public final class ModItems {
     public static final RegistryObject<SuperStackCardItem> SUPER_STACK_CARD =
             ITEMS.register("super_stack_card", () -> new SuperStackCardItem(new Item.Properties()));
 
+    public static final RegistryObject<BaseUpgradeCardItem> PAST_BASE_CARD = ITEMS.register(
+            "past_base_card", () -> new BaseUpgradeCardItem(new Item.Properties(), ExtraConfig.PAST_BASE));
+
+    public static final RegistryObject<FormulaUpgradeCardItem> PAST_SPEED_CARD = ITEMS.register(
+            "past_speed_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ExtraConfig.PAST_SPEED));
+
+    public static final RegistryObject<FormulaUpgradeCardItem> PAST_PARALLEL_CARD = ITEMS.register(
+            "past_parallel_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ExtraConfig.PAST_PARALLEL));
+
+    public static final RegistryObject<FormulaUpgradeCardItem> PAST_ENERGY_CARD = ITEMS.register(
+            "past_energy_card", () -> new FormulaUpgradeCardItem(new Item.Properties(), ExtraConfig.PAST_ENERGY));
+
     public static final RegistryObject<BaseUpgradeCardItem> AEV_BASE_CARD =
             ITEMS.register("aev_base_card", () -> new BaseUpgradeCardItem(new Item.Properties(), ExtraConfig.AEV_BASE));
 

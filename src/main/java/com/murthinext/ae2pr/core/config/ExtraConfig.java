@@ -77,14 +77,26 @@ public final class ExtraConfig {
     // 升级卡
     public static final double LOSSY_SPEED_PER_CARD = 0.5;
     public static final double LOSSY_ENERGY_MULTIPLIER_PER_CARD = 4.0;
+    public static final BaseUpgradeDefinition PAST_BASE =
+            new BaseUpgradeDefinition("past_base_card", () -> 32, () -> 1.0, () -> 1.0);
+    public static final FormulaUpgradeDefinition PAST_SPEED =
+            formula("past_speed_card", FormulaUpgradeType.SPEED, "\\Delta a = 0.5");
+    public static final FormulaUpgradeDefinition PAST_PARALLEL =
+            formula("past_parallel_card", FormulaUpgradeType.PARALLEL, "\\Delta a = 64");
+    public static final FormulaUpgradeDefinition PAST_ENERGY =
+            formula("past_energy_card", FormulaUpgradeType.ENERGY, "\\Delta a = -0.05");
     public static final BaseUpgradeDefinition AEV_BASE =
             new BaseUpgradeDefinition("aev_base_card", () -> 64, () -> 2.0, () -> 1.0);
-    public static final FormulaUpgradeDefinition AEV_SPEED =
-            formula("aev_speed_card", FormulaUpgradeType.SPEED, "f(x)=\\lceil \\sqrt{x}\\cdot\\log_2(x+1) \\rceil");
-    public static final FormulaUpgradeDefinition AEV_PARALLEL =
-            formula("aev_parallel_card", FormulaUpgradeType.PARALLEL, "f(x)=\\lfloor x\\cdot\\log_2(x+1) \\rfloor");
+    public static final FormulaUpgradeDefinition AEV_SPEED = formula(
+            "aev_speed_card",
+            FormulaUpgradeType.SPEED,
+            "\\Delta a = \\lceil \\sqrt{x_{base}}\\cdot\\log_2(x_{base}+1) \\rceil");
+    public static final FormulaUpgradeDefinition AEV_PARALLEL = formula(
+            "aev_parallel_card",
+            FormulaUpgradeType.PARALLEL,
+            "\\Delta a = \\lfloor x_{base}\\cdot\\log_2(x_{base}+1) \\rfloor");
     public static final FormulaUpgradeDefinition AEV_ENERGY =
-            formula("aev_energy_card", FormulaUpgradeType.ENERGY, "f(x)=\\frac{3}{20}x");
+            formula("aev_energy_card", FormulaUpgradeType.ENERGY, "\\Delta a = -\\frac{3}{20}x_{base}");
 
     // 爆炸
     public static final float AE_CELL_DETONATION_RADIUS = 2.0F;

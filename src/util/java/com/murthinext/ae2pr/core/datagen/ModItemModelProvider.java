@@ -65,7 +65,16 @@ public final class ModItemModelProvider extends ItemModelProvider {
         putFolder(
                 folders,
                 "upgrade",
-                List.of("super_stack_card", "aev_base_card", "aev_speed_card", "aev_parallel_card", "aev_energy_card"));
+                List.of(
+                        "super_stack_card",
+                        "past_base_card",
+                        "past_speed_card",
+                        "past_parallel_card",
+                        "past_energy_card",
+                        "aev_base_card",
+                        "aev_speed_card",
+                        "aev_parallel_card",
+                        "aev_energy_card"));
         putFolder(folders, "cell", List.of("filter_cell", "advanced_filter_cell", "collapsed_item_storage_cell"));
         putFolder(
                 folders,

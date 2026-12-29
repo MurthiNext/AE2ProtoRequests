@@ -53,7 +53,7 @@ public final class FormulaUpgradeDefinition {
         if (!Double.isFinite(result)) {
             if (!warned) {
                 Log.LOGGER.warn(
-                        "Upgrade {} produced a non-finite result for x={}; ignoring this application", id, base);
+                        "Upgrade {} produced a non-finite result for x_base={}; ignoring this application", id, base);
                 warned = true;
             }
             return 0.0;

@@ -41,12 +41,8 @@ public class FormulaUpgradeCardItem extends UpgradeCardItem implements FormulaUp
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        String key = switch (definition.type()) {
-            case SPEED -> "tooltip.ae2pr.machine_upgrade.inscription.speed";
-            case PARALLEL -> "tooltip.ae2pr.machine_upgrade.inscription.parallel";
-            case ENERGY -> "tooltip.ae2pr.machine_upgrade.inscription.energy";
-        };
-        lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.ae2pr.machine_upgrade.inscription")
+                .withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable(
                         "tooltip.ae2pr.machine_upgrade.formula",
                         definition.formula().source())

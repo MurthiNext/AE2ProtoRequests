@@ -56,7 +56,7 @@ final class FormulaLayout {
     }
 
     Box formula(LatexFormula formula) {
-        return row(math("f"), text("("), math("x"), text(") = "), expression(formula.expression()));
+        return row(text("Δ"), math("a"), text(" = "), expression(formula.expression()));
     }
 
     private Box expression(Expression expression) {
@@ -65,7 +65,7 @@ final class FormulaLayout {
             return source.equals("π") || source.equals("e") ? math(source) : text(source);
         }
         if (expression instanceof LatexFormula.Variable) {
-            return math("x");
+            return script(math("x"), text("base"), false);
         }
         if (expression instanceof LatexFormula.Group group) {
             return delimit(group.open(), expression(group.content()), group.close());
@@ -76,6 +76,9 @@ final class FormulaLayout {
         if (expression instanceof LatexFormula.Binary binary) {
             BinaryOp operator = binary.operator();
             if (operator == BinaryOp.POW) {
+                if (binary.left() instanceof LatexFormula.Variable) {
+                    return scripts(math("x"), expression(binary.right()), text("base"));
+                }
                 return script(operand(binary.left(), 4), expression(binary.right()), true);
             }
             int precedence = operator.precedence();
@@ -84,10 +87,7 @@ final class FormulaLayout {
             if (binary.right() instanceof LatexFormula.Unary) {
                 right = delimit("(", expression(binary.right()), ")");
             }
-            return row(
-                    left,
-                    text(operator.operatorText(binary.right() instanceof LatexFormula.Literal)),
-                    right);
+            return row(left, text(operator.operatorText(binary.right() instanceof LatexFormula.Literal)), right);
         }
         if (expression instanceof LatexFormula.Fraction fraction) {
             Box top = expression(fraction.numerator());
@@ -253,6 +253,22 @@ final class FormulaLayout {
                 Math.max(base.ascent(), small.ascent() - baseline),
                 Math.max(base.descent(), small.descent() + baseline),
                 List.of(new Placed(base, 0, 0), new Placed(small, base.width() + gap, baseline)));
+    }
+
+    private static Box scripts(Box base, Box superscript, Box subscript) {
+        Box smallSup = new Scaled(superscript, 0.72F, 0.72F);
+        Box smallSub = new Scaled(subscript, 0.72F, 0.72F);
+        float supBaseline = -base.ascent() * 0.65F - smallSup.descent();
+        float subBaseline = base.descent() + smallSub.ascent() * 0.2F;
+        float scriptWidth = Math.max(1 + smallSup.width(), smallSub.width());
+        return new Composite(
+                base.width() + scriptWidth,
+                Math.max(base.ascent(), smallSup.ascent() - supBaseline),
+                Math.max(base.descent(), smallSub.descent() + subBaseline),
+                List.of(
+                        new Placed(base, 0, 0),
+                        new Placed(smallSup, base.width() + 1, supBaseline),
+                        new Placed(smallSub, base.width(), subBaseline)));
     }
 
     private static Box row(Box... boxes) {

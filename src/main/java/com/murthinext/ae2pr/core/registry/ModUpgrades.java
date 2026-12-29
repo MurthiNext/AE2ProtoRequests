@@ -70,6 +70,7 @@ public final class ModUpgrades {
     }
 
     private static void registerBaseCards() {
+        BaseUpgradeCard.Registry.register(ModItems.PAST_BASE_CARD.get());
         BaseUpgradeCard.Registry.register(ModItems.AEV_BASE_CARD.get());
     }
 
@@ -93,6 +94,9 @@ public final class ModUpgrades {
     }
 
     private static void registerMachines() {
+        ItemLike pastSpeedCard = ModItems.PAST_SPEED_CARD.get();
+        ItemLike pastParallelCard = ModItems.PAST_PARALLEL_CARD.get();
+        ItemLike pastEnergyCard = ModItems.PAST_ENERGY_CARD.get();
         ItemLike aevSpeedCard = ModItems.AEV_SPEED_CARD.get();
         ItemLike aevParallelCard = ModItems.AEV_PARALLEL_CARD.get();
         ItemLike aevEnergyCard = ModItems.AEV_ENERGY_CARD.get();
@@ -104,6 +108,9 @@ public final class ModUpgrades {
                 }
                 int slots = MultiblockMachineDefinition.UPGRADE_SLOTS;
                 Upgrades.add(AEItems.SPEED_CARD, multiblock.block(), slots);
+                Upgrades.add(pastSpeedCard, multiblock.block(), slots);
+                Upgrades.add(pastParallelCard, multiblock.block(), slots);
+                Upgrades.add(pastEnergyCard, multiblock.block(), slots);
                 Upgrades.add(aevSpeedCard, multiblock.block(), slots);
                 Upgrades.add(aevParallelCard, multiblock.block(), slots);
                 Upgrades.add(aevEnergyCard, multiblock.block(), slots);
