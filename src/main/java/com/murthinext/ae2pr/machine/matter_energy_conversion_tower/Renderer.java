@@ -72,8 +72,26 @@ final class Renderer implements BlockEntityRenderer<Controller> {
 
         float[] accent = tierAccent(controller.energyCoreTier());
 
-        BlockPos offset = controller.coreCenter().subtract(controller.getBlockPos());
-        renderCore(pose, buffers, offset, time, spin, corePresence, workReveal, active, accent);
+        BlockPos controllerPos = controller.getBlockPos();
+        BlockPos coreCenter = controller.coreCenter();
+        if (corePresence > 0.001F) {
+            BlockPos offset = coreCenter.subtract(controllerPos);
+            pose.pushPose();
+            pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
+            renderDualPhaseCrystal(
+                    pose, buffers.getBuffer(EnergyGeometryRenderer.solidCore()), spin, corePresence, active, accent);
+            pose.popPose();
+        }
+        if (corePresence > 0.001F || workReveal > 0.001F) {
+            EnergyGeometryRenderer.renderOrDeferGlow(
+                    level,
+                    controllerPos,
+                    coreCenter,
+                    pose,
+                    buffers,
+                    (glowPose, glow) ->
+                            renderCoreGlow(glowPose, glow, time, spin, corePresence, workReveal, active, accent));
+        }
     }
 
     static FormedPreviewRenderer previewRenderer() {
@@ -85,7 +103,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
                         ? core.tier().level()
                         : 1;
                 double time = context.time();
-                renderCore(
+                renderPreviewCore(
                         pose,
                         buffers,
                         center.subtract(context.origin()),
@@ -104,7 +122,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         };
     }
 
-    private static void renderCore(
+    private static void renderPreviewCore(
             PoseStack pose,
             MultiBufferSource buffers,
             BlockPos offset,
@@ -121,8 +139,28 @@ final class Renderer implements BlockEntityRenderer<Controller> {
             renderDualPhaseCrystal(
                     pose, buffers.getBuffer(EnergyGeometryRenderer.solidCore()), spin, corePresence, active, accent);
         }
+        renderCoreGlow(
+                pose,
+                buffers.getBuffer(EnergyGeometryRenderer.energyGlow()),
+                time,
+                spin,
+                corePresence,
+                workReveal,
+                active,
+                accent);
 
-        VertexConsumer glow = buffers.getBuffer(EnergyGeometryRenderer.energyGlow());
+        pose.popPose();
+    }
+
+    private static void renderCoreGlow(
+            PoseStack pose,
+            VertexConsumer glow,
+            double time,
+            double spin,
+            float corePresence,
+            float workReveal,
+            float active,
+            float[] accent) {
         if (workReveal > 0.001F) {
             renderVerticalConversionColumn(pose, glow, time, spin, workReveal, active, accent);
             renderHorizontalFocusingBeams(pose, glow, time, workReveal, active, accent);
@@ -131,8 +169,6 @@ final class Renderer implements BlockEntityRenderer<Controller> {
         if (corePresence > 0.001F) {
             renderCoreCagesAndOrbits(pose, glow, spin, corePresence, workReveal, active, accent);
         }
-
-        pose.popPose();
     }
 
     private static void renderDualPhaseCrystal(

@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
+import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
@@ -24,7 +25,9 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderTooltipEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -79,8 +82,21 @@ public final class ClientEvents {
         elements.addAll(prepared);
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        EnergyGeometryRenderer.onRenderLevelStage(event);
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            EnergyGeometryRenderer.clearDeferredGlow();
+        }
+    }
+
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        EnergyGeometryRenderer.clearDeferredGlow();
         ClientRepeatOrderState.clear();
         ClientRepeatOrderFailures.clear();
         ClientRepeatOrderRounds.clear();

@@ -1,11 +1,17 @@
 package com.murthinext.ae2pr.client.render;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /** 质能转换塔与集成式质量发生器共用的核心几何与能量发光渲染工具。 */
@@ -25,7 +31,7 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
                     .setWriteMaskState(COLOR_DEPTH_WRITE)
                     .createCompositeState(false));
 
-    // 使用 SRC_ALPHA + ONE 并开启背面剔除，确保透明度生效且单层不重复叠加过曝
+    // 使用标准半透明混合（与 position_color 着色器内置混合一致），避免不同视角状态切换导致的加法过曝
     private static final RenderType ENERGY_GLOW = RenderType.create(
             "ae2pr_energy_glow",
             DefaultVertexFormat.POSITION_COLOR,
@@ -35,9 +41,25 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
             false,
             RenderType.CompositeState.builder()
                     .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(CULL)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+
+    private static final RenderType ENERGY_GLOW_DEPTH = RenderType.create(
+            "ae2pr_energy_glow_depth",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            RenderType.TRANSIENT_BUFFER_SIZE,
+            false,
+            false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(NO_TRANSPARENCY)
+                    .setCullState(CULL)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(DEPTH_WRITE)
                     .createCompositeState(false));
 
     private static final int[][] OCTAHEDRON_FACES = {
@@ -72,6 +94,11 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
         void apply(int edgeIndex, float[] rgbOut);
     }
 
+    @FunctionalInterface
+    public interface GlowEmitter {
+        void emit(PoseStack pose, VertexConsumer consumer);
+    }
+
     private EnergyGeometryRenderer() {
         super("ae2pr_energy_geometry_renderer", () -> {}, () -> {});
     }
@@ -82,6 +109,36 @@ public final class EnergyGeometryRenderer extends RenderStateShard {
 
     public static RenderType energyGlow() {
         return ENERGY_GLOW;
+    }
+
+    static RenderType energyGlowDepth() {
+        return ENERGY_GLOW_DEPTH;
+    }
+
+    public static void renderOrDeferGlow(
+            @Nullable Level level,
+            BlockPos controllerPos,
+            BlockPos coreCenter,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            GlowEmitter emitter) {
+        if (EnergyGlowPass.shouldDefer(level)) {
+            EnergyGlowPass.enqueue(controllerPos, coreCenter, emitter);
+            return;
+        }
+        pose.pushPose();
+        BlockPos offset = coreCenter.subtract(controllerPos);
+        pose.translate(offset.getX() + 0.5, offset.getY() + 0.5, offset.getZ() + 0.5);
+        emitter.emit(pose, buffers.getBuffer(ENERGY_GLOW));
+        pose.popPose();
+    }
+
+    public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        EnergyGlowPass.onRenderLevelStage(event);
+    }
+
+    public static void clearDeferredGlow() {
+        EnergyGlowPass.clear();
     }
 
     public static void emitOctahedron(
