@@ -9,12 +9,12 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 public enum MachinePartFacade implements StructureFacadeStyle {
-    CRYSTAL(1, "block/crystal_reinforced_composite_machine_casing", 1),
-    ZIRCONIA(2, "block/zirconia_corundum_bricks", 4),
-    CRYSTAL_ENERGY(3, "block/crystal_energy_aggregation_casing", 10),
-    ZIRCONIUM_IRON(4, "block/zirconium_iron_alloy_machine_casing", 11),
-    MASS_AGGREGATION(5, "block/mass_aggregation_casing", 15),
-    POTENTIAL_STORAGE(6, "block/potential_storage_block", 23);
+    CRYSTAL(1, "block/casing/crystal_reinforced_composite_machine_casing", 1),
+    ZIRCONIA(2, "block/casing/zirconia_corundum_bricks", 4),
+    CRYSTAL_ENERGY(3, "block/casing/crystal_energy_aggregation_casing", 10),
+    ZIRCONIUM_IRON(4, "block/casing/zirconium_iron_alloy_machine_casing", 11),
+    MASS_AGGREGATION(5, "block/casing/mass_aggregation_casing", 15),
+    POTENTIAL_STORAGE(6, "block/casing/potential_storage_block", 23);
 
     public static final int MAX_STYLE =
             Arrays.stream(values()).mapToInt(MachinePartFacade::style).max().orElse(1);

@@ -34,7 +34,9 @@ public final class NamingFactoryClient {
     public static void onBakingCompleted(ModelEvent.BakingCompleted event) {
         Renderer.acceptModels(event.getModels());
         TextureAtlas atlas = event.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS);
-        for (String path : new String[] {"naming_factory/machine", "naming_factory/rod", "naming_factory/glass"}) {
+        for (String path : new String[] {
+            "device/naming_factory/machine", "device/naming_factory/rod", "device/naming_factory/glass"
+        }) {
             TextureAtlasSprite sprite = atlas.getSprite(Ids.of("block/" + path));
             ae2pr.LOGGER.info("atlas sprite {} -> {}", path, sprite.contents().name());
         }

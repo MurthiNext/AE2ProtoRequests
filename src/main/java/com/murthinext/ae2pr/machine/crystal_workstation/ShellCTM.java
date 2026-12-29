@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 // 晶能工作站成型外观：主机换装、隐藏核心、玻璃单面化与两侧 3x3 面板换装连纹
 final class ShellCTM {
 
-    private static final ResourceLocation INJECTION_SKIN = Ids.of("block/crystal_energy_injection_casing");
+    private static final ResourceLocation INJECTION_SKIN = Ids.of("block/casing/crystal_energy_injection_casing");
     private static final int STRIDE = 8;
     private static final int UV_OFFSET = 4;
 

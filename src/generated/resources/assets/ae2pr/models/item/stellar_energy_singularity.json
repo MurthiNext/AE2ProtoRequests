@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/stellar_energy_singularity"
+        "layer0": "ae2pr:item/singularity/stellar_energy_singularity"
     }
 }

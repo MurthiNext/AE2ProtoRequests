@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/echo_crystal"
+        "layer0": "ae2pr:item/gem/echo_crystal"
     }
 }

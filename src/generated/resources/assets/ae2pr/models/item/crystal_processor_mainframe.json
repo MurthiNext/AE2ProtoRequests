@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/crystal_processor_mainframe"
+        "layer0": "ae2pr:item/circuit/crystal_processor_mainframe"
     }
 }

@@ -2,6 +2,6 @@
     "parent": "minecraft:item/generated",
     "textures": {
         "layer0": "ae2:item/singularity",
-        "layer1": "ae2pr:item/question_mark"
+        "layer1": "ae2pr:item/singularity/question_mark"
     }
 }

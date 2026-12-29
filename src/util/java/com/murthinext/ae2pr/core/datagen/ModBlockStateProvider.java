@@ -5,7 +5,6 @@ import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
-import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FacingFormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
@@ -97,8 +96,6 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             formed6(block, existing("block/" + path + "/" + path), existing("block/" + path + "/" + path + "_formed"));
         } else if (block instanceof MEPatternBufferBlock) {
             formed6(block, existing("block/" + path), existing("block/" + path + "_formed"));
-        } else if (block instanceof ComputerCasingBlock) {
-            horizontal4(block, existing("block/" + path), true);
         } else if (block == NamingFactory.definition().block()) {
             horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
         } else if (CrystalAssemblyLine.isUnit(block)) {

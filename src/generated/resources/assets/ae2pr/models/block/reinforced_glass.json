@@ -3,6 +3,6 @@
     "ambientocclusion": false,
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "all": "ae2pr:block/reinforced_glass"
+        "all": "ae2pr:block/glass/reinforced_glass"
     }
 }

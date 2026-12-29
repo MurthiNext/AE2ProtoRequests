@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/printed_logistics_processor"
+        "layer0": "ae2pr:item/stuff/printed_logistics_processor"
     }
 }

@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/carbon_fiber"
+        "layer0": "ae2pr:item/stuff/carbon_fiber"
     }
 }

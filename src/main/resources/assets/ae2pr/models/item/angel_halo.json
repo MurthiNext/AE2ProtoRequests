@@ -5,7 +5,7 @@
     "automatic_culling": false,
     "gui_light": "front",
     "textures": {
-        "particle": "ae2pr:item/angel_halo"
+        "particle": "ae2pr:item/model/angel_halo"
     },
     "display": {
         "head": {

@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:block/cube_all",
     "textures": {
-        "all": "ae2pr:block/stellar_energy_core"
+        "all": "ae2pr:block/energy_core/stellar_energy_core"
     }
 }

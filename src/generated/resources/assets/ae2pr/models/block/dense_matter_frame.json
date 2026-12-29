@@ -2,6 +2,6 @@
     "parent": "minecraft:block/cube_all",
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "all": "ae2pr:block/dense_matter_frame"
+        "all": "ae2pr:block/feature/dense_matter_frame"
     }
 }

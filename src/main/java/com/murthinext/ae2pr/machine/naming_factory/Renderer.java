@@ -26,7 +26,7 @@ final class Renderer implements BlockEntityRenderer<Controller> {
 
     static final ResourceLocation FORGE_MODEL = Ids.of("block/naming_factory/naming_factory_forge");
 
-    private static final ResourceLocation ROD_TEXTURE = Ids.of("block/naming_factory/rod");
+    private static final ResourceLocation ROD_TEXTURE = Ids.of("block/device/naming_factory/rod");
 
     private static final float ROD_MIN = 4.0F;
     private static final float ROD_MAX = 12.0F;

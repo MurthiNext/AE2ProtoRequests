@@ -13,7 +13,6 @@ import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
 import com.murthinext.ae2pr.block.casing.CarbonFiberMachineFrameBlock;
-import com.murthinext.ae2pr.block.casing.ComputerCasingBlock;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlock;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FacingFormedActiveBlock;
@@ -94,8 +93,6 @@ public final class ModBlocks {
     public static BlockSet<FormedActiveBlock> MATTER_ENERGY_RESONANCE_COIL;
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> POTENTIAL_STORAGE_BLOCK;
-    public static BlockSet<ComputerCasingBlock> ME_COMPUTER_CASING;
-    public static BlockSet<ComputerCasingBlock> ME_ADVANCED_COMPUTER_CASING;
     public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
     public static BlockSet<MEPatternBufferBlock> ME_PATTERN_BUFFER;
     public static BlockSet<QuantumEntanglementInterfaceBlock> QUANTUM_ENTANGLEMENT_INTERFACE;
@@ -306,20 +303,6 @@ public final class ModBlocks {
                 .group(BlockGroup.CASING)
                 .properties(ModBlocks::casingProperties)
                 .disassemblable()
-                .register();
-
-        ME_COMPUTER_CASING = REGISTRY.define("me_computer_casing")
-                .group(BlockGroup.CASING)
-                .properties(ModBlocks::casingProperties)
-                .block(ComputerCasingBlock::new)
-                .model(BlockModel.HORIZONTAL4)
-                .register();
-
-        ME_ADVANCED_COMPUTER_CASING = REGISTRY.define("me_advanced_computer_casing")
-                .group(BlockGroup.CASING)
-                .properties(ModBlocks::casingProperties)
-                .block(ComputerCasingBlock::new)
-                .model(BlockModel.HORIZONTAL4)
                 .register();
 
         ME_NETWORK_ACCESS_HATCH = REGISTRY.define("me_network_access_hatch")

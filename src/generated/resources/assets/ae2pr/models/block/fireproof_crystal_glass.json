@@ -3,6 +3,6 @@
     "ambientocclusion": false,
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "all": "ae2pr:block/fireproof_crystal_glass"
+        "all": "ae2pr:block/glass/fireproof_crystal_glass"
     }
 }

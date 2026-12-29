@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/filter_cell"
+        "layer0": "ae2pr:item/cell/filter_cell"
     }
 }

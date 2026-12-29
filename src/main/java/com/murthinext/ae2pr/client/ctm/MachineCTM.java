@@ -42,11 +42,11 @@ public final class MachineCTM implements CTMBinding {
 
     public static final MachineCTM INSTANCE = new MachineCTM();
 
-    private static final ResourceLocation AEV_PART_CASING = Ids.of("block/aev_machine_casing");
-    private static final ResourceLocation XPV_PART_CASING = Ids.of("block/xpv_machine_casing");
+    private static final ResourceLocation AEV_PART_CASING = Ids.of("block/casing/aev_machine_casing");
+    private static final ResourceLocation XPV_PART_CASING = Ids.of("block/casing/xpv_machine_casing");
     private static final int AEV_FAMILY = 9;
     private static final int XPV_FAMILY = 14;
-    public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("block/crystal_workstation/panel_face");
+    public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("vfx/panel_face");
 
     private static final List<AppearanceHandler> APPEARANCES = new CopyOnWriteArrayList<>(List.of(
             (quads, side, level, pos) -> PotentialStorageCTM.appearance(quads, level, pos),
@@ -66,32 +66,27 @@ public final class MachineCTM implements CTMBinding {
     }
 
     public static void registerTextures() {
-        CTMTextures.registerTile47("block/crystal_reinforced_composite_machine_casing");
-        CTMTextures.registerTile47("block/crystal_glass");
-        CTMTextures.registerTile47("block/fireproof_crystal_glass");
-        CTMTextures.registerTile47("block/reinforced_glass");
-        CTMTextures.registerTile47("block/quantum_containment_glass");
+        CTMTextures.registerTile47("block/casing/crystal_reinforced_composite_machine_casing");
+        CTMTextures.registerTile47("block/glass/crystal_glass");
+        CTMTextures.registerTile47("block/glass/fireproof_crystal_glass");
+        CTMTextures.registerTile47("block/glass/reinforced_glass");
+        CTMTextures.registerTile47("block/glass/quantum_containment_glass");
         CTMTextures.registerTile47(AEV_PART_CASING);
         CTMTextures.registerTile47(XPV_PART_CASING);
-        CTMTextures.registerTile47("block/crystal_energy_aggregation_casing");
-        CTMTextures.registerTile47("block/zirconia_corundum_bricks");
-        CTMTextures.registerQuadrant("block/zirconium_iron_alloy_machine_casing");
-        CTMTextures.registerQuadrant("block/potential_storage_block");
-        CTMTextures.registerQuadrant("block/dense_matter_frame");
-        CTMTextures.registerQuadrant("block/dense_matter_frame_formed_emissive");
-        CTMTextures.registerQuadrant("block/dense_matter_frame_active_emissive");
-        CTMTextures.registerQuadrant("block/matter_energy_resonance_coil");
-        CTMTextures.registerQuadrant("block/matter_energy_resonance_coil_formed_emissive");
-        CTMTextures.registerQuadrant("block/matter_energy_resonance_coil_active_emissive");
-        CTMTextures.registerQuadrant("block/phase_change_heat_vent");
-        CTMTextures.registerQuadrant("block/high_energy_core");
-        CTMTextures.registerQuadrant("block/hyper_energy_core");
-        CTMTextures.registerQuadrant("block/stellar_energy_core");
-        for (String casing : List.of("me_computer_casing", "me_advanced_computer_casing")) {
-            for (String face : List.of("front", "back", "side", "top", "bottom")) {
-                CTMTextures.registerQuadrant("block/" + casing + "/" + face);
-            }
-        }
+        CTMTextures.registerTile47("block/casing/crystal_energy_aggregation_casing");
+        CTMTextures.registerTile47("block/casing/zirconia_corundum_bricks");
+        CTMTextures.registerQuadrant("block/casing/zirconium_iron_alloy_machine_casing");
+        CTMTextures.registerQuadrant("block/casing/potential_storage_block");
+        CTMTextures.registerQuadrant("block/feature/dense_matter_frame");
+        CTMTextures.registerQuadrant("block/feature/dense_matter_frame_formed_emissive");
+        CTMTextures.registerQuadrant("block/feature/dense_matter_frame_active_emissive");
+        CTMTextures.registerQuadrant("block/feature/matter_energy_resonance_coil");
+        CTMTextures.registerQuadrant("block/feature/matter_energy_resonance_coil_formed_emissive");
+        CTMTextures.registerQuadrant("block/feature/matter_energy_resonance_coil_active_emissive");
+        CTMTextures.registerQuadrant("block/feature/phase_change_heat_vent");
+        CTMTextures.registerQuadrant("block/energy_core/high_energy_core");
+        CTMTextures.registerQuadrant("block/energy_core/hyper_energy_core");
+        CTMTextures.registerQuadrant("block/energy_core/stellar_energy_core");
         // 管道：每个材质一套侧面/端面 47-tile 图集，端面图集按是否有垂直相连在开口/盲板间切换
         for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
             if (entry.get() instanceof PipeBlock pipe) {
@@ -240,8 +235,6 @@ public final class MachineCTM implements CTMBinding {
         built.put(ModBlocks.XPV_MACHINE_CASING.get(), XPV_FAMILY);
         built.put(ModBlocks.CRYSTAL_GLASS.get(), 3);
         built.put(ModBlocks.FIREPROOF_CRYSTAL_GLASS.get(), 8);
-        built.put(ModBlocks.ME_COMPUTER_CASING.get(), 12);
-        built.put(ModBlocks.ME_ADVANCED_COMPUTER_CASING.get(), 13);
         built.put(ModBlocks.DENSE_MATTER_FRAME.get(), 16);
         built.put(ModBlocks.HIGH_ENERGY_CORE.get(), 18);
         built.put(ModBlocks.HYPER_ENERGY_CORE.get(), 19);

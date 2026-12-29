@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 final class Renderer implements BlockEntityRenderer<Controller> {
 
     private static final RenderType CORE =
-            RenderType.beaconBeam(Ids.of("textures/block/high_energy_core_glow.png"), true);
+            RenderType.beaconBeam(Ids.of("textures/block/energy_core/high_energy_core_glow.png"), true);
     private static final int ARC_COUNT = 12;
     private static final int SEGMENTS = 7;
     private static final double ARC_REACH = 1.42;

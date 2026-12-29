@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:block/cube_all",
     "textures": {
-        "all": "ae2pr:block/zirconium_iron_alloy_machine_casing"
+        "all": "ae2pr:block/casing/zirconium_iron_alloy_machine_casing"
     }
 }

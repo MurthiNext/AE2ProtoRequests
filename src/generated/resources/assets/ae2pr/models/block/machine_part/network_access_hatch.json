@@ -83,7 +83,7 @@
     ],
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "all": "ae2pr:block/me_network_access_hatch",
+        "all": "ae2pr:block/casing/me_hatch",
         "overlay": "ae2pr:block/overlay/network_access_hatch",
         "overlay_emissive": "ae2pr:block/overlay/network_access_hatch_emissive",
         "particle": "#all"

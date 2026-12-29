@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/zircon_printed_circuit_board"
+        "layer0": "ae2pr:item/stuff/zircon_printed_circuit_board"
     }
 }

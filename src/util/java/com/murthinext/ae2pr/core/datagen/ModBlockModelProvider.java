@@ -26,31 +26,33 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     private static final float SECOND_OVERLAY_OUTSET = 0.02F;
     private static final float THIRD_OVERLAY_OUTSET = 0.03F;
 
-    private static final List<String> SIMPLE_CUBE_ALL = List.of(
+    private static final List<String> CASINGS = List.of(
             "aev_machine_casing",
-            "chipped_budding_sculk_crystal",
             "crystal_energy_aggregation_casing",
             "crystal_energy_injection_casing",
             "crystal_reinforced_composite_machine_casing",
-            "damaged_budding_sculk_crystal",
-            "dense_sky_stone_block",
-            "flawed_budding_sculk_crystal",
-            "flawless_budding_sculk_crystal",
-            "high_energy_core",
-            "hyper_energy_core",
             "logistics_control_casing",
             "mass_aggregation_casing",
-            "meteor_steel_block",
-            "phase_change_heat_vent",
             "potential_storage_block",
-            "quantum_entanglement_interface",
-            "redstone_requester",
-            "sculk_crystal_block",
-            "stellar_energy_core",
             "xpv_machine_casing",
-            "zircon_block",
             "zirconia_corundum_bricks",
             "zirconium_iron_alloy_machine_casing");
+
+    private static final List<String> ENERGY_CORES =
+            List.of("high_energy_core", "hyper_energy_core", "stellar_energy_core");
+
+    private static final List<String> BUDDING_SCULK = List.of(
+            "chipped_budding_sculk_crystal",
+            "damaged_budding_sculk_crystal",
+            "flawed_budding_sculk_crystal",
+            "flawless_budding_sculk_crystal");
+
+    private static final List<String> STORAGE_BLOCKS =
+            List.of("dense_sky_stone_block", "meteor_steel_block", "sculk_crystal_block", "zircon_block");
+
+    private static final List<String> SIMPLE_FEATURES = List.of("phase_change_heat_vent");
+
+    private static final List<String> DEVICES = List.of("quantum_entanglement_interface", "redstone_requester");
 
     private static final List<String> GLASS_BLOCKS =
             List.of("crystal_glass", "fireproof_crystal_glass", "quantum_containment_glass", "reinforced_glass");
@@ -110,35 +112,35 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     }
 
     private void registerCubeAllModels() {
-        for (String name : SIMPLE_CUBE_ALL) {
-            cubeAll("block/" + name, modLoc("block/" + name));
-        }
+        cubeAllGroup("casing", CASINGS);
+        cubeAllGroup("energy_core", ENERGY_CORES);
+        cubeAllGroup("budding", BUDDING_SCULK);
+        cubeAllGroup("storage_block", STORAGE_BLOCKS);
+        cubeAllGroup("feature", SIMPLE_FEATURES);
+        cubeAllGroup("device", DEVICES);
+        cubeAllGroup("meteorite_ore", METEORITE_ORES);
 
         for (String name : GLASS_BLOCKS) {
-            cubeAll("block/" + name, modLoc("block/" + name)).ao(false).renderType(CUTOUT_MIPPED);
+            cubeAll("block/" + name, modLoc("block/glass/" + name)).ao(false).renderType(CUTOUT_MIPPED);
         }
-        for (String name : METEORITE_ORES) {
-            cubeAll("block/" + name, modLoc("block/meteorite_ore/" + name));
+    }
+
+    private void cubeAllGroup(String folder, List<String> names) {
+        for (String name : names) {
+            cubeAll("block/" + name, modLoc("block/" + folder + "/" + name));
         }
     }
 
     private void registerSpecialParents() {
         for (String name : SCULK_CLUSTERS) {
-            cross("block/" + name, modLoc("block/" + name)).renderType(MC_CUTOUT);
+            cross("block/" + name, modLoc("block/budding/" + name)).renderType(MC_CUTOUT);
         }
         cubeBottomTop(
                         "block/budding_accelerator",
-                        modLoc("block/budding_accelerator/side"),
-                        modLoc("block/budding_accelerator/back"),
-                        modLoc("block/budding_accelerator/front"))
-                .texture("particle", modLoc("block/budding_accelerator/side"));
-
-        computerCasing("block/me_computer_casing", mcLoc("block/cube"), "block/me_computer_casing/", true);
-        computerCasing(
-                "block/me_advanced_computer_casing",
-                modLoc("block/me_computer_casing"),
-                "block/me_advanced_computer_casing/",
-                false);
+                        modLoc("block/device/budding_accelerator/side"),
+                        modLoc("block/device/budding_accelerator/back"),
+                        modLoc("block/device/budding_accelerator/front"))
+                .texture("particle", modLoc("block/device/budding_accelerator/side"));
 
         getBuilder("block/drive/collapsed_item_storage_cell")
                 .parent(new ModelFile.UncheckedModelFile("ae2:block/drive/drive_cell"))
@@ -151,18 +153,6 @@ public final class ModBlockModelProvider extends BlockModelProvider {
                 .texture("particle", mcLoc("block/cauldron_side"))
                 .texture("side", mcLoc("block/cauldron_side"))
                 .texture("top", mcLoc("block/cauldron_top"));
-    }
-
-    private void computerCasing(String path, ResourceLocation parent, String texturePrefix, boolean declareSides) {
-        BlockModelBuilder builder = withExistingParent(path, parent);
-        if (declareSides) {
-            builder.texture("particle", "#side").texture("east", "#side").texture("west", "#side");
-        }
-        builder.texture("down", modLoc(texturePrefix + "bottom"))
-                .texture("up", modLoc(texturePrefix + "top"))
-                .texture("north", modLoc(texturePrefix + "front"))
-                .texture("south", modLoc(texturePrefix + "back"))
-                .texture("side", modLoc(texturePrefix + "side"));
     }
 
     private void registerFluidModels() {
@@ -197,23 +187,25 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     private void registerFeatureStateModels() {
         for (String name : List.of("dense_matter_frame", "matter_energy_resonance_coil")) {
             String base = "block/" + name;
-            cubeAll(base, modLoc(base)).renderType(CUTOUT_MIPPED);
+            String texture = "block/feature/" + name;
+            cubeAll(base, modLoc(texture)).renderType(CUTOUT_MIPPED);
             emissiveOverlayCube(base + "_formed")
-                    .texture("all", modLoc(base))
-                    .texture("overlay", modLoc(base + "_formed_emissive"));
+                    .texture("all", modLoc(texture))
+                    .texture("overlay", modLoc(texture + "_formed_emissive"));
             emissiveOverlayCube(base + "_active")
-                    .texture("all", modLoc(base))
-                    .texture("overlay", modLoc(base + "_active_emissive"));
+                    .texture("all", modLoc(texture))
+                    .texture("overlay", modLoc(texture + "_active_emissive"));
         }
 
         String focusing = "block/focusing_unit";
-        ResourceLocation focusingFront = modLoc(focusing);
-        ResourceLocation focusingSide = modLoc(focusing + "_side");
+        String focusingTex = "block/feature/focusing_unit";
+        ResourceLocation focusingFront = modLoc(focusingTex);
+        ResourceLocation focusingSide = modLoc(focusingTex + "_side");
         facingFrontCube(focusing, focusingFront, focusingSide);
         facingFrontEmissiveCube(
-                focusing + "_formed", focusingFront, focusingSide, modLoc(focusing + "_formed_emissive"));
+                focusing + "_formed", focusingFront, focusingSide, modLoc(focusingTex + "_formed_emissive"));
         facingFrontEmissiveCube(
-                focusing + "_active", focusingFront, focusingSide, modLoc(focusing + "_active_emissive"));
+                focusing + "_active", focusingFront, focusingSide, modLoc(focusingTex + "_active_emissive"));
     }
 
     private void registerEnergyCellModels() {
@@ -228,13 +220,14 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         if (base == null) {
             throw new IllegalStateException("Missing model path for energy cell " + cell.id());
         }
-        cubeAll(base + "_0", modLoc(base));
+        String texture = "block/device/energy_cell/" + cell.id();
+        cubeAll(base + "_0", modLoc(texture));
         for (int level = 1; level <= EnergyCellBlock.MAX_FULLNESS; level++) {
             withExistingParent(base + "_" + level, modLoc(template))
                     .renderType(CUTOUT_MIPPED)
                     .texture("particle", "#all")
-                    .texture("all", modLoc(base))
-                    .texture("overlay", modLoc(base + "_overlay_" + level));
+                    .texture("all", modLoc(texture))
+                    .texture("overlay", modLoc(texture + "_overlay_" + level));
         }
     }
 
@@ -314,18 +307,18 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         busOrHatchTemplate(tpl + "output_hatch", "fluid_hatch_output", "pipe_out_emissive");
 
         frontOverlayCube(tpl + "network_access_hatch", "overlay", "overlay_emissive")
-                .texture("all", modLoc("block/me_network_access_hatch"))
+                .texture("all", modLoc("block/casing/me_hatch"))
                 .texture("overlay", modLoc("block/overlay/network_access_hatch"))
                 .texture("overlay_emissive", modLoc("block/overlay/network_access_hatch_emissive"));
 
-        machinePartVariants(ModBlocks.QUARTZ_PARTS, "block/crystal_reinforced_composite_machine_casing");
-        machinePartVariants(ModBlocks.AEV_PARTS, "block/aev_machine_casing");
-        machinePartVariants(ModBlocks.XPV_PARTS, "block/xpv_machine_casing");
+        machinePartVariants(ModBlocks.QUARTZ_PARTS, "block/casing/crystal_reinforced_composite_machine_casing");
+        machinePartVariants(ModBlocks.AEV_PARTS, "block/casing/aev_machine_casing");
+        machinePartVariants(ModBlocks.XPV_PARTS, "block/casing/xpv_machine_casing");
 
         String hatchBase = "block/me_network_access_hatch/me_network_access_hatch";
         withExistingParent(hatchBase, modLoc(tpl + "network_access_hatch"));
         withExistingParent(hatchBase + "_formed", modLoc(tpl + "network_access_hatch"))
-                .texture("all", modLoc("block/crystal_reinforced_composite_machine_casing"));
+                .texture("all", modLoc("block/casing/crystal_reinforced_composite_machine_casing"));
 
         withExistingParent("block/me_pattern_buffer", modLoc(hatchBase))
                 .texture("overlay", modLoc("block/overlay/pattern_buffer"))

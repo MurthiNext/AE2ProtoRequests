@@ -2,9 +2,9 @@
     "render_type": "cutout_mipped",
     "parent": "block/block",
     "textures": {
-        "machine": "ae2pr:block/naming_factory/machine",
-        "glass": "ae2pr:block/naming_factory/glass",
-        "particle": "ae2pr:block/naming_factory/machine"
+        "machine": "ae2pr:block/device/naming_factory/machine",
+        "glass": "ae2pr:block/device/naming_factory/glass",
+        "particle": "ae2pr:block/device/naming_factory/machine"
     },
     "elements": [
         {

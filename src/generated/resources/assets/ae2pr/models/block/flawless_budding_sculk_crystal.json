@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:block/cube_all",
     "textures": {
-        "all": "ae2pr:block/flawless_budding_sculk_crystal"
+        "all": "ae2pr:block/budding/flawless_budding_sculk_crystal"
     }
 }

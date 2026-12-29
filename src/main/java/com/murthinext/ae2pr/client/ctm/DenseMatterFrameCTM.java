@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 // 致密物质框架运行态整体流动连接外观：沿相连框架整体按 8 格波长连续推进光流
 final class DenseMatterFrameCTM {
 
-    private static final ResourceLocation ACTIVE_EMISSIVE = Ids.of("block/dense_matter_frame_active_emissive");
+    private static final ResourceLocation ACTIVE_EMISSIVE = Ids.of("block/feature/dense_matter_frame_active_emissive");
     private static final int PHASES = 8;
     private static final int ATLAS_GRID = 16;
 

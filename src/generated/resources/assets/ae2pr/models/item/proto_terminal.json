@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/proto_terminal"
+        "layer0": "ae2pr:item/equipment/proto_terminal"
     }
 }

@@ -4,13 +4,13 @@ import com.murthinext.ae2pr.api.Ids;
 import net.minecraft.resources.ResourceLocation;
 
 public enum AECellTier {
-    STABLE(1_600_000_000.0, 64, 1_600_000.0, 16_000, "block/energy_cell/stable_applied_energy_cell"),
+    STABLE(1_600_000_000.0, 64, 1_600_000.0, 16_000, "block/device/energy_cell/stable_applied_energy_cell"),
     SEQUENCE_FOLDING(
             1_600_000_000.0 * 64,
             64,
             1_600_000.0 * 64,
             24_000,
-            "block/energy_cell/sequence_folding_applied_energy_cell");
+            "block/device/energy_cell/sequence_folding_applied_energy_cell");
 
     private final double standardCapacity;
     private final int stationMultiplier;

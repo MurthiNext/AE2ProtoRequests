@@ -3,9 +3,9 @@
     "loader": "ae2pr:matter_confinement_frame",
     "render_type": "minecraft:cutout",
     "textures": {
-        "particle": "ae2pr:item/matter_confinement_frame_model",
-        "frame": "ae2pr:item/matter_confinement_frame_model",
-        "matter": "ae2pr:item/confined_matter_surface"
+        "particle": "ae2pr:item/model/matter_confinement_frame_model",
+        "frame": "ae2pr:item/model/matter_confinement_frame_model",
+        "matter": "ae2pr:item/model/confined_matter_surface"
     },
     "crystal": {
         "radius": 3.0,

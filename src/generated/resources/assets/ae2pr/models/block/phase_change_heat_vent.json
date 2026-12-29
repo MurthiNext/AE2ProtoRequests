@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:block/cube_all",
     "textures": {
-        "all": "ae2pr:block/phase_change_heat_vent"
+        "all": "ae2pr:block/feature/phase_change_heat_vent"
     }
 }

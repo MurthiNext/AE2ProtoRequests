@@ -8,7 +8,10 @@ import com.murthinext.ae2pr.api.material.MaterialItem;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
@@ -55,6 +58,74 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "quantum_entanglement_interface_part",
             "sky_dome_annihilation_plane");
 
+    private static final Map<String, String> ITEM_TEXTURE_FOLDERS = buildItemTextureFolders();
+
+    private static Map<String, String> buildItemTextureFolders() {
+        Map<String, String> folders = new HashMap<>();
+        putFolder(
+                folders,
+                "upgrade",
+                List.of("super_stack_card", "aev_base_card", "aev_speed_card", "aev_parallel_card", "aev_energy_card"));
+        putFolder(folders, "cell", List.of("filter_cell", "advanced_filter_cell", "collapsed_item_storage_cell"));
+        putFolder(
+                folders,
+                "circuit",
+                List.of(
+                        "computation_cell_component_1tops",
+                        "computation_cell_component_4tops",
+                        "computation_cell_component_16tops",
+                        "computation_cell_component_64tops",
+                        "computation_cell_component_256tops",
+                        "crystal_processor",
+                        "crystal_processor_assembly",
+                        "crystal_processor_computer",
+                        "crystal_processor_mainframe"));
+        putFolder(
+                folders,
+                "singularity",
+                List.of(
+                        "uncharged_singularity",
+                        "high_energy_singularity",
+                        "hyper_energy_singularity",
+                        "stellar_energy_singularity"));
+        putFolder(
+                folders,
+                "equipment",
+                List.of("matter_helmet", "matter_chestplate", "matter_leggings", "matter_boots", "proto_terminal"));
+        putFolder(
+                folders,
+                "gem",
+                List.of("zircon", "sculk_crystal", "deep_dark_sculk_crystal", "echo_crystal", "resonant_echo_crystal"));
+        putFolder(
+                folders,
+                "stuff",
+                List.of(
+                        "carbon_fiber",
+                        "carbon_fiber_plate",
+                        "anti_reaction_stabilizing_plate",
+                        "fine_fluix_wire",
+                        "crystaline",
+                        "zircon_brick",
+                        "single_plate_press",
+                        "logistics_processor",
+                        "printed_logistics_processor",
+                        "logistics_processor_press",
+                        "diamond_wafer",
+                        "diamond_soc_wafer",
+                        "diamond_soc",
+                        "zircon_circuit_board",
+                        "zircon_printed_circuit_board"));
+        return Map.copyOf(folders);
+    }
+
+    private static void putFolder(Map<String, String> folders, String folder, List<String> ids) {
+        for (String id : ids) {
+            if (folders.put(id, folder) != null) {
+                throw new IllegalStateException("Duplicate item texture folder mapping for " + id);
+            }
+        }
+    }
+
     public ModItemModelProvider(PackOutput output, String modId, ExistingFileHelper existingFileHelper) {
         super(output, modId, existingFileHelper);
     }
@@ -77,12 +148,15 @@ public final class ModItemModelProvider extends ItemModelProvider {
         Set<String> materialModelPaths = materialModelPaths();
         for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
             Item item = entry.get();
-            if (item instanceof BlockItem
-                    || materialModelPaths.contains(entry.getId().getPath())
-                    || BESPOKE.contains(entry.getId().getPath())) {
+            String id = entry.getId().getPath();
+            if (item instanceof BlockItem || materialModelPaths.contains(id) || BESPOKE.contains(id)) {
                 continue;
             }
-            basicItem(item);
+            String folder = ITEM_TEXTURE_FOLDERS.get(id);
+            if (folder == null) {
+                throw new IllegalStateException("Missing item texture folder mapping for " + id);
+            }
+            withExistingParent(id, mcLoc("item/generated")).texture("layer0", modLoc("item/" + folder + "/" + id));
         }
     }
 
@@ -91,7 +165,8 @@ public final class ModItemModelProvider extends ItemModelProvider {
             case NONE -> {}
             case DEFAULT -> withExistingParent(path, modLoc("block/" + blockParent(path)));
             case NESTED -> withExistingParent(path, modLoc("block/" + path + "/" + path));
-            case CROSS -> withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc("block/" + path));
+            case CROSS ->
+                withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc("block/budding/" + path));
             case PARENT -> {
                 String parent = def.assets().itemParent();
                 if (parent == null) {

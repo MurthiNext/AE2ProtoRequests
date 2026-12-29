@@ -2,131 +2,91 @@
     "sources": [
         {
             "type": "single",
-            "resource": "ae2pr:ctm/crystal_reinforced_composite_machine_casing_ctm"
+            "resource": "ae2pr:ctm/casing/crystal_reinforced_composite_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/crystal_glass_ctm"
+            "resource": "ae2pr:ctm/glass/crystal_glass_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/fireproof_crystal_glass_ctm"
+            "resource": "ae2pr:ctm/glass/fireproof_crystal_glass_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/reinforced_glass_ctm"
+            "resource": "ae2pr:ctm/glass/reinforced_glass_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/quantum_containment_glass_ctm"
+            "resource": "ae2pr:ctm/glass/quantum_containment_glass_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/aev_machine_casing_ctm"
+            "resource": "ae2pr:ctm/casing/aev_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/xpv_machine_casing_ctm"
+            "resource": "ae2pr:ctm/casing/xpv_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/crystal_energy_aggregation_casing_ctm"
+            "resource": "ae2pr:ctm/casing/crystal_energy_aggregation_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/zirconia_corundum_bricks_ctm"
+            "resource": "ae2pr:ctm/casing/zirconia_corundum_bricks_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/zirconium_iron_alloy_machine_casing_ctm"
+            "resource": "ae2pr:ctm/casing/zirconium_iron_alloy_machine_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/mass_aggregation_casing_ctm"
+            "resource": "ae2pr:ctm/casing/mass_aggregation_casing_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/dense_matter_frame_ctm"
+            "resource": "ae2pr:ctm/feature/dense_matter_frame_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/dense_matter_frame_formed_emissive_ctm"
+            "resource": "ae2pr:ctm/feature/dense_matter_frame_formed_emissive_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/dense_matter_frame_active_emissive_ctm"
+            "resource": "ae2pr:ctm/feature/dense_matter_frame_active_emissive_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/matter_energy_resonance_coil_ctm"
+            "resource": "ae2pr:ctm/feature/matter_energy_resonance_coil_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/matter_energy_resonance_coil_formed_emissive_ctm"
+            "resource": "ae2pr:ctm/feature/matter_energy_resonance_coil_formed_emissive_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/matter_energy_resonance_coil_active_emissive_ctm"
+            "resource": "ae2pr:ctm/feature/matter_energy_resonance_coil_active_emissive_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/phase_change_heat_vent_ctm"
+            "resource": "ae2pr:ctm/feature/phase_change_heat_vent_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/potential_storage_block_ctm"
+            "resource": "ae2pr:ctm/casing/potential_storage_block_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/high_energy_core_ctm"
+            "resource": "ae2pr:ctm/energy_core/high_energy_core_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/hyper_energy_core_ctm"
+            "resource": "ae2pr:ctm/energy_core/hyper_energy_core_ctm"
         },
         {
             "type": "single",
-            "resource": "ae2pr:ctm/stellar_energy_core_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_computer_casing/front_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_computer_casing/back_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_computer_casing/side_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_computer_casing/top_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_computer_casing/bottom_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_advanced_computer_casing/front_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_advanced_computer_casing/back_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_advanced_computer_casing/side_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_advanced_computer_casing/top_ctm"
-        },
-        {
-            "type": "single",
-            "resource": "ae2pr:ctm/me_advanced_computer_casing/bottom_ctm"
+            "resource": "ae2pr:ctm/energy_core/stellar_energy_core_ctm"
         },
         {
             "type": "single",
@@ -146,19 +106,19 @@
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/crystal_workstation/panel_face"
+            "resource": "ae2pr:vfx/panel_face"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/naming_factory/machine"
+            "resource": "ae2pr:block/device/naming_factory/machine"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/naming_factory/rod"
+            "resource": "ae2pr:block/device/naming_factory/rod"
         },
         {
             "type": "single",
-            "resource": "ae2pr:block/naming_factory/glass"
+            "resource": "ae2pr:block/device/naming_factory/glass"
         },
         {
             "type": "directory",

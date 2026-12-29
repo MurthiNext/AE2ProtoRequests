@@ -2,6 +2,6 @@
     "parent": "minecraft:block/cross",
     "render_type": "minecraft:cutout",
     "textures": {
-        "cross": "ae2pr:block/small_sculk_crystal_bud"
+        "cross": "ae2pr:block/budding/small_sculk_crystal_bud"
     }
 }

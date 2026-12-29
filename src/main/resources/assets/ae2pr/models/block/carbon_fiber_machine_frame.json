@@ -1,8 +1,8 @@
 {
     "parent": "minecraft:block/block",
     "textures": {
-        "frame": "ae2pr:block/carbon_fiber_machine_frame",
-        "particle": "ae2pr:block/carbon_fiber_machine_frame"
+        "frame": "ae2pr:block/model/carbon_fiber_machine_frame",
+        "particle": "ae2pr:block/model/carbon_fiber_machine_frame"
     },
     "elements": [
         {

@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "ae2pr:item/sculk_crystal"
+        "layer0": "ae2pr:item/gem/sculk_crystal"
     }
 }

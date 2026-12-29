@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:block/cube_all",
     "textures": {
-        "all": "ae2pr:block/sculk_crystal_block"
+        "all": "ae2pr:block/storage_block/sculk_crystal_block"
     }
 }

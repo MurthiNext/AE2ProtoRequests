@@ -1,8 +1,8 @@
 {
     "credit": "Made with Blockbench",
     "textures": {
-        "0": "ae2pr:item/dense_matter_cannon",
-        "particle": "ae2pr:item/dense_matter_cannon"
+        "0": "ae2pr:item/model/dense_matter_cannon",
+        "particle": "ae2pr:item/model/dense_matter_cannon"
     },
     "elements": [
         {

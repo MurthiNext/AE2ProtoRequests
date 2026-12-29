@@ -65,9 +65,9 @@
     ],
     "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "front": "ae2pr:block/focusing_unit",
-        "overlay": "ae2pr:block/focusing_unit_formed_emissive",
-        "particle": "ae2pr:block/focusing_unit_side",
-        "side": "ae2pr:block/focusing_unit_side"
+        "front": "ae2pr:block/feature/focusing_unit",
+        "overlay": "ae2pr:block/feature/focusing_unit_formed_emissive",
+        "particle": "ae2pr:block/feature/focusing_unit_side",
+        "side": "ae2pr:block/feature/focusing_unit_side"
     }
 }

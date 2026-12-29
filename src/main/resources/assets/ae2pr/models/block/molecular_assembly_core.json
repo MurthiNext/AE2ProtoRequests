@@ -2,8 +2,8 @@
     "credit": "Made with Blockbench",
     "parent": "block/block",
     "textures": {
-        "particle": "ae2pr:block/molecular_assembly_core",
-        "base": "ae2pr:block/molecular_assembly_core"
+        "particle": "ae2pr:block/feature/molecular_assembly_core",
+        "base": "ae2pr:block/feature/molecular_assembly_core"
     },
     "render_type": "cutout",
     "elements": [
