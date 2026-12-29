@@ -25,8 +25,7 @@ public interface CTMBinding {
 
     // 整面替换外观；返回 null 表示走通用连接纹理
     @Nullable
-    default List<BakedQuad> appearance(
-            List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
+    default List<BakedQuad> appearance(List<BakedQuad> quads, @Nullable Direction side, CTMContext context) {
         return null;
     }
 

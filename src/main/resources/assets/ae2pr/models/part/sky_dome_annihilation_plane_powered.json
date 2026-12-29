@@ -4,7 +4,7 @@
         "sides": "ae2pr:part/sky_dome_annihilation_plane_connector",
         "back": "ae2pr:part/sky_dome_annihilation_plane_back",
         "indicator": "ae2pr:part/sky_dome_annihilation_plane_indicator_powered",
-        "particle": "ae2pr:part/sky_dome_annihilation_plane_powered"
+        "particle": "ae2pr:part/sky_dome_annihilation_plane_off"
     },
     "elements": [
         {

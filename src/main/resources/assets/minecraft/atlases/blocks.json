@@ -106,6 +106,18 @@
         },
         {
             "type": "single",
+            "resource": "ae2pr:ctm/part/sky_dome_annihilation_plane_border_off_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/part/sky_dome_annihilation_plane_border_powered_ctm"
+        },
+        {
+            "type": "single",
+            "resource": "ae2pr:ctm/part/sky_dome_annihilation_plane_border_active_ctm"
+        },
+        {
+            "type": "single",
             "resource": "ae2pr:vfx/panel_face"
         },
         {

@@ -28,6 +28,7 @@ public final class QuadrantCTMMeshBuilder {
     private static final int STRIDE = CTMGeometry.STRIDE;
     private static final int UV_OFFSET = CTMGeometry.UV_OFFSET;
     private static final float HALF = 0.5F;
+    private static final float EPS = 1.0E-4F;
 
     /**
      * 自定义象限图集切片描述，支持局部 UV 翻转与转置。
@@ -57,6 +58,16 @@ public final class QuadrantCTMMeshBuilder {
         return build(quad, base, atlas, worldMask, 0, 0);
     }
 
+    public static List<BakedQuad> build(
+            BakedQuad quad,
+            TextureAtlasSprite base,
+            TextureAtlasSprite atlas,
+            int worldMask,
+            @Nullable Direction uAxis,
+            @Nullable Direction vAxis) {
+        return build(quad, base, atlas, worldMask, 0, 0, uAxis, vAxis);
+    }
+
     // 支持沿 V 轴叠放多套 4×4 相位图集（2 套：相位 0/1；3 套：第 3 套左上 16×16 提供反相位外角块）
     public static List<BakedQuad> build(
             BakedQuad quad,
@@ -65,8 +76,26 @@ public final class QuadrantCTMMeshBuilder {
             int worldMask,
             int topPhase,
             int bottomPhase) {
-        Direction uAxis = CTMMeshBuilder.uAxis(quad);
-        Direction vAxis = CTMMeshBuilder.vAxis(quad);
+        return build(
+                quad,
+                base,
+                atlas,
+                worldMask,
+                topPhase,
+                bottomPhase,
+                CTMMeshBuilder.uAxis(quad),
+                CTMMeshBuilder.vAxis(quad));
+    }
+
+    public static List<BakedQuad> build(
+            BakedQuad quad,
+            TextureAtlasSprite base,
+            TextureAtlasSprite atlas,
+            int worldMask,
+            int topPhase,
+            int bottomPhase,
+            @Nullable Direction uAxis,
+            @Nullable Direction vAxis) {
         int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
 
         int sectionCount = CTMGeometry.sectionCount(atlas);
@@ -92,7 +121,10 @@ public final class QuadrantCTMMeshBuilder {
                         cell = new int[] {qx, 2 * GRID + qy};
                     }
                 }
-                result.add(corners.subQuad(quad, base, atlas, qx, qy, cell, tileWidth, tileHeight));
+                BakedQuad sub = corners.subQuad(quad, base, atlas, qx, qy, cell, tileWidth, tileHeight);
+                if (sub != null) {
+                    result.add(sub);
+                }
             }
         }
         return result;
@@ -107,8 +139,28 @@ public final class QuadrantCTMMeshBuilder {
             int gridCols,
             int gridRows,
             QuadrantTileSelector selector) {
-        Direction uAxis = CTMMeshBuilder.uAxis(quad);
-        Direction vAxis = CTMMeshBuilder.vAxis(quad);
+        return build(
+                quad,
+                base,
+                atlas,
+                worldMask,
+                gridCols,
+                gridRows,
+                CTMMeshBuilder.uAxis(quad),
+                CTMMeshBuilder.vAxis(quad),
+                selector);
+    }
+
+    public static List<BakedQuad> build(
+            BakedQuad quad,
+            TextureAtlasSprite base,
+            TextureAtlasSprite atlas,
+            int worldMask,
+            int gridCols,
+            int gridRows,
+            @Nullable Direction uAxis,
+            @Nullable Direction vAxis,
+            QuadrantTileSelector selector) {
         int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
 
         Corners corners = Corners.of(quad, base);
@@ -122,7 +174,10 @@ public final class QuadrantCTMMeshBuilder {
                 boolean vertical = (edgeMask & (1 << (2 + qy))) != 0;
                 boolean diagonal = CTMGeometry.diagonalConnected(1 << (qy * 2 + qx), edgeMask, worldMask, uAxis, vAxis);
                 QuadrantTile tile = selector.select(qx, qy, horizontal, vertical, diagonal);
-                result.add(corners.subQuad(quad, base, atlas, qx, qy, tile, tileWidth, tileHeight));
+                BakedQuad sub = corners.subQuad(quad, base, atlas, qx, qy, tile, tileWidth, tileHeight);
+                if (sub != null) {
+                    result.add(sub);
+                }
             }
         }
         return result;
@@ -140,16 +195,19 @@ public final class QuadrantCTMMeshBuilder {
         return horizontal ? new int[] {qx, qy + 2} : new int[] {qx + 2, qy};
     }
 
-    // 原面四角按 (s, t) 归一化位置索引，便于按象限切片
-    private record Corners(float[][] pos, boolean ccw) {
+    // 原面四角按 (s, t) 归一化位置索引，支持完整面与局部子矩形面的按象限切片
+    private record Corners(float[][] pos, float uMin, float uMax, float vMin, float vMax, boolean ccw) {
 
         static Corners of(BakedQuad quad, TextureAtlasSprite base) {
             int[] src = quad.getVertices();
             float width = base.getU1() - base.getU0();
             float height = base.getV1() - base.getV0();
-            float[][] pos = new float[4][3];
             float[] stS = new float[4];
             float[] stT = new float[4];
+            float uMin = Float.MAX_VALUE;
+            float uMax = -Float.MAX_VALUE;
+            float vMin = Float.MAX_VALUE;
+            float vMax = -Float.MAX_VALUE;
             for (int i = 0; i < 4; i++) {
                 int offset = i * STRIDE;
                 float u = Float.intBitsToFloat(src[offset + UV_OFFSET]);
@@ -158,7 +216,17 @@ public final class QuadrantCTMMeshBuilder {
                 float t = height == 0.0F ? 0.0F : (v - base.getV0()) / height;
                 stS[i] = s;
                 stT[i] = t;
-                int index = (s > HALF ? 1 : 0) + (t > HALF ? 2 : 0);
+                uMin = Math.min(uMin, s);
+                uMax = Math.max(uMax, s);
+                vMin = Math.min(vMin, t);
+                vMax = Math.max(vMax, t);
+            }
+            float midS = (uMin + uMax) * HALF;
+            float midT = (vMin + vMax) * HALF;
+            float[][] pos = new float[4][3];
+            for (int i = 0; i < 4; i++) {
+                int offset = i * STRIDE;
+                int index = (stS[i] > midS ? 1 : 0) + (stT[i] > midT ? 2 : 0);
                 pos[index][0] = Float.intBitsToFloat(src[offset]);
                 pos[index][1] = Float.intBitsToFloat(src[offset + 1]);
                 pos[index][2] = Float.intBitsToFloat(src[offset + 2]);
@@ -168,17 +236,17 @@ public final class QuadrantCTMMeshBuilder {
                 int next = (i + 1) % 4;
                 area += stS[i] * stT[next] - stS[next] * stT[i];
             }
-            return new Corners(pos, area >= 0.0F);
+            return new Corners(pos, uMin, uMax, vMin, vMax, area >= 0.0F);
         }
 
-        // 按 (s, t) 双线性插值取位置分量
-        float posAt(int component, float s, float t) {
-            float near = pos[0][component] * (1.0F - s) + pos[1][component] * s;
-            float far = pos[2][component] * (1.0F - s) + pos[3][component] * s;
-            return near * (1.0F - t) + far * t;
+        // 按面内归一化 (ps, pt) 双线性插值取位置分量
+        float posAt(int component, float ps, float pt) {
+            float near = pos[0][component] * (1.0F - ps) + pos[1][component] * ps;
+            float far = pos[2][component] * (1.0F - ps) + pos[3][component] * ps;
+            return near * (1.0F - pt) + far * pt;
         }
 
-        // 切出指定象限，并把 UV 重映射到目标格或基础贴图的对应象限
+        @Nullable
         BakedQuad subQuad(
                 BakedQuad quad,
                 TextureAtlasSprite base,
@@ -192,6 +260,7 @@ public final class QuadrantCTMMeshBuilder {
             return subQuad(quad, base, atlas, qx, qy, tile, tileWidth, tileHeight);
         }
 
+        @Nullable
         BakedQuad subQuad(
                 BakedQuad quad,
                 TextureAtlasSprite base,
@@ -201,21 +270,26 @@ public final class QuadrantCTMMeshBuilder {
                 @Nullable QuadrantTile tile,
                 float tileWidth,
                 float tileHeight) {
+            float cu0 = Math.max(uMin, qx * HALF);
+            float cu1 = Math.min(uMax, qx * HALF + HALF);
+            float cv0 = Math.max(vMin, qy * HALF);
+            float cv1 = Math.min(vMax, qy * HALF + HALF);
+            if (cu1 - cu0 <= EPS || cv1 - cv0 <= EPS) {
+                return null;
+            }
+
             int[] src = quad.getVertices();
             int[] out = src.clone();
 
-            float s0 = qx * HALF;
-            float s1 = s0 + HALF;
-            float t0 = qy * HALF;
-            float t1 = t0 + HALF;
-
             // 与原面同向的两个环绕顺序
-            float[][] forward = {{s0, t0}, {s1, t0}, {s1, t1}, {s0, t1}};
-            float[][] reverse = {{s0, t0}, {s0, t1}, {s1, t1}, {s1, t0}};
+            float[][] forward = {{cu0, cv0}, {cu1, cv0}, {cu1, cv1}, {cu0, cv1}};
+            float[][] reverse = {{cu0, cv0}, {cu0, cv1}, {cu1, cv1}, {cu1, cv0}};
             float[][] order = ccw ? forward : reverse;
 
             float baseWidth = base.getU1() - base.getU0();
             float baseHeight = base.getV1() - base.getV0();
+            float spanS = uMax - uMin;
+            float spanT = vMax - vMin;
             // 未连接时取基础贴图里对应的那一个象限，而不是整张底图
             float cellU0 = tile == null ? base.getU0() + qx * baseWidth * HALF : atlas.getU0() + tile.col() * tileWidth;
             float cellV0 =
@@ -226,6 +300,8 @@ public final class QuadrantCTMMeshBuilder {
             for (int i = 0; i < 4; i++) {
                 float s = order[i][0];
                 float t = order[i][1];
+                float ps = spanS <= EPS ? 0.0F : (s - uMin) / spanS;
+                float pt = spanT <= EPS ? 0.0F : (t - vMin) / spanT;
                 float localU = s * 2.0F - qx;
                 float localV = t * 2.0F - qy;
                 if (tile != null) {
@@ -242,14 +318,19 @@ public final class QuadrantCTMMeshBuilder {
                     }
                 }
                 int offset = i * STRIDE;
-                out[offset] = Float.floatToRawIntBits(posAt(0, s, t));
-                out[offset + 1] = Float.floatToRawIntBits(posAt(1, s, t));
-                out[offset + 2] = Float.floatToRawIntBits(posAt(2, s, t));
+                out[offset] = Float.floatToRawIntBits(posAt(0, ps, pt));
+                out[offset + 1] = Float.floatToRawIntBits(posAt(1, ps, pt));
+                out[offset + 2] = Float.floatToRawIntBits(posAt(2, ps, pt));
                 out[offset + UV_OFFSET] = Float.floatToRawIntBits(cellU0 + localU * spanU);
                 out[offset + UV_OFFSET + 1] = Float.floatToRawIntBits(cellV0 + localV * spanV);
             }
             return new BakedQuad(
-                    out, quad.getTintIndex(), quad.getDirection(), tile == null ? base : atlas, quad.isShade());
+                    out,
+                    quad.getTintIndex(),
+                    quad.getDirection(),
+                    tile == null ? base : atlas,
+                    quad.isShade(),
+                    quad.hasAmbientOcclusion());
         }
     }
 }

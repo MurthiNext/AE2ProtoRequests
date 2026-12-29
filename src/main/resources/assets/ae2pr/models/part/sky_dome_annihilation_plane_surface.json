@@ -1,7 +1,10 @@
 {
     "loader": "ae2pr:sky_dome_annihilation_plane",
+    "border_mode": "static",
+    "emissive": false,
     "textures": {
         "plane": "ae2pr:part/sky_dome_annihilation_plane_off",
+        "border": "ae2pr:part/sky_dome_annihilation_plane_border_off",
         "sides": "ae2pr:part/sky_dome_annihilation_plane_sides",
         "back": "ae2pr:part/sky_dome_annihilation_plane_back",
         "particle": "ae2pr:part/sky_dome_annihilation_plane_off"

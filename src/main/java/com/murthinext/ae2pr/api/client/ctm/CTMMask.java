@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.client.ctm;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -82,6 +83,28 @@ public final class CTMMask {
             }
             neighbor.setWithOffset(pos, edge.a()).move(edge.b());
             if (join.test(null, neighbor, level.getBlockState(neighbor))) {
+                mask |= edge(edge.a(), edge.b());
+            }
+        }
+        return mask;
+    }
+
+    // 仅按位置判定连接，兼容非方块节点（如 AE2 部件）
+    public static int compute(BlockPos pos, Predicate<BlockPos> connected) {
+        int mask = NONE;
+        BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+        for (Direction direction : Direction.values()) {
+            neighbor.setWithOffset(pos, direction);
+            if (connected.test(neighbor)) {
+                mask |= face(direction);
+            }
+        }
+        for (Edge edge : EDGES) {
+            if (!connected(mask, edge.a()) || !connected(mask, edge.b())) {
+                continue;
+            }
+            neighbor.setWithOffset(pos, edge.a()).move(edge.b());
+            if (connected.test(neighbor)) {
                 mask |= edge(edge.a(), edge.b());
             }
         }

@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.client.ctm.CTMContext;
 import com.murthinext.ae2pr.api.client.ctm.CTMMeshBuilder;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-// 晶能工作站成型外观：主机换装、隐藏核心、玻璃单面化与两侧 3x3 面板换装连纹
 final class ShellCTM {
 
     private static final ResourceLocation INJECTION_SKIN = Ids.of("block/casing/crystal_energy_injection_casing");
@@ -31,9 +31,10 @@ final class ShellCTM {
 
     // 工作站成型外观的完整面重写
     @Nullable
-    static List<BakedQuad> appearance(
-            List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
+    static List<BakedQuad> appearance(List<BakedQuad> quads, @Nullable Direction side, CTMContext context) {
+        BlockAndTintGetter level = context.level();
+        BlockPos pos = context.pos();
+        BlockState state = context.state();
         if (state.is(CrystalWorkstation.definition().block())) {
             return state.getValue(MultiblockControllerBlock.FORMED) ? controller(quads, level, pos) : null;
         }
@@ -84,7 +85,7 @@ final class ShellCTM {
             worldMask = MachineCTM.mask(
                     level, pos, (neighbor, neighborState) -> connectsShell(level, neighbor, neighborState));
         } else {
-            worldMask = MachineCTM.INSTANCE.mask(level, pos, state);
+            worldMask = context.worldMask();
         }
         List<BakedQuad> result = CTMMeshBuilder.rewrite(quads, worldMask, pos);
         if (!pane) {

@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.client.ctm;
 
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.client.ctm.CTMBinding;
+import com.murthinext.ae2pr.api.client.ctm.CTMContext;
 import com.murthinext.ae2pr.api.client.ctm.CTMMask;
 import com.murthinext.ae2pr.api.client.ctm.CTMTextures;
 import com.murthinext.ae2pr.api.machine.MachineDefinition;
@@ -37,7 +38,7 @@ public final class MachineCTM implements CTMBinding {
     @FunctionalInterface
     public interface AppearanceHandler {
         @Nullable
-        List<BakedQuad> apply(List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos);
+        List<BakedQuad> apply(List<BakedQuad> quads, @Nullable Direction side, CTMContext context);
     }
 
     public static final MachineCTM INSTANCE = new MachineCTM();
@@ -49,8 +50,8 @@ public final class MachineCTM implements CTMBinding {
     public static final ResourceLocation WORKSTATION_PANEL_INNER = Ids.of("vfx/panel_face");
 
     private static final List<AppearanceHandler> APPEARANCES = new CopyOnWriteArrayList<>(List.of(
-            (quads, side, level, pos) -> PotentialStorageCTM.appearance(quads, level, pos),
-            (quads, side, level, pos) -> DenseMatterFrameCTM.appearance(quads, level, pos),
+            (quads, side, context) -> PotentialStorageCTM.appearance(quads, context),
+            (quads, side, context) -> DenseMatterFrameCTM.appearance(quads, context),
             MachineCTM::hiddenEnergyCell));
 
     @Nullable
@@ -87,6 +88,9 @@ public final class MachineCTM implements CTMBinding {
         CTMTextures.registerQuadrant("block/energy_core/high_energy_core");
         CTMTextures.registerQuadrant("block/energy_core/hyper_energy_core");
         CTMTextures.registerQuadrant("block/energy_core/stellar_energy_core");
+        CTMTextures.registerQuadrant("part/sky_dome_annihilation_plane_border_off");
+        CTMTextures.registerQuadrant("part/sky_dome_annihilation_plane_border_powered");
+        CTMTextures.registerQuadrant("part/sky_dome_annihilation_plane_border_active");
         // 管道：每个材质一套侧面/端面 47-tile 图集，端面图集按是否有垂直相连在开口/盲板间切换
         for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
             if (entry.get() instanceof PipeBlock pipe) {
@@ -131,10 +135,9 @@ public final class MachineCTM implements CTMBinding {
 
     @Override
     @Nullable
-    public List<BakedQuad> appearance(
-            List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
+    public List<BakedQuad> appearance(List<BakedQuad> quads, @Nullable Direction side, CTMContext context) {
         for (AppearanceHandler handler : APPEARANCES) {
-            List<BakedQuad> replaced = handler.apply(quads, side, level, pos);
+            List<BakedQuad> replaced = handler.apply(quads, side, context);
             if (replaced != null) {
                 return replaced;
             }
@@ -181,12 +184,13 @@ public final class MachineCTM implements CTMBinding {
 
     @Nullable
     private static List<BakedQuad> hiddenEnergyCell(
-            List<BakedQuad> quads, @Nullable Direction side, BlockAndTintGetter level, BlockPos pos) {
+            List<BakedQuad> quads, @Nullable Direction side, CTMContext context) {
+        BlockAndTintGetter level = context.level();
         if (level instanceof SceneBlockAccess access && access.isPreviewWorld()) {
             return null;
         }
-        if (level.getBlockState(pos).getBlock() instanceof AECellBlock
-                && level.getBlockEntity(pos) instanceof AECellBlockEntity cell
+        if (context.state().getBlock() instanceof AECellBlock
+                && level.getBlockEntity(context.pos()) instanceof AECellBlockEntity cell
                 && cell.isModelHidden()) {
             return List.of();
         }

@@ -15,7 +15,9 @@ import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
-// 连接纹理的模型包装：注入方块位置，并按绑定规则重写 UV
+/**
+ * 连接纹理的模型包装：注入方块位置，并按绑定规则重写 UV。
+ */
 @OnlyIn(Dist.CLIENT)
 public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
 
@@ -33,11 +35,10 @@ public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
         ModelData parent = super.getModelData(level, pos, state, modelData);
+        CTMContext context = new CTMContext(level, pos, state, () -> binding.mask(level, pos, state));
         return ModelData.builder()
-                .with(CTMModelProperties.LEVEL, level)
-                .with(CTMModelProperties.POS, pos)
+                .with(CTMModelProperties.CONTEXT, context)
                 .with(CTMModelProperties.PARENT, parent)
-                .with(CTMModelProperties.MASK_CACHE, new CTMModelProperties.MaskCache())
                 .build();
     }
 
@@ -59,29 +60,17 @@ public class CTMBakedModel extends BakedModelWrapper<BakedModel> {
         if (retarget != null) {
             quads = CTMMeshBuilder.retarget(quads, retarget.from(), retarget.to());
         }
-        BlockAndTintGetter level = data.get(CTMModelProperties.LEVEL);
-        BlockPos pos = data.get(CTMModelProperties.POS);
-        if (level == null || pos == null) {
+        CTMContext context = data.get(CTMModelProperties.CONTEXT);
+        if (context == null) {
             return quads;
         }
-        List<BakedQuad> appearance = binding.appearance(quads, side, level, pos);
+        List<BakedQuad> appearance = binding.appearance(quads, side, context);
         if (appearance != null) {
             return appearance;
         }
         if (!binding.enabled(state)) {
             return quads;
         }
-        CTMModelProperties.MaskCache cache = data.get(CTMModelProperties.MASK_CACHE);
-        int worldMask;
-        if (cache != null) {
-            worldMask = cache.mask;
-            if (worldMask == CTMModelProperties.MaskCache.UNCOMPUTED) {
-                worldMask = binding.mask(level, pos, state);
-                cache.mask = worldMask;
-            }
-        } else {
-            worldMask = binding.mask(level, pos, state);
-        }
-        return CTMMeshBuilder.rewrite(quads, worldMask, pos);
+        return CTMMeshBuilder.rewrite(quads, context.worldMask(), context.pos());
     }
 }

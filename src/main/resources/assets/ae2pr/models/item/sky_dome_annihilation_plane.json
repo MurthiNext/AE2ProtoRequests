@@ -3,6 +3,7 @@
     "textures": {
         "sides": "ae2pr:part/sky_dome_annihilation_plane_sides",
         "plane": "ae2pr:part/sky_dome_annihilation_plane_off",
+        "border": "ae2pr:part/sky_dome_annihilation_plane_border_off",
         "back": "ae2pr:part/sky_dome_annihilation_plane_back",
         "particle": "ae2pr:part/sky_dome_annihilation_plane_off"
     },
@@ -73,6 +74,30 @@
                         16
                     ],
                     "texture": "#sides"
+                }
+            }
+        },
+        {
+            "name": "Border",
+            "from": [
+                1,
+                1,
+                7.99
+            ],
+            "to": [
+                15,
+                15,
+                8
+            ],
+            "faces": {
+                "north": {
+                    "uv": [
+                        1,
+                        1,
+                        15,
+                        15
+                    ],
+                    "texture": "#border"
                 }
             }
         },

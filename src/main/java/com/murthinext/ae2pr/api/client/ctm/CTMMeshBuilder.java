@@ -11,7 +11,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-// 连接纹理的面重写：按邻居掩码选图块并重写 UV
+/**
+ * 连接纹理的面重写：按邻居掩码选图块并重写 UV。
+ */
 @OnlyIn(Dist.CLIENT)
 public final class CTMMeshBuilder {
 
@@ -76,7 +78,8 @@ public final class CTMMeshBuilder {
             out[offset] = Float.floatToRawIntBits(tileU0 + localU * tileWidth);
             out[offset + 1] = Float.floatToRawIntBits(tileV0 + localV * tileHeight);
         }
-        return new BakedQuad(out, quad.getTintIndex(), quad.getDirection(), atlas, quad.isShade());
+        return new BakedQuad(
+                out, quad.getTintIndex(), quad.getDirection(), atlas, quad.isShade(), quad.hasAmbientOcclusion());
     }
 
     // 替换贴图并按贴图内相对位置重映射 UV
@@ -96,7 +99,8 @@ public final class CTMMeshBuilder {
             out[offset] = Float.floatToRawIntBits(to.getU0() + localU * toWidth);
             out[offset + 1] = Float.floatToRawIntBits(to.getV0() + localV * toHeight);
         }
-        return new BakedQuad(out, quad.getTintIndex(), quad.getDirection(), to, quad.isShade());
+        return new BakedQuad(
+                out, quad.getTintIndex(), quad.getDirection(), to, quad.isShade(), quad.hasAmbientOcclusion());
     }
 
     // 把指定贴图的面整组换成另一张贴图

@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
@@ -137,23 +138,52 @@ public class SkyDomeAnnihilationPlanePart extends AEBasePart implements IGridTic
     }
 
     @Override
+    public void addToWorld() {
+        super.addToWorld();
+        refreshClientGroup(false);
+    }
+
+    @Override
+    public void removeFromWorld() {
+        super.removeFromWorld();
+        refreshClientGroup(true);
+    }
+
+    @Override
     public void onNeighborChanged(BlockGetter level, BlockPos pos, BlockPos neighbor) {
         connectionHelper.updateConnections();
         efficiencyCooldown = 0;
+        if (neighbor.getY() == pos.getY()) {
+            refreshClientGroup(false);
+        }
     }
 
     @Override
     public void onUpdateShape(Direction side) {
         if (side.getAxis() != getSide().getAxis()) {
             connectionHelper.updateConnections();
+            refreshClientGroup(false);
         }
     }
 
     @Override
     public ModelData getModelData() {
+        BlockEntity host = getBlockEntity();
+        Level level = host != null ? host.getLevel() : null;
+        if (level != null && level.isClientSide()) {
+            return SkyDomeAnnihilationPlaneModel.modelData(this, connectionHelper.getConnections());
+        }
         return ModelData.builder()
                 .with(PlaneModelData.CONNECTIONS, connectionHelper.getConnections())
                 .build();
+    }
+
+    private void refreshClientGroup(boolean removed) {
+        BlockEntity host = getBlockEntity();
+        Level level = host != null ? host.getLevel() : null;
+        if (level != null && level.isClientSide()) {
+            SkyDomeAnnihilationPlaneModel.refreshConnected(level, host.getBlockPos(), getSide(), removed);
+        }
     }
 
     @Override
