@@ -1,12 +1,15 @@
 The "ME Redstone Requester" code under com/murthinext/ae2pr/third_party/merequester is derived
-from ME Requester (https://github.com/AlmostReliable/merequester) and is
-licensed under LGPL-3.0.
+from ME Requester (https://github.com/AlmostReliable/merequester).
+Licensed under LGPL-3.0.
 
 The KaTeX fonts under assets/ae2pr/font (katex_roman.ttf, katex_math.ttf,
-katex_size1.ttf to katex_size4.ttf) are from KaTeX
-(https://github.com/KaTeX/KaTeX) and are licensed under the SIL Open
-Font License 1.1; see licenses/katex-fonts.
+katex_size1.ttf to katex_size4.ttf) are from KaTeX (https://github.com/KaTeX/KaTeX).
+Licensed under SIL Open Font License 1.1.
 
 The lightweight SVG renderer under com/murthinext/ae2pr/third_party/jsvg is
-derived from JSVG (https://github.com/weisJ/jsvg) and is licensed under the
-MIT License; see licenses/jsvg.
+derived from JSVG (https://github.com/weisJ/jsvg).
+Licensed under MIT License.
+
+Some textures, sounds and the design of multiblocks are edited based on GregTech Modern
+(https://github.com/GregTechCEu/GregTech-Modern).
+Licensed under LGPL-3.0.

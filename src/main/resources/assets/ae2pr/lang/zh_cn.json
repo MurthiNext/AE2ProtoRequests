@@ -569,7 +569,7 @@
     "tooltip.ae2pr.matter_refining_pool.desc": "物质精炼池的多方块主机。",
     "tooltip.ae2pr.me_network_access_hatch": "§9提供：§r\n- 允许接入网络\n- 允许使用AE能量\n- 提供至多8频道",
     "tooltip.ae2pr.me_pattern_buffer": "§9提供：§r\n- 36张样板槽位\n- 产物自动返回网络\n§9需求：§r\n- 占用1频道",
-    "tooltip.ae2pr.me_pattern_buffer_mirror": "§9提供：§r\n- 36张只读样板槽位\n- 产物自动返回网络\n- 自动均分请求\n§9需求：§r\n- 占用1频道\n- 需要位于同一网络",
+    "tooltip.ae2pr.me_pattern_buffer_mirror": "§9提供：§r\n- 36张只读样板槽位\n- 产物自动返回网络\n- 自动均分请求\n§9需求：§r\n- 占用1频道\n- 位于同一网络",
     "tooltip.ae2pr.me_pattern_buffer_mirror.card_target": "链接的样板总成：%1$s, %2$s, %3$s（%4$s）",
     "tooltip.ae2pr.missing": "§c材料不足",
     "tooltip.ae2pr.missing_desc": "网络中缺少合成该物品/流体所需的材料。",
