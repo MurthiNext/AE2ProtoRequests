@@ -1,12 +1,11 @@
 package com.murthinext.ae2pr.integration.jei.scene;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.murthinext.ae2pr.client.render.Gui3DViewport;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -17,7 +16,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
 
 public final class VirtualWorldRenderer {
 
@@ -26,7 +24,6 @@ public final class VirtualWorldRenderer {
     private static final float MAX_DYNAMIC_ZOOM = 32.0F;
     private static final float TARGET_BLOCK_PIXELS = 24.0F;
     private static final float SCENE_FILL_RATIO = 0.88F;
-    private static final float FOG_FAR_DISABLED = 1_000_000.0F;
 
     @Nullable
     private static MultiBufferSource.BufferSource sharedDecorationBuffers;
@@ -142,90 +139,55 @@ public final class VirtualWorldRenderer {
             @Nullable WorldDecorations content,
             @Nullable WorldDecorations decorations,
             @Nullable Runnable overlay) {
-        graphics.flush();
-        Matrix4f guiTransform = graphics.pose().last().pose();
-        Vector3f topLeft = guiTransform.transformPosition(new Vector3f(x, y, 0));
-        Vector3f bottomRight = guiTransform.transformPosition(new Vector3f(x + width, y + height, 0));
-        graphics.enableScissor(
-                Mth.floor(topLeft.x), Mth.floor(topLeft.y), Mth.ceil(bottomRight.x), Mth.ceil(bottomRight.y));
-
         boolean meshReady =
                 meshController.ensureMesh(world.revision(), world.visibleBlockCount(), world::createRenderSnapshot);
 
-        PoseStack pose = graphics.pose();
-        float oldFogStart = RenderSystem.getShaderFogStart();
-        float oldFogEnd = RenderSystem.getShaderFogEnd();
-        float[] oldFogColor = RenderSystem.getShaderFogColor().clone();
-        FogShape oldFogShape = RenderSystem.getShaderFogShape();
+        Gui3DViewport.render(
+                graphics,
+                x,
+                y,
+                width,
+                height,
+                true,
+                pose -> {
+                    pose.mulPoseMatrix(transform());
+                    Gui3DViewport.applyInvertedNormal(pose, pitch, yaw);
 
-        try {
-            RenderSystem.depthMask(true);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.enableDepthTest();
-            pose.pushPose();
-            try {
-                pose.mulPoseMatrix(transform());
-                pose.last()
-                        .normal()
-                        .mul(new Matrix3f()
-                                .scaling(1.0F, -1.0F, 1.0F)
-                                .rotateX(pitch * Mth.DEG_TO_RAD)
-                                .rotateY(yaw * Mth.DEG_TO_RAD));
+                    Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix())
+                            .mul(pose.last().pose());
+                    Matrix4f projection = RenderSystem.getProjectionMatrix();
 
-                Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix())
-                        .mul(pose.last().pose());
-                Matrix4f projection = RenderSystem.getProjectionMatrix();
-
-                RenderSystem.runAsFancy(() -> {
-                    RenderSystem.setShaderFogColor(1.0F, 1.0F, 1.0F, 0.0F);
-                    RenderSystem.setShaderFogStart(0.0F);
-                    RenderSystem.setShaderFogEnd(FOG_FAR_DISABLED);
-                    RenderSystem.setShaderFogShape(FogShape.SPHERE);
-                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-
-                    if (meshReady) {
-                        meshController.drawOpaque(modelView, projection);
-                    }
-                    if (content != null) {
-                        Lighting.setupFor3DItems();
-                        try {
-                            MultiBufferSource.BufferSource contentBuffers = decorationBuffers();
-                            content.render(pose, contentBuffers);
-                            contentBuffers.endBatch();
-                        } finally {
-                            Lighting.setupForFlatItems();
-                        }
-                        RenderSystem.enableDepthTest();
-                        RenderSystem.depthMask(true);
+                    RenderSystem.runAsFancy(() -> {
+                        Gui3DViewport.disableFog();
                         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    }
-                    if (meshReady) {
-                        meshController.drawTranslucent(modelView, projection);
-                    }
-                    if (decorations != null) {
-                        MultiBufferSource.BufferSource decorationBuffers = decorationBuffers();
-                        decorations.render(pose, decorationBuffers);
-                        decorationBuffers.endBatch();
-                    }
-                });
-            } finally {
-                pose.popPose();
-            }
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            if (overlay != null) {
-                overlay.run();
-            }
-        } finally {
-            RenderSystem.setShaderFogColor(oldFogColor[0], oldFogColor[1], oldFogColor[2], oldFogColor[3]);
-            RenderSystem.setShaderFogStart(oldFogStart);
-            RenderSystem.setShaderFogEnd(oldFogEnd);
-            RenderSystem.setShaderFogShape(oldFogShape);
-            RenderSystem.depthMask(true);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            graphics.disableScissor();
-            RenderSystem.enableDepthTest();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        }
+
+                        if (meshReady) {
+                            meshController.drawOpaque(modelView, projection);
+                        }
+                        if (content != null) {
+                            Lighting.setupFor3DItems();
+                            try {
+                                MultiBufferSource.BufferSource contentBuffers = decorationBuffers();
+                                content.render(pose, contentBuffers);
+                                contentBuffers.endBatch();
+                            } finally {
+                                Lighting.setupForFlatItems();
+                            }
+                            RenderSystem.enableDepthTest();
+                            RenderSystem.depthMask(true);
+                            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                        }
+                        if (meshReady) {
+                            meshController.drawTranslucent(modelView, projection);
+                        }
+                        if (decorations != null) {
+                            MultiBufferSource.BufferSource decorationBuffers = decorationBuffers();
+                            decorations.render(pose, decorationBuffers);
+                            decorationBuffers.endBatch();
+                        }
+                    });
+                },
+                overlay);
     }
 
     private float maxZoom() {

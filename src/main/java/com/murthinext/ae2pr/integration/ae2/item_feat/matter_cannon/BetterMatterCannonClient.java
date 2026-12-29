@@ -3,21 +3,17 @@ package com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon;
 import appeng.client.render.effects.ParticleTypes;
 import appeng.items.tools.powered.MatterCannonItem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import com.murthinext.ae2pr.client.render.CannonClientUtils;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.client.render.CannonClientUtils;
+import com.murthinext.ae2pr.client.render.CannonRecoilState;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -34,8 +30,6 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BetterMatterCannonClient {
 
-    private static final float HAND_RECOIL_DURATION = 8.0F;
-    private static final float CAMERA_RECOIL_DURATION = 7.0F;
     // 低于致密物质炮
     private static final float RECOIL_STRENGTH = 0.40F;
     private static final float PITCH_KICK = 1.6F;
@@ -48,31 +42,18 @@ public final class BetterMatterCannonClient {
 
     private static final Map<Integer, Vec3> THIRD_PERSON_MAIN_MUZZLE = new HashMap<>();
     private static final Map<Integer, Vec3> THIRD_PERSON_OFF_MUZZLE = new HashMap<>();
-
-    private static float handRecoilElapsed = HAND_RECOIL_DURATION;
-    private static float cameraRecoilElapsed = CAMERA_RECOIL_DURATION;
-    private static float recoilYawSign = 1.0F;
-    private static float pendingPitchKick;
-    private static HumanoidArm recoilArm = HumanoidArm.RIGHT;
+    private static final CannonRecoilState RECOIL = new CannonRecoilState(8.0F, 7.0F);
 
     private BetterMatterCannonClient() {}
 
     public static void registerLayers(EntityRenderersEvent.AddLayers event) {
-        for (String skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof PlayerRenderer playerRenderer) {
-                playerRenderer.addLayer(new MuzzleLayer(playerRenderer));
-            }
-        }
+        CannonClientUtils.addPlayerLayer(event, MuzzleLayer::new);
     }
 
     public static void reset() {
         THIRD_PERSON_MAIN_MUZZLE.clear();
         THIRD_PERSON_OFF_MUZZLE.clear();
-        handRecoilElapsed = HAND_RECOIL_DURATION;
-        cameraRecoilElapsed = CAMERA_RECOIL_DURATION;
-        recoilYawSign = 1.0F;
-        pendingPitchKick = 0.0F;
-        recoilArm = HumanoidArm.RIGHT;
+        RECOIL.reset();
     }
 
     static void recordThirdPersonMuzzleWorldPos(int entityId, boolean mainHand, Vec3 worldPos) {
@@ -85,99 +66,56 @@ public final class BetterMatterCannonClient {
             return;
         }
 
-        Vec3 waveStart = new Vec3(packet.x(), packet.y(), packet.z());
-        Vec3 waveEnd = waveStart.add(
-                packet.dx() * packet.length(), packet.dy() * packet.length(), packet.dz() * packet.length());
+        Vec3 packetStart = new Vec3(packet.x(), packet.y(), packet.z());
+        Vec3 fallbackDir = new Vec3(packet.dx(), packet.dy(), packet.dz());
+        Vec3 waveEnd = packetStart.add(fallbackDir.scale(packet.length()));
+        Vec3 waveStart = CannonClientUtils.resolveShotStart(
+                mc.level,
+                packet.shooterId(),
+                packetStart,
+                shooter -> computeFirstPersonMuzzleWorldPos(shooter, packet.mainHand()),
+                shooter -> thirdPersonMuzzlePos(shooter, packet.mainHand()));
 
-        if (packet.shooterId() >= 0) {
-            Entity shooterEntity = mc.level.getEntity(packet.shooterId());
-            if (shooterEntity instanceof LivingEntity shooter) {
-                boolean firstPersonShooter =
-                        shooter == mc.player && mc.options.getCameraType().isFirstPerson();
-                waveStart = firstPersonShooter
-                        ? computeFirstPersonMuzzleWorldPos(shooter, packet.mainHand())
-                        : thirdPersonMuzzlePos(shooter, packet.mainHand());
-            }
-        }
-
-        Vec3 delta = waveEnd.subtract(waveStart);
-        double totalDist = delta.length();
-        Vec3 waveDir =
-                totalDist > 1.0E-4D ? delta.scale(1.0D / totalDist) : new Vec3(packet.dx(), packet.dy(), packet.dz());
-        int steps = Mth.clamp((int) Math.ceil(totalDist), 1, 64);
-
-        for (int i = 0; i < steps; i++) {
-            double dist = 0.35D + i;
-            if (dist > totalDist) {
-                break;
-            }
-            mc.particleEngine.createParticle(
-                    ParticleTypes.MATTER_CANNON,
-                    waveStart.x + waveDir.x * dist,
-                    waveStart.y + waveDir.y * dist,
-                    waveStart.z + waveDir.z * dist,
-                    0.0D,
-                    0.0D,
-                    0.0D);
-        }
+        CannonClientUtils.forEachTrailPoint(
+                waveStart,
+                waveEnd,
+                fallbackDir,
+                (x, y, z) -> mc.particleEngine.createParticle(ParticleTypes.MATTER_CANNON, x, y, z, 0.0D, 0.0D, 0.0D));
 
         LocalPlayer localPlayer = mc.player;
         if (localPlayer != null && packet.shooterId() == localPlayer.getId()) {
-            handRecoilElapsed = 0.0F;
-            cameraRecoilElapsed = 0.0F;
-            recoilYawSign = localPlayer.getRandom().nextBoolean() ? 1.0F : -1.0F;
-            recoilArm = packet.mainHand()
+            HumanoidArm arm = packet.mainHand()
                     ? localPlayer.getMainArm()
                     : localPlayer.getMainArm().getOpposite();
-            pendingPitchKick += PITCH_KICK;
+            RECOIL.trigger(localPlayer, RECOIL_STRENGTH, PITCH_KICK, arm);
         }
     }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-        if (handRecoilElapsed < HAND_RECOIL_DURATION) {
-            handRecoilElapsed = Math.min(HAND_RECOIL_DURATION, handRecoilElapsed + 1.0F);
-        }
-        if (cameraRecoilElapsed < CAMERA_RECOIL_DURATION) {
-            cameraRecoilElapsed = Math.min(CAMERA_RECOIL_DURATION, cameraRecoilElapsed + 1.0F);
+        if (event.phase == TickEvent.Phase.END) {
+            RECOIL.tick();
         }
     }
 
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase != TickEvent.Phase.START || pendingPitchKick <= 0.01F) {
+        if (event.phase != TickEvent.Phase.START) {
             return;
         }
         if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
-            pendingPitchKick = 0.0F;
+            RECOIL.clearPitchKick();
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player == null || mc.isPaused()) {
-            pendingPitchKick = 0.0F;
-            return;
-        }
-        float step = Math.min(pendingPitchKick, Math.max(0.35F, pendingPitchKick * 0.45F));
-        player.setXRot(Mth.clamp(player.getXRot() - step, -90.0F, 90.0F));
-        player.xRotO = Mth.clamp(player.xRotO - step, -90.0F, 90.0F);
-        pendingPitchKick -= step;
+        RECOIL.applyRenderPitchKick(0.35F, 0.45F);
     }
 
     @SubscribeEvent
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (cameraRecoilElapsed >= CAMERA_RECOIL_DURATION || !ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
+        if (!ServerConfig.ENABLE_BETTER_MATTER_CANNON.get()) {
             return;
         }
-        float norm =
-                Mth.clamp((cameraRecoilElapsed + (float) event.getPartialTick()) / CAMERA_RECOIL_DURATION, 0.0F, 1.0F);
-        float impulse = recoilCurve(norm) * RECOIL_STRENGTH;
-        event.setPitch(event.getPitch() - 3.0F * impulse);
-        event.setYaw(event.getYaw() + recoilYawSign * 0.75F * impulse);
-        event.setRoll(event.getRoll() + recoilYawSign * 1.9F * impulse);
+        RECOIL.applyCameraAngles(event, 3.0F, 0.75F, 1.9F);
     }
 
     @SubscribeEvent
@@ -196,18 +134,11 @@ public final class BetterMatterCannonClient {
                 ? player.getMainArm()
                 : player.getMainArm().getOpposite();
         boolean rightHand = arm == HumanoidArm.RIGHT;
-        int side = rightHand ? 1 : -1;
 
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
-        poseStack.translate(side * 0.56F, -0.52F + event.getEquipProgress() * -0.6F, -0.72F);
-        if (handRecoilElapsed < HAND_RECOIL_DURATION && arm == recoilArm) {
-            float norm = Mth.clamp((handRecoilElapsed + event.getPartialTick()) / HAND_RECOIL_DURATION, 0.0F, 1.0F);
-            float envelope = recoilCurve(norm) * RECOIL_STRENGTH;
-            poseStack.translate(0.0F, 0.042F * envelope, 0.24F * envelope);
-            poseStack.mulPose(Axis.XP.rotationDegrees(15.5F * envelope));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(-side * 3.2F * envelope));
-        }
+        CannonClientUtils.applyFirstPersonBaseTransform(poseStack, arm, event.getEquipProgress());
+        RECOIL.applyHandRecoil(poseStack, arm, event.getPartialTick());
         mc.getEntityRenderDispatcher()
                 .getItemInHandRenderer()
                 .renderItem(
@@ -224,13 +155,10 @@ public final class BetterMatterCannonClient {
         event.setCanceled(true);
     }
 
-    private static float recoilCurve(float norm) {
-        return CannonClientUtils.recoilCurve(norm);
-    }
-
     private static Vec3 thirdPersonMuzzlePos(LivingEntity shooter, boolean mainHand) {
         Map<Integer, Vec3> cache = mainHand ? THIRD_PERSON_MAIN_MUZZLE : THIRD_PERSON_OFF_MUZZLE;
-        return cache.getOrDefault(shooter.getId(), CannonClientUtils.computeFallbackThirdPersonMuzzlePos(shooter, 1.15D));
+        return cache.getOrDefault(
+                shooter.getId(), CannonClientUtils.computeFallbackThirdPersonMuzzlePos(shooter, 1.15D));
     }
 
     private static Vec3 computeFirstPersonMuzzleWorldPos(LivingEntity entity, boolean mainHand) {

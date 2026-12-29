@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.murthinext.ae2pr.api.client.ctm.CTMBakedModel;
+import com.murthinext.ae2pr.client.render.VboMeshUtils;
 import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
@@ -101,12 +102,10 @@ final class SceneMeshBaker {
             consumed = true;
             Map<RenderType, VertexBuffer> uploaded = new Reference2ObjectLinkedOpenHashMap<>();
             for (Map.Entry<RenderType, BufferBuilder.RenderedBuffer> entry : layers.entrySet()) {
-                BufferBuilder.RenderedBuffer rendered = entry.getValue();
-                VertexBuffer vbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                vbo.bind();
-                vbo.upload(rendered);
-                VertexBuffer.unbind();
-                uploaded.put(entry.getKey(), vbo);
+                VertexBuffer vbo = VboMeshUtils.upload(entry.getValue());
+                if (vbo != null) {
+                    uploaded.put(entry.getKey(), vbo);
+                }
             }
             layers.clear();
             return new SceneMesh(uploaded, translucentSortState, translucentQuadCount, animatedSprites);

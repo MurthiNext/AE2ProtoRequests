@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.integration.jei.category;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.murthinext.ae2pr.client.render.Gui3DViewport;
 import com.murthinext.ae2pr.integration.jei.render.JeiArrows;
 import com.murthinext.ae2pr.integration.jei.scene.VirtualWorldScene;
 import java.util.ArrayList;
@@ -28,10 +28,7 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.client.RenderTypeHelper;
 import net.minecraftforge.client.model.data.ModelData;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
 
 final class PlanarInteractionDiagram {
 
@@ -136,71 +133,59 @@ final class PlanarInteractionDiagram {
         LevelLightEngine lightEngine = level == null ? null : level.getLightEngine();
         VirtualWorldScene scene = new VirtualWorldScene(worldBlocks, new AABB(0, 0, 0, columns, rows, 1), lightEngine);
 
-        graphics.flush();
-        Matrix4f guiTransform = graphics.pose().last().pose();
-        Vector3f topLeft = guiTransform.transformPosition(new Vector3f(areaX, areaY, 0));
-        Vector3f bottomRight = guiTransform.transformPosition(new Vector3f(areaX + areaWidth, areaY + areaHeight, 0));
-        graphics.enableScissor(
-                Mth.floor(topLeft.x), Mth.floor(topLeft.y), Mth.ceil(bottomRight.x), Mth.ceil(bottomRight.y));
+        Gui3DViewport.render(
+                graphics,
+                areaX,
+                areaY,
+                areaWidth,
+                areaHeight,
+                false,
+                pose -> {
+                    Lighting.setupForFlatItems();
+                    try {
+                        float centerX = originX + columns * CELL_SIZE / 2.0F;
+                        float centerY = originY + rows * CELL_SIZE / 2.0F;
+                        Matrix4f transform = new Matrix4f()
+                                .translation(centerX, centerY, 150.0F)
+                                .scale(CELL_SIZE, -CELL_SIZE, CELL_SIZE)
+                                .rotateX(pitch * Mth.DEG_TO_RAD)
+                                .translate(-columns / 2.0F, -rows / 2.0F, -0.5F);
+                        pose.mulPoseMatrix(transform);
+                        Gui3DViewport.applyInvertedNormal(pose, pitch, 0.0F);
 
-        PoseStack pose = graphics.pose();
-        try {
-            Lighting.setupForFlatItems();
-            RenderSystem.depthMask(true);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.enableDepthTest();
-            pose.pushPose();
-            try {
-                float centerX = originX + columns * CELL_SIZE / 2.0F;
-                float centerY = originY + rows * CELL_SIZE / 2.0F;
-                Matrix4f transform = new Matrix4f()
-                        .translation(centerX, centerY, 150.0F)
-                        .scale(CELL_SIZE, -CELL_SIZE, CELL_SIZE)
-                        .rotateX(pitch * Mth.DEG_TO_RAD)
-                        .translate(-columns / 2.0F, -rows / 2.0F, -0.5F);
-                pose.mulPoseMatrix(transform);
-                pose.last()
-                        .normal()
-                        .mul(new Matrix3f().scaling(1.0F, -1.0F, 1.0F).rotateX(pitch * Mth.DEG_TO_RAD));
-
-                BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-                MultiBufferSource.BufferSource buffers = sharedBuffers();
-                for (RenderType layer : RenderType.chunkBufferLayers()) {
-                    for (BlockPos pos : scene.positions()) {
-                        BlockState state = scene.getBlockState(pos);
-                        BakedModel model = dispatcher.getBlockModel(state);
-                        ModelData data = model.getModelData(scene, pos, state, ModelData.EMPTY);
-                        random.setSeed(state.getSeed(pos));
-                        if (!model.getRenderTypes(state, random, data).contains(layer)) {
-                            continue;
+                        BlockRenderDispatcher dispatcher =
+                                Minecraft.getInstance().getBlockRenderer();
+                        MultiBufferSource.BufferSource buffers = sharedBuffers();
+                        for (RenderType layer : RenderType.chunkBufferLayers()) {
+                            for (BlockPos pos : scene.positions()) {
+                                BlockState state = scene.getBlockState(pos);
+                                BakedModel model = dispatcher.getBlockModel(state);
+                                ModelData data = model.getModelData(scene, pos, state, ModelData.EMPTY);
+                                random.setSeed(state.getSeed(pos));
+                                if (!model.getRenderTypes(state, random, data).contains(layer)) {
+                                    continue;
+                                }
+                                pose.pushPose();
+                                pose.translate(pos.getX(), pos.getY(), pos.getZ());
+                                dispatcher.renderBatched(
+                                        state,
+                                        pos,
+                                        scene,
+                                        pose,
+                                        buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false)),
+                                        true,
+                                        random,
+                                        data,
+                                        layer);
+                                pose.popPose();
+                            }
+                            buffers.endBatch();
                         }
-                        pose.pushPose();
-                        pose.translate(pos.getX(), pos.getY(), pos.getZ());
-                        dispatcher.renderBatched(
-                                state,
-                                pos,
-                                scene,
-                                pose,
-                                buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false)),
-                                true,
-                                random,
-                                data,
-                                layer);
-                        pose.popPose();
+                    } finally {
+                        Lighting.setupFor3DItems();
                     }
-                    buffers.endBatch();
-                }
-            } finally {
-                pose.popPose();
-            }
-        } finally {
-            RenderSystem.depthMask(true);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            graphics.disableScissor();
-            RenderSystem.enableDepthTest();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            Lighting.setupFor3DItems();
-        }
+                },
+                null);
     }
 
     private void renderItems(GuiGraphics graphics, int originX, int originY) {

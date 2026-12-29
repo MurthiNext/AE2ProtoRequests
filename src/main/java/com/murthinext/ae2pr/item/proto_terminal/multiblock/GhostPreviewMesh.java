@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.murthinext.ae2pr.api.multiblock.StructureDiagnostic;
+import com.murthinext.ae2pr.client.render.VboMeshUtils;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -15,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -46,7 +46,6 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
     static final GhostPreviewMesh EMPTY = new GhostPreviewMesh(null, null, null, 0);
 
     private static final int INITIAL_CAPACITY = 65536;
-    private static final int MAX_DYNAMIC_SORT_QUADS = 16384;
     private static final float SORT_MOVE_SQ_THRESHOLD = 0.0625F;
     private static final int MIN_BLOCK_LIGHT = 12;
     private static final int MIN_SKY_LIGHT = 14;
@@ -104,7 +103,6 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
 
     private static BufferBuilder opaqueBuilder;
     private static BufferBuilder translucentBuilder;
-    private static BufferBuilder sortIndexBuilder;
 
     @Nullable
     private final VertexBuffer opaqueVbo;
@@ -218,7 +216,7 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
         }
 
         BufferBuilder.RenderedBuffer opaqueRendered = opaque.endOrDiscardIfEmpty();
-        VertexBuffer uploadedOpaque = uploadBuffer(opaqueRendered);
+        VertexBuffer uploadedOpaque = VboMeshUtils.upload(opaqueRendered);
 
         BufferBuilder.SortState sortState = null;
         if (!translucent.isCurrentBatchEmpty()) {
@@ -228,7 +226,7 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
         BufferBuilder.RenderedBuffer translucentRendered = translucent.endOrDiscardIfEmpty();
         int translucentQuads =
                 translucentRendered != null ? translucentRendered.drawState().vertexCount() / 4 : 0;
-        VertexBuffer uploadedTranslucent = uploadBuffer(translucentRendered);
+        VertexBuffer uploadedTranslucent = VboMeshUtils.upload(translucentRendered);
 
         if (uploadedOpaque == null && uploadedTranslucent == null) {
             return EMPTY;
@@ -249,15 +247,15 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
             if (opaqueVbo != null && !opaqueVbo.isInvalid()) {
                 // 两遍渲染：先写入前表面深度，再按 GL_EQUAL 统一半透明着色，避免内部重叠糊成一团
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                drawLayer(GHOST_DEPTH_PREPASS, opaqueVbo, modelView, projection);
+                VboMeshUtils.draw(GHOST_DEPTH_PREPASS, opaqueVbo, modelView, projection);
 
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clampedAlpha);
-                drawLayer(GHOST_OPAQUE_COLOR, opaqueVbo, modelView, projection);
+                VboMeshUtils.draw(GHOST_OPAQUE_COLOR, opaqueVbo, modelView, projection);
             }
             if (translucentVbo != null && !translucentVbo.isInvalid()) {
                 resortTranslucentIfNeeded(translucentVbo, relCamX, relCamY, relCamZ);
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clampedAlpha * 0.92F);
-                drawLayer(GHOST_TRANSLUCENT_COLOR, translucentVbo, modelView, projection);
+                VboMeshUtils.draw(GHOST_TRANSLUCENT_COLOR, translucentVbo, modelView, projection);
             }
         } finally {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -267,7 +265,7 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
     private void resortTranslucentIfNeeded(VertexBuffer buffer, float relCamX, float relCamY, float relCamZ) {
         if (translucentSortState == null
                 || translucentQuadCount <= 1
-                || translucentQuadCount > MAX_DYNAMIC_SORT_QUADS) {
+                || translucentQuadCount > VboMeshUtils.MAX_DYNAMIC_SORT_QUADS) {
             return;
         }
         if (hasSortPos) {
@@ -283,42 +281,8 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
         lastSortCamZ = relCamZ;
         hasSortPos = true;
 
-        BufferBuilder builder = sortIndexBuffer();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-        builder.restoreSortState(translucentSortState);
-        builder.setQuadSorting(VertexSorting.byDistance(relCamX, relCamY, relCamZ));
-        BufferBuilder.RenderedBuffer indexOnly = builder.endOrDiscardIfEmpty();
-        if (indexOnly != null) {
-            buffer.bind();
-            buffer.upload(indexOnly);
-            VertexBuffer.unbind();
-        }
-    }
-
-    private static void drawLayer(RenderType layer, VertexBuffer buffer, Matrix4f modelView, Matrix4f projection) {
-        layer.setupRenderState();
-        ShaderInstance shader = RenderSystem.getShader();
-        if (shader != null) {
-            if (shader.CHUNK_OFFSET != null) {
-                shader.CHUNK_OFFSET.set(0.0F, 0.0F, 0.0F);
-            }
-            buffer.bind();
-            buffer.drawWithShader(modelView, projection, shader);
-            VertexBuffer.unbind();
-        }
-        layer.clearRenderState();
-    }
-
-    @Nullable
-    private static VertexBuffer uploadBuffer(@Nullable BufferBuilder.RenderedBuffer rendered) {
-        if (rendered == null) {
-            return null;
-        }
-        VertexBuffer vbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        vbo.bind();
-        vbo.upload(rendered);
-        VertexBuffer.unbind();
-        return vbo;
+        VboMeshUtils.resortTranslucent(
+                buffer, translucentSortState, VertexSorting.byDistance(relCamX, relCamY, relCamZ));
     }
 
     private static BufferBuilder opaqueBuffer() {
@@ -335,31 +299,19 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
         return translucentBuilder;
     }
 
-    private static BufferBuilder sortIndexBuffer() {
-        if (sortIndexBuilder == null) {
-            sortIndexBuilder = new BufferBuilder(16384);
-        }
-        return sortIndexBuilder;
-    }
-
     @Override
     public void close() {
         if (this == EMPTY || !closed.compareAndSet(false, true)) {
             return;
         }
-        Runnable release = () -> {
+        VboMeshUtils.closeOnRenderThread(() -> {
             if (opaqueVbo != null) {
                 opaqueVbo.close();
             }
             if (translucentVbo != null) {
                 translucentVbo.close();
             }
-        };
-        if (RenderSystem.isOnRenderThread()) {
-            release.run();
-        } else {
-            RenderSystem.recordRenderCall(release::run);
-        }
+        });
     }
 
     // 合并真实世界与待搭建预览方块的视图：使连接纹理自然衔接且隐藏贴合面
