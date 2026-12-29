@@ -27,13 +27,6 @@ final class CoreBlock extends EnergyCoreBlock implements EntityBlock {
         super(Tier.HIGH, properties);
     }
 
-    @Override
-    public void appendHoverText(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.ae2pr.high_energy_core.desc"));
-    }
-
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
