@@ -52,6 +52,12 @@ public final class ModItems {
     public static final RegistryObject<DenseMatterCannonItem> DENSE_MATTER_CANNON =
             ITEMS.register("dense_matter_cannon", () -> new DenseMatterCannonItem(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> LASER_POINTER =
+            ITEMS.register("laser_pointer", () -> new Item(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> HIGH_ENERGY_LASER_POINTER =
+            ITEMS.register("high_energy_laser_pointer", () -> new Item(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<MatterArmorItem> MATTER_HELMET =
             ITEMS.register("matter_helmet", () -> new MatterArmorItem(ArmorItem.Type.HELMET, new Item.Properties()));
 
@@ -134,6 +140,12 @@ public final class ModItems {
 
     public static final RegistryObject<Item> FINE_FLUIX_WIRE =
             ITEMS.register("fine_fluix_wire", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> LASER_EMITTER =
+            ITEMS.register("laser_emitter", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> HIGH_ENERGY_LASER_EMITTER =
+            ITEMS.register("high_energy_laser_emitter", () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<Item> CARBON_FIBER =
             ITEMS.register("carbon_fiber", () -> new Item(new Item.Properties()));

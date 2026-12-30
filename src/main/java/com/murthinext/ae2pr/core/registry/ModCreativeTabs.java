@@ -31,6 +31,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PROTO_TERMINAL.get());
                         output.accept(ModItems.ANGEL_HALO.get());
                         ModItems.DENSE_MATTER_CANNON.get().addToMainCreativeTab(output);
+                        output.accept(ModItems.LASER_POINTER.get());
+                        output.accept(ModItems.HIGH_ENERGY_LASER_POINTER.get());
                         output.accept(ModItems.MATTER_HELMET.get());
                         output.accept(ModItems.MATTER_CHESTPLATE.get());
                         output.accept(ModItems.MATTER_LEGGINGS.get());
@@ -63,6 +65,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DIAMOND_SOC_WAFER.get());
                         output.accept(ModItems.DIAMOND_SOC.get());
                         output.accept(ModItems.FINE_FLUIX_WIRE.get());
+                        output.accept(ModItems.LASER_EMITTER.get());
+                        output.accept(ModItems.HIGH_ENERGY_LASER_EMITTER.get());
                         output.accept(ModItems.CRYSTALINE.get());
 
                         // 带电压的电路板

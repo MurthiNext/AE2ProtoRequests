@@ -1,0 +1,9 @@
+{
+    "type": "ae2:charger",
+    "ingredient": {
+        "tag": "forge:gems/echo_crystal"
+    },
+    "result": {
+        "item": "ae2pr:resonant_echo_crystal"
+    }
+}
