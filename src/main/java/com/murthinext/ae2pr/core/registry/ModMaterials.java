@@ -198,6 +198,10 @@ public final class ModMaterials {
                 .define("resonant_echo_crystal")
                 .gem(ModItems.RESONANT_ECHO_CRYSTAL)
                 .register();
+        MATERIALS
+                .define("resonant_stone")
+                .gem(ModItems.RESONANT_STONE)
+                .register();
         LIQUID_SCULK = MATERIALS
                 .define("liquid_sculk")
                 .color(0x2A7A68)

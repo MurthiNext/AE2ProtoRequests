@@ -97,6 +97,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DEEP_DARK_SCULK_CRYSTAL.get());
                         output.accept(ModItems.ECHO_CRYSTAL.get());
                         output.accept(ModItems.RESONANT_ECHO_CRYSTAL.get());
+                        output.accept(ModItems.RESONANT_STONE.get());
 
                         // 粉末
                         acceptMaterials(output, Form.DUST);

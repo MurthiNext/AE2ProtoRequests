@@ -1,0 +1,47 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 640000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:me_pattern_buffer",
+            "count": 1
+        },
+        {
+            "item": "ae2:quantum_ring",
+            "count": 8
+        },
+        {
+            "item": "ae2:quantum_link",
+            "count": 1
+        },
+        {
+            "item": "ae2:capacity_card",
+            "count": 4
+        },
+        {
+            "item": "ae2:fluix_pearl",
+            "count": 32
+        },
+        {
+            "item": "ae2pr:fine_fluix_wire",
+            "count": 32
+        },
+        {
+            "tag": "ae2pr:circuits/aev",
+            "count": 1
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:crystal_adhesive",
+            "amount": 360
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:me_pattern_buffer_mirror",
+            "count": 1
+        }
+    ]
+}

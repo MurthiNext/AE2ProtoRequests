@@ -1,0 +1,47 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 640000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:crystal_energy_aggregation_casing",
+            "count": 1
+        },
+        {
+            "tag": "ae2:pattern_provider",
+            "count": 16
+        },
+        {
+            "tag": "ae2:interface",
+            "count": 16
+        },
+        {
+            "item": "ae2:capacity_card",
+            "count": 4
+        },
+        {
+            "item": "ae2:spatial_cell_component_16",
+            "count": 2
+        },
+        {
+            "item": "ae2pr:fine_fluix_wire",
+            "count": 16
+        },
+        {
+            "tag": "ae2pr:circuits/xpv",
+            "count": 1
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:crystal_adhesive",
+            "amount": 360
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:me_pattern_buffer",
+            "count": 1
+        }
+    ]
+}

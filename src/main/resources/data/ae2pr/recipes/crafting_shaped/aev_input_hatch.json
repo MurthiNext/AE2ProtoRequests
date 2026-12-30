@@ -1,9 +1,9 @@
 {
     "type": "minecraft:crafting_shaped",
     "pattern": [
-        "DCD",
+        "CDC",
         "ABA",
-        "DCD"
+        "CDC"
     ],
     "key": {
         "A": {
@@ -13,10 +13,10 @@
             "item": "ae2pr:aev_machine_casing"
         },
         "C": {
-            "item": "minecraft:bucket"
+            "item": "ae2:cell_component_1k"
         },
         "D": {
-            "item": "ae2:cell_component_1k"
+            "item": "ae2pr:logistics_processor"
         }
     },
     "result": {

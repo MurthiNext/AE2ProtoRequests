@@ -100,7 +100,13 @@ public final class ModItemModelProvider extends ItemModelProvider {
         putFolder(
                 folders,
                 "gem",
-                List.of("zircon", "sculk_crystal", "deep_dark_sculk_crystal", "echo_crystal", "resonant_echo_crystal"));
+                List.of(
+                        "zircon",
+                        "sculk_crystal",
+                        "deep_dark_sculk_crystal",
+                        "echo_crystal",
+                        "resonant_echo_crystal",
+                        "resonant_stone"));
         putFolder(
                 folders,
                 "stuff",

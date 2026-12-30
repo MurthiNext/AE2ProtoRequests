@@ -2,7 +2,7 @@
     "type": "minecraft:crafting_shaped",
     "pattern": [
         "CAC",
-        "ABA",
+        "DBD",
         "CAC"
     ],
     "key": {
@@ -14,6 +14,9 @@
         },
         "C": {
             "item": "ae2:cell_component_1k"
+        },
+        "D": {
+            "item": "ae2pr:logistics_processor"
         }
     },
     "result": {

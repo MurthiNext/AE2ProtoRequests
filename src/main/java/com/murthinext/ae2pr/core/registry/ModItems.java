@@ -237,6 +237,9 @@ public final class ModItems {
     public static final RegistryObject<Item> RESONANT_ECHO_CRYSTAL =
             ITEMS.register("resonant_echo_crystal", () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<Item> RESONANT_STONE =
+            ITEMS.register("resonant_stone", () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<Item> ZIRCON_BRICK =
             ITEMS.register("zircon_brick", () -> new Item(new Item.Properties()));
 
