@@ -44,9 +44,19 @@ final class ProgressStore extends SavedData {
         if (!serverPack.isValidProgramId(progress.programId)) {
             throw new IOException("Story snapshot programId does not match server story pack: " + progress.programId);
         }
-        for (String nodeId : progress.nodes.keySet()) {
-            if (!serverPack.hasNode(nodeId)) {
+        for (Map.Entry<String, Progress.NodeProgress> entry : progress.nodes.entrySet()) {
+            String nodeId = entry.getKey();
+            StoryPack.NodeDefinition def = serverPack.node(nodeId);
+            if (def == null) {
                 throw new IOException("Story snapshot references unknown node: " + nodeId);
+            }
+            Progress.NodeProgress node = entry.getValue();
+            if (def.isDocument()) {
+                if (!node.finished || !node.entry.isEmpty() || !node.decisions.isEmpty() || !node.log.isEmpty()) {
+                    throw new IOException("Invalid document node progress: " + nodeId);
+                }
+            } else if (node.entry.isBlank()) {
+                throw new IOException("Story node progress is missing entry: " + nodeId);
             }
         }
         Progress current = players.get(player);

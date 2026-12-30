@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.item.proto_terminal.ui;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
@@ -25,13 +26,18 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL11;
 
-// 剧情树节点按钮管理、碎片拼接与新解锁渐进揭示调度
+/**
+ * 剧情树节点按钮管理、碎片拼接与新解锁渐进揭示调度。
+ */
 @OnlyIn(Dist.CLIENT)
 final class TreeCanvas {
 
     private static final int NODE_WIDTH = 144;
     private static final int NODE_HEIGHT = 46;
+    private static final int DOC_WIDTH = 39;
+    private static final int DOC_HEIGHT = 35;
     private static final int NODE_ENTER_DISTANCE = 24;
+    private static final int DOC_ENTER_FLOAT = 14;
     private static final int CONNECTION_COLOR = 0xFF3B5D83;
 
     private enum RevealMode {
@@ -59,8 +65,18 @@ final class TreeCanvas {
             Function<TerminalButton, TerminalButton> widgetRegistrar, Consumer<StoryTree.Node> onNodeClick) {
         nodeButtons.clear();
         for (StoryTree.Node node : story.nodes()) {
-            nodeButtons.add(widgetRegistrar.apply(new TerminalButton(
-                    0, 0, NODE_WIDTH, NODE_HEIGHT, node.title(), button -> onNodeClick.accept(node))));
+            TerminalButton button = node.isDocument()
+                    ? new TerminalButton(
+                            0,
+                            0,
+                            DOC_WIDTH,
+                            DOC_HEIGHT,
+                            TerminalButton.Icon.DOCUMENT,
+                            node.title(),
+                            pressed -> onNodeClick.accept(node))
+                    : new TerminalButton(
+                            0, 0, NODE_WIDTH, NODE_HEIGHT, node.title(), pressed -> onNodeClick.accept(node));
+            nodeButtons.add(widgetRegistrar.apply(button));
         }
     }
 
@@ -82,7 +98,8 @@ final class TreeCanvas {
                 }
             }
             long assembleBase = Math.max(EntranceTimeline.CONTENT_START, elapsed);
-            assembly = TreeAssembly.forNodes(initialVisible, NODE_WIDTH, NODE_HEIGHT, assembleBase);
+            assembly =
+                    TreeAssembly.forNodes(initialVisible, TreeCanvas::nodeWidth, TreeCanvas::nodeHeight, assembleBase);
             for (StoryTree.Node node : initialVisible) {
                 TreeAssembly.NodePlan plan = assembly.nodePlan(node);
                 reveals.put(node.id(), new NodeReveal(RevealMode.ASSEMBLE, plan.firstStart()));
@@ -140,12 +157,17 @@ final class TreeCanvas {
             StoryTree.Node node = story.nodes().get(i);
             TerminalButton button = nodeButtons.get(i);
             float offsetX = 0;
+            float offsetY = 0;
             float opacity = 0;
             NodeReveal reveal = isNodeVisible(node, hasRunner) ? reveals.get(node.id()) : null;
             if (reveal != null) {
                 if (reveal.mode() == RevealMode.ASSEMBLE) {
                     TreeAssembly.NodePlan plan = assembly.nodePlan(node);
                     opacity = plan != null && elapsed >= plan.lockTime() ? 1 : 0;
+                } else if (node.isDocument()) {
+                    float progress = documentUnlockProgress(elapsed, reveal.start());
+                    offsetY = DOC_ENTER_FLOAT * (1 - progress);
+                    opacity = progress;
                 } else {
                     float progress = EntranceTimeline.nodeProgress(elapsed, reveal.start());
                     offsetX = -NODE_ENTER_DISTANCE * (1 - progress);
@@ -153,7 +175,7 @@ final class TreeCanvas {
                 }
             }
             float x = viewport.treeX(node.x() + offsetX, deviceScale);
-            float y = viewport.treeY(node.y(), deviceScale);
+            float y = viewport.treeY(node.y() + offsetY, deviceScale);
             button.setScale(zoom);
             button.setX(Math.round(x));
             button.setY(Math.round(y));
@@ -248,7 +270,21 @@ final class TreeCanvas {
             TreeAssembly.NodePlan plan = assembly.nodePlan(node);
             return plan != null && elapsed >= plan.lockTime() ? 1 : 0;
         }
-        return EntranceTimeline.nodeProgress(elapsed, reveal.start());
+        return node.isDocument()
+                ? documentUnlockProgress(elapsed, reveal.start())
+                : EntranceTimeline.nodeProgress(elapsed, reveal.start());
+    }
+
+    private static float documentUnlockProgress(long elapsed, long start) {
+        return MathUtils.easeOutCubic((elapsed - start) / (float) EntranceTimeline.NODE_DURATION);
+    }
+
+    private static int nodeWidth(StoryTree.Node node) {
+        return node.isDocument() ? DOC_WIDTH : NODE_WIDTH;
+    }
+
+    private static int nodeHeight(StoryTree.Node node) {
+        return node.isDocument() ? DOC_HEIGHT : NODE_HEIGHT;
     }
 
     private void renderBand(
@@ -274,7 +310,7 @@ final class TreeCanvas {
         }
         graphics.drawManaged(() -> {
             for (StoryTree.Node node : story.nodes()) {
-                if (!isNodeVisible(node, hasRunner)) {
+                if (node.isDocument() || !isNodeVisible(node, hasRunner)) {
                     continue;
                 }
                 NodeReveal nodeReveal = reveals.get(node.id());
@@ -347,6 +383,8 @@ final class TreeCanvas {
         for (int i = 0; i < nodeButtons.size(); i++) {
             StoryTree.Node node = story.nodes().get(i);
             TerminalButton button = nodeButtons.get(i);
+            int width = nodeWidth(node);
+            int height = nodeHeight(node);
             NodeReveal reveal = isNodeVisible(node, hasRunner) ? reveals.get(node.id()) : null;
             if (reveal != null && reveal.mode() == RevealMode.ASSEMBLE) {
                 TreeAssembly.NodePlan plan = assembly.nodePlan(node);
@@ -358,8 +396,8 @@ final class TreeCanvas {
                             plan,
                             targetX,
                             targetY,
-                            NODE_WIDTH,
-                            NODE_HEIGHT,
+                            width,
+                            height,
                             zoom,
                             !isNodeUnlocked(node, hasRunner),
                             elapsed,
@@ -387,8 +425,8 @@ final class TreeCanvas {
                             plan,
                             targetX,
                             targetY,
-                            NODE_WIDTH,
-                            NODE_HEIGHT,
+                            width,
+                            height,
                             zoom,
                             !isNodeUnlocked(node, hasRunner),
                             elapsed,
@@ -414,7 +452,7 @@ final class TreeCanvas {
             float lineMargin,
             boolean trailsOnly) {
         for (StoryTree.Node node : story.nodes()) {
-            if (!isNodeVisible(node, hasRunner)) {
+            if (node.isDocument() || !isNodeVisible(node, hasRunner)) {
                 continue;
             }
             NodeReveal nodeReveal = reveals.get(node.id());

@@ -12,14 +12,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 
-// 剧情节点 JSON 解析与相对锚点布局求解
+/**
+ * 剧情节点 JSON 解析与相对锚点布局求解。
+ */
 final class NodeLayoutParser {
 
     private static final int STEP_X = 168;
     private static final int STEP_Y = 70;
+    private static final Pattern DOCUMENT_KEY = Pattern.compile("[a-z0-9_./-]+");
 
     private record Layout(Integer x, Integer y, String relativeTo, int dx, int dy) {}
 
@@ -34,15 +38,25 @@ final class NodeLayoutParser {
             String id = entry.getKey();
             JsonObject json = entry.getValue();
             try {
-                String knot = GsonHelper.getAsString(json, "entry");
-                if (id.length() > 256 || knot.isBlank() || knot.length() > 256) {
-                    throw new IllegalArgumentException("Invalid story node entry: " + knot);
+                if (id.length() > 256) {
+                    throw new IllegalArgumentException("Story node id is too long: " + id);
+                }
+                StoryNodeKind kind = StoryNodeKind.parse(GsonHelper.getAsString(json, "type", ""));
+                String entryName = GsonHelper.getAsString(json, "entry");
+                if (entryName.isBlank() || entryName.length() > 256) {
+                    throw new IllegalArgumentException("Invalid story node entry: " + entryName);
                 }
                 List<String> links = new ArrayList<>();
                 if (json.has("links")) {
                     for (JsonElement link : json.getAsJsonArray("links")) {
                         links.add(link.getAsString());
                     }
+                }
+                if (kind == StoryNodeKind.DOCUMENT) {
+                    if (!links.isEmpty()) {
+                        throw new IllegalArgumentException("Document node must not declare links");
+                    }
+                    validateDocumentEntry(entryName);
                 }
                 ResourceLocation image =
                         json.has("image") ? ResourceLocation.parse(GsonHelper.getAsString(json, "image")) : null;
@@ -55,7 +69,8 @@ final class NodeLayoutParser {
                         id,
                         new StoryPack.NodeDefinition(
                                 id,
-                                knot,
+                                kind,
+                                entryName,
                                 0,
                                 List.copyOf(links),
                                 0,
@@ -76,13 +91,18 @@ final class NodeLayoutParser {
         List<StoryPack.NodeDefinition> resolved = new ArrayList<>(definitions.size());
         for (StoryPack.NodeDefinition node : definitions.values()) {
             for (String link : node.links()) {
-                if (link.equals(node.id()) || !definitions.containsKey(link)) {
+                StoryPack.NodeDefinition target = definitions.get(link);
+                if (link.equals(node.id()) || target == null) {
                     throw new IOException("Invalid story link reference: " + node.id() + " -> " + link);
+                }
+                if (target.isDocument()) {
+                    throw new IOException("Story node cannot link to document node: " + node.id() + " -> " + link);
                 }
             }
             Placed placed = resolveLayout(node.id(), layouts, positions, new HashSet<>());
             resolved.add(new StoryPack.NodeDefinition(
                     node.id(),
+                    node.kind(),
                     node.entry(),
                     placed.depth(),
                     node.links(),
@@ -172,5 +192,17 @@ final class NodeLayoutParser {
         visiting.remove(id);
         positions.put(id, placed);
         return placed;
+    }
+
+    private static void validateDocumentEntry(String key) {
+        if (key == null
+                || key.isBlank()
+                || key.length() > 256
+                || key.startsWith("/")
+                || key.endsWith("/")
+                || key.contains("..")
+                || !DOCUMENT_KEY.matcher(key).matches()) {
+            throw new IllegalArgumentException("Invalid document entry: " + key);
+        }
     }
 }

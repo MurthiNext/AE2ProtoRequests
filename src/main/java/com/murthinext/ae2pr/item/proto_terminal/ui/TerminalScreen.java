@@ -26,7 +26,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-// 终端主界面：编排画布过渡、剧情树视图与详情面板切换
+/**
+ * 终端主界面：编排画布过渡、剧情树视图与详情面板切换。
+ */
 @OnlyIn(Dist.CLIENT)
 final class TerminalScreen extends Screen implements StoryClient.SyncListener {
 
@@ -36,11 +38,11 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
     private static final float TITLE_X = TreeViewport.MAIN_X + TreeViewport.MAIN_SLANT - TITLE_SLANT;
     private static final int CONTROL_SIZE = 34;
     private static final int CLOSE_X = TreeViewport.MAIN_X + TreeViewport.MAIN_WIDTH - CONTROL_SIZE;
-    private static final int DETAIL_X = StoryPanel.X;
-    private static final int DETAIL_Y = StoryPanel.Y;
-    private static final int DETAIL_WIDTH = StoryPanel.WIDTH;
-    private static final int DETAIL_HEIGHT = StoryPanel.HEIGHT;
-    private static final float DETAIL_SLANT = StoryPanel.SLANT;
+    private static final int DETAIL_X = DetailPanel.X;
+    private static final int DETAIL_Y = DetailPanel.Y;
+    private static final int DETAIL_WIDTH = DetailPanel.WIDTH;
+    private static final int DETAIL_HEIGHT = DetailPanel.HEIGHT;
+    private static final float DETAIL_SLANT = DetailPanel.SLANT;
     private static final int BACK_X = DETAIL_X + DETAIL_WIDTH - CONTROL_SIZE;
     private static final long DETAIL_ENTER_DURATION = 330;
     private static final long DETAIL_EXIT_DURATION = 240;
@@ -56,7 +58,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
             new Starfield(TreeViewport.MAIN_X, TreeViewport.MAIN_Y, TreeViewport.MAIN_WIDTH, TreeViewport.MAIN_HEIGHT);
 
     private long openingStarted = -1;
-    private StoryPanel detail;
+    private DetailPanel detail;
     private StoryRunner runner;
     private TerminalButton backButton;
     private TerminalButton closeButton;
@@ -375,7 +377,10 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
     }
 
     private void showNode(StoryTree.Node node) {
-        detail = new StoryPanel(story, node, runner, treeCanvas.isNodeUnlocked(node, runner != null));
+        boolean unlocked = treeCanvas.isNodeUnlocked(node, runner != null);
+        detail = node.isDocument()
+                ? new DocumentPanel(story, node, runner, unlocked)
+                : new StoryPanel(story, node, runner, unlocked);
         detailStarted = Util.getMillis();
         detailClosingStarted = -1;
         detailOpacity = 0;

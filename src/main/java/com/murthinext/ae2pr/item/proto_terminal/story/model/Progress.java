@@ -145,11 +145,17 @@ public final class Progress {
         }
         for (Map.Entry<String, NodeProgress> entry : progress.nodes.entrySet()) {
             NodeProgress node = entry.getValue();
+            boolean staticCompleted = node != null
+                    && node.finished
+                    && node.decisions != null
+                    && node.decisions.isEmpty()
+                    && node.log != null
+                    && node.log.isEmpty();
             if (entry.getKey().isBlank()
                     || entry.getKey().length() > 256
                     || node == null
                     || node.entry == null
-                    || node.entry.isBlank()
+                    || !staticCompleted && node.entry.isBlank()
                     || node.entry.length() > 256
                     || node.decisions == null
                     || node.decisions.size() > MAX_DECISIONS

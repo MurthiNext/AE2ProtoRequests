@@ -30,6 +30,7 @@ public final class StoryPack {
 
     public record NodeDefinition(
             String id,
+            StoryNodeKind kind,
             String entry,
             int depth,
             List<String> links,
@@ -41,7 +42,12 @@ public final class StoryPack {
             String lockedTipKey,
             @Nullable ResourceLocation image,
             int imageWidth,
-            int imageHeight) {}
+            int imageHeight) {
+
+        public boolean isDocument() {
+            return kind == StoryNodeKind.DOCUMENT;
+        }
+    }
 
     public record LanguagePack(
             String language,
@@ -52,9 +58,11 @@ public final class StoryPack {
             Map<String, Integer> externalArities) {}
 
     private final List<NodeDefinition> nodeDefinitions;
+    private final Map<String, NodeDefinition> nodeById;
     private final Set<String> nodeIds;
     private final Map<String, LanguagePack> languages;
     private final Map<String, Map<String, String>> translations;
+    private final Map<String, Map<String, String>> documents;
     private final Map<String, Object> defaultVariables;
     private final StoryDigest digest;
 
@@ -63,12 +71,19 @@ public final class StoryPack {
             Set<String> nodeIds,
             Map<String, LanguagePack> languages,
             Map<String, Map<String, String>> translations,
+            Map<String, Map<String, String>> documents,
             Map<String, Object> defaultVariables,
             StoryDigest digest) {
         this.nodeDefinitions = List.copyOf(nodeDefinitions);
+        Map<String, NodeDefinition> byId = new LinkedHashMap<>(nodeDefinitions.size());
+        for (NodeDefinition def : nodeDefinitions) {
+            byId.put(def.id(), def);
+        }
+        this.nodeById = Collections.unmodifiableMap(byId);
         this.nodeIds = Collections.unmodifiableSet(new LinkedHashSet<>(nodeIds));
         this.languages = Collections.unmodifiableMap(new TreeMap<>(languages));
         this.translations = Collections.unmodifiableMap(new TreeMap<>(translations));
+        this.documents = Collections.unmodifiableMap(new TreeMap<>(documents));
         this.defaultVariables = Collections.unmodifiableMap(new LinkedHashMap<>(defaultVariables));
         this.digest = digest;
     }
@@ -125,6 +140,39 @@ public final class StoryPack {
             }
         }
         return Component.literal(node.entry());
+    }
+
+    public String resolveDocument(String language, NodeDefinition node) throws IOException {
+        if (!node.isDocument()) {
+            return "";
+        }
+        String content = lookupDocument(language, node.entry());
+        if (content == null) {
+            throw new IOException("Story document does not exist: " + node.entry());
+        }
+        return content;
+    }
+
+    @Nullable
+    private String lookupDocument(String selectedLanguage, String key) {
+        if (selectedLanguage != null) {
+            Map<String, String> preferred = documents.get(selectedLanguage);
+            if (preferred != null && preferred.containsKey(key)) {
+                return preferred.get(key);
+            }
+        }
+        for (String fallback : List.of("en_us", "zh_cn")) {
+            Map<String, String> table = documents.get(fallback);
+            if (table != null && table.containsKey(key)) {
+                return table.get(key);
+            }
+        }
+        for (Map<String, String> table : documents.values()) {
+            if (table.containsKey(key)) {
+                return table.get(key);
+            }
+        }
+        return null;
     }
 
     @Nullable
@@ -184,6 +232,11 @@ public final class StoryPack {
 
     public boolean hasNode(String nodeId) {
         return nodeIds.contains(nodeId);
+    }
+
+    @Nullable
+    public NodeDefinition node(String nodeId) {
+        return nodeById.get(nodeId);
     }
 
     public static StoryPack server() {

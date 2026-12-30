@@ -9,12 +9,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-// 按当前语言解析后的只读剧情树视图
 public record StoryTree(String language, List<Node> nodes, String program, List<StoryFunctionCall> scriptServerCalls) {
 
     public record Node(
             String id,
+            StoryNodeKind kind,
             String entry,
+            String documentContent,
             int depth,
             List<String> links,
             int x,
@@ -25,7 +26,12 @@ public record StoryTree(String language, List<Node> nodes, String program, List<
             @Nullable Component tip,
             @Nullable ResourceLocation image,
             int imageWidth,
-            int imageHeight) {}
+            int imageHeight) {
+
+        public boolean isDocument() {
+            return kind == StoryNodeKind.DOCUMENT;
+        }
+    }
 
     public static StoryTree fromPack(StoryPack pack, String selectedLanguage, @Nullable ResourceManager clientImages)
             throws IOException {
@@ -40,7 +46,9 @@ public record StoryTree(String language, List<Node> nodes, String program, List<
             }
             nodes.add(new Node(
                     def.id(),
+                    def.kind(),
                     def.entry(),
+                    pack.resolveDocument(resolvedLanguage, def),
                     def.depth(),
                     def.links(),
                     def.x(),

@@ -5,12 +5,12 @@ import com.murthinext.ae2pr.api.util.ColorUtils;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
-// 终端斜边面板绘制、配色常量与几何辅助
 @OnlyIn(Dist.CLIENT)
 public final class TerminalPanel {
 
@@ -196,6 +196,16 @@ public final class TerminalPanel {
     }
 
     public static void text(GuiGraphics graphics, Font font, String content, float x, float y, int color) {
+        graphics.pose().pushPose();
+        try {
+            graphics.pose().translate(x, y, 0.0F);
+            graphics.drawString(font, content, 0, 0, color, false);
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    public static void text(GuiGraphics graphics, Font font, Component content, float x, float y, int color) {
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(x, y, 0.0F);

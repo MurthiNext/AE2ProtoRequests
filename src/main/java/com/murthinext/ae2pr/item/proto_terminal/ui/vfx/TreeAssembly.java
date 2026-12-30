@@ -8,11 +8,14 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-// 剧情树打开时的碎片碎裂布局、从左侧上下向右侧中间汇聚时序与缓动计算
+/**
+ * 剧情树打开时的碎片碎裂布局、从左侧上下向右侧中间汇聚时序与缓动计算。
+ */
 @OnlyIn(Dist.CLIENT)
 public final class TreeAssembly {
 
@@ -22,7 +25,9 @@ public final class TreeAssembly {
     public static final long SEGMENT_FLASH_DURATION = 110;
 
     private static final int SHARD_COLUMNS = 5;
+    private static final int COMPACT_SHARD_COLUMNS = 3;
     private static final int SPARKS_PER_NODE = 10;
+    private static final int COMPACT_SPARKS_PER_NODE = 6;
     private static final long NODE_INTERNAL_SPREAD = 75;
     private static final long MAX_WAVE_SPREAD = 240;
     private static final float STEP_DELAY = 70.0F;
@@ -77,7 +82,10 @@ public final class TreeAssembly {
     }
 
     public static TreeAssembly forNodes(
-            List<StoryTree.Node> visibleNodes, int nodeWidth, int nodeHeight, long startTime) {
+            List<StoryTree.Node> visibleNodes,
+            ToIntFunction<StoryTree.Node> nodeWidthOf,
+            ToIntFunction<StoryTree.Node> nodeHeightOf,
+            long startTime) {
         if (visibleNodes.isEmpty()) {
             return empty();
         }
@@ -90,19 +98,23 @@ public final class TreeAssembly {
         float minY = Float.POSITIVE_INFINITY;
         float maxY = Float.NEGATIVE_INFINITY;
         for (StoryTree.Node node : ordered) {
-            float cx = node.x() + nodeWidth * 0.5F;
-            float cy = node.y() + nodeHeight * 0.5F;
+            int width = nodeWidthOf.applyAsInt(node);
+            int height = nodeHeightOf.applyAsInt(node);
+            float cx = node.x() + width * 0.5F;
+            float cy = node.y() + height * 0.5F;
             minX = Math.min(minX, cx);
             maxX = Math.max(maxX, cx);
             minY = Math.min(minY, cy);
             maxY = Math.max(maxY, cy);
         }
         float centerY = (minY + maxY) * 0.5F;
-        float slant = TerminalPanel.slant(nodeHeight);
-        float span = nodeWidth - slant;
         Map<String, NodePlan> plans = new HashMap<>(ordered.size());
         long maxEnd = startTime + SHARD_DURATION + LOCK_FLASH_DURATION;
         for (StoryTree.Node node : ordered) {
+            int nodeWidth = nodeWidthOf.applyAsInt(node);
+            int nodeHeight = nodeHeightOf.applyAsInt(node);
+            float slant = TerminalPanel.slant(nodeHeight);
+            float span = nodeWidth - slant;
             int nodeHash = MathUtils.mix32(node.id().hashCode());
             long wave = waveDelay(node.x() + nodeWidth * 0.5F, minX);
             long jitter = wave == 0 ? 0 : Math.round(MathUtils.hashUnit(nodeHash, 1) * NODE_JITTER_MAX);
@@ -119,29 +131,30 @@ public final class TreeAssembly {
 
     private static NodePlan buildNodePlan(
             int nodeHash, float span, int nodeHeight, float slant, long nodeBase, float branchBias) {
-        float[] cuts = new float[SHARD_COLUMNS + 1];
+        boolean compact = span < 84.0F;
+        int columns = compact ? COMPACT_SHARD_COLUMNS : SHARD_COLUMNS;
+        int sparkCount = compact ? COMPACT_SPARKS_PER_NODE : SPARKS_PER_NODE;
+        float[] cuts = new float[columns + 1];
         cuts[0] = 0.0F;
-        cuts[SHARD_COLUMNS] = span;
-        for (int c = 1; c < SHARD_COLUMNS; c++) {
+        cuts[columns] = span;
+        for (int c = 1; c < columns; c++) {
             float offset = (MathUtils.hashUnit(nodeHash, 10 + c) - 0.5F) * 0.085F;
-            cuts[c] = span * (c / (float) SHARD_COLUMNS + offset);
+            cuts[c] = span * (c / (float) columns + offset);
         }
 
-        List<Shard> shards = new ArrayList<>(SHARD_COLUMNS * 2 + 2);
+        List<Shard> shards = new ArrayList<>(columns * 2 + 2);
         long firstStart = Long.MAX_VALUE;
         long lockTime = nodeBase + SHARD_DURATION;
         float minDx = 0.0F;
         float minDy = 0.0F;
         float maxDy = 0.0F;
-        int splitColumnA = 1;
-        int splitColumnB = 3;
         int shardId = 0;
 
-        for (int c = 0; c < SHARD_COLUMNS; c++) {
+        for (int c = 0; c < columns; c++) {
             float u0 = cuts[c];
             float u1 = cuts[c + 1];
             float splitV = nodeHeight * (0.5F + (MathUtils.hashUnit(nodeHash, 20 + c) - 0.5F) * 0.24F);
-            boolean subSplit = c == splitColumnA || c == splitColumnB;
+            boolean subSplit = compact ? c == 1 : (c == 1 || c == 3);
             if (subSplit && splitV >= nodeHeight * 0.5F) {
                 float upperSub = splitV * Mth.lerp(MathUtils.hashUnit(nodeHash, 30 + c), 0.34F, 0.44F);
                 shardId = addShard(
@@ -241,8 +254,8 @@ public final class TreeAssembly {
             maxDy = Math.max(maxDy, shard.dy());
         }
 
-        List<Spark> sparks = new ArrayList<>(SPARKS_PER_NODE);
-        for (int i = 0; i < SPARKS_PER_NODE; i++) {
+        List<Spark> sparks = new ArrayList<>(sparkCount);
+        for (int i = 0; i < sparkCount; i++) {
             int sparkHash = MathUtils.mix32(nodeHash ^ ((i + 1) * 0x9E3779B9));
             boolean upper = (i & 1) == 0;
             float uNorm = MathUtils.hashUnit(sparkHash, 1);

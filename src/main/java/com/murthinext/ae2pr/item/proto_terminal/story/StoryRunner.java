@@ -246,6 +246,21 @@ public final class StoryRunner {
         }
     }
 
+    public boolean markDocumentRead(String id) {
+        NodeProgress existing = progress.nodes.get(id);
+        if (existing != null && existing.finished) {
+            return false;
+        }
+        NodeProgress completed = existing != null ? existing : new NodeProgress();
+        completed.entry = "";
+        completed.finished = true;
+        completed.decisions.clear();
+        completed.log.clear();
+        completed.playback = new Progress.Playback();
+        progress.nodes.put(id, completed);
+        return true;
+    }
+
     public Progress snapshot() {
         try {
             progress.inkState = story.getState().toJson();

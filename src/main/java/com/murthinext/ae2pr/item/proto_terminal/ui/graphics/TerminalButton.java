@@ -16,7 +16,8 @@ public final class TerminalButton extends Button {
 
     public enum Icon {
         CLOSE,
-        BACK
+        BACK,
+        DOCUMENT
     }
 
     private final float slant;
@@ -36,7 +37,7 @@ public final class TerminalButton extends Button {
         this(x, y, size, size, icon, label, action);
     }
 
-    private TerminalButton(int x, int y, int width, int height, Icon icon, Component label, OnPress action) {
+    public TerminalButton(int x, int y, int width, int height, Icon icon, Component label, OnPress action) {
         super(x, y, width, height, label, action, DEFAULT_NARRATION);
         this.slant = TerminalPanel.slant(height);
         this.icon = icon;
@@ -66,7 +67,7 @@ public final class TerminalButton extends Button {
         graphics.pose().scale(scale, scale, 1);
         try {
             TerminalPanel.panel(graphics, 0, 0, width, height, slant, fill, border);
-            if (icon != null) {
+            if (icon == Icon.CLOSE || icon == Icon.BACK) {
                 float x = width / 2.0F;
                 float y = height / 2.0F;
                 graphics.drawManaged(() -> {
@@ -79,6 +80,10 @@ public final class TerminalButton extends Button {
                         TerminalPanel.line(graphics, x - 5, y, x - 1, y + 4, text);
                     }
                 });
+                return;
+            }
+            if (icon == Icon.DOCUMENT) {
+                renderDocumentIcon(graphics, highlighted);
                 return;
             }
             Font font = Minecraft.getInstance().font;
@@ -107,6 +112,50 @@ public final class TerminalButton extends Button {
         } finally {
             graphics.pose().popPose();
         }
+    }
+
+    private void renderDocumentIcon(GuiGraphics graphics, boolean highlighted) {
+        float cx = width / 2.0F;
+        float cy = height / 2.0F;
+        float halfW = 4.8F;
+        float halfH = 6.2F;
+        float left = cx - halfW;
+        float right = cx + halfW;
+        float top = cy - halfH;
+        float bottom = cy + halfH;
+        float fold = 3.2F;
+
+        int outlineBase = locked
+                ? (highlighted ? TerminalPanel.LOCKED_ACCENT : TerminalPanel.LOCKED_TEXT)
+                : (highlighted ? 0xFFEBF7FF : TerminalPanel.TEXT);
+        int outlineColor = ColorUtils.withAlpha(outlineBase, opacity * (locked ? 0.84F : 0.96F));
+        int detailBase = locked ? TerminalPanel.LOCKED_BORDER : (highlighted ? 0xFF7BE8FF : TerminalPanel.ACCENT);
+        int detailColor = ColorUtils.withAlpha(detailBase, opacity * (locked ? 0.72F : 0.88F));
+        int foldColor = ColorUtils.withAlpha(detailBase, opacity * (locked ? 0.68F : 0.92F));
+
+        graphics.drawManaged(() -> {
+            // 折角文件外轮廓
+            TerminalPanel.line(graphics, left, top, right - fold, top, outlineColor, 1.0F);
+            TerminalPanel.line(graphics, left, top, left, bottom, outlineColor, 1.0F);
+            TerminalPanel.line(graphics, left, bottom, right, bottom, outlineColor, 1.0F);
+            TerminalPanel.line(graphics, right, top + fold, right, bottom, outlineColor, 1.0F);
+            TerminalPanel.line(graphics, right - fold, top, right, top + fold, outlineColor, 1.0F);
+            // 右上折角折痕
+            TerminalPanel.line(graphics, right - fold, top, right - fold, top + fold, foldColor, 0.9F);
+            TerminalPanel.line(graphics, right - fold, top + fold, right, top + fold, foldColor, 0.9F);
+
+            // 内部文档横线（锁定态显示加密断纹）
+            float innerLeft = left + 2.0F;
+            if (locked) {
+                TerminalPanel.line(graphics, innerLeft, cy - 1.0F, innerLeft + 2.4F, cy - 1.0F, detailColor, 0.9F);
+                TerminalPanel.line(graphics, innerLeft + 3.8F, cy - 1.0F, right - 2.0F, cy - 1.0F, detailColor, 0.9F);
+                TerminalPanel.line(graphics, innerLeft, cy + 1.8F, innerLeft + 3.4F, cy + 1.8F, detailColor, 0.9F);
+            } else {
+                TerminalPanel.line(graphics, innerLeft, top + 4.8F, right - 3.2F, top + 4.8F, detailColor, 0.9F);
+                TerminalPanel.line(graphics, innerLeft, top + 7.2F, right - 2.0F, top + 7.2F, detailColor, 0.9F);
+                TerminalPanel.line(graphics, innerLeft, top + 9.6F, right - 3.6F, top + 9.6F, detailColor, 0.9F);
+            }
+        });
     }
 
     private void renderNodeDetails(GuiGraphics graphics, boolean highlighted, int border) {
