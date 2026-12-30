@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalSvg;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -193,8 +194,7 @@ public final class ToolCallEffect {
                         statusY,
                         ColorUtils.withAlpha(
                                 ColorUtils.blendOpaque(TerminalPanel.ACCENT, ACTIVE_CYAN, pulse), alpha * 0.85F));
-                renderRunningDots(
-                        graphics, Math.round(statusRight - dotsWidth + 2.0F), Math.round(statusY + 4.0F), now, alpha);
+                renderRunningDots(graphics, statusRight - dotsWidth + 2.0F, statusY + 4.0F, now, alpha);
             } else {
                 String resultText = call.result();
                 int resultMaxWidth = Math.max(24, Math.round((firstRowRight - firstRowLeft) / (twoLine ? 1.0F : 2.0F)));
@@ -253,45 +253,19 @@ public final class ToolCallEffect {
     }
 
     private static void renderSpinner(GuiGraphics graphics, float centerX, float centerY, long now, float alpha) {
-        int phase = (int) ((now / 95L) & 3L);
-        float[][] offsets = {{-2.0F, -2.0F}, {1.0F, -2.0F}, {1.0F, 1.0F}, {-2.0F, 1.0F}};
-        for (int i = 0; i < 4; i++) {
-            int age = (phase - i + 4) & 3;
-            float intensity = switch (age) {
-                case 0 -> 1.0F;
-                case 1 -> 0.58F;
-                case 2 -> 0.28F;
-                default -> 0.14F;
-            };
-            int color = ColorUtils.withAlpha(age == 0 ? FLASH_WHITE : ACTIVE_CYAN, alpha * intensity);
-            int px = Math.round(centerX + offsets[i][0]);
-            int py = Math.round(centerY + offsets[i][1]);
-            graphics.fill(px, py, px + 2, py + 2, color);
-        }
+        TerminalSvg.TOOL_SPINNER.renderCentered(graphics, centerX + 0.5F, centerY + 0.5F, 8.0F, 8.0F, alpha, now);
     }
 
     private static void renderCheckmark(GuiGraphics graphics, float centerX, float centerY, int color) {
-        graphics.drawManaged(() -> {
-            TerminalPanel.line(graphics, centerX - 3.0F, centerY, centerX - 0.8F, centerY + 2.4F, color, 1.15F);
-            TerminalPanel.line(graphics, centerX - 0.8F, centerY + 2.4F, centerX + 3.4F, centerY - 2.6F, color, 1.15F);
-        });
+        TerminalSvg.CHECKMARK.renderCentered(graphics, centerX + 0.2F, centerY, 10.5F, 10.5F, color, 0L);
     }
 
     private static void renderResultArrow(GuiGraphics graphics, float x, float y, int color) {
-        graphics.drawManaged(() -> {
-            TerminalPanel.line(graphics, x, y, x + 6.5F, y, color, 1.0F);
-            TerminalPanel.line(graphics, x + 4.0F, y - 2.2F, x + 6.5F, y, color, 1.0F);
-            TerminalPanel.line(graphics, x + 4.0F, y + 2.2F, x + 6.5F, y, color, 1.0F);
-        });
+        TerminalSvg.RESULT_ARROW.render(graphics, x - 1.5F, y - 4.0F, 10.0F, 8.0F, color, 0L);
     }
 
-    private static void renderRunningDots(GuiGraphics graphics, int x, int y, long now, float alpha) {
-        for (int i = 0; i < 3; i++) {
-            float wave = 0.5F + 0.5F * Mth.sin(now / 140.0F - i * 1.1F);
-            int color = ColorUtils.withAlpha(ACTIVE_CYAN, alpha * (0.25F + 0.75F * wave));
-            int dotX = x + i * 4;
-            graphics.fill(dotX, y, dotX + 2, y + 2, color);
-        }
+    private static void renderRunningDots(GuiGraphics graphics, float x, float y, long now, float alpha) {
+        TerminalSvg.TOOL_RUNNING_DOTS.render(graphics, x - 1.0F, y - 1.0F, 12.0F, 4.0F, alpha, now);
     }
 
     private static void renderProgressBar(

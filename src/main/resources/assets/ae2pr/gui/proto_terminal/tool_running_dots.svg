@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 4">
+    <rect x="1" y="1" width="2" height="2" fill="#5CE8FF" fill-opacity="0.625">
+        <animate attributeName="fill-opacity" values="0.625;0.890;1.000;0.890;0.625;0.360;0.250;0.360;0.625"
+                 keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1" dur="880ms" repeatCount="indefinite"/>
+    </rect>
+    <rect x="5" y="1" width="2" height="2" fill="#5CE8FF" fill-opacity="0.291">
+        <animate attributeName="fill-opacity" values="0.291;0.509;0.795;0.982;0.959;0.741;0.455;0.268;0.291"
+                 keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1" dur="880ms" repeatCount="indefinite"/>
+    </rect>
+    <rect x="9" y="1" width="2" height="2" fill="#5CE8FF" fill-opacity="0.322">
+        <animate attributeName="fill-opacity" values="0.322;0.255;0.404;0.683;0.928;0.995;0.846;0.567;0.322"
+                 keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1" dur="880ms" repeatCount="indefinite"/>
+    </rect>
+</svg>

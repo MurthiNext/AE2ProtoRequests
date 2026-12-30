@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.third_party.jsvg.SvgDocument;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
@@ -36,6 +37,7 @@ public final class SvgTexture implements AutoCloseable {
     private final int pixelWidth;
     private final int pixelHeight;
     private final boolean animated;
+    private final boolean finiteAnimation;
     private final long animationEndMillis;
 
     private BufferedImage rasterImage;
@@ -52,6 +54,7 @@ public final class SvgTexture implements AutoCloseable {
         this.pixelHeight = Math.max(1, pixelHeight);
         this.animated = document.isAnimated() && document.animationEndMillis() > 0L;
         this.animationEndMillis = this.animated ? document.animationEndMillis() : 0L;
+        this.finiteAnimation = this.animated && this.animationEndMillis < Long.MAX_VALUE;
         this.texture = new DynamicTexture(this.pixelWidth, this.pixelHeight, true);
         this.texture.setFilter(true, false);
         Minecraft.getInstance().getTextureManager().register(textureLocation, this.texture);
@@ -83,11 +86,42 @@ public final class SvgTexture implements AutoCloseable {
 
     public void render(
             GuiGraphics graphics, float x, float y, float width, float height, float opacity, long elapsedMillis) {
+        renderTinted(graphics, x, y, width, height, 1.0F, 1.0F, 1.0F, opacity, elapsedMillis);
+    }
+
+    public void render(
+            GuiGraphics graphics, float x, float y, float width, float height, int tintColor, long elapsedMillis) {
+        float opacity = ColorUtils.alpha(tintColor) / 255.0F;
+        if (opacity <= 1.0F / 255.0F) {
+            return;
+        }
+        renderTinted(
+                graphics,
+                x,
+                y,
+                width,
+                height,
+                ColorUtils.red(tintColor) / 255.0F,
+                ColorUtils.green(tintColor) / 255.0F,
+                ColorUtils.blue(tintColor) / 255.0F,
+                opacity,
+                elapsedMillis);
+    }
+
+    private void renderTinted(
+            GuiGraphics graphics,
+            float x,
+            float y,
+            float width,
+            float height,
+            float red,
+            float green,
+            float blue,
+            float opacity,
+            long elapsedMillis) {
         if (closed || opacity <= 1.0F / 255.0F || width <= 0.0F || height <= 0.0F) {
             return;
         }
-        updateFrame(elapsedMillis);
-
         float[] prevColor = RenderSystem.getShaderColor();
         float prevR = prevColor[0];
         float prevG = prevColor[1];
@@ -98,10 +132,12 @@ public final class SvgTexture implements AutoCloseable {
             return;
         }
 
+        updateFrame(elapsedMillis);
+
         graphics.flush();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        graphics.setColor(prevR, prevG, prevB, alpha);
+        graphics.setColor(prevR * red, prevG * green, prevB * blue, alpha);
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0.0F);
         graphics.pose().scale(width / pixelWidth, height / pixelHeight, 1.0F);
@@ -126,8 +162,12 @@ public final class SvgTexture implements AutoCloseable {
     }
 
     private void updateFrame(long elapsedMillis) {
-        long targetMillis = animated ? Math.max(0L, Math.min(elapsedMillis, animationEndMillis)) : 0L;
-        if (frozen && animated && targetMillis < lastRenderedMillis) {
+        long targetMillis = animated
+                ? (finiteAnimation
+                        ? Math.max(0L, Math.min(elapsedMillis, animationEndMillis))
+                        : Math.max(0L, elapsedMillis))
+                : 0L;
+        if (frozen && finiteAnimation && targetMillis < lastRenderedMillis) {
             frozen = false;
         }
         if (frozen || targetMillis == lastRenderedMillis) {
@@ -135,7 +175,7 @@ public final class SvgTexture implements AutoCloseable {
         }
         rasterize(targetMillis);
         lastRenderedMillis = targetMillis;
-        if (!animated || targetMillis >= animationEndMillis) {
+        if (!animated || (finiteAnimation && targetMillis >= animationEndMillis)) {
             frozen = true;
             // 动画播放完毕后释放 CPU 侧缓冲，仅保留 GPU 静态纹理
             rasterImage = null;

@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.ui.Playback.Entry;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalSvg;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.ChoiceEffect;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.ToolCallEffect;
 import java.util.ArrayList;
@@ -473,10 +474,7 @@ final class StoryPanel extends DetailPanel {
         float markerY = VIEW_BOTTOM - 12.0F + Mth.sin(now / 260.0F) * 1.5F;
         float markerX = bandRight(markerY, false) - SCROLLBAR_RESERVE - 12.0F + shift;
         int color = ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * blink);
-        graphics.drawManaged(() -> {
-            TerminalPanel.line(graphics, markerX, markerY, markerX + 4.0F, markerY + 4.0F, color, 1.0F);
-            TerminalPanel.line(graphics, markerX + 8.0F, markerY, markerX + 4.0F, markerY + 4.0F, color, 1.0F);
-        });
+        TerminalSvg.ADVANCE_MARKER.render(graphics, markerX - 2.0F, markerY - 2.0F, 12.0F, 8.0F, color, 0L);
     }
 
     private void renderOptions(

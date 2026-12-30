@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 18">
+    <path fill="none" stroke="#D2E6FA" stroke-opacity="0.96" stroke-width="1.0" stroke-linejoin="round"
+          d="M 3.2,2.8 L 9.6,2.8 L 12.8,6.0 L 12.8,15.2 L 3.2,15.2 Z"/>
+    <polyline fill="none" stroke="#9AC8E8" stroke-opacity="0.92" stroke-width="0.9" stroke-linejoin="round"
+              points="9.6,2.8 9.6,6.0 12.8,6.0"/>
+    <g fill="none" stroke="#9AC8E8" stroke-opacity="0.88" stroke-width="0.9" stroke-linecap="round">
+        <line x1="5.2" y1="7.6" x2="9.6" y2="7.6"/>
+        <line x1="5.2" y1="10.0" x2="10.8" y2="10.0"/>
+        <line x1="5.2" y1="12.4" x2="9.2" y2="12.4"/>
+    </g>
+</svg>

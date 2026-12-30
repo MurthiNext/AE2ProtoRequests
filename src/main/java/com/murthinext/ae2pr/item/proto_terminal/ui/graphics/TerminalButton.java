@@ -68,18 +68,8 @@ public final class TerminalButton extends Button {
         try {
             TerminalPanel.panel(graphics, 0, 0, width, height, slant, fill, border);
             if (icon == Icon.CLOSE || icon == Icon.BACK) {
-                float x = width / 2.0F;
-                float y = height / 2.0F;
-                graphics.drawManaged(() -> {
-                    if (icon == Icon.CLOSE) {
-                        TerminalPanel.line(graphics, x - 4, y - 4, x + 4, y + 4, text);
-                        TerminalPanel.line(graphics, x - 4, y + 4, x + 4, y - 4, text);
-                    } else {
-                        TerminalPanel.line(graphics, x - 5, y, x + 5, y, text);
-                        TerminalPanel.line(graphics, x - 5, y, x - 1, y - 4, text);
-                        TerminalPanel.line(graphics, x - 5, y, x - 1, y + 4, text);
-                    }
-                });
+                TerminalSvg iconSvg = icon == Icon.CLOSE ? TerminalSvg.CLOSE : TerminalSvg.BACK;
+                iconSvg.renderCentered(graphics, width / 2.0F, height / 2.0F, 16.0F, 16.0F, text, 0L);
                 return;
             }
             if (icon == Icon.DOCUMENT) {
@@ -115,47 +105,13 @@ public final class TerminalButton extends Button {
     }
 
     private void renderDocumentIcon(GuiGraphics graphics, boolean highlighted) {
-        float cx = width / 2.0F;
-        float cy = height / 2.0F;
-        float halfW = 4.8F;
-        float halfH = 6.2F;
-        float left = cx - halfW;
-        float right = cx + halfW;
-        float top = cy - halfH;
-        float bottom = cy + halfH;
-        float fold = 3.2F;
-
-        int outlineBase = locked
-                ? (highlighted ? TerminalPanel.LOCKED_ACCENT : TerminalPanel.LOCKED_TEXT)
-                : (highlighted ? 0xFFEBF7FF : TerminalPanel.TEXT);
-        int outlineColor = ColorUtils.withAlpha(outlineBase, opacity * (locked ? 0.84F : 0.96F));
-        int detailBase = locked ? TerminalPanel.LOCKED_BORDER : (highlighted ? 0xFF7BE8FF : TerminalPanel.ACCENT);
-        int detailColor = ColorUtils.withAlpha(detailBase, opacity * (locked ? 0.72F : 0.88F));
-        int foldColor = ColorUtils.withAlpha(detailBase, opacity * (locked ? 0.68F : 0.92F));
-
-        graphics.drawManaged(() -> {
-            // 折角文件外轮廓
-            TerminalPanel.line(graphics, left, top, right - fold, top, outlineColor, 1.0F);
-            TerminalPanel.line(graphics, left, top, left, bottom, outlineColor, 1.0F);
-            TerminalPanel.line(graphics, left, bottom, right, bottom, outlineColor, 1.0F);
-            TerminalPanel.line(graphics, right, top + fold, right, bottom, outlineColor, 1.0F);
-            TerminalPanel.line(graphics, right - fold, top, right, top + fold, outlineColor, 1.0F);
-            // 右上折角折痕
-            TerminalPanel.line(graphics, right - fold, top, right - fold, top + fold, foldColor, 0.9F);
-            TerminalPanel.line(graphics, right - fold, top + fold, right, top + fold, foldColor, 0.9F);
-
-            // 内部文档横线（锁定态显示加密断纹）
-            float innerLeft = left + 2.0F;
-            if (locked) {
-                TerminalPanel.line(graphics, innerLeft, cy - 1.0F, innerLeft + 2.4F, cy - 1.0F, detailColor, 0.9F);
-                TerminalPanel.line(graphics, innerLeft + 3.8F, cy - 1.0F, right - 2.0F, cy - 1.0F, detailColor, 0.9F);
-                TerminalPanel.line(graphics, innerLeft, cy + 1.8F, innerLeft + 3.4F, cy + 1.8F, detailColor, 0.9F);
-            } else {
-                TerminalPanel.line(graphics, innerLeft, top + 4.8F, right - 3.2F, top + 4.8F, detailColor, 0.9F);
-                TerminalPanel.line(graphics, innerLeft, top + 7.2F, right - 2.0F, top + 7.2F, detailColor, 0.9F);
-                TerminalPanel.line(graphics, innerLeft, top + 9.6F, right - 3.6F, top + 9.6F, detailColor, 0.9F);
-            }
-        });
+        TerminalSvg iconSvg;
+        if (locked) {
+            iconSvg = highlighted ? TerminalSvg.DOCUMENT_LOCKED_HOVER : TerminalSvg.DOCUMENT_LOCKED;
+        } else {
+            iconSvg = highlighted ? TerminalSvg.DOCUMENT_HOVER : TerminalSvg.DOCUMENT;
+        }
+        iconSvg.renderCentered(graphics, width / 2.0F, height / 2.0F, 16.0F, 18.0F, opacity, 0L);
     }
 
     private void renderNodeDetails(GuiGraphics graphics, boolean highlighted, int border) {
@@ -191,13 +147,10 @@ public final class TerminalButton extends Button {
                     2.5F,
                     ColorUtils.withAlpha(accentBase, opacity * (highlighted ? 0.36F : 0.16F)),
                     1.0F);
-            if (!locked && completed) {
-                float cx = width - 12.0F;
-                float cy = 8.5F;
-                TerminalPanel.line(graphics, cx - 2.4F, cy, cx - 0.6F, cy + 1.9F, accent, 1.0F);
-                TerminalPanel.line(graphics, cx - 0.6F, cy + 1.9F, cx + 2.6F, cy - 2.0F, accent, 1.0F);
-            }
         });
+        if (!locked && completed) {
+            TerminalSvg.CHECKMARK.renderCentered(graphics, width - 12.0F, 8.5F, 8.5F, 8.5F, accent, 0L);
+        }
         if (!locked) {
             graphics.fill(14, height - 7, 25, height - 6, accent);
             graphics.fill(27, height - 7, 30, height - 6, ColorUtils.withAlpha(accentBase, opacity * 0.52F));
