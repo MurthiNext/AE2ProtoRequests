@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.api.recipe.RecipeJson;
@@ -73,7 +72,7 @@ final class DraftCodec {
             return null;
         }
         double energy = GsonHelper.getAsDouble(json, "energy");
-        if (!Double.isFinite(energy) || energy < 0 || energy > EnergyAmount.MAX) {
+        if (!Double.isFinite(energy) || energy < 0 || energy > (double) Long.MAX_VALUE) {
             throw new JsonSyntaxException("energy must be a finite number in [0, Long.MAX_VALUE]");
         }
         return energy;

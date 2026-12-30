@@ -1,8 +1,7 @@
 package com.murthinext.ae2pr.integration.jei.category;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.murthinext.ae2pr.api.client.render.SharedImmediateBuffers;
 import com.murthinext.ae2pr.client.render.Gui3DViewport;
 import com.murthinext.ae2pr.integration.jei.render.JeiArrows;
 import com.murthinext.ae2pr.integration.jei.scene.VirtualWorldScene;
@@ -40,7 +39,7 @@ final class PlanarInteractionDiagram {
     private static final int BACKGROUND_COLOR = 0xFFDFE6EB;
     private static final int HOVER_COLOR = 0x45FFFFFF;
 
-    private static MultiBufferSource.BufferSource sharedBuffers;
+    private static final SharedImmediateBuffers SHARED_BUFFERS = new SharedImmediateBuffers(65536);
 
     private final int columns;
     private final int rows;
@@ -155,7 +154,7 @@ final class PlanarInteractionDiagram {
 
                         BlockRenderDispatcher dispatcher =
                                 Minecraft.getInstance().getBlockRenderer();
-                        MultiBufferSource.BufferSource buffers = sharedBuffers();
+                        MultiBufferSource.BufferSource buffers = SHARED_BUFFERS.get();
                         for (RenderType layer : RenderType.chunkBufferLayers()) {
                             for (BlockPos pos : scene.positions()) {
                                 BlockState state = scene.getBlockState(pos);
@@ -245,14 +244,6 @@ final class PlanarInteractionDiagram {
         int x = originX + col * CELL_SIZE;
         int y = originY + row * CELL_SIZE;
         return mouseX >= x && mouseX < x + CELL_SIZE && mouseY >= y && mouseY < y + CELL_SIZE;
-    }
-
-    private static MultiBufferSource.BufferSource sharedBuffers() {
-        RenderSystem.assertOnRenderThread();
-        if (sharedBuffers == null) {
-            sharedBuffers = MultiBufferSource.immediate(new BufferBuilder(65536));
-        }
-        return sharedBuffers;
     }
 
     private static BlockState currentState(BlockCell cell) {

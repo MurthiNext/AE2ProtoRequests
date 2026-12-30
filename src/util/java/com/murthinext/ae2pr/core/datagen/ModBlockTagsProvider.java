@@ -7,7 +7,6 @@ import com.murthinext.ae2pr.api.def.ToolTier;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.material.MaterialForm;
-import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -22,7 +21,6 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.data.BlockTagsProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
-import net.minecraftforge.registries.RegistryObject;
 
 /**
  * 工具标签：优先读取 BlockSet 元数据，机器等未接入的方块走旧表。
@@ -49,16 +47,13 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-            Block block = entry.get();
-            String path = entry.getId().getPath();
-            BlockSet<?> def = ModBlocks.byId(path);
-            if (def != null) {
-                addTrackedTags(block, def);
-                continue;
+        DatagenBlocks.forEach(entry -> {
+            if (entry.def() != null) {
+                addTrackedTags(entry.block(), entry.def());
+                return;
             }
-            addLegacyTags(block, path);
-        }
+            addLegacyTags(entry.block(), entry.path());
+        });
 
         for (Material material : ModMaterials.ALL) {
             material.form(Form.BLOCK).flatMap(MaterialForm::ownItem).ifPresent(holder -> {

@@ -2,7 +2,10 @@ package com.murthinext.ae2pr.integration.guideme;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.DenseSnapshotBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SnapshotBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SparseSnapshotBlockAccess;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import guideme.scene.CameraSettings;
@@ -22,23 +25,16 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.model.data.ModelData;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -49,8 +45,6 @@ import org.joml.Vector4f;
 public final class GuidebookSceneBridge {
 
     private static final int ASYNC_SNAPSHOT_THRESHOLD = 2048;
-    private static final int MAX_DENSE_VOLUME = 4_194_304;
-    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final Map<GuidebookLevel, SceneMeshController> CONTROLLERS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -338,7 +332,7 @@ public final class GuidebookSceneBridge {
             }
         }
         if (actual == 0) {
-            return new SparseSnapshot(
+            return new SparseSnapshotBlockAccess(
                     new Long2ObjectOpenHashMap<>(0),
                     null,
                     new int[0],
@@ -346,29 +340,37 @@ public final class GuidebookSceneBridge {
                     new int[0],
                     0,
                     0,
+                    0,
+                    0,
                     1,
+                    Integer.MIN_VALUE,
                     false,
                     plainsBiome,
-                    level.getLightEngine());
+                    level.getLightEngine(),
+                    false);
         }
 
         int sizeX = maxX - minX + 1;
         int sizeY = maxY - minY + 1;
         int sizeZ = maxZ - minZ + 1;
         long volume = (long) sizeX * (long) sizeY * (long) sizeZ;
-        if (volume > 0 && volume <= MAX_DENSE_VOLUME && volume <= Math.max(262_144L, (long) actual * 8L)) {
+        if (volume > 0
+                && volume <= SnapshotBlockAccess.MAX_DENSE_VOLUME
+                && volume <= Math.max(262_144L, (long) actual * 8L)) {
             int strideZ = sizeX;
             int strideY = sizeX * sizeZ;
             BlockState[] grid = new BlockState[(int) volume];
             for (int i = 0; i < actual; i++) {
                 grid[(ys[i] - minY) * strideY + (zs[i] - minZ) * strideZ + (xs[i] - minX)] = states[i];
             }
-            return new DenseSnapshot(
+            return new DenseSnapshotBlockAccess(
                     grid,
                     blockEntityModelData,
                     xs,
                     ys,
                     zs,
+                    0,
+                    actual,
                     actual,
                     minX,
                     minY,
@@ -378,336 +380,32 @@ public final class GuidebookSceneBridge {
                     sizeZ,
                     strideY,
                     strideZ,
+                    Integer.MIN_VALUE,
                     hasFluids,
                     plainsBiome,
-                    level.getLightEngine());
+                    level.getLightEngine(),
+                    false);
         }
 
         Long2ObjectOpenHashMap<BlockState> sparse = new Long2ObjectOpenHashMap<>(actual);
         for (int i = 0; i < actual; i++) {
             sparse.put(BlockPos.asLong(xs[i], ys[i], zs[i]), states[i]);
         }
-        return new SparseSnapshot(
+        return new SparseSnapshotBlockAccess(
                 sparse,
                 blockEntityModelData,
                 xs,
                 ys,
                 zs,
+                0,
+                actual,
                 actual,
                 minY,
                 sizeY,
+                Integer.MIN_VALUE,
                 hasFluids,
                 plainsBiome,
-                level.getLightEngine());
-    }
-
-    private static float shadeFor(Direction direction, boolean shade) {
-        if (!shade) {
-            return 1.0F;
-        }
-        return switch (direction) {
-            case DOWN -> 0.5F;
-            case NORTH, SOUTH -> 0.8F;
-            case WEST, EAST -> 0.6F;
-            default -> 1.0F;
-        };
-    }
-
-    private static final class DenseSnapshot implements SceneBlockAccess {
-
-        private final BlockState[] grid;
-
-        @Nullable
-        private final Long2ObjectOpenHashMap<ModelData> blockEntityModelData;
-
-        private final int[] xs;
-        private final int[] ys;
-        private final int[] zs;
-        private final int count;
-        private final int minX;
-        private final int minY;
-        private final int minZ;
-        private final int sizeX;
-        private final int sizeY;
-        private final int sizeZ;
-        private final int strideY;
-        private final int strideZ;
-        private final boolean hasFluids;
-        private final Biome plainsBiome;
-        private final LevelLightEngine lightEngine;
-
-        private DenseSnapshot(
-                BlockState[] grid,
-                @Nullable Long2ObjectOpenHashMap<ModelData> blockEntityModelData,
-                int[] xs,
-                int[] ys,
-                int[] zs,
-                int count,
-                int minX,
-                int minY,
-                int minZ,
-                int sizeX,
-                int sizeY,
-                int sizeZ,
-                int strideY,
-                int strideZ,
-                boolean hasFluids,
-                Biome plainsBiome,
-                LevelLightEngine lightEngine) {
-            this.grid = grid;
-            this.blockEntityModelData = blockEntityModelData;
-            this.xs = xs;
-            this.ys = ys;
-            this.zs = zs;
-            this.count = count;
-            this.minX = minX;
-            this.minY = minY;
-            this.minZ = minZ;
-            this.sizeX = sizeX;
-            this.sizeY = sizeY;
-            this.sizeZ = sizeZ;
-            this.strideY = strideY;
-            this.strideZ = strideZ;
-            this.hasFluids = hasFluids;
-            this.plainsBiome = plainsBiome;
-            this.lightEngine = lightEngine;
-        }
-
-        @Override
-        public int visibleBlockCount() {
-            return count;
-        }
-
-        @Override
-        public void forEachVisibleBlock(BlockVisitor visitor) {
-            for (int i = 0; i < count; i++) {
-                int x = xs[i];
-                int y = ys[i];
-                int z = zs[i];
-                BlockState state = grid[(y - minY) * strideY + (z - minZ) * strideZ + (x - minX)];
-                if (state != null && !visitor.visit(x, y, z, state)) {
-                    return;
-                }
-            }
-        }
-
-        @Override
-        public BlockState getBlockState(int x, int y, int z) {
-            int lx = x - minX;
-            int ly = y - minY;
-            int lz = z - minZ;
-            if (lx < 0 || ly < 0 || lz < 0 || lx >= sizeX || ly >= sizeY || lz >= sizeZ) {
-                return AIR;
-            }
-            BlockState state = grid[ly * strideY + lz * strideZ + lx];
-            return state == null ? AIR : state;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return getBlockState(pos.getX(), pos.getY(), pos.getZ());
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Nullable
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public int getHeight() {
-            return sizeY;
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return minY;
-        }
-
-        @Override
-        public float getShade(Direction direction, boolean shade) {
-            return shadeFor(direction, shade);
-        }
-
-        @Override
-        public LevelLightEngine getLightEngine() {
-            return lightEngine;
-        }
-
-        @Override
-        public int getBrightness(LightLayer lightLayer, BlockPos pos) {
-            return 15;
-        }
-
-        @Override
-        public int getRawBrightness(BlockPos pos, int skyDarken) {
-            return 15;
-        }
-
-        @Override
-        public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-            return resolver.getColor(plainsBiome, pos.getX(), pos.getZ());
-        }
-
-        @Override
-        public boolean hasFluidBlocks() {
-            return hasFluids;
-        }
-
-        @Override
-        public boolean hasBlockEntities() {
-            return blockEntityModelData != null;
-        }
-
-        @Override
-        public ModelData blockEntityModelData(int x, int y, int z) {
-            if (blockEntityModelData == null) {
-                return ModelData.EMPTY;
-            }
-            ModelData data = blockEntityModelData.get(BlockPos.asLong(x, y, z));
-            return data == null ? ModelData.EMPTY : data;
-        }
-    }
-
-    private static final class SparseSnapshot implements SceneBlockAccess {
-
-        private final Long2ObjectOpenHashMap<BlockState> states;
-
-        @Nullable
-        private final Long2ObjectOpenHashMap<ModelData> blockEntityModelData;
-
-        private final int[] xs;
-        private final int[] ys;
-        private final int[] zs;
-        private final int count;
-        private final int minY;
-        private final int sizeY;
-        private final boolean hasFluids;
-        private final Biome plainsBiome;
-        private final LevelLightEngine lightEngine;
-
-        private SparseSnapshot(
-                Long2ObjectOpenHashMap<BlockState> states,
-                @Nullable Long2ObjectOpenHashMap<ModelData> blockEntityModelData,
-                int[] xs,
-                int[] ys,
-                int[] zs,
-                int count,
-                int minY,
-                int sizeY,
-                boolean hasFluids,
-                Biome plainsBiome,
-                LevelLightEngine lightEngine) {
-            this.states = states;
-            this.blockEntityModelData = blockEntityModelData;
-            this.xs = xs;
-            this.ys = ys;
-            this.zs = zs;
-            this.count = count;
-            this.minY = minY;
-            this.sizeY = sizeY;
-            this.hasFluids = hasFluids;
-            this.plainsBiome = plainsBiome;
-            this.lightEngine = lightEngine;
-        }
-
-        @Override
-        public int visibleBlockCount() {
-            return count;
-        }
-
-        @Override
-        public void forEachVisibleBlock(BlockVisitor visitor) {
-            for (int i = 0; i < count; i++) {
-                int x = xs[i];
-                int y = ys[i];
-                int z = zs[i];
-                BlockState state = states.get(BlockPos.asLong(x, y, z));
-                if (state != null && !visitor.visit(x, y, z, state)) {
-                    return;
-                }
-            }
-        }
-
-        @Override
-        public BlockState getBlockState(int x, int y, int z) {
-            BlockState state = states.get(BlockPos.asLong(x, y, z));
-            return state == null ? AIR : state;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return getBlockState(pos.getX(), pos.getY(), pos.getZ());
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Nullable
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public int getHeight() {
-            return sizeY;
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return minY;
-        }
-
-        @Override
-        public float getShade(Direction direction, boolean shade) {
-            return shadeFor(direction, shade);
-        }
-
-        @Override
-        public LevelLightEngine getLightEngine() {
-            return lightEngine;
-        }
-
-        @Override
-        public int getBrightness(LightLayer lightLayer, BlockPos pos) {
-            return 15;
-        }
-
-        @Override
-        public int getRawBrightness(BlockPos pos, int skyDarken) {
-            return 15;
-        }
-
-        @Override
-        public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-            return resolver.getColor(plainsBiome, pos.getX(), pos.getZ());
-        }
-
-        @Override
-        public boolean hasFluidBlocks() {
-            return hasFluids;
-        }
-
-        @Override
-        public boolean hasBlockEntities() {
-            return blockEntityModelData != null;
-        }
-
-        @Override
-        public ModelData blockEntityModelData(int x, int y, int z) {
-            if (blockEntityModelData == null) {
-                return ModelData.EMPTY;
-            }
-            ModelData data = blockEntityModelData.get(BlockPos.asLong(x, y, z));
-            return data == null ? ModelData.EMPTY : data;
-        }
+                level.getLightEngine(),
+                false);
     }
 }

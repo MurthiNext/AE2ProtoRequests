@@ -14,7 +14,6 @@ import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
-import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraft.core.Direction;
@@ -27,7 +26,6 @@ import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.client.model.generators.MultiPartBlockStateBuilder;
 import net.minecraftforge.client.model.generators.VariantBlockStateBuilder;
 import net.minecraftforge.common.data.ExistingFileHelper;
-import net.minecraftforge.registries.RegistryObject;
 
 /**
  * 方块状态：优先读取注册时声明的模型元数据，机器等未接入的方块走旧分支。
@@ -45,16 +43,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
-        for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-            Block block = entry.get();
-            String path = entry.getId().getPath();
-            BlockSet<?> def = ModBlocks.byId(path);
-            if (def != null) {
-                registerState(block, path, def);
-                continue;
+        DatagenBlocks.forEach(entry -> {
+            if (entry.def() != null) {
+                registerState(entry.block(), entry.path(), entry.def());
+                return;
             }
-            registerLegacyState(block, path);
-        }
+            registerLegacyState(entry.block(), entry.path());
+        });
     }
 
     private void registerState(Block block, String path, BlockSet<?> def) {
@@ -342,7 +337,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     }
 
     private static String modelPath(String path) {
-        return path.startsWith("crystal_assembly_line_") ? "block/crystal_assembly_line/" + path : "block/" + path;
+        return "block/" + DatagenBlocks.modelRelativePath(path);
     }
 
     private static ConfiguredModel[] rotated(ModelFile model, Direction facing) {

@@ -30,13 +30,6 @@ public enum DataStat {
     }
 
     public double clamp(double value) {
-        if (!Double.isFinite(value)) {
-            return 1.0;
-        }
-        return switch (this) {
-            case SPEED -> Math.min(Integer.MAX_VALUE, Math.max(1.0, value));
-            case PARALLEL -> Math.min(Integer.MAX_VALUE, Math.max(1.0, Math.floor(value)));
-            case ENERGY -> Math.max(0.0, value);
-        };
+        return formulaType.clampValue(value, 1.0D);
     }
 }

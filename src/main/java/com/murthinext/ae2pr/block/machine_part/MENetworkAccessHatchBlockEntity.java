@@ -11,11 +11,11 @@ import appeng.api.orientation.BlockOrientation;
 import appeng.api.stacks.AEKey;
 import appeng.blockentity.grid.AENetworkBlockEntity;
 import appeng.me.helpers.MachineSource;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -196,7 +196,7 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
         if (controller == null || !isNetworkConnected(controller)) {
             return 0;
         }
-        double clamped = EnergyAmount.clamp(amount);
+        double clamped = MathUtils.clamp(amount, 0.0D, (double) Long.MAX_VALUE);
         if (clamped <= 0) {
             return 0;
         }

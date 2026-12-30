@@ -37,14 +37,11 @@ public final class MaterialTagProvider extends IntrinsicHolderTagsProvider<Item>
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         Set<Form> aggregates = new LinkedHashSet<>();
-        for (Material material : ModMaterials.ALL) {
-            for (MaterialForm form : material.forms()) {
-                if (form.origin() instanceof MaterialForm.Origin.Own own) {
-                    tag(own.tag()).add(own.item().get());
-                    aggregates.add(form.form());
-                }
-            }
-        }
+        DatagenMaterials.forEachOwnForm((material, form) -> {
+            MaterialForm.Origin.Own own = (MaterialForm.Origin.Own) form.origin();
+            tag(own.tag()).add(own.item().get());
+            aggregates.add(form.form());
+        });
 
         for (Form form : aggregates) {
             for (Material material : ModMaterials.ALL) {

@@ -14,6 +14,35 @@ final class CTMGeometry {
 
     private CTMGeometry() {}
 
+    static float relativeU(TextureAtlasSprite sprite, float u, float fallback) {
+        float width = sprite.getU1() - sprite.getU0();
+        return width == 0.0F ? fallback : (u - sprite.getU0()) / width;
+    }
+
+    static float relativeV(TextureAtlasSprite sprite, float v, float fallback) {
+        float height = sprite.getV1() - sprite.getV0();
+        return height == 0.0F ? fallback : (v - sprite.getV0()) / height;
+    }
+
+    static void remapQuadUv(
+            int[] out,
+            int[] src,
+            TextureAtlasSprite source,
+            float targetU0,
+            float targetV0,
+            float targetWidth,
+            float targetHeight) {
+        for (int i = 0; i < 4; i++) {
+            int offset = i * STRIDE + UV_OFFSET;
+            float u = Float.intBitsToFloat(src[offset]);
+            float v = Float.intBitsToFloat(src[offset + 1]);
+            float localU = relativeU(source, u, 0.5F);
+            float localV = relativeV(source, v, 0.5F);
+            out[offset] = Float.floatToRawIntBits(targetU0 + localU * targetWidth);
+            out[offset + 1] = Float.floatToRawIntBits(targetV0 + localV * targetHeight);
+        }
+    }
+
     static int sectionCount(TextureAtlasSprite atlas) {
         int width = atlas.contents().width();
         int height = atlas.contents().height();

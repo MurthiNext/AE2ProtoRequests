@@ -17,10 +17,16 @@ public final class MathUtils {
     }
 
     public static float clamp(float value, float min, float max) {
+        if (Float.isNaN(value)) {
+            return min;
+        }
         return Math.max(min, Math.min(max, value));
     }
 
     public static double clamp(double value, double min, double max) {
+        if (Double.isNaN(value)) {
+            return min;
+        }
         return Math.max(min, Math.min(max, value));
     }
 

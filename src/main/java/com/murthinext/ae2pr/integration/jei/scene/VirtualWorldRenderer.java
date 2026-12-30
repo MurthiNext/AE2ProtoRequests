@@ -2,8 +2,8 @@ package com.murthinext.ae2pr.integration.jei.scene;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.murthinext.ae2pr.api.client.render.SharedImmediateBuffers;
 import com.murthinext.ae2pr.client.render.Gui3DViewport;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
 import net.minecraft.client.gui.GuiGraphics;
@@ -25,8 +25,7 @@ public final class VirtualWorldRenderer {
     private static final float TARGET_BLOCK_PIXELS = 24.0F;
     private static final float SCENE_FILL_RATIO = 0.88F;
 
-    @Nullable
-    private static MultiBufferSource.BufferSource sharedDecorationBuffers;
+    private static final SharedImmediateBuffers DECORATION_BUFFERS = new SharedImmediateBuffers(4096);
 
     @FunctionalInterface
     public interface WorldDecorations {
@@ -167,7 +166,7 @@ public final class VirtualWorldRenderer {
                         if (content != null) {
                             Lighting.setupFor3DItems();
                             try {
-                                MultiBufferSource.BufferSource contentBuffers = decorationBuffers();
+                                MultiBufferSource.BufferSource contentBuffers = DECORATION_BUFFERS.get();
                                 content.render(pose, contentBuffers);
                                 contentBuffers.endBatch();
                             } finally {
@@ -181,7 +180,7 @@ public final class VirtualWorldRenderer {
                             meshController.drawTranslucent(modelView, projection);
                         }
                         if (decorations != null) {
-                            MultiBufferSource.BufferSource decorationBuffers = decorationBuffers();
+                            MultiBufferSource.BufferSource decorationBuffers = DECORATION_BUFFERS.get();
                             decorations.render(pose, decorationBuffers);
                             decorationBuffers.endBatch();
                         }
@@ -206,13 +205,5 @@ public final class VirtualWorldRenderer {
         double dy = bounds.getYsize();
         double dz = bounds.getZsize();
         return Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-    }
-
-    private static MultiBufferSource.BufferSource decorationBuffers() {
-        RenderSystem.assertOnRenderThread();
-        if (sharedDecorationBuffers == null) {
-            sharedDecorationBuffers = MultiBufferSource.immediate(new BufferBuilder(4096));
-        }
-        return sharedDecorationBuffers;
     }
 }

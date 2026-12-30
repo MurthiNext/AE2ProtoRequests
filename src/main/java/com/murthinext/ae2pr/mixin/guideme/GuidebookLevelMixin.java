@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.mixin.guideme;
 
-import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.integration.guideme.GuidebookSceneBridge;
 import guideme.scene.level.GuidebookLevel;

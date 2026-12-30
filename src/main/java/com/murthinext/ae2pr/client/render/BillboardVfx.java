@@ -2,8 +2,7 @@ package com.murthinext.ae2pr.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import com.murthinext.ae2pr.api.client.render.VertexEmitters;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -95,12 +94,6 @@ public final class BillboardVfx {
 
     private static void texturedVertex(
             PoseStack.Pose pose, VertexConsumer consumer, Vec3 point, float u, float v, int argb) {
-        consumer.vertex(pose.pose(), (float) point.x, (float) point.y, (float) point.z)
-                .color(argb)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT)
-                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
-                .endVertex();
+        VertexEmitters.emitSpriteVertex(pose, consumer, (float) point.x, (float) point.y, (float) point.z, u, v, argb);
     }
 }

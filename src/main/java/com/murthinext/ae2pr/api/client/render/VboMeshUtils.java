@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.render;
+package com.murthinext.ae2pr.api.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;

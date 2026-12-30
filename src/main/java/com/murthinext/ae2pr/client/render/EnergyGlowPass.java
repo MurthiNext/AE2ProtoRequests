@@ -1,9 +1,9 @@
 package com.murthinext.ae2pr.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.client.render.SharedImmediateBuffers;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,8 +25,7 @@ final class EnergyGlowPass {
     private static final Long2ObjectLinkedOpenHashMap<Entry> PENDING = new Long2ObjectLinkedOpenHashMap<>();
     private static final List<Entry> SORTED = new ArrayList<>();
 
-    @Nullable
-    private static MultiBufferSource.BufferSource sharedBuffers;
+    private static final SharedImmediateBuffers SHARED_BUFFERS = new SharedImmediateBuffers(4096);
 
     private static boolean inWorldBlockEntityPass;
 
@@ -83,7 +82,7 @@ final class EnergyGlowPass {
         try {
             RenderSystem.enableCull();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            MultiBufferSource.BufferSource buffers = buffers();
+            MultiBufferSource.BufferSource buffers = SHARED_BUFFERS.get();
             VertexConsumer consumer = buffers.getBuffer(ModRenderTypes.translucentQuads());
             for (Entry entry : SORTED) {
                 emitEntry(poseStack, consumer, cameraPos, entry);
@@ -119,14 +118,6 @@ final class EnergyGlowPass {
         poseStack.translate(entry.coreX - cameraPos.x, entry.coreY - cameraPos.y, entry.coreZ - cameraPos.z);
         entry.emitter.emit(poseStack, consumer);
         poseStack.popPose();
-    }
-
-    private static MultiBufferSource.BufferSource buffers() {
-        RenderSystem.assertOnRenderThread();
-        if (sharedBuffers == null) {
-            sharedBuffers = MultiBufferSource.immediate(new BufferBuilder(4096));
-        }
-        return sharedBuffers;
     }
 
     private record Entry(double coreX, double coreY, double coreZ, EnergyGeometryRenderer.GlowEmitter emitter) {

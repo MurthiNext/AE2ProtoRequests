@@ -200,8 +200,6 @@ public final class QuadrantCTMMeshBuilder {
 
         static Corners of(BakedQuad quad, TextureAtlasSprite base) {
             int[] src = quad.getVertices();
-            float width = base.getU1() - base.getU0();
-            float height = base.getV1() - base.getV0();
             float[] stS = new float[4];
             float[] stT = new float[4];
             float uMin = Float.MAX_VALUE;
@@ -212,8 +210,8 @@ public final class QuadrantCTMMeshBuilder {
                 int offset = i * STRIDE;
                 float u = Float.intBitsToFloat(src[offset + UV_OFFSET]);
                 float v = Float.intBitsToFloat(src[offset + UV_OFFSET + 1]);
-                float s = width == 0.0F ? 0.0F : (u - base.getU0()) / width;
-                float t = height == 0.0F ? 0.0F : (v - base.getV0()) / height;
+                float s = CTMGeometry.relativeU(base, u, 0.0F);
+                float t = CTMGeometry.relativeV(base, v, 0.0F);
                 stS[i] = s;
                 stT[i] = t;
                 uMin = Math.min(uMin, s);

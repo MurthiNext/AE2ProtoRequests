@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.client.render.scene;
+package com.murthinext.ae2pr.api.client.scene;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;

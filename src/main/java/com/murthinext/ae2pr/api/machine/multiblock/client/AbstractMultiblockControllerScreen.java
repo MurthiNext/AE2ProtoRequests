@@ -11,7 +11,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerB
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.upgrade.UpgradeKind;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.nextui.client.GuiFluids;
 import com.murthinext.nextui.client.GuiSidebar;
 import com.murthinext.nextui.client.GuiTheme;
@@ -384,7 +384,8 @@ public abstract class AbstractMultiblockControllerScreen<M extends AbstractMulti
         }
         return Component.translatable(
                 "gui.ae2pr.multiblock.power.stored",
-                AmountText.compact(EnergyAmount.toLong(menu.getNetworkStoredPower()), 5));
+                AmountText.compact(
+                        Math.round(MathUtils.clamp(menu.getNetworkStoredPower(), 0.0D, (double) Long.MAX_VALUE)), 5));
     }
 
     private Component statusText() {

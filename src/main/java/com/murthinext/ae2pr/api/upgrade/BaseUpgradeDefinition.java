@@ -30,12 +30,10 @@ public final class BaseUpgradeDefinition {
     }
 
     public double speedBase() {
-        double value = speedBase.getAsDouble();
-        return Double.isFinite(value) ? Math.min(Integer.MAX_VALUE, Math.max(1.0, value)) : 1.0;
+        return FormulaUpgradeType.SPEED.clampValue(speedBase.getAsDouble(), 1.0D);
     }
 
     public double energyBase() {
-        double value = energyBase.getAsDouble();
-        return Double.isFinite(value) ? Math.max(0.0, value) : 1.0;
+        return FormulaUpgradeType.ENERGY.clampValue(energyBase.getAsDouble(), 1.0D);
     }
 }

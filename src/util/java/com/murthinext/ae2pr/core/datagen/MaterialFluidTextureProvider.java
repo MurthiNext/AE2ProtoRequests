@@ -4,17 +4,14 @@ import com.google.common.hash.Hashing;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.material.FluidTextures;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Reader;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -163,9 +160,7 @@ public final class MaterialFluidTextureProvider implements DataProvider {
     }
 
     private BufferedImage readImage(ResourceLocation texture) {
-        try (InputStream stream = existingFileHelper
-                .getResource(texture, PackType.CLIENT_RESOURCES, ".png", "textures")
-                .open()) {
+        try (InputStream stream = DatagenResources.open(existingFileHelper, texture, ".png", "textures")) {
             BufferedImage image = ImageIO.read(stream);
             if (image == null) {
                 throw new IllegalStateException("Unreadable fluid texture: " + texture);
@@ -177,13 +172,9 @@ public final class MaterialFluidTextureProvider implements DataProvider {
     }
 
     private JsonObject animation(ResourceLocation texture) {
-        try (Reader reader = existingFileHelper
-                .getResource(texture, PackType.CLIENT_RESOURCES, ".png.mcmeta", "textures")
-                .openAsReader()) {
-            JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-            return root.has("animation") ? root.getAsJsonObject("animation") : null;
-        } catch (FileNotFoundException e) {
-            return null;
+        try {
+            JsonObject root = DatagenResources.readJsonOrNull(existingFileHelper, texture, ".png.mcmeta", "textures");
+            return root != null && root.has("animation") ? root.getAsJsonObject("animation") : null;
         } catch (IOException e) {
             throw new IllegalStateException("Unreadable animation metadata: " + texture, e);
         }

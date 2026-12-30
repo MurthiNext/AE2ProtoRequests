@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.api.client.render.VertexEmitters;
 import com.murthinext.ae2pr.api.machine.multiblock.CoreRevealAnimator;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
@@ -229,7 +230,11 @@ public final class EnergyGeometryRenderer {
                 float[] v = verts[idx];
                 colorizer.apply(faceIndex, idx, rgb);
                 consumer.vertex(matrix, v[0] * scale, v[1] * scale, v[2] * scale)
-                        .color(clamp01(rgb[0]), clamp01(rgb[1]), clamp01(rgb[2]), 1.0F)
+                        .color(
+                                MathUtils.clamp(rgb[0], 0.0F, 1.0F),
+                                MathUtils.clamp(rgb[1], 0.0F, 1.0F),
+                                MathUtils.clamp(rgb[2], 0.0F, 1.0F),
+                                1.0F)
                         .endVertex();
             }
         }
@@ -240,10 +245,10 @@ public final class EnergyGeometryRenderer {
         if (radius <= 1.0E-4F || a <= 1.0E-4F) {
             return;
         }
-        float cr = clamp01(r);
-        float cg = clamp01(g);
-        float cb = clamp01(b);
-        float ca = clamp01(a);
+        float cr = MathUtils.clamp(r, 0.0F, 1.0F);
+        float cg = MathUtils.clamp(g, 0.0F, 1.0F);
+        float cb = MathUtils.clamp(b, 0.0F, 1.0F);
+        float ca = MathUtils.clamp(a, 0.0F, 1.0F);
         for (int[] face : OCTAHEDRON_FACES) {
             for (int corner = 0; corner < 3; corner++) {
                 float[] v = UNIT_OCTAHEDRON[face[corner]];
@@ -353,7 +358,7 @@ public final class EnergyGeometryRenderer {
             float c1 = Mth.cos(a1);
             float s1 = Mth.sin(a1);
 
-            quad(
+            VertexEmitters.emitColoredQuad(
                     matrix,
                     consumer,
                     c0 * innerRadius,
@@ -373,7 +378,7 @@ public final class EnergyGeometryRenderer {
                     b,
                     a);
             if (doubleSided) {
-                quad(
+                VertexEmitters.emitColoredQuad(
                         matrix,
                         consumer,
                         c1 * innerRadius,
@@ -548,16 +553,16 @@ public final class EnergyGeometryRenderer {
         float c3y = py - qy;
         float c3z = pz - qz;
 
-        quad(
+        VertexEmitters.emitColoredQuad(
                 matrix, consumer, ax + c0x, ay + c0y, az + c0z, ax + c1x, ay + c1y, az + c1z, bx + c1x, by + c1y,
                 bz + c1z, bx + c0x, by + c0y, bz + c0z, r, g, b, a);
-        quad(
+        VertexEmitters.emitColoredQuad(
                 matrix, consumer, ax + c1x, ay + c1y, az + c1z, ax + c2x, ay + c2y, az + c2z, bx + c2x, by + c2y,
                 bz + c2z, bx + c1x, by + c1y, bz + c1z, r, g, b, a);
-        quad(
+        VertexEmitters.emitColoredQuad(
                 matrix, consumer, ax + c2x, ay + c2y, az + c2z, ax + c3x, ay + c3y, az + c3z, bx + c3x, by + c3y,
                 bz + c3z, bx + c2x, by + c2y, bz + c2z, r, g, b, a);
-        quad(
+        VertexEmitters.emitColoredQuad(
                 matrix, consumer, ax + c3x, ay + c3y, az + c3z, ax + c0x, ay + c0y, az + c0z, bx + c0x, by + c0y,
                 bz + c0z, bx + c3x, by + c3y, bz + c3z, r, g, b, a);
     }
@@ -585,44 +590,11 @@ public final class EnergyGeometryRenderer {
         float z0 = cz - hz;
         float z1 = cz + hz;
 
-        quad(matrix, consumer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, r, g, b, a);
-        quad(matrix, consumer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, r, g, b, a);
-        quad(matrix, consumer, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, r, g, b, a);
-        quad(matrix, consumer, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, r, g, b, a);
-        quad(matrix, consumer, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, r, g, b, a);
-        quad(matrix, consumer, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, r, g, b, a);
-    }
-
-    public static void quad(
-            Matrix4f matrix,
-            VertexConsumer consumer,
-            float ax,
-            float ay,
-            float az,
-            float bx,
-            float by,
-            float bz,
-            float cx,
-            float cy,
-            float cz,
-            float dx,
-            float dy,
-            float dz,
-            float r,
-            float g,
-            float b,
-            float a) {
-        float cr = clamp01(r);
-        float cg = clamp01(g);
-        float cb = clamp01(b);
-        float ca = clamp01(a);
-        consumer.vertex(matrix, ax, ay, az).color(cr, cg, cb, ca).endVertex();
-        consumer.vertex(matrix, bx, by, bz).color(cr, cg, cb, ca).endVertex();
-        consumer.vertex(matrix, cx, cy, cz).color(cr, cg, cb, ca).endVertex();
-        consumer.vertex(matrix, dx, dy, dz).color(cr, cg, cb, ca).endVertex();
-    }
-
-    private static float clamp01(float value) {
-        return MathUtils.clamp(value, 0.0F, 1.0F);
+        VertexEmitters.emitColoredQuad(matrix, consumer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, r, g, b, a);
+        VertexEmitters.emitColoredQuad(matrix, consumer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, r, g, b, a);
+        VertexEmitters.emitColoredQuad(matrix, consumer, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, r, g, b, a);
+        VertexEmitters.emitColoredQuad(matrix, consumer, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, r, g, b, a);
+        VertexEmitters.emitColoredQuad(matrix, consumer, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, r, g, b, a);
+        VertexEmitters.emitColoredQuad(matrix, consumer, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, r, g, b, a);
     }
 }

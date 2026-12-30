@@ -66,18 +66,7 @@ public final class CTMMeshBuilder {
         float tileU0 = atlas.getU0() + tileX * tileWidth;
         float tileV0 = atlas.getV0() + tileY * tileHeight;
 
-        float baseWidth = base.getU1() - base.getU0();
-        float baseHeight = base.getV1() - base.getV0();
-
-        for (int i = 0; i < 4; i++) {
-            int offset = i * STRIDE + UV_OFFSET;
-            float u = Float.intBitsToFloat(src[offset]);
-            float v = Float.intBitsToFloat(src[offset + 1]);
-            float localU = baseWidth == 0.0F ? 0.5F : (u - base.getU0()) / baseWidth;
-            float localV = baseHeight == 0.0F ? 0.5F : (v - base.getV0()) / baseHeight;
-            out[offset] = Float.floatToRawIntBits(tileU0 + localU * tileWidth);
-            out[offset + 1] = Float.floatToRawIntBits(tileV0 + localV * tileHeight);
-        }
+        CTMGeometry.remapQuadUv(out, src, base, tileU0, tileV0, tileWidth, tileHeight);
         return new BakedQuad(
                 out, quad.getTintIndex(), quad.getDirection(), atlas, quad.isShade(), quad.hasAmbientOcclusion());
     }
@@ -86,19 +75,9 @@ public final class CTMMeshBuilder {
     public static BakedQuad retarget(BakedQuad quad, TextureAtlasSprite from, TextureAtlasSprite to) {
         int[] src = quad.getVertices();
         int[] out = src.clone();
-        float fromWidth = from.getU1() - from.getU0();
-        float fromHeight = from.getV1() - from.getV0();
         float toWidth = to.getU1() - to.getU0();
         float toHeight = to.getV1() - to.getV0();
-        for (int i = 0; i < 4; i++) {
-            int offset = i * STRIDE + UV_OFFSET;
-            float u = Float.intBitsToFloat(src[offset]);
-            float v = Float.intBitsToFloat(src[offset + 1]);
-            float localU = fromWidth == 0.0F ? 0.5F : (u - from.getU0()) / fromWidth;
-            float localV = fromHeight == 0.0F ? 0.5F : (v - from.getV0()) / fromHeight;
-            out[offset] = Float.floatToRawIntBits(to.getU0() + localU * toWidth);
-            out[offset + 1] = Float.floatToRawIntBits(to.getV0() + localV * toHeight);
-        }
+        CTMGeometry.remapQuadUv(out, src, from, to.getU0(), to.getV0(), toWidth, toHeight);
         return new BakedQuad(
                 out, quad.getTintIndex(), quad.getDirection(), to, quad.isShade(), quad.hasAmbientOcclusion());
     }

@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.core.datagen;
 
-import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.api.def.LootSpec;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.List;
@@ -43,18 +42,17 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 
     @Override
     protected void generate() {
-        for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-            Block block = entry.get();
+        DatagenBlocks.forEach(entry -> {
+            Block block = entry.block();
             if (block.getLootTable() == BuiltInLootTables.EMPTY) {
-                continue;
+                return;
             }
-            BlockSet<?> def = ModBlocks.byId(entry.getId().getPath());
-            if (def == null) {
+            if (entry.def() == null) {
                 dropSelf(block);
-                continue;
+                return;
             }
-            addLoot(block, def.assets().loot());
-        }
+            addLoot(block, entry.def().assets().loot());
+        });
     }
 
     private void addLoot(Block block, LootSpec loot) {

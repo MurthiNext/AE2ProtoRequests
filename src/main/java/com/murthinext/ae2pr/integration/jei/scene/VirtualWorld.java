@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.integration.jei.scene;
 
-import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;

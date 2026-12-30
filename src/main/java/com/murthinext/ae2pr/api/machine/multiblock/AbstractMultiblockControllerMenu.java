@@ -5,7 +5,7 @@ import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineStatsHook;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -195,7 +195,7 @@ public abstract class AbstractMultiblockControllerMenu<T extends AbstractMultibl
             setIntData(data, DATA_REQUIRED_CHANNELS_LO, channels.required());
             data.set(DATA_CHANNEL_CAPACITY, channels.capacity());
             data.set(DATA_CHANNEL_SUPPLY, channels.supply().id());
-            long power = EnergyAmount.toLong(controller.getNetworkStoredPower());
+            long power = Math.round(MathUtils.clamp(controller.getNetworkStoredPower(), 0.0D, (double) Long.MAX_VALUE));
             setLongData(data, DATA_POWER_0, power);
             setIntData(data, DATA_PARALLEL_LO, controller.maxParallel());
             writeExtraData(data);

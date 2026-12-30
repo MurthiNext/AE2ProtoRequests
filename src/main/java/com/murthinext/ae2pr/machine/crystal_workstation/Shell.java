@@ -1,8 +1,8 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
+import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
-import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

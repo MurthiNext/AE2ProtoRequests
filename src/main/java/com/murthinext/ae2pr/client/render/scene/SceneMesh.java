@@ -3,7 +3,7 @@ package com.murthinext.ae2pr.client.render.scene;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import com.murthinext.ae2pr.client.render.VboMeshUtils;
+import com.murthinext.ae2pr.api.client.render.VboMeshUtils;
 import java.lang.ref.Cleaner;
 import java.util.List;
 import java.util.Map;

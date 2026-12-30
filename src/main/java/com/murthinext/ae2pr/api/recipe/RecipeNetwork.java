@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.api.recipe;
 
-import java.util.ArrayList;
+import com.murthinext.ae2pr.api.util.StackUtils;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
@@ -12,78 +12,60 @@ public final class RecipeNetwork {
     private RecipeNetwork() {}
 
     public static void writeItemInputs(FriendlyByteBuf buffer, List<ItemInput> inputs) {
-        buffer.writeVarInt(inputs.size());
-        for (ItemInput input : inputs) {
-            input.ingredient().toNetwork(buffer);
-            buffer.writeVarInt(input.count());
-            buffer.writeBoolean(input.catalyst());
-        }
+        buffer.writeCollection(inputs, (buf, input) -> {
+            input.ingredient().toNetwork(buf);
+            buf.writeVarInt(input.count());
+            buf.writeBoolean(input.catalyst());
+        });
     }
 
     public static List<ItemInput> readItemInputs(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
-        List<ItemInput> inputs = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            Ingredient ingredient = Ingredient.fromNetwork(buffer);
-            int count = buffer.readVarInt();
-            inputs.add(new ItemInput(ingredient, count, buffer.readBoolean()));
-        }
-        return inputs;
+        return buffer.readList(buf -> {
+            Ingredient ingredient = Ingredient.fromNetwork(buf);
+            int count = buf.readVarInt();
+            return new ItemInput(ingredient, count, buf.readBoolean());
+        });
     }
 
     public static void writeFluidInputs(FriendlyByteBuf buffer, List<FluidInput> inputs) {
-        buffer.writeVarInt(inputs.size());
-        for (FluidInput input : inputs) {
-            buffer.writeFluidStack(input.stack());
-            buffer.writeBoolean(input.catalyst());
-        }
+        buffer.writeCollection(inputs, (buf, input) -> {
+            buf.writeFluidStack(input.stack());
+            buf.writeBoolean(input.catalyst());
+        });
     }
 
     public static List<FluidInput> readFluidInputs(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
-        List<FluidInput> inputs = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            inputs.add(new FluidInput(buffer.readFluidStack(), buffer.readBoolean()));
-        }
-        return inputs;
+        return buffer.readList(buf -> new FluidInput(buf.readFluidStack(), buf.readBoolean()));
     }
 
     public static void writeItemOutputs(FriendlyByteBuf buffer, List<ItemOutput> outputs) {
-        buffer.writeVarInt(outputs.size());
-        for (ItemOutput output : outputs) {
+        buffer.writeCollection(outputs, (buf, output) -> {
             ItemStack stack = output.stack();
-            buffer.writeItem(stack.copyWithCount(1));
-            buffer.writeVarInt(stack.getCount());
-            buffer.writeFloat(output.chance());
-        }
+            buf.writeItem(StackUtils.singleCopy(stack));
+            buf.writeVarInt(stack.getCount());
+            buf.writeFloat(output.chance());
+        });
     }
 
     public static List<ItemOutput> readItemOutputs(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
-        List<ItemOutput> outputs = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            ItemStack stack = buffer.readItem();
-            stack.setCount(buffer.readVarInt());
-            outputs.add(new ItemOutput(stack, buffer.readFloat()));
-        }
-        return outputs;
+        return buffer.readList(buf -> {
+            ItemStack stack = buf.readItem();
+            stack.setCount(buf.readVarInt());
+            return new ItemOutput(stack, buf.readFloat());
+        });
     }
 
     public static void writeFluidOutputs(FriendlyByteBuf buffer, List<FluidOutput> outputs) {
-        buffer.writeVarInt(outputs.size());
-        for (FluidOutput output : outputs) {
-            buffer.writeFluidStack(output.stack());
-            buffer.writeFloat(output.chance());
-        }
+        buffer.writeCollection(outputs, (buf, output) -> {
+            buf.writeFluidStack(output.stack());
+            buf.writeFloat(output.chance());
+        });
     }
 
     public static List<FluidOutput> readFluidOutputs(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
-        List<FluidOutput> outputs = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            FluidStack stack = buffer.readFluidStack();
-            outputs.add(new FluidOutput(stack, buffer.readFloat()));
-        }
-        return outputs;
+        return buffer.readList(buf -> {
+            FluidStack stack = buf.readFluidStack();
+            return new FluidOutput(stack, buf.readFloat());
+        });
     }
 }

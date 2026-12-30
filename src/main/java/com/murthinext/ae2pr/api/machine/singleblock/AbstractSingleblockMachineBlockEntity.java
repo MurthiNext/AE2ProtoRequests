@@ -18,7 +18,6 @@ import appeng.util.inv.AppEngInternalInventory;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.side.SideMode;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.EnumMap;
 import java.util.List;
@@ -252,7 +251,7 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
     }
 
     protected boolean hasEnergy(double cost) {
-        double amount = EnergyAmount.clamp(cost);
+        double amount = MathUtils.clamp(cost, 0.0D, (double) Long.MAX_VALUE);
         if (amount <= 0) {
             return true;
         }
@@ -270,7 +269,7 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
     }
 
     protected boolean consumeEnergy(double cost) {
-        double amount = EnergyAmount.clamp(cost);
+        double amount = MathUtils.clamp(cost, 0.0D, (double) Long.MAX_VALUE);
         if (amount <= 0) {
             return true;
         }

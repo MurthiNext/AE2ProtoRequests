@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.core.datagen;
 
 import com.murthinext.ae2pr.ae2pr;
-import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,17 +40,17 @@ public final class ResourceAudit {
             ModelBakery bakery = event.getModelBakery();
             UnbakedModel missing = bakery.getModel(ModelBakery.MISSING_MODEL_LOCATION);
             List<String> missingResources = new ArrayList<>();
-            for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-                Block block = entry.get();
+            DatagenBlocks.forEach(entry -> {
+                Block block = entry.block();
                 ModelResourceLocation stateModel = BlockModelShaper.stateToModelLocation(block.defaultBlockState());
                 if (isMissing(bakery, missing, event, stateModel)) {
-                    missingResources.add("blockstate " + entry.getId());
+                    missingResources.add("blockstate " + entry.id());
                 }
                 if (block.asItem() != Items.AIR
-                        && isMissing(bakery, missing, event, new ModelResourceLocation(entry.getId(), "inventory"))) {
-                    missingResources.add("item model " + entry.getId());
+                        && isMissing(bakery, missing, event, new ModelResourceLocation(entry.id(), "inventory"))) {
+                    missingResources.add("item model " + entry.id());
                 }
-            }
+            });
             for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
                 if (entry.get() instanceof BlockItem) {
                     continue;
@@ -79,12 +78,12 @@ public final class ResourceAudit {
             }
             List<String> missing = new ArrayList<>();
             LootDataManager loot = event.getServer().getLootData();
-            for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-                ResourceLocation table = entry.get().getLootTable();
+            DatagenBlocks.forEach(entry -> {
+                ResourceLocation table = entry.block().getLootTable();
                 if (table != BuiltInLootTables.EMPTY && loot.getLootTable(table) == LootTable.EMPTY) {
                     missing.add("loot table " + table);
                 }
-            }
+            });
             report(missing);
         }
     }

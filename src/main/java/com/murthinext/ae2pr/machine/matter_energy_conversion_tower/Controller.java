@@ -5,7 +5,6 @@ import com.murthinext.ae2pr.api.machine.multiblock.CoreRevealAnimator;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
@@ -24,7 +23,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Override
     protected double energyCost(Match match) {
         // 严格质能守恒：恒为配方单次能量 × 并行数，不受任何耗能倍率影响
-        return EnergyAmount.clamp(match.recipe().getEnergyPerParallel() * match.parallel());
+        return MathUtils.clamp(match.recipe().getEnergyPerParallel() * match.parallel(), 0.0D, (double) Long.MAX_VALUE);
     }
 
     @Override
@@ -39,7 +38,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
             return parallel;
         }
         // 按当前网络可用电量自适应缩减并行数，避免高并行时因电量不足卡死
-        double available = extractNetworkEnergy(EnergyAmount.clamp(unitCost * parallel), true);
+        double available =
+                extractNetworkEnergy(MathUtils.clamp(unitCost * parallel, 0.0D, (double) Long.MAX_VALUE), true);
         long affordable = (long) Math.floor(available / unitCost);
         return (int) MathUtils.clamp(affordable, 0L, parallel);
     }

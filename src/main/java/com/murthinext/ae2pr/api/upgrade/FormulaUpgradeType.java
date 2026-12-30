@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.api.upgrade;
 
+import com.murthinext.ae2pr.api.util.MathUtils;
+
 public enum FormulaUpgradeType implements UpgradeKind {
     SPEED,
     PARALLEL,
@@ -16,11 +18,22 @@ public enum FormulaUpgradeType implements UpgradeKind {
         };
     }
 
-    public double combine(double base, double totalDelta) {
+    public double clampValue(double value, double fallback) {
+        if (!Double.isFinite(value)) {
+            return fallback;
+        }
+        return clampFinite(value);
+    }
+
+    public double clampFinite(double value) {
         return switch (this) {
-            case SPEED -> Math.min(Integer.MAX_VALUE, Math.max(1.0, base + totalDelta));
-            case PARALLEL -> Math.min(Integer.MAX_VALUE, Math.max(1.0, Math.floor(base + totalDelta)));
-            case ENERGY -> Math.max(0.0, base + totalDelta);
+            case SPEED -> MathUtils.clamp(value, 1.0D, Integer.MAX_VALUE);
+            case PARALLEL -> MathUtils.clamp(Math.floor(value), 1.0D, Integer.MAX_VALUE);
+            case ENERGY -> Math.max(0.0D, value);
         };
+    }
+
+    public double combine(double base, double totalDelta) {
+        return clampFinite(base + totalDelta);
     }
 }

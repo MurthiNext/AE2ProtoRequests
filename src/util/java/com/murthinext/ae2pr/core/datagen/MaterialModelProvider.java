@@ -1,20 +1,12 @@
 package com.murthinext.ae2pr.core.datagen;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
-import com.murthinext.ae2pr.api.material.MaterialForm;
-import com.murthinext.ae2pr.api.material.MaterialItem;
-import com.murthinext.ae2pr.core.registry.ModMaterials;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
 import net.minecraftforge.client.model.generators.ItemModelBuilder;
 import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.client.model.generators.ModelFile;
@@ -33,19 +25,11 @@ public final class MaterialModelProvider extends ItemModelProvider {
 
     @Override
     protected void registerModels() {
-        for (Material material : ModMaterials.ALL) {
-            for (MaterialForm form : material.forms()) {
-                if (form.origin() instanceof MaterialForm.Origin.Own own
-                        && own.item().get() instanceof MaterialItem) {
-                    registerMaterialModel(material, form.form());
-                }
-            }
-            material.fluid()
-                    .ifPresent(fluid -> getBuilder(fluid.id() + "_bucket")
-                            .parent(new ModelFile.UncheckedModelFile("forge:item/bucket"))
-                            .customLoader(DynamicFluidContainerModelBuilder::begin)
-                            .fluid(fluid.source().get()));
-        }
+        DatagenMaterials.forEachItemForm((material, form) -> registerMaterialModel(material, form.form()));
+        DatagenMaterials.forEachFluid((material, fluid) -> getBuilder(fluid.id() + "_bucket")
+                .parent(new ModelFile.UncheckedModelFile("forge:item/bucket"))
+                .customLoader(DynamicFluidContainerModelBuilder::begin)
+                .fluid(fluid.source().get()));
     }
 
     private void registerMaterialModel(Material material, Form form) {
@@ -64,11 +48,8 @@ public final class MaterialModelProvider extends ItemModelProvider {
     }
 
     private int layerCount(ResourceLocation parent) {
-        try (InputStream stream = existingFileHelper
-                .getResource(parent, PackType.CLIENT_RESOURCES, ".json", "models")
-                .open()) {
-            JsonObject textures = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
-                    .getAsJsonObject()
+        try {
+            JsonObject textures = DatagenResources.readJson(existingFileHelper, parent, ".json", "models")
                     .getAsJsonObject("textures");
             int layers = 0;
             for (String key : textures.keySet()) {

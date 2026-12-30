@@ -2,12 +2,7 @@ package com.murthinext.ae2pr.core.datagen;
 
 import appeng.block.networking.EnergyCellBlock;
 import com.murthinext.ae2pr.api.def.BlockSet;
-import com.murthinext.ae2pr.api.material.Material;
-import com.murthinext.ae2pr.api.material.MaterialForm;
-import com.murthinext.ae2pr.api.material.MaterialItem;
-import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModItems;
-import com.murthinext.ae2pr.core.registry.ModMaterials;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -18,7 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraftforge.client.model.generators.ItemModelBuilder;
 import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
@@ -141,18 +135,16 @@ public final class ModItemModelProvider extends ItemModelProvider {
 
     @Override
     protected void registerModels() {
-        for (RegistryObject<Block> entry : ModBlocks.BLOCKS.getEntries()) {
-            String path = entry.getId().getPath();
-            if (entry.get().asItem() == Items.AIR) {
-                continue;
+        DatagenBlocks.forEach(entry -> {
+            if (entry.block().asItem() == Items.AIR) {
+                return;
             }
-            BlockSet<?> def = ModBlocks.byId(path);
-            if (def != null) {
-                registerTrackedModel(path, def);
-                continue;
+            if (entry.def() != null) {
+                registerTrackedModel(entry.path(), entry.def());
+                return;
             }
-            registerLegacyModel(path);
-        }
+            registerLegacyModel(entry.path());
+        });
 
         Set<String> materialModelPaths = materialModelPaths();
         for (RegistryObject<Item> entry : ModItems.ITEMS.getEntries()) {
@@ -209,23 +201,17 @@ public final class ModItemModelProvider extends ItemModelProvider {
     }
 
     private static String blockParent(String path) {
-        if (path.startsWith("crystal_assembly_line_")) {
-            return "crystal_assembly_line/" + path;
+        if (DatagenBlocks.isAssemblyLineBlock(path)) {
+            return DatagenBlocks.modelRelativePath(path);
         }
         return NESTED.contains(path) ? path + "/" + path : path;
     }
 
     private static Set<String> materialModelPaths() {
         Set<String> paths = new HashSet<>();
-        for (Material material : ModMaterials.ALL) {
-            for (MaterialForm form : material.forms()) {
-                if (form.origin() instanceof MaterialForm.Origin.Own own
-                        && own.item().get() instanceof MaterialItem) {
-                    paths.add(form.form().itemId(material.id()));
-                }
-            }
-            material.fluid().ifPresent(fluid -> paths.add(fluid.id() + "_bucket"));
-        }
+        DatagenMaterials.forEachItemForm(
+                (material, form) -> paths.add(form.form().itemId(material.id())));
+        DatagenMaterials.forEachFluid((material, fluid) -> paths.add(fluid.id() + "_bucket"));
         return paths;
     }
 

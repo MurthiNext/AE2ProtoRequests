@@ -1,5 +1,9 @@
 package com.murthinext.ae2pr.integration.jei.multiblock;
 
+import com.murthinext.ae2pr.api.client.scene.DenseSnapshotBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SnapshotBlockAccess;
+import com.murthinext.ae2pr.api.client.scene.SparseSnapshotBlockAccess;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
@@ -16,7 +20,6 @@ import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.client.render.scene.FormedPreviewRenderer;
-import com.murthinext.ae2pr.client.render.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlock;
 import com.murthinext.ae2pr.integration.jei.scene.VirtualWorld;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -43,7 +46,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
@@ -56,8 +58,6 @@ public final class MultiblockPreview implements VirtualWorld {
 
     private static final StructureOrientation ORIENTATION =
             new StructureOrientation(Direction.NORTH, Direction.UP, Mirror.NONE);
-    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-    private static final int MAX_DENSE_VOLUME = 4_194_304;
     private static final int[] EMPTY_INTS = new int[0];
 
     public record Cell(BlockPos pos, StructurePredicate predicate, List<Block> candidates) {}
@@ -249,7 +249,9 @@ public final class MultiblockPreview implements VirtualWorld {
         positions = new PositionList(sortedCells);
 
         long volume = (long) sizeX * (long) sizeY * (long) sizeZ;
-        dense = volume > 0 && volume <= MAX_DENSE_VOLUME && volume <= Math.max(262_144L, (long) count * 8L);
+        dense = volume > 0
+                && volume <= SnapshotBlockAccess.MAX_DENSE_VOLUME
+                && volume <= Math.max(262_144L, (long) count * 8L);
         if (dense) {
             stateGrid = new BlockState[(int) volume];
             cellIndexGrid = new int[(int) volume];
@@ -977,8 +979,9 @@ public final class MultiblockPreview implements VirtualWorld {
         int end = layer < 0 ? cellArray.length : layerStart[layer + 1];
         int targetY = layer < 0 ? Integer.MIN_VALUE : minY + layer;
         if (dense) {
-            return new DenseRenderSnapshot(
+            return new DenseSnapshotBlockAccess(
                     stateGrid.clone(),
+                    null,
                     cellXs,
                     cellYs,
                     cellZs,
@@ -995,12 +998,28 @@ public final class MultiblockPreview implements VirtualWorld {
                     strideZ,
                     targetY,
                     hasFluids,
-                    lightEngine);
+                    null,
+                    lightEngine,
+                    true);
         }
         Long2ObjectOpenHashMap<BlockState> cloned =
                 sparseStates == null ? new Long2ObjectOpenHashMap<>(0) : new Long2ObjectOpenHashMap<>(sparseStates);
-        return new SparseRenderSnapshot(
-                cloned, cellXs, cellYs, cellZs, start, end, visible, minY, sizeY, targetY, hasFluids, lightEngine);
+        return new SparseSnapshotBlockAccess(
+                cloned,
+                null,
+                cellXs,
+                cellYs,
+                cellZs,
+                start,
+                end,
+                visible,
+                minY,
+                sizeY,
+                targetY,
+                hasFluids,
+                null,
+                lightEngine,
+                true);
     }
 
     @Override
@@ -1011,16 +1030,16 @@ public final class MultiblockPreview implements VirtualWorld {
     @Override
     public BlockState getBlockState(int x, int y, int z) {
         if (layer >= 0 && y != minY + layer) {
-            return AIR;
+            return SnapshotBlockAccess.AIR;
         }
         BlockState state = rawStateAt(x, y, z);
-        return state == null ? AIR : state;
+        return state == null ? SnapshotBlockAccess.AIR : state;
     }
 
     @Override
     public BlockState getStructureBlockState(BlockPos pos) {
         BlockState state = rawStateAt(pos.getX(), pos.getY(), pos.getZ());
-        return state == null ? AIR : state;
+        return state == null ? SnapshotBlockAccess.AIR : state;
     }
 
     @Override
@@ -1046,7 +1065,7 @@ public final class MultiblockPreview implements VirtualWorld {
 
     @Override
     public float getShade(Direction direction, boolean shade) {
-        return shadeFor(direction, shade);
+        return SnapshotBlockAccess.shadeFor(direction, shade);
     }
 
     @Override
@@ -1067,18 +1086,6 @@ public final class MultiblockPreview implements VirtualWorld {
     @Override
     public int getBlockTint(BlockPos pos, ColorResolver resolver) {
         return 0xFFFFFF;
-    }
-
-    private static float shadeFor(Direction direction, boolean shade) {
-        if (!shade) {
-            return 1.0F;
-        }
-        return switch (direction) {
-            case DOWN -> 0.5F;
-            case UP -> 1.0F;
-            case NORTH, SOUTH -> 0.8F;
-            case WEST, EAST -> 0.6F;
-        };
     }
 
     private static final class PositionList extends AbstractList<BlockPos> {
@@ -1105,7 +1112,7 @@ public final class MultiblockPreview implements VirtualWorld {
         @Override
         public BlockState getBlockState(BlockPos pos) {
             BlockState state = rawStateAt(pos.getX(), pos.getY(), pos.getZ());
-            return state == null ? AIR : state;
+            return state == null ? SnapshotBlockAccess.AIR : state;
         }
 
         @Override
@@ -1127,321 +1134,6 @@ public final class MultiblockPreview implements VirtualWorld {
         @Override
         public int getMinBuildHeight() {
             return minY;
-        }
-    }
-
-    // 冻结后的不可变稠密快照，供后台线程无锁烘焙
-    private static final class DenseRenderSnapshot implements SceneBlockAccess {
-
-        private final BlockState[] grid;
-        private final int[] xs;
-        private final int[] ys;
-        private final int[] zs;
-        private final int start;
-        private final int end;
-        private final int visibleCount;
-        private final int minX;
-        private final int minY;
-        private final int minZ;
-        private final int sizeX;
-        private final int sizeY;
-        private final int sizeZ;
-        private final int strideY;
-        private final int strideZ;
-        private final int targetY;
-        private final boolean hasFluids;
-        private final LevelLightEngine lightEngine;
-
-        private DenseRenderSnapshot(
-                BlockState[] grid,
-                int[] xs,
-                int[] ys,
-                int[] zs,
-                int start,
-                int end,
-                int visibleCount,
-                int minX,
-                int minY,
-                int minZ,
-                int sizeX,
-                int sizeY,
-                int sizeZ,
-                int strideY,
-                int strideZ,
-                int targetY,
-                boolean hasFluids,
-                LevelLightEngine lightEngine) {
-            this.grid = grid;
-            this.xs = xs;
-            this.ys = ys;
-            this.zs = zs;
-            this.start = start;
-            this.end = end;
-            this.visibleCount = visibleCount;
-            this.minX = minX;
-            this.minY = minY;
-            this.minZ = minZ;
-            this.sizeX = sizeX;
-            this.sizeY = sizeY;
-            this.sizeZ = sizeZ;
-            this.strideY = strideY;
-            this.strideZ = strideZ;
-            this.targetY = targetY;
-            this.hasFluids = hasFluids;
-            this.lightEngine = lightEngine;
-        }
-
-        @Override
-        public int visibleBlockCount() {
-            return visibleCount;
-        }
-
-        @Override
-        public void forEachVisibleBlock(BlockVisitor visitor) {
-            for (int i = start; i < end; i++) {
-                int x = xs[i];
-                int y = ys[i];
-                int z = zs[i];
-                BlockState state = grid[(y - minY) * strideY + (z - minZ) * strideZ + (x - minX)];
-                if (state != null && !visitor.visit(x, y, z, state)) {
-                    return;
-                }
-            }
-        }
-
-        @Override
-        public BlockState getBlockState(int x, int y, int z) {
-            if (targetY != Integer.MIN_VALUE && y != targetY) {
-                return AIR;
-            }
-            int lx = x - minX;
-            int ly = y - minY;
-            int lz = z - minZ;
-            if (lx < 0 || ly < 0 || lz < 0 || lx >= sizeX || ly >= sizeY || lz >= sizeZ) {
-                return AIR;
-            }
-            BlockState state = grid[ly * strideY + lz * strideZ + lx];
-            return state == null ? AIR : state;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return getBlockState(pos.getX(), pos.getY(), pos.getZ());
-        }
-
-        @Override
-        public BlockState getStructureBlockState(BlockPos pos) {
-            int lx = pos.getX() - minX;
-            int ly = pos.getY() - minY;
-            int lz = pos.getZ() - minZ;
-            if (lx < 0 || ly < 0 || lz < 0 || lx >= sizeX || ly >= sizeY || lz >= sizeZ) {
-                return AIR;
-            }
-            BlockState state = grid[ly * strideY + lz * strideZ + lx];
-            return state == null ? AIR : state;
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Nullable
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public int getHeight() {
-            return sizeY;
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return minY;
-        }
-
-        @Override
-        public float getShade(Direction direction, boolean shade) {
-            return shadeFor(direction, shade);
-        }
-
-        @Override
-        public LevelLightEngine getLightEngine() {
-            return lightEngine;
-        }
-
-        @Override
-        public int getBrightness(LightLayer lightLayer, BlockPos pos) {
-            return 15;
-        }
-
-        @Override
-        public int getRawBrightness(BlockPos pos, int skyDarken) {
-            return 15;
-        }
-
-        @Override
-        public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-            return 0xFFFFFF;
-        }
-
-        @Override
-        public boolean isPreviewWorld() {
-            return true;
-        }
-
-        @Override
-        public boolean isLayerSliced() {
-            return targetY != Integer.MIN_VALUE;
-        }
-
-        @Override
-        public boolean hasFluidBlocks() {
-            return hasFluids;
-        }
-    }
-
-    private static final class SparseRenderSnapshot implements SceneBlockAccess {
-
-        private final Long2ObjectOpenHashMap<BlockState> states;
-        private final int[] xs;
-        private final int[] ys;
-        private final int[] zs;
-        private final int start;
-        private final int end;
-        private final int visibleCount;
-        private final int minY;
-        private final int sizeY;
-        private final int targetY;
-        private final boolean hasFluids;
-        private final LevelLightEngine lightEngine;
-
-        private SparseRenderSnapshot(
-                Long2ObjectOpenHashMap<BlockState> states,
-                int[] xs,
-                int[] ys,
-                int[] zs,
-                int start,
-                int end,
-                int visibleCount,
-                int minY,
-                int sizeY,
-                int targetY,
-                boolean hasFluids,
-                LevelLightEngine lightEngine) {
-            this.states = states;
-            this.xs = xs;
-            this.ys = ys;
-            this.zs = zs;
-            this.start = start;
-            this.end = end;
-            this.visibleCount = visibleCount;
-            this.minY = minY;
-            this.sizeY = sizeY;
-            this.targetY = targetY;
-            this.hasFluids = hasFluids;
-            this.lightEngine = lightEngine;
-        }
-
-        @Override
-        public int visibleBlockCount() {
-            return visibleCount;
-        }
-
-        @Override
-        public void forEachVisibleBlock(BlockVisitor visitor) {
-            for (int i = start; i < end; i++) {
-                int x = xs[i];
-                int y = ys[i];
-                int z = zs[i];
-                BlockState state = states.get(BlockPos.asLong(x, y, z));
-                if (state != null && !visitor.visit(x, y, z, state)) {
-                    return;
-                }
-            }
-        }
-
-        @Override
-        public BlockState getBlockState(int x, int y, int z) {
-            if (targetY != Integer.MIN_VALUE && y != targetY) {
-                return AIR;
-            }
-            BlockState state = states.get(BlockPos.asLong(x, y, z));
-            return state == null ? AIR : state;
-        }
-
-        @Override
-        public BlockState getStructureBlockState(BlockPos pos) {
-            BlockState state = states.get(pos.asLong());
-            return state == null ? AIR : state;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return getBlockState(pos.getX(), pos.getY(), pos.getZ());
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Nullable
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public int getHeight() {
-            return sizeY;
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return minY;
-        }
-
-        @Override
-        public float getShade(Direction direction, boolean shade) {
-            return shadeFor(direction, shade);
-        }
-
-        @Override
-        public LevelLightEngine getLightEngine() {
-            return lightEngine;
-        }
-
-        @Override
-        public int getBrightness(LightLayer lightLayer, BlockPos pos) {
-            return 15;
-        }
-
-        @Override
-        public int getRawBrightness(BlockPos pos, int skyDarken) {
-            return 15;
-        }
-
-        @Override
-        public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-            return 0xFFFFFF;
-        }
-
-        @Override
-        public boolean isPreviewWorld() {
-            return true;
-        }
-
-        @Override
-        public boolean isLayerSliced() {
-            return targetY != Integer.MIN_VALUE;
-        }
-
-        @Override
-        public boolean hasFluidBlocks() {
-            return hasFluids;
         }
     }
 }

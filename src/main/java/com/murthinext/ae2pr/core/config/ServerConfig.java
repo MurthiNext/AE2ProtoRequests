@@ -2,7 +2,6 @@ package com.murthinext.ae2pr.core.config;
 
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.toml.TomlFormat;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.network.ServerConfigSyncPacket;
 import java.nio.charset.StandardCharsets;
@@ -43,8 +42,8 @@ public final class ServerConfig {
     // .redstoneRequester
     public static final Supplier<Integer> REDSTONE_REQUESTER_SLOTS =
             CONFIG.range("device.redstoneRequester.slots", 5, 1, 63, "ME 红石请求器可标记的物品数量");
-    public static final Supplier<Double> REDSTONE_REQUESTER_IDLE_ENERGY =
-            CONFIG.range("device.redstoneRequester.idleEnergy", 5.0, 0.0, EnergyAmount.MAX, "ME 红石请求器空闲时从网络抽取的能量（AE）");
+    public static final Supplier<Double> REDSTONE_REQUESTER_IDLE_ENERGY = CONFIG.range(
+            "device.redstoneRequester.idleEnergy", 5.0, 0.0, (double) Long.MAX_VALUE, "ME 红石请求器空闲时从网络抽取的能量（AE）");
     public static final Supplier<Boolean> REDSTONE_REQUESTER_REQUIRE_CHANNEL =
             CONFIG.bool("device.redstoneRequester.requireChannel", true, "ME 红石请求器是否需要占用一个网络频道");
 

@@ -2,10 +2,9 @@ package com.murthinext.ae2pr.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.client.render.VertexEmitters;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -170,10 +169,10 @@ public final class TexturedBoxRenderer {
             int g,
             int b,
             int a) {
-        blockVertex(consumer, matrix, ax, ay, az, u0, v0, nx, ny, nz, r, g, b, a);
-        blockVertex(consumer, matrix, bx, by, bz, u1, v0, nx, ny, nz, r, g, b, a);
-        blockVertex(consumer, matrix, cx, cy, cz, u1, v1, nx, ny, nz, r, g, b, a);
-        blockVertex(consumer, matrix, dx, dy, dz, u0, v1, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitBlockVertex(consumer, matrix, ax, ay, az, u0, v0, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitBlockVertex(consumer, matrix, bx, by, bz, u1, v0, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitBlockVertex(consumer, matrix, cx, cy, cz, u1, v1, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitBlockVertex(consumer, matrix, dx, dy, dz, u0, v1, nx, ny, nz, r, g, b, a);
     }
 
     public static void emitEmissiveCube(PoseStack pose, VertexConsumer consumer, float alpha) {
@@ -205,29 +204,6 @@ public final class TexturedBoxRenderer {
         return next <= current + 1e-4F ? limit : next;
     }
 
-    private static void blockVertex(
-            VertexConsumer consumer,
-            Matrix4f matrix,
-            float x,
-            float y,
-            float z,
-            float u,
-            float v,
-            float nx,
-            float ny,
-            float nz,
-            int r,
-            int g,
-            int b,
-            int a) {
-        consumer.vertex(matrix, x, y, z)
-                .color(r, g, b, a)
-                .uv(u, v)
-                .uv2(LightTexture.FULL_BRIGHT)
-                .normal(nx, ny, nz)
-                .endVertex();
-    }
-
     private static void emissiveQuad(
             PoseStack.Pose pose,
             VertexConsumer consumer,
@@ -250,33 +226,9 @@ public final class TexturedBoxRenderer {
             float g,
             float b,
             float a) {
-        emissiveVertex(consumer, pose, ax, ay, az, 0.0F, 0.0F, nx, ny, nz, r, g, b, a);
-        emissiveVertex(consumer, pose, bx, by, bz, 0.0F, 1.0F, nx, ny, nz, r, g, b, a);
-        emissiveVertex(consumer, pose, cx, cy, cz, 1.0F, 1.0F, nx, ny, nz, r, g, b, a);
-        emissiveVertex(consumer, pose, dx, dy, dz, 1.0F, 0.0F, nx, ny, nz, r, g, b, a);
-    }
-
-    private static void emissiveVertex(
-            VertexConsumer consumer,
-            PoseStack.Pose pose,
-            float x,
-            float y,
-            float z,
-            float u,
-            float v,
-            float nx,
-            float ny,
-            float nz,
-            float r,
-            float g,
-            float b,
-            float a) {
-        consumer.vertex(pose.pose(), x, y, z)
-                .color(r, g, b, a)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT)
-                .normal(pose.normal(), nx, ny, nz)
-                .endVertex();
+        VertexEmitters.emitEmissiveVertex(consumer, pose, ax, ay, az, 0.0F, 0.0F, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitEmissiveVertex(consumer, pose, bx, by, bz, 0.0F, 1.0F, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitEmissiveVertex(consumer, pose, cx, cy, cz, 1.0F, 1.0F, nx, ny, nz, r, g, b, a);
+        VertexEmitters.emitEmissiveVertex(consumer, pose, dx, dy, dz, 1.0F, 0.0F, nx, ny, nz, r, g, b, a);
     }
 }

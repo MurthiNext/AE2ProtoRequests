@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.client.render.scene;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.Log;
+import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

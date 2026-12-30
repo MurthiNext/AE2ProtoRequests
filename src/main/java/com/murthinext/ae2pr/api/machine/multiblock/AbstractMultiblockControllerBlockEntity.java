@@ -39,7 +39,6 @@ import com.murthinext.ae2pr.api.upgrade.BaseUpgradeHost;
 import com.murthinext.ae2pr.api.upgrade.FormulaUpgradeType;
 import com.murthinext.ae2pr.api.upgrade.UpgradeKind;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
-import com.murthinext.ae2pr.api.util.EnergyAmount;
 import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.api.util.NbtUtils;
@@ -667,7 +666,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     protected double energyCost(Match match) {
         double perParallel = match.recipe().getEnergyPerParallel();
-        return EnergyAmount.clamp(perParallel * getEnergyMultiplier() * match.parallel());
+        return MathUtils.clamp(perParallel * getEnergyMultiplier() * match.parallel(), 0.0D, (double) Long.MAX_VALUE);
     }
 
     public double getEnergyMultiplier() {
@@ -1061,7 +1060,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected double extractNetworkEnergy(double amount, boolean simulate) {
         var hatch = networkAccessHatch;
         return hatch != null && hatch.isNetworkConnected(this)
-                ? hatch.extractAEPower(EnergyAmount.clamp(amount), simulate)
+                ? hatch.extractAEPower(MathUtils.clamp(amount, 0.0D, (double) Long.MAX_VALUE), simulate)
                 : 0;
     }
 
