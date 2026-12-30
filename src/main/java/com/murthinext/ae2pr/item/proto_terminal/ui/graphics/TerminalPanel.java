@@ -51,6 +51,32 @@ public final class TerminalPanel {
         });
     }
 
+    // 绘制上下水平齐平、左右严格平行于面板斜率的填充斜条
+    public static void slantStrip(
+            GuiGraphics graphics, float x, float y, float stripWidth, float height, float slant, int fill) {
+        if (stripWidth <= 0 || height <= 0 || fill >>> 24 == 0) {
+            return;
+        }
+        graphics.drawManaged(() -> {
+            if (ShapeRenderer.isReady()) {
+                ShapeRenderer.slantStrip(graphics, x, y, stripWidth, height, slant, fill);
+            } else {
+                quad(
+                        graphics,
+                        x + slant,
+                        y,
+                        x,
+                        y + height,
+                        x + stripWidth,
+                        y + height,
+                        x + slant + stripWidth,
+                        y,
+                        fill,
+                        fill);
+            }
+        });
+    }
+
     public record ConnectionPath(float[] xs, float[] ys) {}
 
     public static ConnectionPath connectionPath(

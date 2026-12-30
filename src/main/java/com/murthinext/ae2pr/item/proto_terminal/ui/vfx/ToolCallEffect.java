@@ -41,6 +41,9 @@ public final class ToolCallEffect {
     private static final int RESULT_GAP = 10;
     private static final int ARROW_WIDTH = 11;
     private static final float SWEEP_HALF_WIDTH = 22.0F;
+    private static final float RUNNING_BAR_WIDTH = 1.8F;
+    private static final float DONE_BAR_WIDTH = 1.5F;
+    private static final float PAST_BAR_WIDTH = 1.0F;
 
     public record RenderState(
             boolean running, float runProgress, float settleProgress, float past, float enter, float opacity) {}
@@ -104,14 +107,13 @@ public final class ToolCallEffect {
                             ? TerminalPanel.mix(ACTIVE_CYAN, FLASH_WHITE, pulse * 0.4F)
                             : TerminalPanel.mix(DONE_GREEN, DONE_GREEN_PAST, past),
                     alpha * (running ? 0.95F : Mth.lerp(past, 0.9F, 0.6F)));
-            graphics.drawManaged(() -> TerminalPanel.line(
-                    graphics,
-                    topLeftX + 1.0F,
-                    topY + 0.5F,
-                    panelX + 1.0F,
-                    topY + height - 0.5F,
-                    barColor,
-                    running ? 2.0F : 1.5F));
+            float settledBarWidth = Mth.lerp(past, DONE_BAR_WIDTH, PAST_BAR_WIDTH);
+            float barWidth = running
+                    ? RUNNING_BAR_WIDTH
+                    : settleProgress > 0.0F && settleProgress < 1.0F
+                            ? Mth.lerp(TerminalPanel.ease(settleProgress), RUNNING_BAR_WIDTH, settledBarWidth)
+                            : settledBarWidth;
+            TerminalPanel.slantStrip(graphics, panelX, topY, barWidth, height, slant, barColor);
 
             if (running) {
                 TerminalPanel.sweep(

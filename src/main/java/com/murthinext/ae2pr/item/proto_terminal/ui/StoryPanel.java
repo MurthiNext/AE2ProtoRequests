@@ -45,6 +45,8 @@ final class StoryPanel {
     private static final int CARD_PAD_X = 9;
     private static final int CARD_PAD_Y = 5;
     private static final int PLAIN_PAD_Y = 4;
+    private static final float ACTIVE_BAR_WIDTH = 1.8F;
+    private static final float PAST_BAR_WIDTH = 1.0F;
     private static final int GROUP_GAP = 9;
     private static final int COMPACT_GAP = 4;
     private static final int TOOL_GAP = 4;
@@ -781,8 +783,8 @@ final class StoryPanel {
         float topLeftX = bandLeft(cardY) + shift;
         float bottomLeftX = topLeftX - cardSlant;
 
-        float offsetX = entry.isOption() ? (1.0F - enter) * OPTION_ENTER_DISTANCE : 0.0F;
         float offsetY = entry.isOption() ? 0.0F : (1.0F - enter) * LINE_ENTER_OFFSET_Y;
+        float offsetX = entry.isOption() ? (1.0F - enter) * OPTION_ENTER_DISTANCE : -offsetY * TerminalPanel.EDGE_SLOPE;
 
         graphics.pose().pushPose();
         try {
@@ -807,16 +809,9 @@ final class StoryPanel {
                     TerminalPanel.alpha(bgColor, alpha * bgAlpha),
                     TerminalPanel.alpha(borderColor, alpha * Mth.lerp(past, 0.64F, 0.32F)));
 
-            float barWidth = past < 0.5F ? 2.0F : 1.2F;
+            float barWidth = Mth.lerp(past, ACTIVE_BAR_WIDTH, PAST_BAR_WIDTH);
             int barArgb = TerminalPanel.alpha(barColor, alpha * Mth.lerp(past, 0.95F, 0.62F));
-            graphics.drawManaged(() -> TerminalPanel.line(
-                    graphics,
-                    topLeftX + 1.0F,
-                    cardY + 0.5F,
-                    bottomLeftX + 1.0F,
-                    cardY + cardHeight - 0.5F,
-                    barArgb,
-                    barWidth));
+            TerminalPanel.slantStrip(graphics, bottomLeftX, cardY, barWidth, cardHeight, cardSlant, barArgb);
 
             int textColor = TerminalPanel.alpha(
                     TerminalPanel.mix(TerminalPanel.TEXT, TEXT_PAST, past), alpha * Mth.lerp(past, 1.0F, 0.88F));
@@ -897,14 +892,14 @@ final class StoryPanel {
                 cardSlant,
                 TerminalPanel.alpha(TerminalPanel.LOCKED_PANEL, reveal * 0.85F),
                 TerminalPanel.alpha(TerminalPanel.LOCKED_BORDER, reveal * 0.7F));
-        graphics.drawManaged(() -> TerminalPanel.line(
+        TerminalPanel.slantStrip(
                 graphics,
-                topLeftX + 1.0F,
-                cardY + 0.5F,
-                bottomLeftX + 1.0F,
-                cardY + cardHeight - 0.5F,
-                TerminalPanel.alpha(TerminalPanel.LOCKED_ACCENT, reveal * 0.9F),
-                2.0F));
+                bottomLeftX,
+                cardY,
+                ACTIVE_BAR_WIDTH,
+                cardHeight,
+                cardSlant,
+                TerminalPanel.alpha(TerminalPanel.LOCKED_ACCENT, reveal * 0.9F));
         for (int i = 0; i < lockRows.size(); i++) {
             float lineY = cardY + 8.0F + i * LINE_HEIGHT;
             if (lineY >= VIEW_TOP - LINE_HEIGHT && lineY < VIEW_BOTTOM) {
@@ -976,40 +971,36 @@ final class StoryPanel {
         float thumbHeight = Math.max(16.0F, trackHeight * trackHeight / Math.max(1, contentHeight));
         float thumbTop = top + (trackHeight - thumbHeight) * (float) Mth.clamp(scroll / maxScroll, 0.0, 1.0);
         float thumbBottom = thumbTop + thumbHeight;
-        float trackTopX = bandRight(top, locked) - 3.0F + shift;
-        float trackBottomX = bandRight(bottom, locked) - 3.0F + shift;
-        float thumbTopX = bandRight(thumbTop, locked) - 3.0F + shift;
-        float thumbBottomX = bandRight(thumbBottom, locked) - 3.0F + shift;
-        float headBottom = Math.min(thumbBottom, thumbTop + 3.0F);
-        float headBottomX = bandRight(headBottom, locked) - 3.0F + shift;
-        graphics.drawManaged(() -> {
-            TerminalPanel.line(
+        float headHeight = Math.min(thumbHeight, 3.0F);
+        float trackBottomX = bandRight(bottom, locked) - 4.0F + shift;
+        float thumbBottomX = bandRight(thumbBottom, locked) - 4.0F + shift;
+        float headBottomX = bandRight(thumbTop + headHeight, locked) - 4.0F + shift;
+        TerminalPanel.slantStrip(
+                graphics,
+                trackBottomX,
+                top,
+                2.0F,
+                trackHeight,
+                TerminalPanel.slant(trackHeight),
+                TerminalPanel.alpha(trackColor, reveal * 0.28F));
+        TerminalPanel.slantStrip(
+                graphics,
+                thumbBottomX,
+                thumbTop,
+                2.0F,
+                thumbHeight,
+                TerminalPanel.slant(thumbHeight),
+                TerminalPanel.alpha(accent, reveal * 0.88F));
+        if (!locked) {
+            TerminalPanel.slantStrip(
                     graphics,
-                    trackTopX,
-                    top,
-                    trackBottomX,
-                    bottom,
-                    TerminalPanel.alpha(trackColor, reveal * 0.28F),
-                    2.0F);
-            TerminalPanel.line(
-                    graphics,
-                    thumbTopX,
+                    headBottomX,
                     thumbTop,
-                    thumbBottomX,
-                    thumbBottom,
-                    TerminalPanel.alpha(accent, reveal * 0.88F),
-                    2.0F);
-            if (!locked) {
-                TerminalPanel.line(
-                        graphics,
-                        thumbTopX,
-                        thumbTop,
-                        headBottomX,
-                        headBottom,
-                        TerminalPanel.alpha(ACTIVE_CYAN, reveal),
-                        2.0F);
-            }
-        });
+                    2.0F,
+                    headHeight,
+                    TerminalPanel.slant(headHeight),
+                    TerminalPanel.alpha(ACTIVE_CYAN, reveal));
+        }
     }
 
     private void renderOptions(

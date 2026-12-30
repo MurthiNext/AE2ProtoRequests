@@ -85,6 +85,11 @@ public final class ShapeRenderer extends RenderStateShard {
         rectangle(graphics, x + slant, y, 1, 0, -slant / height, 1, width - slant, height, fill, border);
     }
 
+    public static void slantStrip(
+            GuiGraphics graphics, float x, float y, float stripWidth, float height, float slant, int fill) {
+        rectangle(graphics, x + slant, y, 1, 0, -slant / height, 1, stripWidth, height, fill, 0);
+    }
+
     private static void rectangle(
             GuiGraphics graphics,
             float x,
