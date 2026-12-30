@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeHost;
+import com.murthinext.ae2pr.api.util.StackUtils;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -58,7 +59,7 @@ public class BaseUpgradeCardItem extends Item implements BaseUpgradeCard {
         if (handler.getSlots() <= 0 || !handler.getStackInSlot(0).isEmpty()) {
             return InteractionResult.PASS;
         }
-        ItemStack single = stack.copyWithCount(1);
+        ItemStack single = StackUtils.singleCopy(stack);
         if (!handler.insertItem(0, single, true).isEmpty()) {
             return InteractionResult.PASS;
         }

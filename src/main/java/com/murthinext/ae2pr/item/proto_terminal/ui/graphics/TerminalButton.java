@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -49,13 +50,13 @@ public final class TerminalButton extends Button {
         isHovered = isMouseOver(mouseX, mouseY);
         boolean highlighted = isHovered
                 || isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
-        int border = TerminalPanel.alpha(
+        int border = ColorUtils.withAlpha(
                 highlighted
                         ? (locked ? TerminalPanel.LOCKED_ACCENT : TerminalPanel.ACCENT)
                         : locked ? TerminalPanel.LOCKED_BORDER : TerminalPanel.BORDER,
                 opacity);
-        int text = TerminalPanel.alpha(TerminalPanel.TEXT, opacity);
-        int fill = TerminalPanel.alpha(
+        int text = ColorUtils.withAlpha(TerminalPanel.TEXT, opacity);
+        int fill = ColorUtils.withAlpha(
                 highlighted
                         ? (locked ? 0xFF08111F : 0xFF10233D)
                         : locked ? TerminalPanel.LOCKED_PANEL : TerminalPanel.PANEL,
@@ -117,7 +118,7 @@ public final class TerminalButton extends Button {
         } else {
             accentBase = highlighted ? 0xFF5CE8FF : TerminalPanel.ACCENT;
         }
-        int accent = TerminalPanel.alpha(accentBase, opacity * (locked ? 0.72F : 0.92F));
+        int accent = ColorUtils.withAlpha(accentBase, opacity * (locked ? 0.72F : 0.92F));
         float slope = slant / Math.max(1, height);
         graphics.drawManaged(() -> {
             // 沿左斜边内侧绘制斜向状态强调条
@@ -139,7 +140,7 @@ public final class TerminalButton extends Button {
                     2.5F,
                     width - 8.0F,
                     2.5F,
-                    TerminalPanel.alpha(accentBase, opacity * (highlighted ? 0.36F : 0.16F)),
+                    ColorUtils.withAlpha(accentBase, opacity * (highlighted ? 0.36F : 0.16F)),
                     1.0F);
             if (!locked && completed) {
                 float cx = width - 12.0F;
@@ -150,13 +151,13 @@ public final class TerminalButton extends Button {
         });
         if (!locked) {
             graphics.fill(14, height - 7, 25, height - 6, accent);
-            graphics.fill(27, height - 7, 30, height - 6, TerminalPanel.alpha(accentBase, opacity * 0.52F));
+            graphics.fill(27, height - 7, 30, height - 6, ColorUtils.withAlpha(accentBase, opacity * 0.52F));
             if (!completed) {
                 int dotX = width - 13;
-                graphics.fill(dotX, 7, dotX + 2, 9, TerminalPanel.alpha(accentBase, opacity * 0.8F));
+                graphics.fill(dotX, 7, dotX + 2, 9, ColorUtils.withAlpha(accentBase, opacity * 0.8F));
             }
         } else {
-            graphics.fill(26, height - 7, 28, height - 6, TerminalPanel.alpha(border, opacity * 0.5F));
+            graphics.fill(26, height - 7, 28, height - 6, ColorUtils.withAlpha(border, opacity * 0.5F));
         }
     }
 

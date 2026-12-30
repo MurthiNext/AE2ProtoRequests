@@ -2,6 +2,8 @@ package com.murthinext.ae2pr.item.matter_confinement_frame;
 
 import appeng.api.util.AEColor;
 import com.google.gson.JsonObject;
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.*;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
@@ -18,9 +20,9 @@ final class ColorPattern {
         var palette = GsonHelper.getAsJsonObject(settings, "palette");
         for (var color : AEColor.VALID_COLORS) {
             int rgb = Integer.parseInt(GsonHelper.getAsString(palette, color.registryPrefix), 16);
-            double red = toLinear(rgb >> 16 & 255);
-            double green = toLinear(rgb >> 8 & 255);
-            double blue = toLinear(rgb & 255);
+            double red = toLinear(ColorUtils.red(rgb));
+            double green = toLinear(ColorUtils.green(rgb));
+            double blue = toLinear(ColorUtils.blue(rgb));
             double l = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
             double m = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
             double s = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
@@ -98,8 +100,7 @@ final class ColorPattern {
                 from = to;
             }
             double fraction = from == to ? 0 : (position - from.position()) / (to.position() - from.position());
-            fraction = Mth.clamp(fraction, 0, 1);
-            fraction = fraction * fraction * (3 - 2 * fraction);
+            fraction = MathUtils.smoothstep(fraction);
             var first = from.color();
             var second = to.color();
             double lightness = Mth.lerp(fraction, first.lightness(), second.lightness());

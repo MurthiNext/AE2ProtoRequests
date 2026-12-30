@@ -1,7 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
-import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -80,7 +80,7 @@ public final class EntranceTimeline {
     }
 
     public float headerOpacity(long elapsed) {
-        return TerminalPanel.ease((elapsed - HEADER_START) / (float) HEADER_DURATION);
+        return MathUtils.easeOutCubic((elapsed - HEADER_START) / (float) HEADER_DURATION);
     }
 
     public int layer(StoryTree.Node node) {
@@ -92,10 +92,10 @@ public final class EntranceTimeline {
     }
 
     public static float nodeProgress(long elapsed, long start) {
-        return TerminalPanel.ease((elapsed - start - CONNECTION_DURATION) / (float) NODE_DURATION);
+        return MathUtils.easeOutCubic((elapsed - start - CONNECTION_DURATION) / (float) NODE_DURATION);
     }
 
     public static float fadeOut(long elapsed, long duration) {
-        return 1 - TerminalPanel.ease(elapsed / (float) Math.max(1, duration));
+        return 1 - MathUtils.easeOutCubic(elapsed / (float) Math.max(1, duration));
     }
 }

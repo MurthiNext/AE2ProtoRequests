@@ -1,7 +1,8 @@
 package com.murthinext.ae2pr.integration.gtceu;
 
-import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.util.ReflectionUtils;
+import com.murthinext.ae2pr.api.util.ReflectiveBridge;
 import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -21,16 +22,12 @@ final class GtceuHatchBridge {
     private static final String IO_OUT = "OUT";
     private static final Runnable NO_OP = () -> {};
 
-    private static volatile boolean initialized;
-    private static volatile boolean failed;
-
-    @Nullable
-    private static Handles handles;
+    private static final ReflectiveBridge<Handles> BRIDGE = new ReflectiveBridge<>(GtceuHatchBridge::createHandles);
 
     private GtceuHatchBridge() {}
 
     static boolean matches(Level level, BlockPos pos, BlockState state) {
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return false;
         }
@@ -72,7 +69,7 @@ final class GtceuHatchBridge {
             }
             return false;
         } catch (ReflectiveOperationException exception) {
-            failOnce("Failed to inspect GTCEu hatch at " + entity.getBlockPos(), exception);
+            BRIDGE.failOnce("Failed to inspect GTCEu hatch at " + entity.getBlockPos(), exception);
             return false;
         }
     }
@@ -94,7 +91,7 @@ final class GtceuHatchBridge {
     @Nullable
     private static Boolean readFluidOutputFlag(Handles current, Object machine, boolean isDual)
             throws ReflectiveOperationException {
-        GtceuReflection.Member tankMember = isDual ? current.dualFluidTank : current.fluidTank;
+        ReflectionUtils.Member tankMember = isDual ? current.dualFluidTank : current.fluidTank;
         Object handler = tankMember.read(machine);
         if (handler == null) {
             return null;
@@ -120,7 +117,7 @@ final class GtceuHatchBridge {
 
     @Nullable
     private static ResolvedHatch resolveHatch(BlockEntity entity) {
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return null;
         }
@@ -151,7 +148,7 @@ final class GtceuHatchBridge {
             }
             return new ResolvedHatch(machine, current, items, fluids);
         } catch (ReflectiveOperationException exception) {
-            failOnce("Failed to inspect GTCEu hatch at " + entity.getBlockPos(), exception);
+            BRIDGE.failOnce("Failed to inspect GTCEu hatch at " + entity.getBlockPos(), exception);
             return null;
         }
     }
@@ -176,7 +173,7 @@ final class GtceuHatchBridge {
     @Nullable
     private static FluidAccess readFluidAccess(Handles current, Object machine, boolean isDual)
             throws ReflectiveOperationException {
-        GtceuReflection.Member tankMember = isDual ? current.dualFluidTank : current.fluidTank;
+        ReflectionUtils.Member tankMember = isDual ? current.dualFluidTank : current.fluidTank;
         Object handler = tankMember.read(machine);
         if (handler == null) {
             return null;
@@ -220,49 +217,34 @@ final class GtceuHatchBridge {
     }
 
     @Nullable
-    private static Handles handles() {
-        if (initialized) {
-            return handles;
-        }
-        synchronized (GtceuHatchBridge.class) {
-            if (initialized) {
-                return handles;
-            }
-            handles = createHandles();
-            initialized = true;
-            return handles;
-        }
-    }
-
-    @Nullable
     private static Handles createHandles() {
         try {
             Class<?> metaMachineBlockClass =
-                    GtceuReflection.findClass("com.gregtechceu.gtceu.api.block.MetaMachineBlock");
+                    ReflectionUtils.findClass("com.gregtechceu.gtceu.api.block.MetaMachineBlock");
             Class<?> machineBlockEntityClass =
-                    GtceuReflection.findClass("com.gregtechceu.gtceu.api.machine.IMachineBlockEntity");
+                    ReflectionUtils.findClass("com.gregtechceu.gtceu.api.machine.IMachineBlockEntity");
             Method getMetaMachine = machineBlockEntityClass != null
-                    ? GtceuReflection.findMethod(machineBlockEntityClass, "getMetaMachine")
+                    ? ReflectionUtils.findMethod(machineBlockEntityClass, "getMetaMachine")
                     : null;
-            MethodHandle getMetaMachineHandle = GtceuReflection.unreflect(getMetaMachine);
-            Class<?> metaMachineClass = GtceuReflection.findClass("com.gregtechceu.gtceu.api.machine.MetaMachine");
-            Class<?> itemBusClass = GtceuReflection.findClass(
+            MethodHandle getMetaMachineHandle = ReflectionUtils.unreflect(getMetaMachine);
+            Class<?> metaMachineClass = ReflectionUtils.findClass("com.gregtechceu.gtceu.api.machine.MetaMachine");
+            Class<?> itemBusClass = ReflectionUtils.findClass(
                     "com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine");
-            Class<?> fluidHatchClass = GtceuReflection.findClass(
+            Class<?> fluidHatchClass = ReflectionUtils.findClass(
                     "com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine");
-            Class<?> dualHatchClass = GtceuReflection.findClass(
+            Class<?> dualHatchClass = ReflectionUtils.findClass(
                     "com.gregtechceu.gtceu.common.machine.multiblock.part.DualHatchPartMachine");
-            Class<?> itemHandlerClass = GtceuReflection.findClass(
+            Class<?> itemHandlerClass = ReflectionUtils.findClass(
                     "com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler");
             if (itemHandlerClass == null) {
                 itemHandlerClass =
-                        GtceuReflection.findClass("com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler");
+                        ReflectionUtils.findClass("com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler");
             }
             Class<?> fluidHandlerClass =
-                    GtceuReflection.findClass("com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank");
+                    ReflectionUtils.findClass("com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank");
             if (fluidHandlerClass == null) {
                 fluidHandlerClass =
-                        GtceuReflection.findClass("com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank");
+                        ReflectionUtils.findClass("com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank");
             }
 
             if ((getMetaMachine == null && metaMachineClass == null)
@@ -271,44 +253,44 @@ final class GtceuHatchBridge {
                     || dualHatchClass == null
                     || itemHandlerClass == null
                     || fluidHandlerClass == null) {
-                failOnce("GTCEu hatch classes were not found; hatch compatibility disabled", null);
+                BRIDGE.failOnce("GTCEu hatch classes were not found; hatch compatibility disabled", null);
                 return null;
             }
 
-            GtceuReflection.Member itemInventory =
-                    GtceuReflection.findMember(itemBusClass, "getInventory", "inventory");
-            GtceuReflection.Member distinctMember =
-                    GtceuReflection.findMember(itemBusClass, "isDistinct", "isDistinct");
-            Field itemStorageField = GtceuReflection.findField(itemHandlerClass, "storage");
-            GtceuReflection.Member itemStorage = itemStorageField != null
-                    ? GtceuReflection.memberOf(itemStorageField)
-                    : GtceuReflection.findMember(itemHandlerClass, "getStorage", "storage");
-            GtceuReflection.Member itemHandlerIo =
-                    GtceuReflection.findMember(itemHandlerClass, "getHandlerIO", "handlerIO");
+            ReflectionUtils.Member itemInventory =
+                    ReflectionUtils.findMember(itemBusClass, "getInventory", "inventory");
+            ReflectionUtils.Member distinctMember =
+                    ReflectionUtils.findMember(itemBusClass, "isDistinct", "isDistinct");
+            Field itemStorageField = ReflectionUtils.findField(itemHandlerClass, "storage");
+            ReflectionUtils.Member itemStorage = itemStorageField != null
+                    ? ReflectionUtils.memberOf(itemStorageField)
+                    : ReflectionUtils.findMember(itemHandlerClass, "getStorage", "storage");
+            ReflectionUtils.Member itemHandlerIo =
+                    ReflectionUtils.findMember(itemHandlerClass, "getHandlerIO", "handlerIO");
 
             Class<?> storageClass = itemStorageField != null
                     ? itemStorageField.getType()
-                    : GtceuReflection.findClass("com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler");
+                    : ReflectionUtils.findClass("com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler");
             MethodHandle getItemOnChanged = storageClass != null
-                    ? GtceuReflection.unreflect(GtceuReflection.findMethod(storageClass, "getOnContentsChanged"))
+                    ? ReflectionUtils.unreflect(ReflectionUtils.findMethod(storageClass, "getOnContentsChanged"))
                     : null;
             MethodHandle setItemOnChanged = storageClass != null
-                    ? GtceuReflection.unreflect(
-                            GtceuReflection.findMethod(storageClass, "setOnContentsChanged", Runnable.class))
+                    ? ReflectionUtils.unreflect(
+                            ReflectionUtils.findMethod(storageClass, "setOnContentsChanged", Runnable.class))
                     : null;
             if (getItemOnChanged == null || setItemOnChanged == null) {
                 getItemOnChanged = null;
                 setItemOnChanged = null;
             }
 
-            GtceuReflection.Member fluidTank = GtceuReflection.findMember(fluidHatchClass, "getTank", "tank");
-            GtceuReflection.Member dualFluidTank = GtceuReflection.findMember(dualHatchClass, "getTank", "tank");
-            GtceuReflection.Member fluidStorages =
-                    GtceuReflection.findMember(fluidHandlerClass, "getStorages", "storages");
-            GtceuReflection.Member fluidHandlerIo =
-                    GtceuReflection.findMember(fluidHandlerClass, "getHandlerIO", "handlerIO");
-            Method fluidChangedMethod = GtceuReflection.findMethod(fluidHandlerClass, "onContentsChanged");
-            MethodHandle fluidChanged = GtceuReflection.unreflect(fluidChangedMethod);
+            ReflectionUtils.Member fluidTank = ReflectionUtils.findMember(fluidHatchClass, "getTank", "tank");
+            ReflectionUtils.Member dualFluidTank = ReflectionUtils.findMember(dualHatchClass, "getTank", "tank");
+            ReflectionUtils.Member fluidStorages =
+                    ReflectionUtils.findMember(fluidHandlerClass, "getStorages", "storages");
+            ReflectionUtils.Member fluidHandlerIo =
+                    ReflectionUtils.findMember(fluidHandlerClass, "getHandlerIO", "handlerIO");
+            Method fluidChangedMethod = ReflectionUtils.findMethod(fluidHandlerClass, "onContentsChanged");
+            MethodHandle fluidChanged = ReflectionUtils.unreflect(fluidChangedMethod);
 
             ListenerAccess itemListener = createListenerAccess(itemHandlerClass);
             ListenerAccess fluidListener = createListenerAccess(fluidHandlerClass);
@@ -319,7 +301,7 @@ final class GtceuHatchBridge {
                     || dualFluidTank == null
                     || fluidStorages == null
                     || fluidHandlerIo == null) {
-                failOnce("GTCEu hatch members were not found; hatch compatibility disabled", null);
+                BRIDGE.failOnce("GTCEu hatch members were not found; hatch compatibility disabled", null);
                 return null;
             }
 
@@ -347,14 +329,14 @@ final class GtceuHatchBridge {
                     itemListener,
                     fluidListener);
         } catch (Throwable throwable) {
-            failOnce("Failed to initialize GTCEu hatch compatibility", throwable);
+            BRIDGE.failOnce("Failed to initialize GTCEu hatch compatibility", throwable);
             return null;
         }
     }
 
     @Nullable
     private static ListenerAccess createListenerAccess(Class<?> handlerClass) {
-        Method addMethod = GtceuReflection.findMethod(handlerClass, "addChangedListener", Runnable.class);
+        Method addMethod = ReflectionUtils.findMethod(handlerClass, "addChangedListener", Runnable.class);
         if (addMethod == null) {
             return null;
         }
@@ -362,27 +344,15 @@ final class GtceuHatchBridge {
         if (subscriptionType == void.class) {
             return null;
         }
-        Method unsubscribeMethod = GtceuReflection.findMethod(subscriptionType, "unsubscribe");
+        Method unsubscribeMethod = ReflectionUtils.findMethod(subscriptionType, "unsubscribe");
         if (unsubscribeMethod == null) {
             return null;
         }
         return new ListenerAccess(
                 addMethod,
-                GtceuReflection.unreflect(addMethod),
+                ReflectionUtils.unreflect(addMethod),
                 unsubscribeMethod,
-                GtceuReflection.unreflect(unsubscribeMethod));
-    }
-
-    private static void failOnce(String message, @Nullable Throwable throwable) {
-        if (failed) {
-            return;
-        }
-        failed = true;
-        if (throwable != null) {
-            ae2pr.LOGGER.warn(message, throwable);
-        } else {
-            ae2pr.LOGGER.warn(message);
-        }
+                ReflectionUtils.unreflect(unsubscribeMethod));
     }
 
     private record ListenerAccess(
@@ -399,7 +369,7 @@ final class GtceuHatchBridge {
                 }
                 return addMethod.invoke(handler, callback);
             } catch (Throwable throwable) {
-                failOnce("Failed to subscribe GTCEu hatch change listener", throwable);
+                BRIDGE.failOnce("Failed to subscribe GTCEu hatch change listener", throwable);
                 return null;
             }
         }
@@ -415,7 +385,7 @@ final class GtceuHatchBridge {
                     unsubscribeMethod.invoke(subscription);
                 }
             } catch (Throwable throwable) {
-                failOnce("Failed to unsubscribe GTCEu hatch change listener", throwable);
+                BRIDGE.failOnce("Failed to unsubscribe GTCEu hatch change listener", throwable);
             }
         }
     }
@@ -451,16 +421,16 @@ final class GtceuHatchBridge {
             Class<?> itemBusClass,
             Class<?> fluidHatchClass,
             Class<?> dualHatchClass,
-            GtceuReflection.Member itemInventory,
-            @Nullable GtceuReflection.Member distinctMember,
-            @Nullable GtceuReflection.Member itemStorage,
-            GtceuReflection.Member itemHandlerIo,
+            ReflectionUtils.Member itemInventory,
+            @Nullable ReflectionUtils.Member distinctMember,
+            @Nullable ReflectionUtils.Member itemStorage,
+            ReflectionUtils.Member itemHandlerIo,
             @Nullable MethodHandle getItemOnChanged,
             @Nullable MethodHandle setItemOnChanged,
-            GtceuReflection.Member fluidTank,
-            GtceuReflection.Member dualFluidTank,
-            GtceuReflection.Member fluidStorages,
-            GtceuReflection.Member fluidHandlerIo,
+            ReflectionUtils.Member fluidTank,
+            ReflectionUtils.Member dualFluidTank,
+            ReflectionUtils.Member fluidStorages,
+            ReflectionUtils.Member fluidHandlerIo,
             @Nullable Method fluidChangedMethod,
             @Nullable MethodHandle fluidChanged,
             @Nullable ListenerAccess itemListener,
@@ -470,7 +440,7 @@ final class GtceuHatchBridge {
         Object extractMachine(BlockEntity entity) throws ReflectiveOperationException {
             if (machineBlockEntityClass != null && machineBlockEntityClass.isInstance(entity)) {
                 if (getMetaMachineHandle != null) {
-                    return GtceuReflection.invokeHandle(getMetaMachineHandle, entity);
+                    return ReflectionUtils.invokeHandle(getMetaMachineHandle, entity);
                 }
                 if (getMetaMachine != null) {
                     return getMetaMachine.invoke(entity);
@@ -490,7 +460,7 @@ final class GtceuHatchBridge {
                     fluidChangedMethod.invoke(handler);
                 }
             } catch (Throwable throwable) {
-                failOnce("Failed to notify GTCEu fluid tank change", throwable);
+                BRIDGE.failOnce("Failed to notify GTCEu fluid tank change", throwable);
             }
         }
     }
@@ -626,7 +596,7 @@ final class GtceuHatchBridge {
                 }
             } catch (Throwable throwable) {
                 savedOnChanged = null;
-                failOnce("Failed to pause GTCEu item bus listener", throwable);
+                BRIDGE.failOnce("Failed to pause GTCEu item bus listener", throwable);
             }
         }
 
@@ -650,7 +620,7 @@ final class GtceuHatchBridge {
                 try {
                     handles.setItemOnChanged.invoke(access.storage, callback);
                 } catch (Throwable throwable) {
-                    failOnce("Failed to restore GTCEu item bus listener", throwable);
+                    BRIDGE.failOnce("Failed to restore GTCEu item bus listener", throwable);
                 }
             }
             if (notify && !entity.isRemoved()) {

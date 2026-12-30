@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.math;
 
+import com.murthinext.ae2pr.api.util.TextUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -184,7 +185,7 @@ public record LatexFormula(String source, Expression expression) {
         }
 
         public String text() {
-            return name().toLowerCase(Locale.ROOT);
+            return TextUtils.lowerName(this);
         }
     }
 

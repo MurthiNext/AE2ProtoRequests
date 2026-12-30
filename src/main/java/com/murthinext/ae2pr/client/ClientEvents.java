@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.tooltip.ColorfulTooltips;
 import com.murthinext.ae2pr.api.tooltip.FormulaComponent;
+import com.murthinext.ae2pr.api.util.ModLoadedCache;
 import com.murthinext.ae2pr.client.render.EnergyGeometryRenderer;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
 import com.murthinext.ae2pr.core.config.ClientConfig;
@@ -30,12 +31,14 @@ import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ae2pr.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientEvents {
+
+    private static final ModLoadedCache GUIDEME = new ModLoadedCache("guideme");
+
     private ClientEvents() {}
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -104,7 +107,7 @@ public final class ClientEvents {
         DenseMatterCannonClient.reset();
         BetterMatterCannonClient.reset();
         SceneMeshController.invalidateAll();
-        if (ModList.get().isLoaded("guideme")) {
+        if (GUIDEME.isLoaded()) {
             com.murthinext.ae2pr.integration.guideme.GuideOpener.clearScenes();
         }
     }

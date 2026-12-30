@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.PhaseChamberMesh.Edge;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.PhaseChamberMesh.Rim;
 import java.util.Arrays;
@@ -131,7 +132,7 @@ final class PhaseMeltRenderer {
         return new Edge(
                 PhaseChamberMesh.onCrystalFace(face, y, skin, center - width),
                 PhaseChamberMesh.onCrystalFace(face, y, skin, center + width),
-                alpha << 24 | (color & 0xFFFFFF));
+                ColorUtils.withAlpha(color, alpha));
     }
 
     private static void stream(PhaseChamberMesh mesh, double time, float flow, float surface, int outlet, int tint) {

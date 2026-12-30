@@ -8,13 +8,13 @@ import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
+import com.murthinext.ae2pr.api.util.ModLoadedCache;
 import com.murthinext.ae2pr.item.upgrade.SuperStackSupport;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ModUpgrades {
@@ -131,7 +131,7 @@ public final class ModUpgrades {
         registerSuperStackTarget(card, AEParts.PATTERN_PROVIDER, true);
 
         for (AddonTargets addon : SUPER_STACK_ADDONS) {
-            if (!ModList.get().isLoaded(addon.modId())) {
+            if (!new ModLoadedCache(addon.modId()).isLoaded()) {
                 continue;
             }
             for (String path : addon.interfaces()) {

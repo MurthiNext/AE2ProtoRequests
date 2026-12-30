@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.machine.crystal_reactor;
 
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.registry.BuddingTable;
 import java.util.List;
@@ -201,8 +202,8 @@ final class Core extends BlockEntity {
             return;
         }
         reaction = new Reaction(
-                Math.max(0, tag.getInt(PROGRESS_ID)),
-                Math.max(0, tag.getInt(ELAPSED_ID)),
-                Math.max(1, tag.getInt(DURATION_ID)));
+                Math.max(0, NbtUtils.getInt(tag, PROGRESS_ID, 0)),
+                Math.max(0, NbtUtils.getInt(tag, ELAPSED_ID, 0)),
+                Math.max(1, NbtUtils.getInt(tag, DURATION_ID, 1)));
     }
 }

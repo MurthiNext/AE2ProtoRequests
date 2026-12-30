@@ -11,6 +11,7 @@ import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleType;
 import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.nextui.client.GuiTheme;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -144,13 +145,6 @@ final class InfoCardContent {
         return ACCENT_GUIDING;
     }
 
-    static int blendLight(int rgb, float amount) {
-        int r = Math.round(Mth.lerp(amount, (rgb >> 16) & 0xFF, 255));
-        int g = Math.round(Mth.lerp(amount, (rgb >> 8) & 0xFF, 255));
-        int b = Math.round(Mth.lerp(amount, rgb & 0xFF, 255));
-        return (r << 16) | (g << 8) | b;
-    }
-
     private static GuiTheme machineTheme(MultiblockControllerBlock<?> machine) {
         return MachineStyleHook.isInstalled()
                 ? MachineStyleHook.of(machine.definition()).theme()
@@ -215,7 +209,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.state.error",
                             Component.translatable("gui.ae2pr.multiblock.error." + error.key())),
-                    blendLight(ACCENT_ERROR, 0.22F),
+                    ColorUtils.blend(ACCENT_ERROR, 0xFFFFFF, 0.22F),
                     false,
                     ACCENT_ERROR);
         }
@@ -224,7 +218,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.state.normal",
                             Component.translatable("gui.ae2pr.multiblock.status.paused")),
-                    blendLight(ACCENT_WARNING, 0.25F),
+                    ColorUtils.blend(ACCENT_WARNING, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_WARNING);
         }
@@ -233,7 +227,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.state.normal",
                             Component.translatable("gui.ae2pr.multiblock.status.running")),
-                    blendLight(ACCENT_FORMED, 0.25F),
+                    ColorUtils.blend(ACCENT_FORMED, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_FORMED);
         }
@@ -289,7 +283,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.reason.unloaded",
                             AmountText.exact(diagnostic.unloadedCount())),
-                    blendLight(ACCENT_WARNING, 0.25F),
+                    ColorUtils.blend(ACCENT_WARNING, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_WARNING));
         }
@@ -303,7 +297,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.reason.missing",
                             AmountText.exact(diagnostic.missingCount())),
-                    blendLight(ACCENT_GUIDING, 0.25F),
+                    ColorUtils.blend(ACCENT_GUIDING, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_GUIDING));
             Component materials = summarizeMissingBlocks(diagnostic);
@@ -328,13 +322,13 @@ final class InfoCardContent {
                                 typeName,
                                 AmountText.exact(violation.actual()),
                                 AmountText.exact(violation.limit())),
-                        blendLight(ACCENT_ERROR, 0.25F),
+                        ColorUtils.blend(ACCENT_ERROR, 0xFFFFFF, 0.25F),
                         false,
                         ACCENT_ERROR));
             } else {
                 entries.add(new Entry(
                         Component.translatable("gui.ae2pr.proto_terminal.inspector.reason.module_mixed", typeName),
-                        blendLight(ACCENT_ERROR, 0.25F),
+                        ColorUtils.blend(ACCENT_ERROR, 0xFFFFFF, 0.25F),
                         false,
                         ACCENT_ERROR));
                 if (violation.firstBlock() != null && violation.conflictBlock() != null) {
@@ -368,7 +362,7 @@ final class InfoCardContent {
                                 blockName,
                                 AmountText.exact(violation.actual()),
                                 AmountText.exact(violation.limit())),
-                        blendLight(ACCENT_ERROR, 0.25F),
+                        ColorUtils.blend(ACCENT_ERROR, 0xFFFFFF, 0.25F),
                         false,
                         ACCENT_ERROR));
             } else if (shouldDisplayTooFew(diagnostic, violation)) {
@@ -379,7 +373,7 @@ final class InfoCardContent {
                                 blockName,
                                 AmountText.exact(violation.actual()),
                                 AmountText.exact(violation.limit())),
-                        blendLight(ACCENT_WARNING, 0.25F),
+                        ColorUtils.blend(ACCENT_WARNING, 0xFFFFFF, 0.25F),
                         false,
                         ACCENT_WARNING));
             }
@@ -392,7 +386,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.reason.wrong_block",
                             AmountText.exact(diagnostic.wrongBlockCount())),
-                    blendLight(ACCENT_ERROR, 0.25F),
+                    ColorUtils.blend(ACCENT_ERROR, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_ERROR));
             StructureDiagnostic.CellDiagnostic sample =
@@ -418,7 +412,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.reason.wrong_orientation",
                             AmountText.exact(diagnostic.wrongOrientationCount())),
-                    blendLight(ACCENT_WARNING, 0.25F),
+                    ColorUtils.blend(ACCENT_WARNING, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_WARNING));
             StructureDiagnostic.CellDiagnostic sample =
@@ -440,7 +434,7 @@ final class InfoCardContent {
                     Component.translatable(
                             "gui.ae2pr.proto_terminal.inspector.reason.pipe_disconnected",
                             AmountText.exact(diagnostic.pipeDisconnectedCount())),
-                    blendLight(ACCENT_WARNING, 0.25F),
+                    ColorUtils.blend(ACCENT_WARNING, 0xFFFFFF, 0.25F),
                     false,
                     ACCENT_WARNING));
             StructureDiagnostic.CellDiagnostic sample =

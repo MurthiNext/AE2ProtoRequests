@@ -15,6 +15,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.device.energy_cell.AECellBlockEntity;
 import java.util.ArrayList;
@@ -24,7 +25,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -617,7 +617,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         if (cachedMaxPower <= EPS) {
             return 0.0;
         }
-        return Math.min(1.0, Math.max(0.0, cachedStoredPower / cachedMaxPower));
+        return MathUtils.clamp(cachedStoredPower / cachedMaxPower, 0.0D, 1.0D);
     }
 
     double[] orderedInputPeaks() {
@@ -720,15 +720,13 @@ final class Controller extends AbstractMultiblockControllerBlockEntity implement
         super.load(tag);
         List<BlockPos> loaded = NbtUtils.getBlockPosList(tag, TAG_MANAGED_CELLS);
         managedCells = loaded.isEmpty() ? List.of() : List.copyOf(loaded);
-        StationState loadedState = tag.contains(TAG_STATION_STATE, Tag.TAG_STRING)
-                ? StationState.byName(tag.getString(TAG_STATION_STATE))
-                : StationState.UNFORMED;
+        StationState loadedState = NbtUtils.getEnum(tag, TAG_STATION_STATE, StationState.class, StationState.UNFORMED);
         stationState = resolveLoadedState(loadedState);
         int prevSlices = syncedRepeatSlices;
-        cachedStoredPower = Math.max(0.0, tag.getDouble(TAG_STORED_POWER));
-        cachedMaxPower = Math.max(0.0, tag.getDouble(TAG_MAX_POWER));
-        cachedCellCount = Math.max(0, tag.getInt(TAG_CELL_COUNT));
-        syncedRepeatSlices = Math.max(0, tag.getInt(TAG_REPEAT_SLICES));
+        cachedStoredPower = Math.max(0.0D, NbtUtils.getDouble(tag, TAG_STORED_POWER, 0.0D));
+        cachedMaxPower = Math.max(0.0D, NbtUtils.getDouble(tag, TAG_MAX_POWER, 0.0D));
+        cachedCellCount = MathUtils.clamp(tag.getInt(TAG_CELL_COUNT), 0, Integer.MAX_VALUE);
+        syncedRepeatSlices = MathUtils.clamp(tag.getInt(TAG_REPEAT_SLICES), 0, Integer.MAX_VALUE);
         int loadedEpoch = tag.getInt(TAG_VANISH_EPOCH);
         if (level != null && level.isClientSide) {
             if (clientSyncedOnce && loadedEpoch != lastClientVanishEpoch) {

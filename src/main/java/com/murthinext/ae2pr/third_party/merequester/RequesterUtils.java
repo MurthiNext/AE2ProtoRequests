@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.third_party.merequester;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.TextUtils;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -53,6 +54,6 @@ public final class RequesterUtils {
     }
 
     private static String getTranslationKey(String type, String key) {
-        return f("{}.{}.{}", type, ae2pr.MODID, key);
+        return TextUtils.translationKey(type, ae2pr.MODID, key);
     }
 }

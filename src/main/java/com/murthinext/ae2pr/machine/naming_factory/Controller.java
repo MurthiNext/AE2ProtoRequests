@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBl
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
 import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -259,9 +260,9 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
             state = parseState(tag.getString(TAG_STATE));
         }
         workStart = tag.getLong(TAG_WORK_START);
-        chargeTicks = tag.contains(TAG_CHARGE_TICKS) ? tag.getInt(TAG_CHARGE_TICKS) : CHARGE_TICKS;
-        pressTicks = tag.contains(TAG_PRESS_TICKS) ? tag.getInt(TAG_PRESS_TICKS) : PRESS_TICKS;
-        retractTicks = tag.contains(TAG_RETRACT_TICKS) ? tag.getInt(TAG_RETRACT_TICKS) : RETRACT_TICKS;
+        chargeTicks = NbtUtils.getInt(tag, TAG_CHARGE_TICKS, CHARGE_TICKS);
+        pressTicks = NbtUtils.getInt(tag, TAG_PRESS_TICKS, PRESS_TICKS);
+        retractTicks = NbtUtils.getInt(tag, TAG_RETRACT_TICKS, RETRACT_TICKS);
     }
 
     @Override

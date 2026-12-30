@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
@@ -335,7 +336,7 @@ final class TreeCanvas {
                                     y,
                                     Mth.lerp(progress, x1, x2),
                                     y,
-                                    TerminalPanel.alpha(CONNECTION_COLOR, 1 - reveal),
+                                    ColorUtils.withAlpha(CONNECTION_COLOR, 1 - reveal),
                                     Math.max(1, zoom));
                         }
                     }

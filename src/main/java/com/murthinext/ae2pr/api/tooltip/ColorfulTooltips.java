@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.tooltip;
 
 import com.mojang.datafixers.util.Either;
 import com.murthinext.ae2pr.api.tooltip.ColorfulComponent.Segment;
+import com.murthinext.ae2pr.api.util.TextUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -192,7 +193,7 @@ public final class ColorfulTooltips {
                 return true;
             }
             carriageReturn = codePoint == '\r';
-            if (codePoint == '\n' || codePoint == '\r') {
+            if (TextUtils.isLineBreak(codePoint)) {
                 finishLine();
             } else {
                 if (!style.equals(runStyle)) {

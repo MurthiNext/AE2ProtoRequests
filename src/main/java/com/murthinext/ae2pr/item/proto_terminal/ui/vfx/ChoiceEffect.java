@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,7 +30,7 @@ public final class ChoiceEffect {
             float progress,
             long now,
             int index) {
-        float appear = TerminalPanel.ease(progress);
+        float appear = MathUtils.easeOutCubic(progress);
         float glitch = (1 - progress) * (1 - progress);
         int signal = (int) (now / 32) + index * 131;
         signal = (signal ^ signal >>> 16) * 0x45D9F3B;
@@ -40,8 +42,8 @@ public final class ChoiceEffect {
         if (alpha < 4.0F / 255) {
             return;
         }
-        int cyan = TerminalPanel.alpha(CYAN, alpha * glitch * 0.8F);
-        int red = TerminalPanel.alpha(RED, alpha * glitch * 0.8F);
+        int cyan = ColorUtils.withAlpha(CYAN, alpha * glitch * 0.8F);
+        int red = ColorUtils.withAlpha(RED, alpha * glitch * 0.8F);
 
         if (glitch > 0.01F) {
             TerminalPanel.panel(graphics, x + jitter - split, y + glitch, width, height, slant, 0, cyan);
@@ -54,8 +56,8 @@ public final class ChoiceEffect {
                 width,
                 height,
                 slant,
-                TerminalPanel.alpha(hovered ? 0xFF10233D : TerminalPanel.PANEL, alpha),
-                TerminalPanel.alpha(hovered ? TerminalPanel.ACCENT : TerminalPanel.BORDER, alpha));
+                ColorUtils.withAlpha(hovered ? 0xFF10233D : TerminalPanel.PANEL, alpha),
+                ColorUtils.withAlpha(hovered ? TerminalPanel.ACCENT : TerminalPanel.BORDER, alpha));
 
         graphics.pose().pushPose();
         try {
@@ -67,7 +69,7 @@ public final class ChoiceEffect {
                 graphics.drawString(font, text, x + 12, y + 6, red, false);
                 graphics.pose().translate(-split, 0, 0);
             }
-            graphics.drawString(font, text, x + 12, y + 6, TerminalPanel.alpha(TerminalPanel.TEXT, alpha), false);
+            graphics.drawString(font, text, x + 12, y + 6, ColorUtils.withAlpha(TerminalPanel.TEXT, alpha), false);
         } finally {
             graphics.pose().popPose();
         }

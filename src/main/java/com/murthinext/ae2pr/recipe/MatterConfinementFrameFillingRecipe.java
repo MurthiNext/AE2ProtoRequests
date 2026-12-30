@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.recipe;
 
 import appeng.api.util.AEColor;
 import appeng.items.misc.PaintBallItem;
+import com.murthinext.ae2pr.api.util.StackUtils;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
@@ -65,7 +66,7 @@ public final class MatterConfinementFrameFillingRecipe extends CustomRecipe {
             }
             contents.put(entry.getKey(), current + entry.getValue());
         }
-        var result = frame.copyWithCount(1);
+        var result = StackUtils.singleCopy(frame);
         MatterConfinementFrameItem.setContents(result, contents);
         return result;
     }

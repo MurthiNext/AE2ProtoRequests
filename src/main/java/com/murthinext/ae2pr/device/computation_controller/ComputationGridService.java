@@ -10,6 +10,7 @@ import com.murthinext.ae2pr.api.computation.DataEndpointRole;
 import com.murthinext.ae2pr.api.computation.GridComputationControllerChange;
 import com.murthinext.ae2pr.api.computation.IComputationProvider;
 import com.murthinext.ae2pr.api.computation.IComputationService;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,8 +30,10 @@ public final class ComputationGridService implements IComputationService, IGridS
     private final List<EndpointLease> activeLeases = new ArrayList<>();
 
     private ComputationControllerState state = ComputationControllerState.NO_CONTROLLER;
+
     @Nullable
     private ComputationControllerBlockEntity channelAnchor;
+
     private int lastCount;
     private int sizeX;
     private int sizeY;
@@ -51,7 +54,11 @@ public final class ComputationGridService implements IComputationService, IGridS
     public void onServerEndTick() {
         boolean poweredNow = grid.getEnergyService().isNetworkPowered();
         int allocatedNow = channelAnchor != null ? channelAnchor.getAllocatedMeChannels() : 0;
-        if (topologyDirty || endpointsDirty || stateDirty || poweredNow != lastPowered || allocatedNow != allocatedMeChannels) {
+        if (topologyDirty
+                || endpointsDirty
+                || stateDirty
+                || poweredNow != lastPowered
+                || allocatedNow != allocatedMeChannels) {
             refresh(poweredNow);
         }
     }
@@ -105,7 +112,8 @@ public final class ComputationGridService implements IComputationService, IGridS
 
         if (topologyDirty) {
             topologyDirty = false;
-            ComputationControllerValidator.ValidationResult result = ComputationControllerValidator.validate(controllers);
+            ComputationControllerValidator.ValidationResult result =
+                    ComputationControllerValidator.validate(controllers);
             state = result.state();
             lastCount = controllers.size();
             sizeX = result.sizeX();
@@ -268,7 +276,7 @@ public final class ComputationGridService implements IComputationService, IGridS
         for (IComputationProvider provider : providers) {
             long cap = provider.getComputationCapacity();
             if (cap > 0L) {
-                total = saturatedAdd(total, cap);
+                total = MathUtils.satAdd(total, cap);
             }
         }
         return total;
@@ -303,16 +311,13 @@ public final class ComputationGridService implements IComputationService, IGridS
                 getUsedComputation());
     }
 
-    private static long saturatedAdd(long a, long b) {
-        long sum = a + b;
-        return sum < a ? Long.MAX_VALUE : sum;
-    }
-
     private final class EndpointLease implements DataEndpointLease {
 
         private final DataEndpointRole role;
+
         @Nullable
         private final Runnable onRevoked;
+
         private boolean active = true;
 
         private EndpointLease(DataEndpointRole role, @Nullable Runnable onRevoked) {

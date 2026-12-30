@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import java.util.ArrayList;
@@ -102,9 +103,9 @@ public final class TreeAssembly {
         Map<String, NodePlan> plans = new HashMap<>(ordered.size());
         long maxEnd = startTime + SHARD_DURATION + LOCK_FLASH_DURATION;
         for (StoryTree.Node node : ordered) {
-            int nodeHash = mixHash(node.id().hashCode());
+            int nodeHash = MathUtils.mix32(node.id().hashCode());
             long wave = waveDelay(node.x() + nodeWidth * 0.5F, minX);
-            long jitter = wave == 0 ? 0 : Math.round(unit(nodeHash, 1) * NODE_JITTER_MAX);
+            long jitter = wave == 0 ? 0 : Math.round(MathUtils.hashUnit(nodeHash, 1) * NODE_JITTER_MAX);
             long nodeBase = startTime + wave + jitter;
             float branchBias = Mth.clamp((node.y() + nodeHeight * 0.5F - centerY) / 70.0F, -1.0F, 1.0F) * 8.0F;
             NodePlan plan = buildNodePlan(nodeHash, span, nodeHeight, slant, nodeBase, branchBias);
@@ -122,7 +123,7 @@ public final class TreeAssembly {
         cuts[0] = 0.0F;
         cuts[SHARD_COLUMNS] = span;
         for (int c = 1; c < SHARD_COLUMNS; c++) {
-            float offset = (unit(nodeHash, 10 + c) - 0.5F) * 0.085F;
+            float offset = (MathUtils.hashUnit(nodeHash, 10 + c) - 0.5F) * 0.085F;
             cuts[c] = span * (c / (float) SHARD_COLUMNS + offset);
         }
 
@@ -139,10 +140,10 @@ public final class TreeAssembly {
         for (int c = 0; c < SHARD_COLUMNS; c++) {
             float u0 = cuts[c];
             float u1 = cuts[c + 1];
-            float splitV = nodeHeight * (0.5F + (unit(nodeHash, 20 + c) - 0.5F) * 0.24F);
+            float splitV = nodeHeight * (0.5F + (MathUtils.hashUnit(nodeHash, 20 + c) - 0.5F) * 0.24F);
             boolean subSplit = c == splitColumnA || c == splitColumnB;
             if (subSplit && splitV >= nodeHeight * 0.5F) {
-                float upperSub = splitV * Mth.lerp(unit(nodeHash, 30 + c), 0.34F, 0.44F);
+                float upperSub = splitV * Mth.lerp(MathUtils.hashUnit(nodeHash, 30 + c), 0.34F, 0.44F);
                 shardId = addShard(
                         shards,
                         nodeHash,
@@ -183,7 +184,8 @@ public final class TreeAssembly {
                         nodeBase,
                         branchBias);
             } else if (subSplit) {
-                float lowerSub = splitV + (nodeHeight - splitV) * Mth.lerp(unit(nodeHash, 30 + c), 0.56F, 0.66F);
+                float lowerSub =
+                        splitV + (nodeHeight - splitV) * Mth.lerp(MathUtils.hashUnit(nodeHash, 30 + c), 0.56F, 0.66F);
                 shardId = addShard(
                         shards, nodeHash, shardId, u0, u1, 0.0F, splitV, true, span, nodeHeight, nodeBase, branchBias);
                 shardId = addShard(
@@ -241,21 +243,24 @@ public final class TreeAssembly {
 
         List<Spark> sparks = new ArrayList<>(SPARKS_PER_NODE);
         for (int i = 0; i < SPARKS_PER_NODE; i++) {
-            int sparkHash = mixHash(nodeHash ^ ((i + 1) * 0x9E3779B9));
+            int sparkHash = MathUtils.mix32(nodeHash ^ ((i + 1) * 0x9E3779B9));
             boolean upper = (i & 1) == 0;
-            float uNorm = unit(sparkHash, 1);
+            float uNorm = MathUtils.hashUnit(sparkHash, 1);
             float u = uNorm * span;
             float v = upper
-                    ? unit(sparkHash, 2) * (nodeHeight * 0.45F)
-                    : nodeHeight * (0.55F + unit(sparkHash, 2) * 0.45F);
+                    ? MathUtils.hashUnit(sparkHash, 2) * (nodeHeight * 0.45F)
+                    : nodeHeight * (0.55F + MathUtils.hashUnit(sparkHash, 2) * 0.45F);
             float targetX = slant + u - TerminalPanel.EDGE_SLOPE * v;
-            float dx = -(52.0F + uNorm * 34.0F + unit(sparkHash, 3) * 28.0F);
-            float dyMag = 32.0F + unit(sparkHash, 4) * 42.0F;
+            float dx = -(52.0F + uNorm * 34.0F + MathUtils.hashUnit(sparkHash, 3) * 28.0F);
+            float dyMag = 32.0F + MathUtils.hashUnit(sparkHash, 4) * 42.0F;
             float dy = (upper ? -dyMag : dyMag) + branchBias * 0.8F;
-            float width = Mth.lerp(unit(sparkHash, 5), 2.6F, 6.4F);
-            float height = Mth.lerp(unit(sparkHash, 6), 1.1F, 2.2F);
-            long sparkStart = nodeBase + Math.round(uNorm * NODE_INTERNAL_SPREAD) + Math.round(unit(sparkHash, 7) * 14);
-            sparks.add(new Spark(targetX, v, dx, dy, width, height, sparkStart, unit(sparkHash, 8) > 0.45F));
+            float width = Mth.lerp(MathUtils.hashUnit(sparkHash, 5), 2.6F, 6.4F);
+            float height = Mth.lerp(MathUtils.hashUnit(sparkHash, 6), 1.1F, 2.2F);
+            long sparkStart = nodeBase
+                    + Math.round(uNorm * NODE_INTERNAL_SPREAD)
+                    + Math.round(MathUtils.hashUnit(sparkHash, 7) * 14);
+            sparks.add(
+                    new Spark(targetX, v, dx, dy, width, height, sparkStart, MathUtils.hashUnit(sparkHash, 8) > 0.45F));
             minDx = Math.min(minDx, dx);
             minDy = Math.min(minDy, dy);
             maxDy = Math.max(maxDy, dy);
@@ -286,19 +291,19 @@ public final class TreeAssembly {
             int nodeHeight,
             long nodeBase,
             float branchBias) {
-        int hash = mixHash(nodeHash ^ ((shardId + 1) * 0x517CC1B7));
+        int hash = MathUtils.mix32(nodeHash ^ ((shardId + 1) * 0x517CC1B7));
         float uNorm = ((u0 + u1) * 0.5F) / span;
         float vNorm = ((v0 + v1) * 0.5F) / nodeHeight;
         // 外缘碎片从更靠上/下的左侧弧线切入，内层碎片从较近处收拢
         float outerWeight = upper ? (1.0F - vNorm) : vNorm;
-        float dx = -(44.0F + uNorm * 28.0F + unit(hash, 1) * 22.0F);
-        float dyMag = 24.0F + outerWeight * 28.0F + unit(hash, 2) * 16.0F;
+        float dx = -(44.0F + uNorm * 28.0F + MathUtils.hashUnit(hash, 1) * 22.0F);
+        float dyMag = 24.0F + outerWeight * 28.0F + MathUtils.hashUnit(hash, 2) * 16.0F;
         float dy = (upper ? -dyMag : dyMag) + branchBias;
-        float angleMag = Mth.lerp(unit(hash, 4), 0.24F, 0.62F);
-        float angleSign = unit(hash, 5) > 0.22F ? (upper ? 1.0F : -1.0F) : (upper ? -0.65F : 0.65F);
+        float angleMag = Mth.lerp(MathUtils.hashUnit(hash, 4), 0.24F, 0.62F);
+        float angleSign = MathUtils.hashUnit(hash, 5) > 0.22F ? (upper ? 1.0F : -1.0F) : (upper ? -0.65F : 0.65F);
         float angle = angleMag * angleSign;
         long internalDelay = Math.round(uNorm * NODE_INTERNAL_SPREAD);
-        long jitter = u0 <= 0.01F ? 0 : Math.round(unit(hash, 3) * SHARD_JITTER_MAX);
+        long jitter = u0 <= 0.01F ? 0 : Math.round(MathUtils.hashUnit(hash, 3) * SHARD_JITTER_MAX);
         shards.add(new Shard(u0, u1, v0, v1, upper, dx, dy, angle, nodeBase + internalDelay + jitter, hash));
         return shardId + 1;
     }
@@ -308,16 +313,16 @@ public final class TreeAssembly {
     }
 
     public SegmentFragment segmentFragment(String sourceId, String targetId, int pieceIndex, float midTreeX) {
-        int edgeHash = mixHash(sourceId.hashCode() * 31 ^ targetId.hashCode());
-        int segmentHash = mixHash(edgeHash ^ ((pieceIndex + 1) * 0x9E3779B9));
+        int edgeHash = MathUtils.mix32(sourceId.hashCode() * 31 ^ targetId.hashCode());
+        int segmentHash = MathUtils.mix32(edgeHash ^ ((pieceIndex + 1) * 0x9E3779B9));
         boolean baseUpper = (edgeHash & 1) == 0;
         boolean upper = (pieceIndex & 1) == 0 ? baseUpper : !baseUpper;
-        float dx = -Mth.lerp(unit(segmentHash, 1), 32.0F, 68.0F);
-        float dyMag = Mth.lerp(unit(segmentHash, 2), 22.0F, 46.0F);
-        float angleMag = Mth.lerp(unit(segmentHash, 4), 0.22F, 0.52F);
+        float dx = -Mth.lerp(MathUtils.hashUnit(segmentHash, 1), 32.0F, 68.0F);
+        float dyMag = Mth.lerp(MathUtils.hashUnit(segmentHash, 2), 22.0F, 46.0F);
+        float angleMag = Mth.lerp(MathUtils.hashUnit(segmentHash, 4), 0.22F, 0.52F);
         float angle = upper ? angleMag : -angleMag;
         long wave = waveDelay(midTreeX, originX);
-        long jitter = Math.round(unit(segmentHash, 3) * SEGMENT_JITTER_MAX);
+        long jitter = Math.round(MathUtils.hashUnit(segmentHash, 3) * SEGMENT_JITTER_MAX);
         return new SegmentFragment(dx, upper ? -dyMag : dyMag, angle, startTime + wave + jitter, upper);
     }
 
@@ -330,7 +335,7 @@ public final class TreeAssembly {
     }
 
     public static float motion(float progress) {
-        return TerminalPanel.easeIn(progress);
+        return MathUtils.easeInCubic(progress);
     }
 
     public static float speed(float progress) {
@@ -339,24 +344,11 @@ public final class TreeAssembly {
     }
 
     public static float opacity(float progress) {
-        float value = Mth.clamp(progress / FADE_IN_FRACTION, 0, 1);
-        return value * value * (3 - 2 * value);
+        return MathUtils.smoothstep(progress / FADE_IN_FRACTION);
     }
 
     private static long waveDelay(float x, float originX) {
         float distance = Math.max(0.0F, x - originX);
         return Math.min(MAX_WAVE_SPREAD, Math.round(distance * STEP_DELAY / COLUMN_STEP));
-    }
-
-    private static int mixHash(int value) {
-        value ^= value >>> 16;
-        value *= 0x7FEB352D;
-        value ^= value >>> 15;
-        value *= 0x846CA68B;
-        return value ^ (value >>> 16);
-    }
-
-    private static float unit(int hash, int salt) {
-        return (mixHash(hash ^ (salt * 0x45D9F3B)) >>> 8) / 16777216.0F;
     }
 }

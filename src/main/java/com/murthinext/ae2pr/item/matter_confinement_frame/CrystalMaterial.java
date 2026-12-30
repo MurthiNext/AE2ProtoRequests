@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.matter_confinement_frame;
 
 import com.google.gson.JsonObject;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import org.joml.Vector3d;
@@ -58,15 +59,10 @@ final class CrystalMaterial {
     record Lighting(int alpha, double body, double redReflection, double greenReflection, double blueReflection) {
 
         int color(double[] pigment) {
-            int red = toSrgb(pigment[0] * body + redReflection);
-            int green = toSrgb(pigment[1] * body + greenReflection);
-            int blue = toSrgb(pigment[2] * body + blueReflection);
+            int red = ColorUtils.linearToSrgbChannel(pigment[0] * body + redReflection);
+            int green = ColorUtils.linearToSrgbChannel(pigment[1] * body + greenReflection);
+            int blue = ColorUtils.linearToSrgbChannel(pigment[2] * body + blueReflection);
             return alpha << 24 | blue << 16 | green << 8 | red;
-        }
-
-        private static int toSrgb(double linear) {
-            double value = linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
-            return (int) Math.round(Mth.clamp(value, 0, 1) * 255);
         }
     }
 }

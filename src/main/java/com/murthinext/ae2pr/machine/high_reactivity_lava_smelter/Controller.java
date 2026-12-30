@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerBlockEntity;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.integration.gtceu.GtceuCompat;
 import net.minecraft.core.BlockPos;
@@ -198,8 +199,8 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        durability = Math.max(
-                0, Math.min(ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY, tag.getInt(DURABILITY_ID)));
+        durability =
+                MathUtils.clamp(tag.getInt(DURABILITY_ID), 0, ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY);
         if (tag.contains(DUST_ID)) {
             dustSlot.deserializeNBT(tag.getCompound(DUST_ID));
         }

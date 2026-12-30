@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.math.LatexFormula;
 import com.murthinext.ae2pr.api.math.LatexFormula.BinaryOp;
 import com.murthinext.ae2pr.api.math.LatexFormula.Expression;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -334,7 +335,11 @@ final class FormulaLayout {
             graphics.pose().translate(0, Math.round(y * scaleY) / scaleY, 0);
             graphics.pose().scale(1 / scaleX, 1 / scaleY, 1);
             graphics.fill(
-                    0, -rows / 2, Math.round(width * scaleX), rows - rows / 2, (alpha << 24) | (COLOR & 0xFFFFFF));
+                    0,
+                    -rows / 2,
+                    Math.round(width * scaleX),
+                    rows - rows / 2,
+                    (alpha << 24) | ColorUtils.stripAlpha(COLOR));
             graphics.pose().popPose();
         }
     }

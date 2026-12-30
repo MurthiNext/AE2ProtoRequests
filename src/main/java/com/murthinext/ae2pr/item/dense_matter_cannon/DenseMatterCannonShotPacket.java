@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.dense_matter_cannon;
 
 import com.murthinext.ae2pr.api.ClientHooks;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
@@ -35,8 +36,8 @@ public final class DenseMatterCannonShotPacket {
         this.dx = dx * invLen;
         this.dy = dy * invLen;
         this.dz = dz * invLen;
-        this.length = Math.max(1, Math.min(64, length));
-        this.chargeProgress = Math.max(0.0F, Math.min(1.0F, chargeProgress));
+        this.length = MathUtils.clamp(length, 1, 64);
+        this.chargeProgress = MathUtils.clamp(chargeProgress, 0.0F, 1.0F);
         this.shooterId = shooterId;
     }
 

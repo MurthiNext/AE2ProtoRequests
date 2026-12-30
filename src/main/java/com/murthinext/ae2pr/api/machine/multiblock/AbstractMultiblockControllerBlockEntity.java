@@ -387,10 +387,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
     }
 
-    private static int clampCount(long amount) {
-        return (int) Math.min(amount, Integer.MAX_VALUE);
-    }
-
     protected List<ItemStack> rolledItemOutputs(MultiblockRecipe recipe, int parallel) {
         if (level == null) {
             return List.of();
@@ -404,7 +400,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             int rolled = rollCount(output, parallel);
             if (rolled > 0) {
                 produced.add(output.stack()
-                        .copyWithCount(clampCount((long) output.stack().getCount() * rolled)));
+                        .copyWithCount(
+                                MathUtils.saturateInt((long) output.stack().getCount() * rolled)));
             }
         }
         return produced;
@@ -423,7 +420,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             int rolled = rollCount(output, parallel);
             if (rolled > 0) {
                 FluidStack stack = output.stack().copy();
-                stack.setAmount(clampCount((long) output.stack().getAmount() * rolled));
+                stack.setAmount(MathUtils.saturateInt((long) output.stack().getAmount() * rolled));
                 produced.add(stack);
             }
         }
@@ -1551,7 +1548,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             return ItemStack.EMPTY;
         }
         ItemStack output = recipe.getItemOutputs().get(0).stack();
-        return output.copyWithCount(clampCount((long) output.getCount() * Math.max(1, jobParallel)));
+        return output.copyWithCount(MathUtils.saturateInt((long) output.getCount() * Math.max(1, jobParallel)));
     }
 
     public FluidStack getJobFluid() {
@@ -1560,7 +1557,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             return FluidStack.EMPTY;
         }
         FluidStack output = recipe.getFluidOutputs().get(0).stack().copy();
-        output.setAmount(clampCount((long) output.getAmount() * Math.max(1, jobParallel)));
+        output.setAmount(MathUtils.saturateInt((long) output.getAmount() * Math.max(1, jobParallel)));
         return output;
     }
 

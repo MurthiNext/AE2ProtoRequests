@@ -1,9 +1,8 @@
 package com.murthinext.ae2pr.integration.mekanism;
 
-import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.util.ReflectionUtils;
+import com.murthinext.ae2pr.api.util.ReflectiveBridge;
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -15,23 +14,17 @@ import org.jetbrains.annotations.Nullable;
 
 final class MekanismEnergyBridge {
 
-    private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
-
-    private static volatile boolean initialized;
-    private static volatile boolean failed;
-
-    @Nullable
-    private static Handles handles;
+    private static final ReflectiveBridge<Handles> BRIDGE = new ReflectiveBridge<>(MekanismEnergyBridge::createHandles);
 
     private MekanismEnergyBridge() {}
 
     static boolean hasEnergyItem(ItemStack stack) {
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         return current != null && resolveHandler(current, stack) != null;
     }
 
     static boolean canDrain(ItemStack stack) {
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return false;
         }
@@ -42,7 +35,7 @@ final class MekanismEnergyBridge {
         try {
             return !collectPoweredContainers(current, handler).isEmpty();
         } catch (Throwable throwable) {
-            failOnce("Failed to inspect Mekanism energy item " + stack.getItem(), throwable);
+            BRIDGE.failOnce("Failed to inspect Mekanism energy item " + stack.getItem(), throwable);
             return false;
         }
     }
@@ -51,7 +44,7 @@ final class MekanismEnergyBridge {
         if (fraction <= 0.0D) {
             return false;
         }
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return false;
         }
@@ -96,7 +89,7 @@ final class MekanismEnergyBridge {
             }
             return false;
         } catch (Throwable throwable) {
-            failOnce("Failed to drain Mekanism energy item " + stack.getItem(), throwable);
+            BRIDGE.failOnce("Failed to drain Mekanism energy item " + stack.getItem(), throwable);
             return false;
         }
     }
@@ -133,63 +126,50 @@ final class MekanismEnergyBridge {
         try {
             return stack.getCapability(current.strictEnergyCap).orElse(null);
         } catch (Throwable throwable) {
-            failOnce("Failed to resolve Mekanism energy capability for " + stack.getItem(), throwable);
+            BRIDGE.failOnce("Failed to resolve Mekanism energy capability for " + stack.getItem(), throwable);
             return null;
-        }
-    }
-
-    @Nullable
-    private static Handles handles() {
-        if (initialized) {
-            return handles;
-        }
-        synchronized (MekanismEnergyBridge.class) {
-            if (initialized) {
-                return handles;
-            }
-            handles = createHandles();
-            initialized = true;
-            return handles;
         }
     }
 
     @Nullable
     private static Handles createHandles() {
         try {
-            Class<?> capsClass = findClass("mekanism.common.capabilities.Capabilities");
-            Class<?> handlerClass = findClass("mekanism.api.energy.IStrictEnergyHandler");
-            Class<?> floatingClass = findClass("mekanism.api.math.FloatingLong");
-            Class<?> floatingSupplierClass = findClass("mekanism.api.math.FloatingLongSupplier");
-            Class<?> actionClass = findClass("mekanism.api.Action");
+            Class<?> capsClass = ReflectionUtils.findClass("mekanism.common.capabilities.Capabilities");
+            Class<?> handlerClass = ReflectionUtils.findClass("mekanism.api.energy.IStrictEnergyHandler");
+            Class<?> floatingClass = ReflectionUtils.findClass("mekanism.api.math.FloatingLong");
+            Class<?> floatingSupplierClass = ReflectionUtils.findClass("mekanism.api.math.FloatingLongSupplier");
+            Class<?> actionClass = ReflectionUtils.findClass("mekanism.api.Action");
 
             if (capsClass == null || handlerClass == null || floatingClass == null || actionClass == null) {
-                failOnce("Mekanism energy classes were not found; Mekanism energy integration disabled", null);
+                BRIDGE.failOnce("Mekanism energy classes were not found; Mekanism energy integration disabled", null);
                 return null;
             }
 
-            Field capField = findField(capsClass, "STRICT_ENERGY");
+            Field capField = ReflectionUtils.findField(capsClass, "STRICT_ENERGY");
             Object rawCap = capField != null ? capField.get(null) : null;
             if (!(rawCap instanceof Capability<?> strictEnergyCap)) {
-                failOnce("Mekanism STRICT_ENERGY capability was not found; Mekanism energy integration disabled", null);
+                BRIDGE.failOnce(
+                        "Mekanism STRICT_ENERGY capability was not found; Mekanism energy integration disabled", null);
                 return null;
             }
 
-            Field executeField = findField(actionClass, "EXECUTE");
+            Field executeField = ReflectionUtils.findField(actionClass, "EXECUTE");
             Object executeAction = executeField != null ? executeField.get(null) : null;
-            Field zeroField = findField(floatingClass, "ZERO");
+            Field zeroField = ReflectionUtils.findField(floatingClass, "ZERO");
             Object floatingZero = zeroField != null ? zeroField.get(null) : null;
 
-            Method getContainerCount = findMethod(handlerClass, "getEnergyContainerCount");
-            Method getEnergy = findMethod(handlerClass, "getEnergy", int.class);
-            Method getMaxEnergy = findMethod(handlerClass, "getMaxEnergy", int.class);
-            Method extractEnergy = findMethod(handlerClass, "extractEnergy", int.class, floatingClass, actionClass);
-            Method setEnergy = findMethod(handlerClass, "setEnergy", int.class, floatingClass);
+            Method getContainerCount = ReflectionUtils.findMethod(handlerClass, "getEnergyContainerCount");
+            Method getEnergy = ReflectionUtils.findMethod(handlerClass, "getEnergy", int.class);
+            Method getMaxEnergy = ReflectionUtils.findMethod(handlerClass, "getMaxEnergy", int.class);
+            Method extractEnergy =
+                    ReflectionUtils.findMethod(handlerClass, "extractEnergy", int.class, floatingClass, actionClass);
+            Method setEnergy = ReflectionUtils.findMethod(handlerClass, "setEnergy", int.class, floatingClass);
 
-            Method isZero = findMethod(floatingClass, "isZero");
-            Method doubleValue = findMethod(floatingClass, "doubleValue");
-            Method createFloating = findMethod(floatingClass, "create", double.class);
-            Method copyFloating = findMethod(floatingClass, "copy");
-            Method multiply = findMethod(floatingClass, "multiply", double.class);
+            Method isZero = ReflectionUtils.findMethod(floatingClass, "isZero");
+            Method doubleValue = ReflectionUtils.findMethod(floatingClass, "doubleValue");
+            Method createFloating = ReflectionUtils.findMethod(floatingClass, "create", double.class);
+            Method copyFloating = ReflectionUtils.findMethod(floatingClass, "copy");
+            Method multiply = ReflectionUtils.findMethod(floatingClass, "multiply", double.class);
             Method subtract = findFloatingOp(floatingClass, floatingSupplierClass, "subtract");
             Method greaterThan = findFloatingOp(floatingClass, floatingSupplierClass, "greaterThan");
 
@@ -206,7 +186,7 @@ final class MekanismEnergyBridge {
                     || multiply == null
                     || subtract == null
                     || greaterThan == null) {
-                failOnce("Mekanism energy methods were not found; Mekanism energy integration disabled", null);
+                BRIDGE.failOnce("Mekanism energy methods were not found; Mekanism energy integration disabled", null);
                 return null;
             }
 
@@ -217,32 +197,32 @@ final class MekanismEnergyBridge {
                     executeAction,
                     floatingZero,
                     getContainerCount,
-                    unreflect(getContainerCount),
+                    ReflectionUtils.unreflect(getContainerCount),
                     getEnergy,
-                    unreflect(getEnergy),
+                    ReflectionUtils.unreflect(getEnergy),
                     getMaxEnergy,
-                    unreflect(getMaxEnergy),
+                    ReflectionUtils.unreflect(getMaxEnergy),
                     extractEnergy,
-                    unreflect(extractEnergy),
+                    ReflectionUtils.unreflect(extractEnergy),
                     setEnergy,
-                    unreflect(setEnergy),
+                    ReflectionUtils.unreflect(setEnergy),
                     isZero,
-                    unreflect(isZero),
+                    ReflectionUtils.unreflect(isZero),
                     doubleValue,
-                    unreflect(doubleValue),
+                    ReflectionUtils.unreflect(doubleValue),
                     createFloating,
-                    unreflect(createFloating),
+                    ReflectionUtils.unreflect(createFloating),
                     copyFloating,
-                    unreflect(copyFloating),
+                    ReflectionUtils.unreflect(copyFloating),
                     multiply,
-                    unreflect(multiply),
+                    ReflectionUtils.unreflect(multiply),
                     subtract,
-                    unreflect(subtract),
+                    ReflectionUtils.unreflect(subtract),
                     greaterThan,
-                    unreflect(greaterThan),
+                    ReflectionUtils.unreflect(greaterThan),
                     internal);
         } catch (Throwable throwable) {
-            failOnce("Failed to initialize Mekanism energy integration", throwable);
+            BRIDGE.failOnce("Failed to initialize Mekanism energy integration", throwable);
             return null;
         }
     }
@@ -250,21 +230,27 @@ final class MekanismEnergyBridge {
     @Nullable
     private static InternalContainerAccess createInternalAccess(Class<?> floatingClass, Class<?> actionClass) {
         try {
-            Class<?> storageUtilsClass = findClass("mekanism.common.util.StorageUtils");
-            Class<?> containerClass = findClass("mekanism.api.energy.IEnergyContainer");
-            Class<?> automationClass = findClass("mekanism.api.AutomationType");
+            Class<?> storageUtilsClass = ReflectionUtils.findClass("mekanism.common.util.StorageUtils");
+            Class<?> containerClass = ReflectionUtils.findClass("mekanism.api.energy.IEnergyContainer");
+            Class<?> automationClass = ReflectionUtils.findClass("mekanism.api.AutomationType");
             if (storageUtilsClass == null || containerClass == null || automationClass == null) {
                 return null;
             }
-            Field internalField = findField(automationClass, "INTERNAL");
+            Field internalField = ReflectionUtils.findField(automationClass, "INTERNAL");
             Object internalType = internalField != null ? internalField.get(null) : null;
-            Method getContainer = findMethod(storageUtilsClass, "getEnergyContainer", ItemStack.class, int.class);
-            Method extract = findMethod(containerClass, "extract", floatingClass, actionClass, automationClass);
+            Method getContainer =
+                    ReflectionUtils.findMethod(storageUtilsClass, "getEnergyContainer", ItemStack.class, int.class);
+            Method extract =
+                    ReflectionUtils.findMethod(containerClass, "extract", floatingClass, actionClass, automationClass);
             if (internalType == null || getContainer == null || extract == null) {
                 return null;
             }
             return new InternalContainerAccess(
-                    internalType, getContainer, unreflect(getContainer), extract, unreflect(extract));
+                    internalType,
+                    getContainer,
+                    ReflectionUtils.unreflect(getContainer),
+                    extract,
+                    ReflectionUtils.unreflect(extract));
         } catch (Throwable ignored) {
             return null;
         }
@@ -274,44 +260,12 @@ final class MekanismEnergyBridge {
     private static Method findFloatingOp(
             Class<?> floatingClass, @Nullable Class<?> floatingSupplierClass, String name) {
         if (floatingSupplierClass != null) {
-            Method method = findMethod(floatingClass, name, floatingSupplierClass);
+            Method method = ReflectionUtils.findMethod(floatingClass, name, floatingSupplierClass);
             if (method != null) {
                 return method;
             }
         }
-        return findMethod(floatingClass, name, floatingClass);
-    }
-
-    @Nullable
-    private static Class<?> findClass(String name) {
-        return ReflectionUtils.findClass(name, MekanismEnergyBridge.class.getClassLoader());
-    }
-
-    @Nullable
-    private static Method findMethod(Class<?> owner, String name, Class<?>... parameters) {
-        return ReflectionUtils.findMethod(owner, name, parameters);
-    }
-
-    @Nullable
-    private static Field findField(Class<?> owner, String name) {
-        return ReflectionUtils.findField(owner, name);
-    }
-
-    @Nullable
-    private static MethodHandle unreflect(@Nullable Method method) {
-        return ReflectionUtils.unreflect(method);
-    }
-
-    private static void failOnce(String message, @Nullable Throwable throwable) {
-        if (failed) {
-            return;
-        }
-        failed = true;
-        if (throwable != null) {
-            ae2pr.LOGGER.warn(message, throwable);
-        } else {
-            ae2pr.LOGGER.warn(message);
-        }
+        return ReflectionUtils.findMethod(floatingClass, name, floatingClass);
     }
 
     private record InternalContainerAccess(
@@ -444,9 +398,7 @@ final class MekanismEnergyBridge {
         @Nullable
         Object subtract(Object left, Object right) throws Throwable {
             Object copied = copyFloating(left);
-            return subtractHandle != null
-                    ? subtractHandle.invoke(copied, right)
-                    : subtractMethod.invoke(copied, right);
+            return subtractHandle != null ? subtractHandle.invoke(copied, right) : subtractMethod.invoke(copied, right);
         }
 
         boolean greaterThan(Object left, Object right) throws Throwable {

@@ -17,6 +17,8 @@ import appeng.blockentity.networking.EnergyCellBlockEntity;
 import appeng.util.Platform;
 import appeng.util.SettingsFrom;
 import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,7 +32,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -224,7 +225,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     }
 
     public double getFluidFillRatio() {
-        return Math.min(1.0, Math.max(0.0, storedPower / tier().stationCapacity()));
+        return MathUtils.clamp(storedPower / tier().stationCapacity(), 0.0D, 1.0D);
     }
 
     private void clearMetastableState() {
@@ -260,8 +261,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     public void enterMetastable(int order, double clusterInitialPower) {
         double nextInitial = Math.max(0.0, clusterInitialPower);
         boolean stateChanged = state != State.METASTABLE;
-        boolean metaChanged =
-                metastableOrder != order || Math.abs(metastableInitialPower - nextInitial) > 1.0e-9;
+        boolean metaChanged = metastableOrder != order || Math.abs(metastableInitialPower - nextInitial) > 1.0e-9;
         state = State.METASTABLE;
         metastableOrder = order;
         metastableInitialPower = nextInitial;
@@ -523,11 +523,9 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
     @Override
     public void loadTag(CompoundTag data) {
         super.loadTag(data);
-        storedPower = Math.max(0.0, Math.min(tier().stationCapacity(), data.getDouble(TAG_POWER)));
+        storedPower = MathUtils.clamp(data.getDouble(TAG_POWER), 0.0D, tier().stationCapacity());
         neighborChangePending = data.getBoolean(TAG_PENDING);
-        state = data.contains(TAG_STATE, Tag.TAG_STRING)
-                ? State.byName(data.getString(TAG_STATE))
-                : State.STANDALONE;
+        state = NbtUtils.getEnum(data, TAG_STATE, State.class, State.STANDALONE);
         if (state == State.METASTABLE) {
             metastableInitialPower = Math.max(data.getDouble(TAG_METASTABLE_INITIAL), storedPower);
             metastableOrder = data.getInt(TAG_METASTABLE_ORDER);
@@ -542,7 +540,7 @@ public class AECellBlockEntity extends AENetworkBlockEntity implements IAEPowerS
         if (mode == SettingsFrom.DISMANTLE_ITEM) {
             state = State.STANDALONE;
             clearMetastableState();
-            storedPower = Math.max(0.0, Math.min(tier().stationCapacity(), input.getDouble(TAG_POWER)));
+            storedPower = MathUtils.clamp(input.getDouble(TAG_POWER), 0.0D, tier().stationCapacity());
             onGridConnectableSidesChanged();
             updateStateForPowerLevel();
         }

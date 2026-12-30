@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.block.machine_part;
 
+import com.murthinext.ae2pr.api.util.StackUtils;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartFluidPacket;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartStackPacket;
 import com.murthinext.ae2pr.core.network.ModNetwork;
@@ -112,13 +113,13 @@ public class ItemBusMenu extends AbstractContainerMenu {
             MachinePartFluidStorage storage = getFluidStorage();
             if (storage != null) {
                 List<FluidStack> fluids = storage.getFluidSnapshots();
-                if (stateChanged || !FluidHatchMenu.sameFluids(fluids, lastSentFluids)) {
+                if (stateChanged || !StackUtils.fluidListsEqual(fluids, lastSentFluids)) {
                     lastSentFluids = fluids;
                     ModNetwork.sendToPlayer(
                             serverPlayer, new MachinePartFluidPacket(pos, fluids, autoTransfer, recipeIsolated));
                 }
             }
-            if (stateChanged || !sameStacks(current, lastSentStacks)) {
+            if (stateChanged || !StackUtils.itemListsEqual(current, lastSentStacks)) {
                 stackSynced = true;
                 lastSentStacks = current;
                 lastAutoTransfer = autoTransfer;
@@ -142,18 +143,6 @@ public class ItemBusMenu extends AbstractContainerMenu {
             return true;
         }
         return false;
-    }
-
-    private static boolean sameStacks(List<ItemStack> a, @Nullable List<ItemStack> b) {
-        if (a == null || b == null || a.size() != b.size()) {
-            return false;
-        }
-        for (int i = 0; i < a.size(); i++) {
-            if (!ItemStack.matches(a.get(i), b.get(i))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     // 单次点击可搬运的数量

@@ -6,6 +6,7 @@ import appeng.api.util.DimensionalBlockPos;
 import appeng.block.AEBaseEntityBlock;
 import appeng.util.InteractionUtil;
 import appeng.util.Platform;
+import com.murthinext.ae2pr.api.util.TextUtils;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -113,6 +114,6 @@ public abstract class AbstractSingleblockMachineBlock<E extends AbstractSinglebl
     public void appendHoverText(
             ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.ae2pr." + definition.id() + ".desc"));
+        tooltip.add(Component.translatable(TextUtils.translationKey("tooltip", "ae2pr", definition.id(), "desc")));
     }
 }

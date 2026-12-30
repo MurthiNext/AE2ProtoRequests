@@ -7,6 +7,7 @@ import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.helpers.InterfaceLogic;
 import appeng.helpers.externalstorage.GenericStackInv;
+import com.murthinext.ae2pr.api.util.ReflectionUtils;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.core.registry.ModItems;
 import java.lang.reflect.Field;
@@ -215,17 +216,11 @@ public final class SuperStackSupport {
         if (cached != null) {
             return cached;
         }
-        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField("listener");
-                field.setAccessible(true);
-                LISTENER_FIELDS.put(type, field);
-                return field;
-            } catch (Throwable ignored) {
-                // 继续查找父类
-            }
+        Field field = ReflectionUtils.findField(type, "listener");
+        if (field != null) {
+            LISTENER_FIELDS.put(type, field);
         }
-        return null;
+        return field;
     }
 
     private static Field[] upgradeFields(Class<?> type) {

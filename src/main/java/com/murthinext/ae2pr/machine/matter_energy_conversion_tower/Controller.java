@@ -6,6 +6,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
 import com.murthinext.ae2pr.api.multiblock.StructureResult;
 import com.murthinext.ae2pr.api.util.EnergyAmount;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +41,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         // 按当前网络可用电量自适应缩减并行数，避免高并行时因电量不足卡死
         double available = extractNetworkEnergy(EnergyAmount.clamp(unitCost * parallel), true);
         long affordable = (long) Math.floor(available / unitCost);
-        return (int) Math.min(parallel, Math.max(0L, affordable));
+        return (int) MathUtils.clamp(affordable, 0L, parallel);
     }
 
     @Override

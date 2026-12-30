@@ -5,6 +5,7 @@ import appeng.core.localization.PlayerMessages;
 import appeng.items.AEBaseItem;
 import appeng.items.storage.StorageCellTooltipComponent;
 import appeng.util.InteractionUtil;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.ModExplosions;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.network.ModNetwork;
@@ -105,9 +106,7 @@ public class CollapsedCellItem extends AEBaseItem {
             return 0;
         }
         long elapsed = now - progress.getLong("lastAttempt");
-        return elapsed < 0 || elapsed >= DISASSEMBLY_TIMEOUT
-                ? 0
-                : Math.max(0, Math.min(3, progress.getInt("attempts")));
+        return elapsed < 0 || elapsed >= DISASSEMBLY_TIMEOUT ? 0 : MathUtils.clamp(progress.getInt("attempts"), 0, 3);
     }
 
     @Override

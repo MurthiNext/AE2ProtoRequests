@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.integration.gtceu;
 
-import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.util.ReflectionUtils;
+import com.murthinext.ae2pr.api.util.ReflectiveBridge;
 import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Method;
 import net.minecraft.world.item.ItemStack;
@@ -8,11 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 final class GtceuElectricBridge {
 
-    private static volatile boolean initialized;
-    private static volatile boolean failed;
-
-    @Nullable
-    private static Handles handles;
+    private static final ReflectiveBridge<Handles> BRIDGE = new ReflectiveBridge<>(GtceuElectricBridge::createHandles);
 
     private GtceuElectricBridge() {}
 
@@ -21,7 +18,7 @@ final class GtceuElectricBridge {
     }
 
     static boolean canDrain(ItemStack stack) {
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return false;
         }
@@ -37,7 +34,7 @@ final class GtceuElectricBridge {
             }
             return current.discharge(electricItem, 1L, true) > 0L;
         } catch (Throwable throwable) {
-            failOnce("Failed to inspect GTCEu electric item " + stack.getItem(), throwable);
+            BRIDGE.failOnce("Failed to inspect GTCEu electric item " + stack.getItem(), throwable);
             return false;
         }
     }
@@ -46,7 +43,7 @@ final class GtceuElectricBridge {
         if (fraction <= 0.0D) {
             return false;
         }
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return false;
         }
@@ -63,14 +60,14 @@ final class GtceuElectricBridge {
             long amount = Math.max(1L, (long) Math.ceil(maxCharge * fraction));
             return current.discharge(electricItem, amount, false) > 0L;
         } catch (Throwable throwable) {
-            failOnce("Failed to discharge GTCEu electric item " + stack.getItem(), throwable);
+            BRIDGE.failOnce("Failed to discharge GTCEu electric item " + stack.getItem(), throwable);
             return false;
         }
     }
 
     @Nullable
     private static Object getElectricItem(ItemStack stack) {
-        Handles current = handles();
+        Handles current = BRIDGE.get();
         if (current == null) {
             return null;
         }
@@ -82,71 +79,44 @@ final class GtceuElectricBridge {
         try {
             return current.getElectricItem(stack);
         } catch (Throwable throwable) {
-            failOnce("Failed to resolve GTCEu electric item capability for " + stack.getItem(), throwable);
+            BRIDGE.failOnce("Failed to resolve GTCEu electric item capability for " + stack.getItem(), throwable);
             return null;
-        }
-    }
-
-    @Nullable
-    private static Handles handles() {
-        if (initialized) {
-            return handles;
-        }
-        synchronized (GtceuElectricBridge.class) {
-            if (initialized) {
-                return handles;
-            }
-            handles = createHandles();
-            initialized = true;
-            return handles;
         }
     }
 
     @Nullable
     private static Handles createHandles() {
         try {
-            Class<?> helperClass = GtceuReflection.findClass("com.gregtechceu.gtceu.api.capability.GTCapabilityHelper");
-            Class<?> electricClass = GtceuReflection.findClass("com.gregtechceu.gtceu.api.capability.IElectricItem");
+            Class<?> helperClass = ReflectionUtils.findClass("com.gregtechceu.gtceu.api.capability.GTCapabilityHelper");
+            Class<?> electricClass = ReflectionUtils.findClass("com.gregtechceu.gtceu.api.capability.IElectricItem");
             if (helperClass == null || electricClass == null) {
-                failOnce("GTCEu electric item classes were not found; electric item integration disabled", null);
+                BRIDGE.failOnce("GTCEu electric item classes were not found; electric item integration disabled", null);
                 return null;
             }
 
-            Method getElectricItem = GtceuReflection.findMethod(helperClass, "getElectricItem", ItemStack.class);
-            Method getCharge = GtceuReflection.findMethod(electricClass, "getCharge");
-            Method getMaxCharge = GtceuReflection.findMethod(electricClass, "getMaxCharge");
-            Method discharge = GtceuReflection.findMethod(
+            Method getElectricItem = ReflectionUtils.findMethod(helperClass, "getElectricItem", ItemStack.class);
+            Method getCharge = ReflectionUtils.findMethod(electricClass, "getCharge");
+            Method getMaxCharge = ReflectionUtils.findMethod(electricClass, "getMaxCharge");
+            Method discharge = ReflectionUtils.findMethod(
                     electricClass, "discharge", long.class, int.class, boolean.class, boolean.class, boolean.class);
 
             if (getElectricItem == null || getCharge == null || getMaxCharge == null || discharge == null) {
-                failOnce("GTCEu electric item methods were not found; electric item integration disabled", null);
+                BRIDGE.failOnce("GTCEu electric item methods were not found; electric item integration disabled", null);
                 return null;
             }
 
             return new Handles(
                     getElectricItem,
-                    GtceuReflection.unreflect(getElectricItem),
+                    ReflectionUtils.unreflect(getElectricItem),
                     getCharge,
-                    GtceuReflection.unreflect(getCharge),
+                    ReflectionUtils.unreflect(getCharge),
                     getMaxCharge,
-                    GtceuReflection.unreflect(getMaxCharge),
+                    ReflectionUtils.unreflect(getMaxCharge),
                     discharge,
-                    GtceuReflection.unreflect(discharge));
+                    ReflectionUtils.unreflect(discharge));
         } catch (Throwable throwable) {
-            failOnce("Failed to initialize GTCEu electric item integration", throwable);
+            BRIDGE.failOnce("Failed to initialize GTCEu electric item integration", throwable);
             return null;
-        }
-    }
-
-    private static void failOnce(String message, @Nullable Throwable throwable) {
-        if (failed) {
-            return;
-        }
-        failed = true;
-        if (throwable != null) {
-            ae2pr.LOGGER.warn(message, throwable);
-        } else {
-            ae2pr.LOGGER.warn(message);
         }
     }
 

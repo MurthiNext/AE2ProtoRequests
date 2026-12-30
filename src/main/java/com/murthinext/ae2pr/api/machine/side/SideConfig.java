@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.machine.side;
 
 import appeng.api.orientation.BlockOrientation;
 import appeng.api.orientation.RelativeSide;
+import com.murthinext.ae2pr.api.util.EnumUtils;
 import java.util.EnumMap;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -146,9 +147,9 @@ public final class SideConfig {
                 if (name.isEmpty()) {
                     continue;
                 }
-                try {
-                    modes.put(side, SideMode.valueOf(name));
-                } catch (IllegalArgumentException ignored) {
+                SideMode mode = EnumUtils.byNameOrNull(SideMode.class, name);
+                if (mode != null) {
+                    modes.put(side, mode);
                 }
             }
         }

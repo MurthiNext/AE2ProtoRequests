@@ -24,6 +24,18 @@ public final class MathUtils {
         return Math.max(min, Math.min(max, value));
     }
 
+    public static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public static long clamp(long value, long min, long max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public static int saturateInt(long value) {
+        return (int) Math.min(value, Integer.MAX_VALUE);
+    }
+
     // 速度倍率封顶 INT MAX，非法值回退为 1.0，单次作业至少 1 tick
     public static int scaledDuration(int baseTicks, double speedMultiplier) {
         if (baseTicks <= 1) {
@@ -43,6 +55,11 @@ public final class MathUtils {
     public static double smoothstep(double t) {
         double c = clamp(t, 0.0D, 1.0D);
         return c * c * (3.0D - 2.0D * c);
+    }
+
+    public static float easeInCubic(float t) {
+        float c = clamp(t, 0.0F, 1.0F);
+        return c * c * c;
     }
 
     public static float easeOutCubic(float t) {
@@ -68,13 +85,19 @@ public final class MathUtils {
         return (float) (radians % (Math.PI * 2.0));
     }
 
+    public static int mix32(int value) {
+        value ^= value >>> 16;
+        value *= 0x7FEB352D;
+        value ^= value >>> 15;
+        value *= 0x846CA68B;
+        return value ^ (value >>> 16);
+    }
+
     public static int hash2D(int x, int y, int salt) {
-        int h = x * 0x1F1F1F1F ^ y * 0x6C8E9CF5 ^ salt;
-        h ^= h >>> 16;
-        h *= 0x7FEB352D;
-        h ^= h >>> 15;
-        h *= 0x846CA68B;
-        h ^= h >>> 16;
-        return h;
+        return mix32(x * 0x1F1F1F1F ^ y * 0x6C8E9CF5 ^ salt);
+    }
+
+    public static float hashUnit(int hash, int salt) {
+        return (mix32(hash ^ (salt * 0x45D9F3B)) >>> 8) / 16777216.0F;
     }
 }

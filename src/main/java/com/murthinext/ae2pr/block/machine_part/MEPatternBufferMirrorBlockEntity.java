@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.block.machine_part;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.IGrid;
 import appeng.api.stacks.KeyCounter;
+import com.murthinext.ae2pr.api.util.StackUtils;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -144,7 +145,7 @@ public final class MEPatternBufferMirrorBlockEntity extends AbstractPatternBuffe
         for (int i = 0; i < SIZE; i++) {
             ItemStack desired = sourcePatterns.getStackInSlot(i);
             ItemStack current = mirroredPatterns.getStackInSlot(i);
-            if (!sameStack(desired, current)) {
+            if (!StackUtils.itemsEqual(desired, current)) {
                 mirroredPatterns.setStackInSlot(i, desired.isEmpty() ? ItemStack.EMPTY : desired.copy());
                 patternsChanged = true;
                 contentChanged = true;
@@ -164,7 +165,7 @@ public final class MEPatternBufferMirrorBlockEntity extends AbstractPatternBuffe
         for (int i = 0; i < SHARED_SIZE; i++) {
             ItemStack desired = sourceSharedItems.getStackInSlot(i);
             ItemStack current = mirroredSharedItems.getStackInSlot(i);
-            if (!sameStack(desired, current)) {
+            if (!StackUtils.itemsEqual(desired, current)) {
                 mirroredSharedItems.setStackInSlot(i, desired.isEmpty() ? ItemStack.EMPTY : desired.copy());
                 contentChanged = true;
             }
@@ -439,13 +440,6 @@ public final class MEPatternBufferMirrorBlockEntity extends AbstractPatternBuffe
             clearMirroredSnapshot();
         }
         loadBuffers(tag, true);
-    }
-
-    private static boolean sameStack(ItemStack left, ItemStack right) {
-        if (left.isEmpty() && right.isEmpty()) {
-            return true;
-        }
-        return left.getCount() == right.getCount() && ItemStack.isSameItemSameTags(left, right);
     }
 
     private record MasterLookup(@Nullable MEPatternBufferBlockEntity master, boolean missing) {

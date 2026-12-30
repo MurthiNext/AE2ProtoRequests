@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -69,7 +70,7 @@ final class ScreenCorruptionMask implements AutoCloseable {
                     }
                     int integrity = (int) Math.round((1.0 - region.recoverProgress(time)) * 255.0);
                     appendShatteredRegion(
-                            buffer, matrix, region, width, height, (float) scale, Math.max(0, Math.min(255, integrity)));
+                            buffer, matrix, region, width, height, (float) scale, MathUtils.clamp(integrity, 0, 255));
                 }
                 BufferUploader.drawWithShader(buffer.end());
                 this.regions = List.copyOf(regions);

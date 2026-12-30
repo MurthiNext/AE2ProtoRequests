@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -71,5 +72,40 @@ public final class NbtUtils {
             positions.add(BlockPos.of(value));
         }
         return positions;
+    }
+
+    public static int getInt(CompoundTag tag, String key, int defaultValue) {
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getInt(key) : defaultValue;
+    }
+
+    public static long getLong(CompoundTag tag, String key, long defaultValue) {
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getLong(key) : defaultValue;
+    }
+
+    public static double getDouble(CompoundTag tag, String key, double defaultValue) {
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getDouble(key) : defaultValue;
+    }
+
+    public static float getFloat(CompoundTag tag, String key, float defaultValue) {
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getFloat(key) : defaultValue;
+    }
+
+    public static String getString(CompoundTag tag, String key, String defaultValue) {
+        return tag.contains(key, Tag.TAG_STRING) ? tag.getString(key) : defaultValue;
+    }
+
+    public static boolean getBoolean(CompoundTag tag, String key, boolean defaultValue) {
+        return tag.contains(key, Tag.TAG_BYTE) ? tag.getBoolean(key) : defaultValue;
+    }
+
+    @Nullable
+    public static Integer getIntOrNull(CompoundTag tag, String key) {
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getInt(key) : null;
+    }
+
+    public static <E extends Enum<E>> E getEnum(CompoundTag tag, String key, Class<E> enumClass, E defaultValue) {
+        return tag.contains(key, Tag.TAG_STRING)
+                ? EnumUtils.byName(enumClass, tag.getString(key), defaultValue)
+                : defaultValue;
     }
 }

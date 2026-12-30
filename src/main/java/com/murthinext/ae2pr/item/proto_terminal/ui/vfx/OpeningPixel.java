@@ -1,6 +1,8 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import java.util.ArrayList;
@@ -90,16 +92,16 @@ public final class OpeningPixel {
         if (progress <= 0 || progress >= 1) {
             return;
         }
-        float openingWidth = width * (float) Math.pow(smooth(progress / 0.82F), 0.75);
-        halfHeight = height * (float) Math.pow(smooth(progress / 0.94F), 1.3) / 2;
+        float openingWidth = width * (float) Math.pow(MathUtils.smoothstep(progress / 0.82F), 0.75);
+        halfHeight = height * (float) Math.pow(MathUtils.smoothstep(progress / 0.94F), 1.3) / 2;
         halfSpan = (openingWidth - TerminalPanel.slant(halfHeight * 2)) / 2;
         if (halfSpan <= 0 || halfHeight < 0.5F) {
             return;
         }
-        settle = smooth((progress - 0.74F) / 0.26F);
-        energy = smooth(progress / 0.14F) * (1 - smooth((progress - 0.72F) / 0.28F));
+        settle = MathUtils.smoothstep((progress - 0.74F) / 0.26F);
+        energy = MathUtils.smoothstep(progress / 0.14F) * (1 - MathUtils.smoothstep((progress - 0.72F) / 0.28F));
         float roughness = Math.min(ROUGHNESS, Math.min(halfSpan, halfHeight) * 0.65F) * (1 - settle);
-        float pixelate = smooth(Math.min(halfSpan, halfHeight) / CELL) * (1 - settle);
+        float pixelate = MathUtils.smoothstep(Math.min(halfSpan, halfHeight) / CELL) * (1 - settle);
         float reach = roughness * 1.12F + CELL;
         firstRow = Math.max(0, Mth.floor(centerY - halfHeight - reach - originY));
         lastRow = Math.min(rows.length - 1, Mth.ceil(centerY + halfHeight + reach - originY));
@@ -243,7 +245,7 @@ public final class OpeningPixel {
         if (bands.isEmpty()) {
             return;
         }
-        float outlineOpacity = 1 - smooth((progress - 0.9F) / 0.1F);
+        float outlineOpacity = 1 - MathUtils.smoothstep((progress - 0.9F) / 0.1F);
         graphics.drawManaged(() -> {
             Matrix4f matrix = graphics.pose().last().pose();
             VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
@@ -255,8 +257,8 @@ public final class OpeningPixel {
                                         + (edge.y1() - centerY) * 0.047F
                                         - seconds * 12)),
                         6);
-                int color =
-                        TerminalPanel.mix(TerminalPanel.BORDER, TerminalPanel.TEXT, energy * (0.28F + pulse * 0.55F));
+                int color = ColorUtils.blendOpaque(
+                        TerminalPanel.BORDER, TerminalPanel.TEXT, energy * (0.28F + pulse * 0.55F));
                 glow(vertices, matrix, edge, 3 + energy * 5, energy * (0.14F + pulse * 0.12F));
                 glow(vertices, matrix, edge, 1.4F, energy * 0.22F);
                 TerminalPanel.pixelLine(
@@ -265,11 +267,12 @@ public final class OpeningPixel {
                         edge.y1(),
                         edge.x2(),
                         edge.y2(),
-                        TerminalPanel.alpha(color, outlineOpacity),
+                        ColorUtils.withAlpha(color, outlineOpacity),
                         1);
             }
             renderMotes(graphics, seconds);
-            float ignition = smooth(progress / 0.055F) * (1 - smooth((progress - 0.08F) / 0.24F));
+            float ignition =
+                    MathUtils.smoothstep(progress / 0.055F) * (1 - MathUtils.smoothstep((progress - 0.08F) / 0.24F));
             float radius = Math.min(halfSpan * 0.85F, 48);
             Edge seam = new Edge(centerX - radius, centerY, centerX + radius, centerY);
             glow(vertices, matrix, seam, Math.min(halfHeight, 6), ignition * 0.25F);
@@ -279,7 +282,7 @@ public final class OpeningPixel {
                     seam.y1(),
                     seam.x2(),
                     seam.y2(),
-                    TerminalPanel.alpha(TerminalPanel.TEXT, ignition * 0.8F),
+                    ColorUtils.withAlpha(TerminalPanel.TEXT, ignition * 0.8F),
                     0.8F);
             TerminalPanel.outline(
                     graphics,
@@ -288,7 +291,7 @@ public final class OpeningPixel {
                     width,
                     height,
                     TerminalPanel.slant(height),
-                    TerminalPanel.alpha(TerminalPanel.BORDER, 1 - outlineOpacity));
+                    ColorUtils.withAlpha(TerminalPanel.BORDER, 1 - outlineOpacity));
         });
     }
 
@@ -299,7 +302,7 @@ public final class OpeningPixel {
             float horizontal = Math.abs(dx) - halfSpan;
             float vertical = Math.abs(dy) - halfHeight;
             float distance = Math.max(horizontal, vertical);
-            float wake = 1 - smooth(Math.abs(distance + 9) / Math.min(42, halfHeight + 1));
+            float wake = 1 - MathUtils.smoothstep(Math.abs(distance + 9) / Math.min(42, halfHeight + 1));
             float opacity = wake * energy * mote.brightness() * (0.65F + 0.35F * Mth.sin(seconds * 13 + mote.phase()));
             if (opacity < 0.015F) {
                 continue;
@@ -307,7 +310,7 @@ public final class OpeningPixel {
             float drift = Mth.sin(seconds * 4 + mote.phase()) * (1 - settle) * 3;
             float x = mote.x() + (horizontal > vertical ? Math.signum(dx) * drift : 0);
             float y = mote.y() + (horizontal > vertical ? 0 : Math.signum(dy) * drift);
-            int color = TerminalPanel.alpha(TerminalPanel.ACCENT, opacity);
+            int color = ColorUtils.withAlpha(TerminalPanel.ACCENT, opacity);
             TerminalPanel.pixelLine(graphics, x, y, x + mote.size(), y, color, mote.size());
         }
     }
@@ -318,8 +321,8 @@ public final class OpeningPixel {
         }
         float nx = edge.y1() == edge.y2() ? 0 : radius;
         float ny = edge.y1() == edge.y2() ? -radius : 0;
-        int color = TerminalPanel.alpha(TerminalPanel.BORDER, opacity);
-        int transparent = color & 0xFFFFFF;
+        int color = ColorUtils.withAlpha(TerminalPanel.BORDER, opacity);
+        int transparent = ColorUtils.stripAlpha(color);
         vertex(vertices, matrix, edge.x1() - nx, edge.y1() - ny, transparent);
         vertex(vertices, matrix, edge.x2() - nx, edge.y2() - ny, transparent);
         vertex(vertices, matrix, edge.x2(), edge.y2(), color);
@@ -332,19 +335,11 @@ public final class OpeningPixel {
 
     private static void vertex(VertexConsumer vertices, Matrix4f matrix, float x, float y, int color) {
         vertices.vertex(matrix, x, y, 0)
-                .color(color >> 16 & 255, color >> 8 & 255, color & 255, color >>> 24)
+                .color(ColorUtils.red(color), ColorUtils.green(color), ColorUtils.blue(color), ColorUtils.alpha(color))
                 .endVertex();
     }
 
-    private static float smooth(float progress) {
-        float value = Mth.clamp(progress, 0, 1);
-        return value * value * (3 - 2 * value);
-    }
-
     private static float sample(int x, int y, int seed) {
-        int value = x * 0x1F1F1F1F ^ y * 0x6C8E9CF5 ^ seed;
-        value = (value ^ value >>> 16) * 0x7FEB352D;
-        value = (value ^ value >>> 15) * 0x846CA68B;
-        return ((value ^ value >>> 16) >>> 8) / 8388608.0F - 1;
+        return ((MathUtils.hash2D(x, y, seed) >>> 8) / 8388608.0F) - 1.0F;
     }
 }

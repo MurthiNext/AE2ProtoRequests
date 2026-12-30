@@ -10,6 +10,7 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockControllerScreen;
 import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockMachineStyle;
 import com.murthinext.ae2pr.api.machine.multiblock.client.MultiblockModeButton;
+import com.murthinext.ae2pr.api.util.ModLoadedCache;
 import com.murthinext.ae2pr.integration.guideme.GuideOpener;
 import com.murthinext.ae2pr.machine.applied_energy_battery_station.AppliedEnergyBatteryStationClient;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineClient;
@@ -35,17 +36,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.fml.ModList;
 
 public final class MachineClients {
 
     private static final Map<MachineDefinition<?>, Style> STYLES = new IdentityHashMap<>();
+    private static final ModLoadedCache GUIDEME = new ModLoadedCache("guideme");
 
     private MachineClients() {}
 
     static void registerScreens() {
         MachineStyleHook.install(STYLES::get);
-        GuideOpenerHook.install(ModList.get().isLoaded("guideme") ? page -> GuideOpener.openAt(page) : page -> {});
+        GuideOpenerHook.install(GUIDEME.isLoaded() ? page -> GuideOpener.openAt(page) : page -> {});
         FilterPressClient.registerScreen();
         JigClient.registerScreen();
         CrystalReactionChamberClient.registerScreen();

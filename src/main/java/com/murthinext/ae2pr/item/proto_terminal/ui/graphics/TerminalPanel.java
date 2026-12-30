@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
@@ -274,8 +275,8 @@ public final class TerminalPanel {
         float clampedStart = Math.max(0.0F, startU);
         float clampedEnd = Math.min(span, endU);
         float total = endU - startU;
-        int leftColor = alpha(color, Mth.lerp((clampedStart - startU) / total, startAlpha, endAlpha));
-        int rightColor = alpha(color, Mth.lerp((clampedEnd - startU) / total, startAlpha, endAlpha));
+        int leftColor = ColorUtils.withAlpha(color, Mth.lerp((clampedStart - startU) / total, startAlpha, endAlpha));
+        int rightColor = ColorUtils.withAlpha(color, Mth.lerp((clampedEnd - startU) / total, startAlpha, endAlpha));
         float topLeftX = x + slant + clampedStart;
         float topRightX = x + slant + clampedEnd;
         float bottomLeftX = topLeftX - slope * height;
@@ -308,7 +309,7 @@ public final class TerminalPanel {
 
     private static void vertex(VertexConsumer vertices, Matrix4f matrix, float x, float y, int color) {
         vertices.vertex(matrix, x, y, 0)
-                .color(color >> 16 & 255, color >> 8 & 255, color & 255, color >>> 24)
+                .color(ColorUtils.red(color), ColorUtils.green(color), ColorUtils.blue(color), ColorUtils.alpha(color))
                 .endVertex();
     }
 
@@ -318,27 +319,5 @@ public final class TerminalPanel {
         }
         double offset = slant * (1 - (pointY - y) / height);
         return pointX >= x + offset && pointX < x + offset + width - slant;
-    }
-
-    public static int alpha(int color, float opacity) {
-        return (Mth.clamp(Math.round(opacity * 255), 0, 255) << 24) | (color & 0xFFFFFF);
-    }
-
-    public static int mix(int from, int to, float progress) {
-        float value = Mth.clamp(progress, 0, 1);
-        int red = Math.round(Mth.lerp(value, from >> 16 & 255, to >> 16 & 255));
-        int green = Math.round(Mth.lerp(value, from >> 8 & 255, to >> 8 & 255));
-        int blue = Math.round(Mth.lerp(value, from & 255, to & 255));
-        return 0xFF000000 | red << 16 | green << 8 | blue;
-    }
-
-    public static float ease(float progress) {
-        float value = Mth.clamp(progress, 0, 1);
-        return 1 - (1 - value) * (1 - value) * (1 - value);
-    }
-
-    public static float easeIn(float progress) {
-        float value = Mth.clamp(progress, 0, 1);
-        return value * value * value;
     }
 }

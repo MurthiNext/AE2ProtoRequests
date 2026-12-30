@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.effect.screen_corruption;
 
+import com.murthinext.ae2pr.api.util.MathUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,7 +19,7 @@ final class ScreenCorruptionState {
     private double time;
 
     void update(UUID playerId, int count, double now) {
-        count = Math.max(0, Math.min(Byte.MAX_VALUE + 1, count));
+        count = MathUtils.clamp(count, 0, Byte.MAX_VALUE + 1);
         if (!playerId.equals(this.playerId)) {
             clear();
             if (count == 0) {
@@ -113,15 +114,14 @@ final class ScreenCorruptionState {
         }
 
         double areaProgress(double time) {
-            double progress = Math.max(0, Math.min(1, (time - bornAt) / REVEAL_SECONDS));
-            return progress * progress * (3 - 2 * progress);
+            return MathUtils.smoothstep((time - bornAt) / REVEAL_SECONDS);
         }
 
         double recoverProgress(double time) {
             if (!isClosing() || time <= closingAt) {
                 return 0.0;
             }
-            return Math.max(0.0, Math.min(1.0, (time - closingAt) / RECOVER_SECONDS));
+            return MathUtils.clamp((time - closingAt) / RECOVER_SECONDS, 0.0D, 1.0D);
         }
 
         double scale(double time) {
@@ -132,8 +132,7 @@ final class ScreenCorruptionState {
                 return closingStartScale;
             }
             double progress = recoverProgress(time);
-            double shrink = Math.max(0.0, Math.min(1.0, (progress - 0.12) / 0.88));
-            double eased = shrink * shrink * (3.0 - 2.0 * shrink);
+            double eased = MathUtils.smoothstep((progress - 0.12) / 0.88);
             double pulse = Math.sin(Math.min(1.0, progress / 0.22) * Math.PI) * 0.025;
             return Math.max(0.0, closingStartScale * (1.0 - eased + pulse));
         }

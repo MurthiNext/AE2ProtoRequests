@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.block.machine_part.network;
 
 import com.murthinext.ae2pr.api.ClientHooks;
+import com.murthinext.ae2pr.api.util.StackUtils;
 import com.murthinext.ae2pr.block.machine_part.ItemBusScreen;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +30,7 @@ public class MachinePartStackPacket {
         buffer.writeBlockPos(packet.pos);
         buffer.writeVarInt(packet.stacks.size());
         for (ItemStack stack : packet.stacks) {
-            buffer.writeItem(stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+            buffer.writeItem(StackUtils.singleCopy(stack));
             buffer.writeVarInt(stack.getCount());
         }
         buffer.writeBoolean(packet.autoTransfer);

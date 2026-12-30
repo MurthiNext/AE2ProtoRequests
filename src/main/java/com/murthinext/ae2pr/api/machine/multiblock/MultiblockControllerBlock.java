@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
+import com.murthinext.ae2pr.api.util.TextUtils;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import java.util.List;
@@ -125,7 +126,7 @@ public final class MultiblockControllerBlock<E extends AbstractMultiblockControl
     @Override
     public void appendHoverText(
             ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.ae2pr." + definition.id() + ".desc"));
+        tooltip.add(Component.translatable(TextUtils.translationKey("tooltip", "ae2pr", definition.id(), "desc")));
         for (MultiblockBonus bonus : definition.bonuses()) {
             Component bonusTooltip = bonus.tooltip();
             if (bonusTooltip != null) {

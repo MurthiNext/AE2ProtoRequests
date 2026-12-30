@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.tooltip;
 
 import com.murthinext.ae2pr.api.text.ColorfulText;
+import com.murthinext.ae2pr.api.util.TextUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -79,7 +80,7 @@ public record ColorfulComponent(List<Segment> segments) implements TooltipCompon
             int length = text.length();
             int start = 0;
             while (start < length) {
-                int newline = indexOfNewline(text, start);
+                int newline = TextUtils.findLineBreak(text, start);
                 if (newline < 0) {
                     current.add(segment.slice(start, length));
                     break;
@@ -90,25 +91,11 @@ public record ColorfulComponent(List<Segment> segments) implements TooltipCompon
                 lines.add(current);
                 current = new ArrayList<>();
                 // \r\n 视为一次换行
-                start = newline + 1 < length && text.charAt(newline) == '\r' && text.charAt(newline + 1) == '\n'
-                        ? newline + 2
-                        : newline + 1;
+                start = TextUtils.nextLineStart(text, newline);
             }
         }
         lines.add(current);
         return lines;
-    }
-
-    private static int indexOfNewline(String text, int from) {
-        int lineFeed = text.indexOf('\n', from);
-        int carriageReturn = text.indexOf('\r', from);
-        if (lineFeed < 0) {
-            return carriageReturn;
-        }
-        if (carriageReturn < 0) {
-            return lineFeed;
-        }
-        return Math.min(lineFeed, carriageReturn);
     }
 
     public static Component toComponent(List<Segment> segments) {

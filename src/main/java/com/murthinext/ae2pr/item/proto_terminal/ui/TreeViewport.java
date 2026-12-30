@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.mojang.blaze3d.platform.Window;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
@@ -91,7 +92,7 @@ final class TreeViewport {
             return;
         }
         float progress = (now - zoomStarted) / (float) ZOOM_DURATION;
-        float zoom = progress >= 1 ? zoomTarget : Mth.lerp(TerminalPanel.ease(progress), zoomFrom, zoomTarget);
+        float zoom = progress >= 1 ? zoomTarget : Mth.lerp(MathUtils.easeOutCubic(progress), zoomFrom, zoomTarget);
         panX = Mth.clamp(
                 zoomAnchorX - TREE_LEFT - (zoomAnchorX - TREE_LEFT - panX) / contentZoom * zoom, -PAN_LIMIT, PAN_LIMIT);
         panY = Mth.clamp(

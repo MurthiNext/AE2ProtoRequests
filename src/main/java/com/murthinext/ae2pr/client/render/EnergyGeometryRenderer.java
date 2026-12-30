@@ -623,6 +623,6 @@ public final class EnergyGeometryRenderer {
     }
 
     private static float clamp01(float value) {
-        return Mth.clamp(value, 0.0F, 1.0F);
+        return MathUtils.clamp(value, 0.0F, 1.0F);
     }
 }

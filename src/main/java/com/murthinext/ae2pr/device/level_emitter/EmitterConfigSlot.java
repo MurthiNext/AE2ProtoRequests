@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.device.level_emitter;
 
 import appeng.api.inventories.InternalInventory;
 import appeng.menu.slot.FakeSlot;
+import com.murthinext.ae2pr.api.util.StackUtils;
 import com.murthinext.ae2pr.item.cell.filter.FilterCell;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -117,7 +118,7 @@ public class EmitterConfigSlot extends FakeSlot {
         }
         // 插入过滤元件时清除原有标记
         super.set(ItemStack.EMPTY);
-        filterInventory.setItemDirect(0, stack.copyWithCount(1));
+        filterInventory.setItemDirect(0, StackUtils.singleCopy(stack));
         stack.shrink(1);
         if (stack.isEmpty()) {
             source.set(ItemStack.EMPTY);
@@ -139,7 +140,7 @@ public class EmitterConfigSlot extends FakeSlot {
         }
         // 插入过滤元件时清除原有标记
         super.set(ItemStack.EMPTY);
-        filterInventory.setItemDirect(0, carried.copyWithCount(1));
+        filterInventory.setItemDirect(0, StackUtils.singleCopy(carried));
         carried.shrink(1);
         menu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
         setChanged();

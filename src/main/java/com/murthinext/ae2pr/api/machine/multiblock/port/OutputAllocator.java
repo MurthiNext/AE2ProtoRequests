@@ -105,7 +105,7 @@ final class OutputAllocator {
             }
             long totalFree = 0;
             for (MachinePart.ItemPart bus : outputBuses) {
-                totalFree = satAdd(totalFree, busAvailableForItem(bus, stack));
+                totalFree = MathUtils.satAdd(totalFree, busAvailableForItem(bus, stack));
             }
             return (int) Math.min(maximum, totalFree / perParallel);
         }
@@ -121,7 +121,7 @@ final class OutputAllocator {
             }
             int found = findSameItem(kinds, kindCount, stack);
             if (found >= 0) {
-                perParallel[found] = satAdd(perParallel[found], count);
+                perParallel[found] = MathUtils.satAdd(perParallel[found], count);
             } else {
                 kinds.add(stack);
                 perParallel[kindCount++] = count;
@@ -134,7 +134,7 @@ final class OutputAllocator {
             long totalFree = 0;
             ItemStack only = kinds.get(0);
             for (MachinePart.ItemPart bus : outputBuses) {
-                totalFree = satAdd(totalFree, busAvailableForItem(bus, only));
+                totalFree = MathUtils.satAdd(totalFree, busAvailableForItem(bus, only));
             }
             return (int) Math.min(maximum, totalFree / perParallel[0]);
         }
@@ -202,18 +202,18 @@ final class OutputAllocator {
                     for (int k = 0; k < kindCount; k++) {
                         if (slotMask[k]) {
                             int capK = respectsStackLimit ? Math.min(limit, kindMaxStack[k]) : limit;
-                            kindEmpty[k] = satAdd(kindEmpty[k], capK);
+                            kindEmpty[k] = MathUtils.satAdd(kindEmpty[k], capK);
                         }
                     }
                     emptyCount++;
-                    totalEmpty = satAdd(totalEmpty, maxCap);
+                    totalEmpty = MathUtils.satAdd(totalEmpty, maxCap);
                 } else {
                     int matched = findSameItem(kinds, kindCount, existing);
                     if (matched >= 0 && storage.isItemValid(slot, kinds.get(matched))) {
                         int effectiveLimit = respectsStackLimit ? Math.min(limit, kindMaxStack[matched]) : limit;
                         int space = effectiveLimit - existing.getCount();
                         if (space > 0) {
-                            sameSpace[matched] = satAdd(sameSpace[matched], space);
+                            sameSpace[matched] = MathUtils.satAdd(sameSpace[matched], space);
                         }
                     }
                 }
@@ -252,7 +252,7 @@ final class OutputAllocator {
             }
             long totalFree = 0;
             for (MachinePart.FluidPart hatch : outputHatches) {
-                totalFree = satAdd(totalFree, hatchAvailableForFluid(hatch, stack));
+                totalFree = MathUtils.satAdd(totalFree, hatchAvailableForFluid(hatch, stack));
             }
             return (int) Math.min(maximum, totalFree / perParallel);
         }
@@ -268,7 +268,7 @@ final class OutputAllocator {
             }
             int found = findSameFluid(kinds, kindCount, stack);
             if (found >= 0) {
-                perParallel[found] = satAdd(perParallel[found], amount);
+                perParallel[found] = MathUtils.satAdd(perParallel[found], amount);
             } else {
                 kinds.add(stack);
                 perParallel[kindCount++] = amount;
@@ -281,7 +281,7 @@ final class OutputAllocator {
             long totalFree = 0;
             FluidStack only = kinds.get(0);
             for (MachinePart.FluidPart hatch : outputHatches) {
-                totalFree = satAdd(totalFree, hatchAvailableForFluid(hatch, only));
+                totalFree = MathUtils.satAdd(totalFree, hatchAvailableForFluid(hatch, only));
             }
             return (int) Math.min(maximum, totalFree / perParallel[0]);
         }
@@ -327,17 +327,17 @@ final class OutputAllocator {
                     }
                     for (int k = 0; k < kindCount; k++) {
                         if (tankMask[k]) {
-                            kindEmpty[k] = satAdd(kindEmpty[k], capacity);
+                            kindEmpty[k] = MathUtils.satAdd(kindEmpty[k], capacity);
                         }
                     }
                     emptyCount++;
-                    totalEmpty = satAdd(totalEmpty, capacity);
+                    totalEmpty = MathUtils.satAdd(totalEmpty, capacity);
                 } else {
                     int matched = findSameFluid(kinds, kindCount, existing);
                     if (matched >= 0 && tank.isFluidValid(kinds.get(matched))) {
                         int space = capacity - existing.getAmount();
                         if (space > 0) {
-                            sameSpace[matched] = satAdd(sameSpace[matched], space);
+                            sameSpace[matched] = MathUtils.satAdd(sameSpace[matched], space);
                         }
                     }
                 }
@@ -373,13 +373,13 @@ final class OutputAllocator {
         long totalPerParallel = 0;
         long totalSameSpace = 0;
         for (int k = 0; k < kindCount; k++) {
-            long maxForKind = satAdd(sameSpace[k], totalEmpty) / perParallel[k];
+            long maxForKind = MathUtils.satAdd(sameSpace[k], totalEmpty) / perParallel[k];
             high = (int) Math.min(high, maxForKind);
-            totalPerParallel = satAdd(totalPerParallel, perParallel[k]);
-            totalSameSpace = satAdd(totalSameSpace, sameSpace[k]);
+            totalPerParallel = MathUtils.satAdd(totalPerParallel, perParallel[k]);
+            totalSameSpace = MathUtils.satAdd(totalSameSpace, sameSpace[k]);
         }
         if (totalPerParallel > 0) {
-            high = (int) Math.min(high, satAdd(totalSameSpace, totalEmpty) / totalPerParallel);
+            high = (int) Math.min(high, MathUtils.satAdd(totalSameSpace, totalEmpty) / totalPerParallel);
         }
         if (high <= 0) {
             return 0;
@@ -417,7 +417,7 @@ final class OutputAllocator {
             long[] overflow) {
         int count = 0;
         for (int k = 0; k < kindCount; k++) {
-            long need = satMul(perParallel[k], parallel);
+            long need = MathUtils.satMul(perParallel[k], parallel);
             if (need > sameSpace[k]) {
                 overflow[count++] = need - sameSpace[k];
             }
@@ -458,13 +458,13 @@ final class OutputAllocator {
         long totalPerParallel = 0;
         long totalSameSpace = 0;
         for (int k = 0; k < kindCount; k++) {
-            long maxForKind = satAdd(sameSpace[k], kindEmpty[k]) / perParallel[k];
+            long maxForKind = MathUtils.satAdd(sameSpace[k], kindEmpty[k]) / perParallel[k];
             high = (int) Math.min(high, maxForKind);
-            totalPerParallel = satAdd(totalPerParallel, perParallel[k]);
-            totalSameSpace = satAdd(totalSameSpace, sameSpace[k]);
+            totalPerParallel = MathUtils.satAdd(totalPerParallel, perParallel[k]);
+            totalSameSpace = MathUtils.satAdd(totalSameSpace, sameSpace[k]);
         }
         if (totalPerParallel > 0) {
-            high = (int) Math.min(high, satAdd(totalSameSpace, totalEmpty) / totalPerParallel);
+            high = (int) Math.min(high, MathUtils.satAdd(totalSameSpace, totalEmpty) / totalPerParallel);
         }
         if (high <= 0) {
             return 0;
@@ -556,7 +556,7 @@ final class OutputAllocator {
             boolean[] used) {
         int count = 0;
         for (int k = 0; k < kindCount; k++) {
-            long need = satMul(perParallel[k], parallel);
+            long need = MathUtils.satMul(perParallel[k], parallel);
             if (need > sameSpace[k]) {
                 kindOrder[count] = k;
                 overflow[count] = need - sameSpace[k];
@@ -690,7 +690,7 @@ final class OutputAllocator {
                 if (storage.getStackInSlot(slot).isEmpty()) {
                     int limit = storage.getSlotLimit(slot);
                     if (limit > 0) {
-                        busEmpty = satAdd(busEmpty, limit);
+                        busEmpty = MathUtils.satAdd(busEmpty, limit);
                         emptySlots.add(new EmptySlot(i, slot, limit, respectsStackLimit));
                     }
                 }
@@ -826,7 +826,7 @@ final class OutputAllocator {
             for (int index = 0; index < tanks; index++) {
                 FluidTank tank = hatch.tank(index);
                 if (tank.isEmpty() && tank.getCapacity() > 0) {
-                    hatchEmpty = satAdd(hatchEmpty, tank.getCapacity());
+                    hatchEmpty = MathUtils.satAdd(hatchEmpty, tank.getCapacity());
                     emptyTanks.add(new EmptySlot(i, index, tank.getCapacity(), false));
                 }
             }
@@ -945,12 +945,12 @@ final class OutputAllocator {
             }
             if (current.isEmpty()) {
                 if (storage.isItemValid(slot, stack)) {
-                    available = satAdd(available, limit);
+                    available = MathUtils.satAdd(available, limit);
                 }
             } else if (ItemStack.isSameItemSameTags(current, stack) && storage.isItemValid(slot, stack)) {
                 int space = limit - current.getCount();
                 if (space > 0) {
-                    available = satAdd(available, space);
+                    available = MathUtils.satAdd(available, space);
                 }
             }
         }
@@ -968,7 +968,7 @@ final class OutputAllocator {
                     && storage.isItemValid(slot, stack)) {
                 int space = bus.slotLimit(slot, stack) - current.getCount();
                 if (space > 0) {
-                    available = satAdd(available, space);
+                    available = MathUtils.satAdd(available, space);
                 }
             }
         }
@@ -984,12 +984,12 @@ final class OutputAllocator {
             int capacity = tank.getCapacity();
             if (current.isEmpty()) {
                 if (capacity > 0 && tank.isFluidValid(stack)) {
-                    available = satAdd(available, capacity);
+                    available = MathUtils.satAdd(available, capacity);
                 }
             } else if (current.isFluidEqual(stack) && tank.isFluidValid(stack)) {
                 int space = capacity - current.getAmount();
                 if (space > 0) {
-                    available = satAdd(available, space);
+                    available = MathUtils.satAdd(available, space);
                 }
             }
         }
@@ -1005,7 +1005,7 @@ final class OutputAllocator {
             if (!current.isEmpty() && current.isFluidEqual(stack) && tank.isFluidValid(stack)) {
                 int space = tank.getCapacity() - current.getAmount();
                 if (space > 0) {
-                    available = satAdd(available, space);
+                    available = MathUtils.satAdd(available, space);
                 }
             }
         }
@@ -1101,14 +1101,6 @@ final class OutputAllocator {
             array[left] = array[right];
             array[right] = tmp;
         }
-    }
-
-    private static long satAdd(long a, long b) {
-        return MathUtils.satAdd(a, b);
-    }
-
-    private static long satMul(long a, int b) {
-        return MathUtils.satMul(a, b);
     }
 
     private record EmptySlot(int partIndex, int slotIndex, int capacity, boolean respectsMaxStackSize) {}

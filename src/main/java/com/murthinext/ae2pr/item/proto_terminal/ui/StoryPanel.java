@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner.Choice;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
@@ -297,14 +299,15 @@ final class StoryPanel {
         if (statusColorChangedAt < 0) {
             return target;
         }
-        float progress = TerminalPanel.ease((now - statusColorChangedAt) / (float) STATUS_COLOR_TRANSITION_MS);
-        return progress >= 1.0F ? target : TerminalPanel.mix(statusColorFrom, target, progress);
+        float progress = MathUtils.easeOutCubic((now - statusColorChangedAt) / (float) STATUS_COLOR_TRANSITION_MS);
+        return progress >= 1.0F ? target : ColorUtils.blendOpaque(statusColorFrom, target, progress);
     }
 
     private static int baseStatusColor(HeaderStatus status, long now) {
         return switch (status) {
             case LOCKED -> TerminalPanel.LOCKED_ACCENT;
-            case CALLING -> TerminalPanel.mix(TerminalPanel.ACCENT, ACTIVE_CYAN, 0.5F + 0.5F * Mth.sin(now / 140.0F));
+            case CALLING ->
+                ColorUtils.blendOpaque(TerminalPanel.ACCENT, ACTIVE_CYAN, 0.5F + 0.5F * Mth.sin(now / 140.0F));
             case COMPLETED -> COMPLETED_GREEN;
             case ACTIVE -> TerminalPanel.ACCENT;
         };
@@ -499,7 +502,7 @@ final class StoryPanel {
             graphics.disableScissor();
         }
 
-        int border = TerminalPanel.alpha(TerminalPanel.BORDER, reveal);
+        int border = ColorUtils.withAlpha(TerminalPanel.BORDER, reveal);
         if (!locked && node.image() != null) {
             renderImage(graphics, reveal, shift, windowOpacity, border);
         }
@@ -536,7 +539,7 @@ final class StoryPanel {
                 font.plainSubstrByWidth(titleText, Math.max(40, Math.round(titleBudget))),
                 titleLeft,
                 TITLE_Y,
-                TerminalPanel.alpha(locked ? TerminalPanel.LOCKED_TEXT : TerminalPanel.TEXT, reveal));
+                ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_TEXT : TerminalPanel.TEXT, reveal));
 
         float ruleLeft = bandLeft(RULE_Y) + shift;
         float ruleRight = headerRight(RULE_Y) + shift;
@@ -547,7 +550,7 @@ final class StoryPanel {
                     RULE_Y + 0.5F,
                     ruleLeft + RULE_ACCENT_WIDTH,
                     RULE_Y + 0.5F,
-                    TerminalPanel.alpha(statusColor, reveal * 0.9F),
+                    ColorUtils.withAlpha(statusColor, reveal * 0.9F),
                     1.8F);
             TerminalPanel.line(
                     graphics,
@@ -555,7 +558,7 @@ final class StoryPanel {
                     RULE_Y + 0.5F,
                     ruleRight - 6.0F,
                     RULE_Y + 0.5F,
-                    TerminalPanel.alpha(locked ? TerminalPanel.LOCKED_BORDER : TerminalPanel.BORDER, reveal * 0.52F),
+                    ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_BORDER : TerminalPanel.BORDER, reveal * 0.52F),
                     1.0F);
             TerminalPanel.line(
                     graphics,
@@ -563,7 +566,7 @@ final class StoryPanel {
                     RULE_Y + 0.5F,
                     ruleRight,
                     RULE_Y + 0.5F,
-                    TerminalPanel.alpha(statusColor, reveal * 0.75F),
+                    ColorUtils.withAlpha(statusColor, reveal * 0.75F),
                     1.8F);
         });
     }
@@ -596,8 +599,8 @@ final class StoryPanel {
                     visual.width(),
                     badgeHeight,
                     badgeSlant,
-                    TerminalPanel.alpha(visual.bgColor(), alpha * 0.9F),
-                    TerminalPanel.alpha(visual.borderColor(), alpha * 0.68F));
+                    ColorUtils.withAlpha(visual.bgColor(), alpha * 0.9F),
+                    ColorUtils.withAlpha(visual.borderColor(), alpha * 0.68F));
             if (visual.sweepProgress() >= 0.0F) {
                 TerminalPanel.sweep(
                         graphics,
@@ -619,7 +622,7 @@ final class StoryPanel {
                     Math.round(dotY),
                     Math.round(dotX) + 3,
                     Math.round(dotY) + 3,
-                    TerminalPanel.alpha(visual.dotColor(), alpha * dotPulse));
+                    ColorUtils.withAlpha(visual.dotColor(), alpha * dotPulse));
             if (alpha * visual.textAlpha() >= 4.0F / 255.0F) {
                 TerminalPanel.text(
                         graphics,
@@ -627,7 +630,7 @@ final class StoryPanel {
                         font.plainSubstrByWidth(visual.label(), Math.max(16, Math.round(visual.width()) - 18)),
                         dotX + 6.0F,
                         badgeY + 3.0F,
-                        TerminalPanel.alpha(visual.textColor(), alpha * visual.textAlpha() * 0.95F));
+                        ColorUtils.withAlpha(visual.textColor(), alpha * visual.textAlpha() * 0.95F));
             }
         } finally {
             graphics.disableScissor();
@@ -659,23 +662,23 @@ final class StoryPanel {
             String unlockedLabel = Component.translatable("gui.ae2pr.proto_terminal.status.unlocked")
                     .getString();
             float slide = badgeExitAt >= 0 && now >= badgeExitAt
-                    ? 1.0F - TerminalPanel.easeIn(Mth.clamp((now - badgeExitAt) / (float) STATUS_EXIT_MS, 0.0F, 1.0F))
+                    ? 1.0F - MathUtils.easeInCubic(Mth.clamp((now - badgeExitAt) / (float) STATUS_EXIT_MS, 0.0F, 1.0F))
                     : 1.0F;
             float rawMorph = Mth.clamp((now - badgeStartedAt) / (float) STATUS_UNLOCK_MORPH_MS, 0.0F, 1.0F);
-            float morph = TerminalPanel.ease(rawMorph);
+            float morph = MathUtils.easeOutCubic(rawMorph);
             float flash = rawMorph < 1.0F ? (1.0F - rawMorph) * (1.0F - rawMorph) : 0.0F;
-            int targetAccent = TerminalPanel.mix(UNLOCK_ACCENT, FLASH_WHITE, flash * 0.55F);
-            int accent = TerminalPanel.mix(TerminalPanel.LOCKED_ACCENT, targetAccent, morph);
+            int targetAccent = ColorUtils.blendOpaque(UNLOCK_ACCENT, FLASH_WHITE, flash * 0.55F);
+            int accent = ColorUtils.blendOpaque(TerminalPanel.LOCKED_ACCENT, targetAccent, morph);
             boolean showingOld = rawMorph < 0.35F;
             return new BadgeVisual(
                     slide,
                     Mth.lerp(morph, badgeWidth(lockedLabel), badgeWidth(unlockedLabel)),
-                    TerminalPanel.mix(TerminalPanel.LOCKED_PANEL, 0xFF082131, morph),
+                    ColorUtils.blendOpaque(TerminalPanel.LOCKED_PANEL, 0xFF082131, morph),
                     accent,
                     accent,
                     showingOld
                             ? TerminalPanel.LOCKED_TEXT
-                            : TerminalPanel.mix(UNLOCK_ACCENT, FLASH_WHITE, flash * 0.45F),
+                            : ColorUtils.blendOpaque(UNLOCK_ACCENT, FLASH_WHITE, flash * 0.45F),
                     showingOld ? 1.0F - rawMorph / 0.35F : Mth.clamp((rawMorph - 0.35F) / 0.35F, 0.0F, 1.0F),
                     showingOld ? lockedLabel : unlockedLabel,
                     rawMorph < 1.0F ? rawMorph : -1.0F);
@@ -686,8 +689,8 @@ final class StoryPanel {
         String label = Component.translatable("gui.ae2pr.proto_terminal.status.completed")
                 .getString();
         float slide = badgeExitAt >= 0 && now >= badgeExitAt
-                ? 1.0F - TerminalPanel.easeIn(Mth.clamp((now - badgeExitAt) / (float) STATUS_EXIT_MS, 0.0F, 1.0F))
-                : TerminalPanel.ease(Mth.clamp((now - badgeStartedAt) / (float) STATUS_ENTER_MS, 0.0F, 1.0F));
+                ? 1.0F - MathUtils.easeInCubic(Mth.clamp((now - badgeExitAt) / (float) STATUS_EXIT_MS, 0.0F, 1.0F))
+                : MathUtils.easeOutCubic(Mth.clamp((now - badgeStartedAt) / (float) STATUS_ENTER_MS, 0.0F, 1.0F));
         return new BadgeVisual(
                 slide,
                 badgeWidth(label),
@@ -718,7 +721,7 @@ final class StoryPanel {
                     ? 0.0F
                     : entry.pastStarted() < 0
                             ? 1.0F
-                            : TerminalPanel.ease((now - entry.pastStarted()) / (float) LINE_COLOR_DURATION);
+                            : MathUtils.easeOutCubic((now - entry.pastStarted()) / (float) LINE_COLOR_DURATION);
             if (block.kind() == EntryKind.TOOL_CALL) {
                 renderToolBlock(graphics, block, now, reveal, shift, scrollOffset, span, past);
             } else {
@@ -745,7 +748,7 @@ final class StoryPanel {
         float topLeftX = bandLeft(cardY) + shift;
         float enter = entry.enteredAt() < 0
                 ? 1.0F
-                : TerminalPanel.ease((now - entry.enteredAt()) / (float) Playback.LINE_ENTER_DURATION);
+                : MathUtils.easeOutCubic((now - entry.enteredAt()) / (float) Playback.LINE_ENTER_DURATION);
         boolean running = entry.isToolRunning(now);
         float runProgress = entry.enteredAt() < 0
                 ? 1.0F
@@ -769,8 +772,9 @@ final class StoryPanel {
             float past) {
         Entry entry = block.entry();
         long enterDuration = entry.isOption() ? Playback.OPTION_ENTER_DURATION : Playback.LINE_ENTER_DURATION;
-        float enter =
-                entry.enteredAt() < 0 ? 1.0F : TerminalPanel.ease((now - entry.enteredAt()) / (float) enterDuration);
+        float enter = entry.enteredAt() < 0
+                ? 1.0F
+                : MathUtils.easeOutCubic((now - entry.enteredAt()) / (float) enterDuration);
         float alpha = reveal * enter;
         if (alpha < 4.0F / 255.0F) {
             return;
@@ -794,9 +798,9 @@ final class StoryPanel {
             }
 
             CardPalette palette = paletteFor(block.kind());
-            int bgColor = TerminalPanel.mix(palette.bgActive(), palette.bgPast(), past);
-            int barColor = TerminalPanel.mix(palette.barActive(), palette.barPast(), past);
-            int borderColor = TerminalPanel.mix(palette.borderActive(), palette.borderPast(), past);
+            int bgColor = ColorUtils.blendOpaque(palette.bgActive(), palette.bgPast(), past);
+            int barColor = ColorUtils.blendOpaque(palette.barActive(), palette.barPast(), past);
+            int borderColor = ColorUtils.blendOpaque(palette.borderActive(), palette.borderPast(), past);
             float bgAlpha = Mth.lerp(past, palette.alphaActive(), palette.alphaPast());
 
             TerminalPanel.panel(
@@ -806,15 +810,15 @@ final class StoryPanel {
                     span + cardSlant,
                     cardHeight,
                     cardSlant,
-                    TerminalPanel.alpha(bgColor, alpha * bgAlpha),
-                    TerminalPanel.alpha(borderColor, alpha * Mth.lerp(past, 0.64F, 0.32F)));
+                    ColorUtils.withAlpha(bgColor, alpha * bgAlpha),
+                    ColorUtils.withAlpha(borderColor, alpha * Mth.lerp(past, 0.64F, 0.32F)));
 
             float barWidth = Mth.lerp(past, ACTIVE_BAR_WIDTH, PAST_BAR_WIDTH);
-            int barArgb = TerminalPanel.alpha(barColor, alpha * Mth.lerp(past, 0.95F, 0.62F));
+            int barArgb = ColorUtils.withAlpha(barColor, alpha * Mth.lerp(past, 0.95F, 0.62F));
             TerminalPanel.slantStrip(graphics, bottomLeftX, cardY, barWidth, cardHeight, cardSlant, barArgb);
 
-            int textColor = TerminalPanel.alpha(
-                    TerminalPanel.mix(TerminalPanel.TEXT, TEXT_PAST, past), alpha * Mth.lerp(past, 1.0F, 0.88F));
+            int textColor = ColorUtils.withAlpha(
+                    ColorUtils.blendOpaque(TerminalPanel.TEXT, TEXT_PAST, past), alpha * Mth.lerp(past, 1.0F, 0.88F));
             int padY = block.kind() == EntryKind.PLAIN ? PLAIN_PAD_Y : CARD_PAD_Y;
             List<String> lines = block.visibleLines();
             for (int i = 0; i < lines.size(); i++) {
@@ -831,7 +835,7 @@ final class StoryPanel {
                 float blink = 0.35F + 0.65F * (0.5F + 0.5F * Mth.sin(now / 120.0F));
                 int px = Math.round(cursorX);
                 int py = Math.round(cursorY);
-                graphics.fill(px, py, px + 3, py + 8, TerminalPanel.alpha(ACTIVE_CYAN, alpha * blink));
+                graphics.fill(px, py, px + 3, py + 8, ColorUtils.withAlpha(ACTIVE_CYAN, alpha * blink));
             }
         } finally {
             graphics.pose().popPose();
@@ -850,8 +854,8 @@ final class StoryPanel {
             GuiGraphics graphics, LayoutBlock block, float headerY, float span, int shift, float past, float alpha) {
         String speakerTag = "<" + block.entry().speaker() + ">";
         SpeakerColors colors = block.kind() == EntryKind.OPTION ? OPTION_SPEAKER : SPOKEN_SPEAKER;
-        int accent = TerminalPanel.mix(colors.active(), colors.past(), past);
-        int nameColor = TerminalPanel.alpha(accent, alpha * Mth.lerp(past, 0.96F, 0.78F));
+        int accent = ColorUtils.blendOpaque(colors.active(), colors.past(), past);
+        int nameColor = ColorUtils.withAlpha(accent, alpha * Mth.lerp(past, 0.96F, 0.78F));
         float labelX = bandLeft(headerY) + shift + 1.0F;
         String clipped = font.plainSubstrByWidth(speakerTag, Math.max(24, Math.round(span) - 12));
         TerminalPanel.text(graphics, font, clipped, labelX, headerY + 1.0F, nameColor);
@@ -859,7 +863,7 @@ final class StoryPanel {
         float ruleStart = labelX + font.width(clipped) + 6.0F;
         float ruleEnd = bandLeft(headerY + 5.0F) + span + shift - 2.0F;
         if (ruleEnd > ruleStart + 8.0F) {
-            int ruleColor = TerminalPanel.alpha(accent, alpha * Mth.lerp(past, 0.24F, 0.11F));
+            int ruleColor = ColorUtils.withAlpha(accent, alpha * Mth.lerp(past, 0.24F, 0.11F));
             graphics.drawManaged(() ->
                     TerminalPanel.line(graphics, ruleStart, headerY + 5.0F, ruleEnd, headerY + 5.0F, ruleColor, 1.0F));
         }
@@ -869,7 +873,7 @@ final class StoryPanel {
         float blink = 0.55F + 0.45F * Mth.sin(now / 260.0F);
         float markerY = VIEW_BOTTOM - 12.0F + Mth.sin(now / 260.0F) * 1.5F;
         float markerX = bandRight(markerY, false) - SCROLLBAR_RESERVE - 12.0F + shift;
-        int color = TerminalPanel.alpha(TerminalPanel.ACCENT, reveal * blink);
+        int color = ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * blink);
         graphics.drawManaged(() -> {
             TerminalPanel.line(graphics, markerX, markerY, markerX + 4.0F, markerY + 4.0F, color, 1.0F);
             TerminalPanel.line(graphics, markerX + 8.0F, markerY, markerX + 4.0F, markerY + 4.0F, color, 1.0F);
@@ -890,8 +894,8 @@ final class StoryPanel {
                 span + cardSlant,
                 cardHeight,
                 cardSlant,
-                TerminalPanel.alpha(TerminalPanel.LOCKED_PANEL, reveal * 0.85F),
-                TerminalPanel.alpha(TerminalPanel.LOCKED_BORDER, reveal * 0.7F));
+                ColorUtils.withAlpha(TerminalPanel.LOCKED_PANEL, reveal * 0.85F),
+                ColorUtils.withAlpha(TerminalPanel.LOCKED_BORDER, reveal * 0.7F));
         TerminalPanel.slantStrip(
                 graphics,
                 bottomLeftX,
@@ -899,7 +903,7 @@ final class StoryPanel {
                 ACTIVE_BAR_WIDTH,
                 cardHeight,
                 cardSlant,
-                TerminalPanel.alpha(TerminalPanel.LOCKED_ACCENT, reveal * 0.9F));
+                ColorUtils.withAlpha(TerminalPanel.LOCKED_ACCENT, reveal * 0.9F));
         for (int i = 0; i < lockRows.size(); i++) {
             float lineY = cardY + 8.0F + i * LINE_HEIGHT;
             if (lineY >= VIEW_TOP - LINE_HEIGHT && lineY < VIEW_BOTTOM) {
@@ -909,7 +913,7 @@ final class StoryPanel {
                         lockRows.get(i),
                         bandLeft(lineY) + CARD_PAD_X + shift,
                         lineY,
-                        TerminalPanel.alpha(TerminalPanel.LOCKED_TEXT, reveal));
+                        ColorUtils.withAlpha(TerminalPanel.LOCKED_TEXT, reveal));
             }
         }
     }
@@ -930,7 +934,7 @@ final class StoryPanel {
                 panelWidth,
                 panelHeight,
                 panelSlant,
-                TerminalPanel.alpha(TerminalPanel.DETAIL_BACKGROUND, reveal * 0.95F),
+                ColorUtils.withAlpha(TerminalPanel.DETAIL_BACKGROUND, reveal * 0.95F),
                 border);
         graphics.drawManaged(() -> TerminalPanel.line(
                 graphics,
@@ -938,7 +942,7 @@ final class StoryPanel {
                 panelY + 2.5F,
                 panelX + panelWidth - 4.0F,
                 panelY + 2.5F,
-                TerminalPanel.alpha(TerminalPanel.ACCENT, reveal * 0.35F),
+                ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * 0.35F),
                 1.0F));
         graphics.setColor(1, 1, 1, reveal * windowOpacity);
         try {
@@ -982,7 +986,7 @@ final class StoryPanel {
                 2.0F,
                 trackHeight,
                 TerminalPanel.slant(trackHeight),
-                TerminalPanel.alpha(trackColor, reveal * 0.28F));
+                ColorUtils.withAlpha(trackColor, reveal * 0.28F));
         TerminalPanel.slantStrip(
                 graphics,
                 thumbBottomX,
@@ -990,7 +994,7 @@ final class StoryPanel {
                 2.0F,
                 thumbHeight,
                 TerminalPanel.slant(thumbHeight),
-                TerminalPanel.alpha(accent, reveal * 0.88F));
+                ColorUtils.withAlpha(accent, reveal * 0.88F));
         if (!locked) {
             TerminalPanel.slantStrip(
                     graphics,
@@ -999,7 +1003,7 @@ final class StoryPanel {
                     2.0F,
                     headHeight,
                     TerminalPanel.slant(headHeight),
-                    TerminalPanel.alpha(ACTIVE_CYAN, reveal));
+                    ColorUtils.withAlpha(ACTIVE_CYAN, reveal));
         }
     }
 
@@ -1024,7 +1028,7 @@ final class StoryPanel {
             if (progress <= 0) {
                 continue;
             }
-            float appear = TerminalPanel.ease(progress);
+            float appear = MathUtils.easeOutCubic(progress);
             String text = ScriptText.plainOf(option.text());
             int width = Mth.clamp(font.width(text) + 26, 56, CHOICE_MAX_WIDTH);
             int y = bottom - CHOICE_HEIGHT - i * (CHOICE_HEIGHT + CHOICE_GAP);

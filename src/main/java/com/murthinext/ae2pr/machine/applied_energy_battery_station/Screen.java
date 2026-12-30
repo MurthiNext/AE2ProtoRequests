@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
 import com.murthinext.ae2pr.api.machine.multiblock.client.AbstractMultiblockControllerScreen;
 import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.nextui.client.GuiTooltips;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -213,7 +214,7 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
         }
         double ratio = (mouseX - plotX) / (double) Math.max(1, plotW - 1);
         int index = (int) Math.round(ratio * (Controller.HISTORY_SECONDS - 1));
-        return Math.max(0, Math.min(Controller.HISTORY_SECONDS - 1, index));
+        return MathUtils.clamp(index, 0, Controller.HISTORY_SECONDS - 1);
     }
 
     private static double peakScale(double[] inPeaks, double[] outPeaks) {
@@ -291,7 +292,7 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
     }
 
     private static int valueToY(double value, double maxPeak, int plotY, int plotH) {
-        double normalized = maxPeak <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, value / maxPeak));
+        double normalized = maxPeak <= 0.0 ? 0.0D : MathUtils.clamp(value / maxPeak, 0.0D, 1.0D);
         return plotY + plotH - 1 - (int) Math.round(normalized * (plotH - 2));
     }
 }

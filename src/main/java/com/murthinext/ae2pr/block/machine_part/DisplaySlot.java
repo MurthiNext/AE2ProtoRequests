@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.block.machine_part;
 
+import com.murthinext.ae2pr.api.util.StackUtils;
 import java.util.function.Supplier;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +19,7 @@ class DisplaySlot extends Slot {
     @Override
     public ItemStack getItem() {
         ItemStack stack = source.get();
-        return stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        return StackUtils.singleCopy(stack);
     }
 
     @Override

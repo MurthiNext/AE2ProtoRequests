@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.api.material;
 import com.murthinext.ae2pr.api.def.FluidBlockFactory;
 import com.murthinext.ae2pr.api.def.FluidBuilder;
 import com.murthinext.ae2pr.api.def.FluidSet;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -147,7 +148,7 @@ public final class MaterialBuilder {
 
     public MaterialBuilder color(int rgb) {
         ensureNotRegistered();
-        color = rgb & 0xFFFFFF;
+        color = ColorUtils.stripAlpha(rgb);
         return this;
     }
 
@@ -234,7 +235,9 @@ public final class MaterialBuilder {
                 RegistryObject<Item> item = registry.items()
                         .register(form.itemId(id), () -> new MaterialItem(new Item.Properties(), requireMaterial()));
                 resolvedForms.put(
-                        form, new MaterialForm(form, new MaterialForm.Origin.Own(item, form.tag(id)), form.defaultAmountMb()));
+                        form,
+                        new MaterialForm(
+                                form, new MaterialForm.Origin.Own(item, form.tag(id)), form.defaultAmountMb()));
             } else if (pending instanceof PendingForm.StorageBlock storageBlock) {
                 resolvedForms.put(form, new MaterialForm(Form.BLOCK, storageBlock.origin(), storageBlockAmountMb));
             }
@@ -285,9 +288,8 @@ public final class MaterialBuilder {
         if (unit == null) {
             throw new IllegalStateException("Storage block requires a gem or ingot form: " + id);
         }
-        int unitAmount = unit instanceof PendingForm.Direct direct
-                ? direct.form().amountMb()
-                : unitForm.defaultAmountMb();
+        int unitAmount =
+                unit instanceof PendingForm.Direct direct ? direct.form().amountMb() : unitForm.defaultAmountMb();
         return itemsPerBlock * unitAmount;
     }
 
@@ -302,8 +304,7 @@ public final class MaterialBuilder {
     private MaterialBuilder addPending(Form form, PendingForm pending) {
         ensureNotRegistered();
         if (pendingForms.putIfAbsent(form, pending) != null) {
-            throw new IllegalArgumentException(
-                    "Duplicate material form %s for %s".formatted(form.suffix(), id));
+            throw new IllegalArgumentException("Duplicate material form %s for %s".formatted(form.suffix(), id));
         }
         return this;
     }

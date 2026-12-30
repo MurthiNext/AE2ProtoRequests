@@ -385,7 +385,7 @@ public final class PartInventory {
             for (int j = 0; j < slotCount; j++) {
                 if ((cat || extractable == null || extractable[j]) && matches.test(input, slots.get(j))) {
                     matrix[i][j] = true;
-                    total = satAdd(total, slotAmounts[j]);
+                    total = MathUtils.satAdd(total, slotAmounts[j]);
                     if (++slotMatchCount[j] > 1) {
                         overlapping = true;
                     }
@@ -687,10 +687,6 @@ public final class PartInventory {
         reverse.reverse = forward;
         graph.get(from).add(forward);
         graph.get(to).add(reverse);
-    }
-
-    private static long satAdd(long a, long b) {
-        return MathUtils.satAdd(a, b);
     }
 
     // 模拟写入产物，返回全部放得下时为 true；快照需 {@link #commit()} 才生效

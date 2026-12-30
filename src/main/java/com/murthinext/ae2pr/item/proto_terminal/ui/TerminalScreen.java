@@ -1,6 +1,8 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner;
 import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
@@ -233,7 +235,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                         elapsed);
                 renderTitle(graphics, elapsed);
                 if (detail != null) {
-                    int dimColor = TerminalPanel.alpha(0x020712, detailOpacity * 0.72F);
+                    int dimColor = ColorUtils.withAlpha(0x020712, detailOpacity * 0.72F);
                     if (progress < 1) {
                         for (ClipBand band : openingPixels.bands()) {
                             graphics.fill(band.left(), band.top(), band.right(), band.bottom(), dimColor);
@@ -308,7 +310,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 TreeViewport.MAIN_HEIGHT,
                 TreeViewport.MAIN_SLANT,
                 seconds,
-                TerminalPanel.ease(progress),
+                MathUtils.easeOutCubic(progress),
                 progress < 1 ? openingPixels : null);
     }
 
@@ -324,8 +326,8 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 TITLE_WIDTH,
                 TITLE_HEIGHT,
                 TITLE_SLANT,
-                TerminalPanel.alpha(0xFF0D1D35, opacity),
-                TerminalPanel.alpha(TerminalPanel.BORDER, opacity));
+                ColorUtils.withAlpha(0xFF0D1D35, opacity),
+                ColorUtils.withAlpha(TerminalPanel.BORDER, opacity));
         TitleRenderer.render(
                 graphics,
                 TITLE_X,
@@ -349,7 +351,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 DETAIL_WIDTH,
                 DETAIL_HEIGHT,
                 DETAIL_SLANT,
-                TerminalPanel.alpha(TerminalPanel.DETAIL_BACKGROUND, reveal * 0.4F),
+                ColorUtils.withAlpha(TerminalPanel.DETAIL_BACKGROUND, reveal * 0.4F),
                 0);
         TerminalPanel.panel(
                 graphics,
@@ -358,8 +360,8 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 DETAIL_WIDTH,
                 DETAIL_HEIGHT,
                 DETAIL_SLANT,
-                TerminalPanel.alpha(TerminalPanel.DETAIL_BACKGROUND, reveal),
-                TerminalPanel.alpha(TerminalPanel.BORDER, reveal));
+                ColorUtils.withAlpha(TerminalPanel.DETAIL_BACKGROUND, reveal),
+                ColorUtils.withAlpha(TerminalPanel.BORDER, reveal));
         starfield.renderDetailStarlight(
                 graphics,
                 x,
@@ -447,7 +449,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 showTree();
             }
         } else {
-            detailOpacity = TerminalPanel.ease((now - detailStarted) / (float) DETAIL_ENTER_DURATION);
+            detailOpacity = MathUtils.easeOutCubic((now - detailStarted) / (float) DETAIL_ENTER_DURATION);
             detailShift = Math.round(-18 * (1 - detailOpacity));
         }
     }

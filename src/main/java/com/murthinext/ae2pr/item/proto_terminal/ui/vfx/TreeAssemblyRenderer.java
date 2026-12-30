@@ -2,6 +2,8 @@ package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import net.minecraft.client.gui.GuiGraphics;
@@ -116,7 +118,7 @@ public final class TreeAssemblyRenderer {
                             spark.width(),
                             spark.height(),
                             (float) Math.atan2(-spark.dy(), -spark.dx()),
-                            TerminalPanel.alpha(color, alpha));
+                            ColorUtils.withAlpha(color, alpha));
                 }
             });
 
@@ -188,12 +190,12 @@ public final class TreeAssemblyRenderer {
                                 shardSlant,
                                 angle * 1.18F,
                                 0,
-                                TerminalPanel.alpha(ghostTint, ghostAlpha));
+                                ColorUtils.withAlpha(ghostTint, ghostAlpha));
                     }
 
-                    int fill = TerminalPanel.alpha(TerminalPanel.mix(flyFill, baseFill, motion), opacity);
-                    int border =
-                            TerminalPanel.alpha(TerminalPanel.mix(brightBorder, baseBorder, motion * 0.65F), opacity);
+                    int fill = ColorUtils.withAlpha(ColorUtils.blendOpaque(flyFill, baseFill, motion), opacity);
+                    int border = ColorUtils.withAlpha(
+                            ColorUtils.blendOpaque(brightBorder, baseBorder, motion * 0.65F), opacity);
                     drawRotatedShardPanel(
                             graphics, centerX, centerY, panelWidth, shardH, shardSlant, angle, fill, border);
                 }
@@ -215,10 +217,10 @@ public final class TreeAssemblyRenderer {
                     float x0 = nodeSlant + shard.u0() - slope * shard.v0();
                     float y0 = shard.v0();
                     int flashFill =
-                            TerminalPanel.alpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, flash * 0.28F);
+                            ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, flash * 0.28F);
                     slantedQuad(vertices, matrix, x0, y0, w, h, h * slope, flashFill);
                     int seamColor =
-                            TerminalPanel.alpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, flash * 0.72F);
+                            ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, flash * 0.72F);
                     // 沿水平拼接缝绘制瞬间电弧高光
                     float seamV = shard.upper() ? shard.v1() : shard.v0();
                     if (seamV > 0.01F && seamV < nodeHeight - 0.01F) {
@@ -271,7 +273,7 @@ public final class TreeAssemblyRenderer {
                 Matrix4f matrix = graphics.pose().last().pose();
                 VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
                 // 从左向右扫过的斜切高光束
-                float sweepCenter = Mth.lerp(TerminalPanel.ease(t), -26.0F, span + 26.0F);
+                float sweepCenter = Mth.lerp(MathUtils.easeOutCubic(t), -26.0F, span + 26.0F);
                 float halfWidth = 24.0F;
                 float peakAlpha = (1.0F - t) * (locked ? 0.22F : 0.44F);
                 int sheenColor = locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE;
@@ -301,7 +303,7 @@ public final class TreeAssemblyRenderer {
                         sheenColor);
 
                 // 外轮廓能量光晕脉冲
-                int glowColor = TerminalPanel.alpha(
+                int glowColor = ColorUtils.withAlpha(
                         locked ? TerminalPanel.LOCKED_ACCENT : HOLO_CYAN, pulse * (locked ? 0.22F : 0.36F));
                 float radius = 3.2F + pulse * 3.0F;
                 edgeGlow(vertices, matrix, slant, 0, nodeWidth, 0, radius, glowColor);
@@ -313,7 +315,7 @@ public final class TreeAssemblyRenderer {
                 if (lockAge < GLITCH_TEAR_DURATION) {
                     float tearDecay = 1.0F - lockAge / (float) GLITCH_TEAR_DURATION;
                     float tearAlpha = tearDecay * tearDecay * (locked ? 0.35F : 0.72F);
-                    int tearColor = TerminalPanel.alpha(locked ? TerminalPanel.LOCKED_ACCENT : HOLO_CYAN, tearAlpha);
+                    int tearColor = ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_ACCENT : HOLO_CYAN, tearAlpha);
                     float y1 = 8.0F + (plan.hash() & 7) * 2.0F;
                     float y2 = nodeHeight - 9.0F - ((plan.hash() >>> 3) & 7) * 1.5F;
                     float w1 = span * (0.32F + tearDecay * 0.28F);
@@ -332,7 +334,7 @@ public final class TreeAssemblyRenderer {
                     nodeWidth,
                     nodeHeight,
                     slant,
-                    TerminalPanel.alpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, pulse * 0.82F)));
+                    ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, pulse * 0.82F)));
         } finally {
             graphics.pose().popPose();
         }
@@ -401,8 +403,8 @@ public final class TreeAssemblyRenderer {
                     || minX - lineMargin >= right) {
                 return;
             }
-            int headColor = TerminalPanel.alpha(HOLO_CYAN, opacity * speed * 0.42F);
-            int tailColor = headColor & 0x00FFFFFF;
+            int headColor = ColorUtils.withAlpha(HOLO_CYAN, opacity * speed * 0.42F);
+            int tailColor = ColorUtils.stripAlpha(headColor);
             float cross = (ax2 - ax1) * (ty2 - ay1) - (ay2 - ay1) * (tx2 - ax1);
             if (cross < 0.0F) {
                 vertex(vertices, matrix, ax1, ay1, headColor);
@@ -438,12 +440,12 @@ public final class TreeAssemblyRenderer {
                 x2,
                 y2,
                 lineWidth + 2.4F * zoom * flash,
-                TerminalPanel.alpha(HOLO_CYAN, flash * 0.48F));
+                ColorUtils.withAlpha(HOLO_CYAN, flash * 0.48F));
         // 接头处的十字焊点微光
         float reach = (2.6F + 3.8F * flash) * zoom;
         float thickness = Math.max(0.75F, 0.9F * zoom);
-        int sparkColor = TerminalPanel.alpha(FLASH_WHITE, flash * 0.85F);
-        int sparkFade = sparkColor & 0x00FFFFFF;
+        int sparkColor = ColorUtils.withAlpha(FLASH_WHITE, flash * 0.85F);
+        int sparkFade = ColorUtils.stripAlpha(sparkColor);
         crossSpark(vertices, matrix, x2, y2, reach, thickness, sparkColor, sparkFade);
     }
 
@@ -502,15 +504,15 @@ public final class TreeAssemblyRenderer {
         }
         int tint;
         if (progress < 1.0F) {
-            tint = TerminalPanel.mix(HOLO_CYAN, settledColor, motion * 0.72F);
+            tint = ColorUtils.blendOpaque(HOLO_CYAN, settledColor, motion * 0.72F);
         } else {
             long lockAge = elapsed - (fragment.start() + TreeAssembly.SEGMENT_DURATION);
             float flash = lockAge >= 0 && lockAge < TreeAssembly.SEGMENT_FLASH_DURATION
                     ? 1.0F - lockAge / (float) TreeAssembly.SEGMENT_FLASH_DURATION
                     : 0.0F;
-            tint = TerminalPanel.mix(settledColor, FLASH_WHITE, flash * flash * 0.65F);
+            tint = ColorUtils.blendOpaque(settledColor, FLASH_WHITE, flash * flash * 0.65F);
         }
-        TerminalPanel.line(graphics, ax1, ay1, ax2, ay2, TerminalPanel.alpha(tint, opacity), lineWidth);
+        TerminalPanel.line(graphics, ax1, ay1, ax2, ay2, ColorUtils.withAlpha(tint, opacity), lineWidth);
     }
 
     private static void drawRotatedShardPanel(
@@ -611,8 +613,8 @@ public final class TreeAssemblyRenderer {
         float total = uEnd - uStart;
         float a0 = Mth.lerp((clampedStart - uStart) / total, alphaStart, alphaEnd);
         float a1 = Mth.lerp((clampedEnd - uStart) / total, alphaStart, alphaEnd);
-        int leftColor = TerminalPanel.alpha(color, a0);
-        int rightColor = TerminalPanel.alpha(color, a1);
+        int leftColor = ColorUtils.withAlpha(color, a0);
+        int rightColor = ColorUtils.withAlpha(color, a1);
         float topLeftX = slant + clampedStart;
         float topRightX = slant + clampedEnd;
         float bottomLeftX = topLeftX - slope * height;
@@ -639,8 +641,8 @@ public final class TreeAssemblyRenderer {
         }
         float nx = -(tailY - headY) / length * halfWidth;
         float ny = (tailX - headX) / length * halfWidth;
-        int headColor = TerminalPanel.alpha(color, alpha);
-        int tailColor = headColor & 0x00FFFFFF;
+        int headColor = ColorUtils.withAlpha(color, alpha);
+        int tailColor = ColorUtils.stripAlpha(headColor);
         vertex(vertices, matrix, headX - nx, headY - ny, headColor);
         vertex(vertices, matrix, headX + nx, headY + ny, headColor);
         vertex(vertices, matrix, tailX + nx * 0.25F, tailY + ny * 0.25F, tailColor);
@@ -655,7 +657,7 @@ public final class TreeAssemblyRenderer {
         }
         float nx = -(y2 - y1) / length * radius;
         float ny = (x2 - x1) / length * radius;
-        int transparent = color & 0x00FFFFFF;
+        int transparent = ColorUtils.stripAlpha(color);
         vertex(vertices, matrix, x1 + nx, y1 + ny, transparent);
         vertex(vertices, matrix, x2 + nx, y2 + ny, transparent);
         vertex(vertices, matrix, x2, y2, color);
@@ -736,7 +738,7 @@ public final class TreeAssemblyRenderer {
 
     private static void vertex(VertexConsumer vertices, Matrix4f matrix, float x, float y, int color) {
         vertices.vertex(matrix, x, y, 0)
-                .color(color >> 16 & 255, color >> 8 & 255, color & 255, color >>> 24)
+                .color(ColorUtils.red(color), ColorUtils.green(color), ColorUtils.blue(color), ColorUtils.alpha(color))
                 .endVertex();
     }
 }

@@ -31,8 +31,12 @@ public final class ColorUtils {
         return (clampChannel(a) << 24) | rgb(r, g, b);
     }
 
+    public static int stripAlpha(int color) {
+        return color & 0x00FFFFFF;
+    }
+
     public static int withAlpha(int color, int alpha) {
-        return (clampChannel(alpha) << 24) | (color & 0x00FFFFFF);
+        return (clampChannel(alpha) << 24) | stripAlpha(color);
     }
 
     public static int withAlpha(int color, float alpha) {
@@ -67,6 +71,10 @@ public final class ColorUtils {
                 | interpolateChannel(blue(from), blue(to), clamped);
     }
 
+    public static int blendOpaque(int from, int to, float delta) {
+        return 0xFF000000 | blend(from, to, delta);
+    }
+
     public static int mix(int[] colors, float fraction) {
         float scaled = MathUtils.clamp(fraction, 0.0F, 1.0F) * (colors.length - 1);
         int index = (int) scaled;
@@ -98,6 +106,15 @@ public final class ColorUtils {
     public static float linearToSrgb(float c) {
         float clamped = MathUtils.clamp(c, 0.0F, 1.0F);
         return clamped <= 0.0031308F ? clamped * 12.92F : (float) (1.055D * Math.pow(clamped, 1.0D / 2.4D) - 0.055D);
+    }
+
+    public static double linearToSrgb(double c) {
+        double clamped = MathUtils.clamp(c, 0.0D, 1.0D);
+        return clamped <= 0.0031308D ? clamped * 12.92D : 1.055D * Math.pow(clamped, 1.0D / 2.4D) - 0.055D;
+    }
+
+    public static int linearToSrgbChannel(double linear) {
+        return (int) Math.round(MathUtils.clamp(linearToSrgb(linear), 0.0D, 1.0D) * 255.0D);
     }
 
     private static int clampChannel(int value) {

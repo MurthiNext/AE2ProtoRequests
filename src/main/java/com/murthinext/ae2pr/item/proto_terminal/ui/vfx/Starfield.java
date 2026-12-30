@@ -1,6 +1,8 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import java.util.ArrayList;
@@ -227,7 +229,7 @@ public final class Starfield {
                 int bottom = Mth.floor((y + height - layer.offsetY + 8) / cellSize);
                 for (int row = top; row <= bottom; row++) {
                     for (int column = left; column <= right; column++) {
-                        int seed = hash(column, row, SEED + index * 739);
+                        int seed = MathUtils.hash2D(column, row, SEED + index * 739);
                         if (random(seed, 1) > layer.density) {
                             continue;
                         }
@@ -306,11 +308,11 @@ public final class Starfield {
                 }
                 float light =
                         (0.08F + 0.19F * (0.5F + 0.5F * Mth.sin(seconds * star.speed() + star.phase()))) * opacity;
-                graphics.fill(px, py, px + 1, py + 1, TerminalPanel.alpha(0xB0CDED, light));
+                graphics.fill(px, py, px + 1, py + 1, ColorUtils.withAlpha(0xB0CDED, light));
                 if (star.cross()
                         && TerminalPanel.contains(px - 2, py - 2, x, y, panelWidth, panelHeight, slant)
                         && TerminalPanel.contains(px + 2, py + 2, x, y, panelWidth, panelHeight, slant)) {
-                    int glow = TerminalPanel.alpha(0x77A7D3, light * 0.3F);
+                    int glow = ColorUtils.withAlpha(0x77A7D3, light * 0.3F);
                     graphics.fill(px - 2, py, px + 3, py + 1, glow);
                     graphics.fill(px, py - 2, px + 1, py + 3, glow);
                 }
@@ -322,11 +324,11 @@ public final class Starfield {
         float time = seconds / (3 + random(seed, 6) * 7) + random(seed, 7) * 80;
         int cycle = Mth.floor(time);
         float phase = time - cycle;
-        int event = hash(seed, cycle, SEED);
+        int event = MathUtils.hash2D(seed, cycle, SEED);
         float center = 0.3F + random(event, 1) * 0.4F;
         float duration = 0.12F + random(event, 2) * 0.18F;
         float pulse = Math.max(0, 1 - Math.abs(phase - center) / duration);
-        pulse = pulse * pulse * (3 - 2 * pulse);
+        pulse = MathUtils.smoothstep(pulse);
         float shimmer = 0.5F + 0.5F * Mth.sin(seconds * (0.4F + random(seed, 8)) + random(seed, 9) * Mth.TWO_PI);
         return shimmer * 0.2F + pulse * (0.35F + random(event, 3) * 0.45F);
     }
@@ -362,7 +364,7 @@ public final class Starfield {
 
     private static void vertex(VertexConsumer vertices, Matrix4f matrix, float x, float y, int color, int alpha) {
         vertices.vertex(matrix, x, y, 0)
-                .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha)
+                .color(ColorUtils.red(color), ColorUtils.green(color), ColorUtils.blue(color), alpha)
                 .endVertex();
     }
 
@@ -398,27 +400,20 @@ public final class Starfield {
         int iy = Mth.floor(py);
         float fx = px - ix;
         float fy = py - iy;
-        fx = fx * fx * (3 - 2 * fx);
-        fy = fy * fy * (3 - 2 * fy);
+        fx = MathUtils.smoothstep(fx);
+        fy = MathUtils.smoothstep(fy);
         float top = Mth.lerp(
                 fx,
-                random(hash(ix & (cells - 1), iy & (cells - 1), salt), 0),
-                random(hash((ix + 1) & (cells - 1), iy & (cells - 1), salt), 0));
+                random(MathUtils.hash2D(ix & (cells - 1), iy & (cells - 1), salt), 0),
+                random(MathUtils.hash2D((ix + 1) & (cells - 1), iy & (cells - 1), salt), 0));
         float bottom = Mth.lerp(
                 fx,
-                random(hash(ix & (cells - 1), (iy + 1) & (cells - 1), salt), 0),
-                random(hash((ix + 1) & (cells - 1), (iy + 1) & (cells - 1), salt), 0));
+                random(MathUtils.hash2D(ix & (cells - 1), (iy + 1) & (cells - 1), salt), 0),
+                random(MathUtils.hash2D((ix + 1) & (cells - 1), (iy + 1) & (cells - 1), salt), 0));
         return Mth.lerp(fy, top, bottom);
     }
 
-    private static int hash(int x, int y, int salt) {
-        int value = x * 0x1F1F1F1F ^ y * 0x6C8E9CF5 ^ salt;
-        value = (value ^ value >>> 16) * 0x7FEB352D;
-        value = (value ^ value >>> 15) * 0x846CA68B;
-        return value ^ value >>> 16;
-    }
-
     private static float random(int seed, int salt) {
-        return (hash(seed, salt, SEED) >>> 8) / 16777216.0F;
+        return (MathUtils.hash2D(seed, salt, SEED) >>> 8) / 16777216.0F;
     }
 }

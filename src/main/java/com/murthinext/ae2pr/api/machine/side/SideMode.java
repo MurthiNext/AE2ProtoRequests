@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.api.machine.side;
 
-import java.util.Locale;
+import com.murthinext.ae2pr.api.util.EnumUtils;
+import com.murthinext.ae2pr.api.util.TextUtils;
 import net.minecraft.network.chat.Component;
 
 public enum SideMode {
@@ -9,7 +10,7 @@ public enum SideMode {
     OUTPUT(2),
     BOTH(3);
 
-    private static final SideMode[] BY_ID = buildById();
+    private static final EnumUtils.IdTable<SideMode> BY_ID = EnumUtils.IdTable.of(values(), SideMode::id, INPUT);
 
     private final int id;
 
@@ -22,7 +23,7 @@ public enum SideMode {
     }
 
     public static SideMode byId(int id) {
-        return id >= 0 && id < BY_ID.length && BY_ID[id] != null ? BY_ID[id] : INPUT;
+        return BY_ID.byId(id);
     }
 
     public boolean allowsInsert() {
@@ -34,23 +35,10 @@ public enum SideMode {
     }
 
     public SideMode next() {
-        SideMode next = BY_ID[(id + 1) % BY_ID.length];
-        return next != null ? next : INPUT;
+        return BY_ID.byId((id + 1) % BY_ID.size());
     }
 
     public Component displayName() {
-        return Component.translatable("gui.ae2pr.side_config.mode." + name().toLowerCase(Locale.ROOT));
-    }
-
-    private static SideMode[] buildById() {
-        int max = 0;
-        for (SideMode mode : values()) {
-            max = Math.max(max, mode.id);
-        }
-        SideMode[] byId = new SideMode[max + 1];
-        for (SideMode mode : values()) {
-            byId[mode.id] = mode;
-        }
-        return byId;
+        return Component.translatable("gui.ae2pr.side_config.mode." + TextUtils.lowerName(this));
     }
 }

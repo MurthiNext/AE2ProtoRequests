@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.integration.jei.render;
 
 import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +76,6 @@ public class ChancedRenderer<T> implements IIngredientRenderer<T> {
 
     public static int color(float chance) {
         float hue = Mth.lerp(Mth.clamp(chance, 0.0F, 1.0F), MIN_HUE, MAX_HUE) / 360.0F;
-        return 0xFF000000 | (Mth.hsvToRgb(hue, 1.0F, 1.0F) & 0xFFFFFF);
+        return ColorUtils.withAlpha(Mth.hsvToRgb(hue, 1.0F, 1.0F), 0xFF);
     }
 }

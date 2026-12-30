@@ -103,7 +103,7 @@ public record ColorfulText(String text, Mode mode, int[] colors, float speed) im
         }
         int[] normalized = new int[colors.length];
         for (int i = 0; i < colors.length; i++) {
-            normalized[i] = colors[i] & 0xFFFFFF;
+            normalized[i] = ColorUtils.stripAlpha(colors[i]);
         }
         return normalized;
     }

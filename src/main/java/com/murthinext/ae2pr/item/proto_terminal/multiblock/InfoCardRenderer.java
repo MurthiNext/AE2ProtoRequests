@@ -434,7 +434,7 @@ final class InfoCardRenderer {
         Matrix4f textMatrix = poseStack.last().pose();
 
         int titleColor = ColorUtils.withAlpha(layout.theme().titleColor(), visibility);
-        int badgeColor = ColorUtils.withAlpha(InfoCardContent.blendLight(layout.accentRgb(), 0.35F), visibility);
+        int badgeColor = ColorUtils.withAlpha(ColorUtils.blend(layout.accentRgb(), 0xFFFFFF, 0.35F), visibility);
         font.drawInBatch(
                 layout.title(),
                 InfoCardContent.PAD_X,
@@ -507,14 +507,14 @@ final class InfoCardRenderer {
             float z,
             int topArgb,
             int bottomArgb) {
-        int ta = (topArgb >>> 24) & 0xFF;
-        int tr = (topArgb >> 16) & 0xFF;
-        int tg = (topArgb >> 8) & 0xFF;
-        int tb = topArgb & 0xFF;
-        int ba = (bottomArgb >>> 24) & 0xFF;
-        int br = (bottomArgb >> 16) & 0xFF;
-        int bg = (bottomArgb >> 8) & 0xFF;
-        int bb = bottomArgb & 0xFF;
+        int ta = ColorUtils.alpha(topArgb);
+        int tr = ColorUtils.red(topArgb);
+        int tg = ColorUtils.green(topArgb);
+        int tb = ColorUtils.blue(topArgb);
+        int ba = ColorUtils.alpha(bottomArgb);
+        int br = ColorUtils.red(bottomArgb);
+        int bg = ColorUtils.green(bottomArgb);
+        int bb = ColorUtils.blue(bottomArgb);
         if (ta == 0 && ba == 0) {
             return;
         }

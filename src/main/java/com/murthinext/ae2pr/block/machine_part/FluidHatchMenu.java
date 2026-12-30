@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.block.machine_part;
 
+import com.murthinext.ae2pr.api.util.StackUtils;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartFluidPacket;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
@@ -84,7 +85,7 @@ public class FluidHatchMenu extends AbstractContainerMenu {
             if (!fluidSynced
                     || autoTransfer != lastAutoTransfer
                     || recipeIsolated != lastRecipeIsolated
-                    || !sameFluids(current, lastSentFluids)) {
+                    || !StackUtils.fluidListsEqual(current, lastSentFluids)) {
                 fluidSynced = true;
                 lastSentFluids = current;
                 lastAutoTransfer = autoTransfer;
@@ -108,25 +109,6 @@ public class FluidHatchMenu extends AbstractContainerMenu {
             return true;
         }
         return false;
-    }
-
-    static boolean sameFluids(List<FluidStack> a, @Nullable List<FluidStack> b) {
-        if (a == null || b == null || a.size() != b.size()) {
-            return false;
-        }
-        for (int i = 0; i < a.size(); i++) {
-            if (!sameFluid(a.get(i), b.get(i))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean sameFluid(FluidStack a, FluidStack b) {
-        if (a.isEmpty() || b.isEmpty()) {
-            return a.isEmpty() && b.isEmpty();
-        }
-        return a.getAmount() == b.getAmount() && a.isFluidEqual(b);
     }
 
     // 由客户端点击包调用，按钮 0 取出、1 存入
@@ -158,7 +140,7 @@ public class FluidHatchMenu extends AbstractContainerMenu {
 
     private static void storeFluid(
             AbstractContainerMenu menu, Player owner, MachinePartFluidStorage storage, ItemStack carried, int tank) {
-        ItemStack single = carried.copyWithCount(1);
+        ItemStack single = StackUtils.singleCopy(carried);
         IFluidHandlerItem handler =
                 single.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
         if (handler == null) {
@@ -179,7 +161,7 @@ public class FluidHatchMenu extends AbstractContainerMenu {
 
     private static void takeFluid(
             AbstractContainerMenu menu, Player owner, MachinePartFluidStorage storage, ItemStack carried, int tank) {
-        ItemStack single = carried.copyWithCount(1);
+        ItemStack single = StackUtils.singleCopy(carried);
         IFluidHandlerItem handler =
                 single.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
         if (handler == null) {

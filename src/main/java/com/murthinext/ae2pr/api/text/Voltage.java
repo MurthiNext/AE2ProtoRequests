@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.text;
 
+import com.murthinext.ae2pr.api.util.TextUtils;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -64,7 +65,7 @@ public enum Voltage {
     public static Voltage of(String key) {
         String path = path(key);
         for (Voltage voltage : values()) {
-            String name = voltage.name().toLowerCase(Locale.ROOT);
+            String name = TextUtils.lowerName(voltage);
             if (path.equals(name) || path.startsWith(name + "_")) {
                 return voltage;
             }

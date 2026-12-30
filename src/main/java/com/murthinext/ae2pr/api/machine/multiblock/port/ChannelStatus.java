@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.api.machine.multiblock.port;
 
+import com.murthinext.ae2pr.api.util.EnumUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -13,7 +14,7 @@ public record ChannelStatus(int required, int allocated, int capacity, Supply su
         INSUFFICIENT(1, "gui.ae2pr.multiblock.channels.insufficient", ChatFormatting.GOLD),
         NORMAL(2, "gui.ae2pr.multiblock.channels.normal", ChatFormatting.GREEN);
 
-        private static final Supply[] BY_ID = buildById();
+        private static final EnumUtils.IdTable<Supply> BY_ID = EnumUtils.IdTable.of(values(), Supply::id, HOST_MISSING);
 
         private final int id;
         private final String translationKey;
@@ -30,19 +31,7 @@ public record ChannelStatus(int required, int allocated, int capacity, Supply su
         }
 
         public static Supply byId(int id) {
-            return id >= 0 && id < BY_ID.length && BY_ID[id] != null ? BY_ID[id] : HOST_MISSING;
-        }
-
-        private static Supply[] buildById() {
-            int max = 0;
-            for (Supply supply : values()) {
-                max = Math.max(max, supply.id);
-            }
-            Supply[] byId = new Supply[max + 1];
-            for (Supply supply : values()) {
-                byId[supply.id] = supply;
-            }
-            return byId;
+            return BY_ID.byId(id);
         }
 
         public MutableComponent text() {

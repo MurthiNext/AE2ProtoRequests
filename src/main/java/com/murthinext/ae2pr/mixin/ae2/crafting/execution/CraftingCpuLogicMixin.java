@@ -14,6 +14,7 @@ import appeng.crafting.execution.ExecutingCraftingJob;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.me.service.CraftingService;
 import com.murthinext.ae2pr.ae2pr;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.config.ServerConfig;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.FailureReason;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.RepeatOrderBinding;
@@ -226,7 +227,7 @@ public abstract class CraftingCpuLogicMixin implements RepeatOrderHost {
         context.amountPerRound = stack.amount();
         context.totalRounds = total;
         context.completedRounds = completed;
-        context.ownerPlayerId = tag.contains("owner") ? tag.getInt("owner") : null;
+        context.ownerPlayerId = NbtUtils.getIntOrNull(tag, "owner");
         context.source = null; // 恢复后改用 CPU 自身的 action source
         if (this.job != null) {
             // 存档时该轮仍在执行，AE2 已恢复任务，直接绑定以推进轮次
