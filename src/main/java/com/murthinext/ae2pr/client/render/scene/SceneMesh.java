@@ -111,7 +111,8 @@ final class SceneMesh implements AutoCloseable {
         VboMeshUtils.resortTranslucent(
                 buffer,
                 translucentSortState,
-                VertexSorting.byDistance(point -> point.x() * sortX + point.y() * sortY + point.z() * sortZ));
+                VertexSorting.byDistance(point -> point.x() * sortX + point.y() * sortY + point.z() * sortZ),
+                translucentQuadCount * 4);
     }
 
     @Override

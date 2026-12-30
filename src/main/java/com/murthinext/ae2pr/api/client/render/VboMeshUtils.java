@@ -18,7 +18,10 @@ public final class VboMeshUtils {
 
     public static final int MAX_DYNAMIC_SORT_QUADS = 16384;
 
+    private static final int INITIAL_SORT_BUFFER_BYTES = 16384 * 6;
+
     private static BufferBuilder sortIndexBuffer;
+    private static int sortIndexBufferBytes;
 
     private VboMeshUtils() {}
 
@@ -49,8 +52,8 @@ public final class VboMeshUtils {
     }
 
     public static void resortTranslucent(
-            VertexBuffer buffer, BufferBuilder.SortState sortState, VertexSorting sorting) {
-        BufferBuilder builder = sortIndexBuffer();
+            VertexBuffer buffer, BufferBuilder.SortState sortState, VertexSorting sorting, int vertexCount) {
+        BufferBuilder builder = sortIndexBuffer(vertexCount * DefaultVertexFormat.BLOCK.getVertexSize());
         builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         builder.restoreSortState(sortState);
         builder.setQuadSorting(sorting);
@@ -70,10 +73,14 @@ public final class VboMeshUtils {
         }
     }
 
-    private static BufferBuilder sortIndexBuffer() {
+    private static BufferBuilder sortIndexBuffer(int requiredBytes) {
         RenderSystem.assertOnRenderThread();
-        if (sortIndexBuffer == null) {
-            sortIndexBuffer = new BufferBuilder(16384);
+        // 仅索引上传仍会按顶点数切出顶点区切片，容量必须覆盖整个顶点区
+        if (sortIndexBuffer == null || sortIndexBufferBytes < requiredBytes) {
+            int bytes = Math.max(requiredBytes, INITIAL_SORT_BUFFER_BYTES);
+            int capacity = (bytes + 5) / 6;
+            sortIndexBuffer = new BufferBuilder(capacity);
+            sortIndexBufferBytes = capacity * 6;
         }
         return sortIndexBuffer;
     }

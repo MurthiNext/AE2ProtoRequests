@@ -282,7 +282,10 @@ final class GhostPreviewMesh extends RenderStateShard implements AutoCloseable {
         hasSortPos = true;
 
         VboMeshUtils.resortTranslucent(
-                buffer, translucentSortState, VertexSorting.byDistance(relCamX, relCamY, relCamZ));
+                buffer,
+                translucentSortState,
+                VertexSorting.byDistance(relCamX, relCamY, relCamZ),
+                translucentQuadCount * 4);
     }
 
     private static BufferBuilder opaqueBuffer() {
