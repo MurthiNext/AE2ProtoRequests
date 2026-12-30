@@ -35,7 +35,7 @@ public final class ProtoTerminalClient {
     public static void onLogout() {
         StoryClient.reset();
         MultiblockSupport.clearInspector();
-        TerminalUi.clearFadeOut();
+        TerminalUi.reset();
     }
 
     public static void onBakingCompleted() {

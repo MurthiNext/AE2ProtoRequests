@@ -48,6 +48,11 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
     private static final long DETAIL_EXIT_DURATION = 240;
     private static final long TERMINAL_EXIT_DURATION = 260;
 
+    private record SavedView(TreeViewport.ViewState viewport, Starfield.Snapshot starfield) {}
+
+    private static SavedView savedView;
+    private static int sessionEpoch;
+
     private final StoryTree story;
     private final EntranceTimeline timeline;
     private final TreeViewport viewport = new TreeViewport();
@@ -56,6 +61,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
             TreeViewport.MAIN_X, TreeViewport.MAIN_Y, TreeViewport.MAIN_WIDTH, TreeViewport.MAIN_HEIGHT);
     private final Starfield starfield =
             new Starfield(TreeViewport.MAIN_X, TreeViewport.MAIN_Y, TreeViewport.MAIN_WIDTH, TreeViewport.MAIN_HEIGHT);
+    private final int screenSessionEpoch;
 
     private long openingStarted = -1;
     private DetailPanel detail;
@@ -78,11 +84,22 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
         this.story = story;
         this.timeline = new EntranceTimeline(story.nodes());
         this.treeCanvas = new TreeCanvas(story, timeline);
-        // 星空与初始缩放保持一致，后续缩放按同一基准换算
-        starfield.zoom(
-                TreeViewport.DEFAULT_ZOOM,
-                TreeViewport.MAIN_X + TreeViewport.MAIN_WIDTH / 2.0F,
-                TreeViewport.MAIN_Y + TreeViewport.MAIN_HEIGHT / 2.0F);
+        this.screenSessionEpoch = sessionEpoch;
+        if (savedView != null) {
+            viewport.restore(savedView.viewport());
+            starfield.restore(savedView.starfield());
+        } else {
+            // 星空与初始缩放保持一致，后续缩放按同一基准换算
+            starfield.zoom(
+                    TreeViewport.DEFAULT_ZOOM,
+                    TreeViewport.MAIN_X + TreeViewport.MAIN_WIDTH / 2.0F,
+                    TreeViewport.MAIN_Y + TreeViewport.MAIN_HEIGHT / 2.0F);
+        }
+    }
+
+    static void clearSavedView() {
+        sessionEpoch++;
+        savedView = null;
     }
 
     static void open() {
@@ -288,6 +305,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                     minecraft.getWindow().getGuiScaledHeight());
         }
         render(graphics, -10000, -10000, partialTick);
+        saveView();
     }
 
     private void renderBackdrop(GuiGraphics graphics, float progress, float seconds) {
@@ -581,11 +599,18 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
 
     @Override
     public void removed() {
+        saveView();
         if (detail != null) {
             detail.save();
         }
         StoryClient.clearSyncListener(this);
         StoryClient.stopWatching();
         super.removed();
+    }
+
+    private void saveView() {
+        if (screenSessionEpoch == sessionEpoch) {
+            savedView = new SavedView(viewport.snapshot(), starfield.snapshot());
+        }
     }
 }

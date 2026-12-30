@@ -26,8 +26,9 @@ public final class TerminalUi {
         TerminalScreen.open();
     }
 
-    public static void clearFadeOut() {
+    public static void reset() {
         FadeOut.clear();
+        TerminalScreen.clearSavedView();
         TerminalSvg.release();
     }
 }

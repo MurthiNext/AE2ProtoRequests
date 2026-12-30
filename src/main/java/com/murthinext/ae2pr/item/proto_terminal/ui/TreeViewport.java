@@ -51,6 +51,25 @@ final class TreeViewport {
     private int framebufferWidth;
     private int framebufferHeight;
 
+    record ViewState(float panX, float panY, float zoom) {}
+
+    ViewState snapshot() {
+        return new ViewState(panX, panY, contentZoom);
+    }
+
+    void restore(ViewState state) {
+        if (state == null) {
+            return;
+        }
+        panX = Mth.clamp(state.panX(), -PAN_LIMIT, PAN_LIMIT);
+        panY = Mth.clamp(state.panY(), -PAN_LIMIT, PAN_LIMIT);
+        float zoom = Mth.clamp(state.zoom(), MIN_ZOOM, MAX_ZOOM);
+        contentZoom = zoom;
+        zoomFrom = zoom;
+        zoomTarget = zoom;
+        panning = false;
+    }
+
     void resize(int screenWidth, int screenHeight, Window window) {
         canvasScale = Math.max(
                 0.1F,

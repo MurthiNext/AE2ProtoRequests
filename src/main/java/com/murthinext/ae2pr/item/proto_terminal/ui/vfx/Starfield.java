@@ -42,6 +42,18 @@ public final class Starfield {
 
     private record DetailStar(float x, float y, float phase, float speed, boolean cross) {}
 
+    private record LayerState(float scale, float offsetX, float offsetY) {}
+
+    public static final class Snapshot {
+        private final LayerState nebula;
+        private final LayerState[] stars;
+
+        private Snapshot(LayerState nebula, LayerState[] stars) {
+            this.nebula = nebula;
+            this.stars = stars;
+        }
+    }
+
     public Starfield(int x, int y, int width, int height) {
         halfWidth = width / 2.0F;
         halfHeight = height / 2.0F;
@@ -96,6 +108,37 @@ public final class Starfield {
             targetY = anchorY - (anchorY - targetY) * ratio;
             scale = target;
         }
+
+        private LayerState snapshot() {
+            return new LayerState(scale, offsetX, offsetY);
+        }
+
+        private void restore(LayerState state) {
+            scale = state.scale();
+            offsetX = state.offsetX();
+            offsetY = state.offsetY();
+            targetX = state.offsetX();
+            targetY = state.offsetY();
+        }
+    }
+
+    public Snapshot snapshot() {
+        LayerState[] starStates = new LayerState[stars.length];
+        for (int i = 0; i < stars.length; i++) {
+            starStates[i] = stars[i].snapshot();
+        }
+        return new Snapshot(nebula.snapshot(), starStates);
+    }
+
+    public void restore(Snapshot snapshot) {
+        if (snapshot == null || snapshot.stars.length != stars.length) {
+            return;
+        }
+        nebula.restore(snapshot.nebula);
+        for (int i = 0; i < stars.length; i++) {
+            stars[i].restore(snapshot.stars[i]);
+        }
+        lastFrame = -1;
     }
 
     public void pan(float deltaX, float deltaY) {
