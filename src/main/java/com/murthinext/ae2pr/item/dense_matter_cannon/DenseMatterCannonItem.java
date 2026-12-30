@@ -12,7 +12,6 @@ import appeng.api.storage.cells.StorageCell;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.api.upgrades.Upgrades;
-import appeng.core.definitions.AEDamageTypes;
 import appeng.core.definitions.AEItems;
 import appeng.core.localization.PlayerMessages;
 import appeng.items.contents.CellConfig;
@@ -23,11 +22,11 @@ import appeng.util.InteractionUtil;
 import appeng.util.LookDirection;
 import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.network.ModNetwork;
+import com.murthinext.ae2pr.core.registry.ModDamageTypes;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -264,7 +263,11 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         return true;
     }
 
-    private record LoadedAmmo(StorageCell inventory, AEItemKey key, long count, @Nullable CannonAmmo ammo) {}
+    private record LoadedAmmo(
+            StorageCell inventory,
+            AEItemKey key,
+            long count,
+            @Nullable CannonAmmo ammo) {}
 
     @Nullable
     private static LoadedAmmo resolveLoadedAmmo(Level level, ItemStack stack, Player player, boolean notifyEmpty) {
@@ -350,11 +353,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
     }
 
     static DamageSource createDamageSource(Level level, Player player) {
-        return new DamageSource(
-                level.registryAccess()
-                        .registryOrThrow(Registries.DAMAGE_TYPE)
-                        .getHolderOrThrow(AEDamageTypes.MATTER_CANNON),
-                player);
+        return ModDamageTypes.denseMatterCannon(level, player);
     }
 
     static void broadcastShot(

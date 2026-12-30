@@ -14,6 +14,7 @@ import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrde
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderRounds;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.client.ClientRepeatOrderState;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
+import com.murthinext.ae2pr.item.laser_pointer.LaserPointerClient;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgradeCardItem;
 import java.util.List;
@@ -88,6 +89,7 @@ public final class ClientEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         EnergyGeometryRenderer.onRenderLevelStage(event);
+        LaserPointerClient.onRenderLevelStage(event);
     }
 
     @SubscribeEvent
@@ -106,6 +108,7 @@ public final class ClientEvents {
         ProtoTerminalClient.onLogout();
         DenseMatterCannonClient.reset();
         BetterMatterCannonClient.reset();
+        LaserPointerClient.reset();
         SceneMeshController.invalidateAll();
         if (GUIDEME.isLoaded()) {
             com.murthinext.ae2pr.integration.guideme.GuideOpener.clearScenes();

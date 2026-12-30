@@ -50,6 +50,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellGuiHandler;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
+import com.murthinext.ae2pr.item.laser_pointer.LaserPointerItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminal;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
 import com.murthinext.ae2pr.item.upgrade.FormulaUpgrades;
@@ -147,6 +148,7 @@ public class ae2pr {
         eventBus.addListener(ModCommands::register);
         AngelHaloProtection.registerEvents(eventBus);
         DenseMatterCannonItem.registerEvents(eventBus);
+        LaserPointerItem.registerEvents(eventBus);
         ProtoTerminal.registerEvents(eventBus);
     }
 
@@ -173,7 +175,6 @@ public class ae2pr {
         });
     }
 
-    // ModSelfCheck 位于 util sourceSet，默认发行包不包含它；开发环境或 -all 包存在时才执行自检
     private static void runSelfCheckIfPresent() {
         try {
             Class.forName("com.murthinext.ae2pr.ModSelfCheck").getMethod("run").invoke(null);

@@ -68,6 +68,7 @@
         "guideme.GuidebookLevelRendererMixin",
         "guideme.GuidebookSceneMixin",
         "guideme.SceneTagCompilerMixin",
+        "minecraft.accessor.ItemInHandRendererAccessor",
         "minecraft.accessor.SlotAccessor",
         "minecraft.client.multiplayer.ClientPacketListenerAngelHaloMixin",
         "minecraft.client.player.LocalPlayerAngelHaloMixin",

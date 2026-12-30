@@ -29,6 +29,7 @@ import com.murthinext.ae2pr.device.sky_dome.SkyDomeAnnihilationPlaneModel;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.BetterMatterCannonClient;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellHandler;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonClient;
+import com.murthinext.ae2pr.item.laser_pointer.LaserPointerClient;
 import com.murthinext.ae2pr.item.matter_armor.MatterArmorClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
@@ -199,6 +200,7 @@ public final class ClientSetup {
     public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
         DenseMatterCannonClient.registerLayers(event);
         BetterMatterCannonClient.registerLayers(event);
+        LaserPointerClient.registerLayers(event);
         MatterArmorClient.bakeModels(event);
     }
 

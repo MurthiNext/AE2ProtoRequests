@@ -31,8 +31,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PROTO_TERMINAL.get());
                         output.accept(ModItems.ANGEL_HALO.get());
                         ModItems.DENSE_MATTER_CANNON.get().addToMainCreativeTab(output);
-                        output.accept(ModItems.LASER_POINTER.get());
-                        output.accept(ModItems.HIGH_ENERGY_LASER_POINTER.get());
+                        ModItems.LASER_POINTER.get().addToMainCreativeTab(output);
+                        ModItems.HIGH_ENERGY_LASER_POINTER.get().addToMainCreativeTab(output);
                         output.accept(ModItems.MATTER_HELMET.get());
                         output.accept(ModItems.MATTER_CHESTPLATE.get());
                         output.accept(ModItems.MATTER_LEGGINGS.get());

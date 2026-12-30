@@ -16,6 +16,7 @@ import com.murthinext.ae2pr.item.cell.collapsed.CollapsedCellItem;
 import com.murthinext.ae2pr.item.cell.filter.AdvancedFilterCellItem;
 import com.murthinext.ae2pr.item.cell.filter.FilterCellItem;
 import com.murthinext.ae2pr.item.dense_matter_cannon.DenseMatterCannonItem;
+import com.murthinext.ae2pr.item.laser_pointer.LaserPointerItem;
 import com.murthinext.ae2pr.item.matter_armor.MatterArmorItem;
 import com.murthinext.ae2pr.item.matter_confinement_frame.MatterConfinementFrameItem;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalItem;
@@ -52,11 +53,11 @@ public final class ModItems {
     public static final RegistryObject<DenseMatterCannonItem> DENSE_MATTER_CANNON =
             ITEMS.register("dense_matter_cannon", () -> new DenseMatterCannonItem(new Item.Properties().stacksTo(1)));
 
-    public static final RegistryObject<Item> LASER_POINTER =
-            ITEMS.register("laser_pointer", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<LaserPointerItem> LASER_POINTER =
+            ITEMS.register("laser_pointer", () -> LaserPointerItem.normal(new Item.Properties().stacksTo(1)));
 
-    public static final RegistryObject<Item> HIGH_ENERGY_LASER_POINTER =
-            ITEMS.register("high_energy_laser_pointer", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<LaserPointerItem> HIGH_ENERGY_LASER_POINTER = ITEMS.register(
+            "high_energy_laser_pointer", () -> LaserPointerItem.highEnergy(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<MatterArmorItem> MATTER_HELMET =
             ITEMS.register("matter_helmet", () -> new MatterArmorItem(ArmorItem.Type.HELMET, new Item.Properties()));
