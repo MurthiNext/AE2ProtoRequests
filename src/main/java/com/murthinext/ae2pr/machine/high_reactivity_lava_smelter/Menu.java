@@ -2,12 +2,12 @@ package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
-import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.items.SlotItemHandler;
 
@@ -40,7 +40,17 @@ final class Menu extends AbstractMultiblockControllerMenu<Controller> {
 
     @Override
     protected void addExtraSlots(Controller controller) {
-        addSlot(new SlotItemHandler(controller.getDustSlot(), 0, DUST_SLOT_X, DUST_SLOT_Y));
+        addSlot(new SlotItemHandler(controller.getDustSlot(), 0, DUST_SLOT_X, DUST_SLOT_Y) {
+            @Override
+            public int getMaxStackSize() {
+                return Integer.MAX_VALUE;
+            }
+
+            @Override
+            public int getMaxStackSize(ItemStack stack) {
+                return Integer.MAX_VALUE;
+            }
+        });
     }
 
     @Override
@@ -50,9 +60,5 @@ final class Menu extends AbstractMultiblockControllerMenu<Controller> {
 
     int getDurability() {
         return data().get(DATA_DURABILITY);
-    }
-
-    int getMaxDurability() {
-        return ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY;
     }
 }

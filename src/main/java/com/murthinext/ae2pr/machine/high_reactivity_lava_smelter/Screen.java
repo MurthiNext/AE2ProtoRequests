@@ -28,8 +28,7 @@ final class Screen extends AbstractMultiblockControllerScreen<Menu> {
                 font,
                 Component.translatable(
                         "gui.ae2pr.high_reactivity_lava_smelter.durability",
-                        AmountText.exact(durability),
-                        AmountText.exact(menu.getMaxDurability())),
+                        AmountText.exact(durability)),
                 TEXT_X,
                 EXTRA_Y,
                 durability > 0 ? COLOR_DURABILITY : COLOR_FAIL,

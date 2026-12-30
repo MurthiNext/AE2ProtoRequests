@@ -39,7 +39,6 @@ public final class ExtraConfig {
     // 熔岩冶炼炉
     public static final double HIGH_REACTIVITY_LAVA_SMELTER_PASSIVE_ENERGY = 1000.0;
     public static final double HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_LOSS_CHANCE = 0.5;
-    public static final int HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY = 128;
     public static final int HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_PER_DUST = 32;
     public static final float HIGH_REACTIVITY_LAVA_SMELTER_POLLUTION_STRENGTH = 2.5F;
 

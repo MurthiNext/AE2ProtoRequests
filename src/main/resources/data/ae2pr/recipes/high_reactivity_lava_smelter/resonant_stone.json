@@ -1,0 +1,35 @@
+{
+    "type": "ae2pr:high_reactivity_lava_smelter",
+    "duration": 200,
+    "durability_cost": 4,
+    "item_inputs": [
+        {
+            "tag": "forge:gems/resonant_echo_crystal",
+            "count": 16
+        },
+        {
+            "tag": "forge:gems/echo_shard",
+            "count": 16
+        },
+        {
+            "item": "ae2:charged_certus_quartz_crystal",
+            "count": 16
+        },
+        {
+            "tag": "forge:gems/zircon",
+            "count": 16
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:liquid_crystaline",
+            "amount": 512
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:resonant_stone",
+            "count": 1
+        }
+    ]
+}

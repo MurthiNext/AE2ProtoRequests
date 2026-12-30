@@ -20,13 +20,13 @@
     "fluid_inputs": [
         {
             "fluid": "ae2pr:liquid_sculk",
-            "amount": 576
+            "amount": 4000
         }
     ],
     "fluid_outputs": [
         {
             "fluid": "ae2pr:liquid_echo",
-            "amount": 144
+            "amount": 576
         }
     ]
 }

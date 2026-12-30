@@ -173,7 +173,7 @@
     "gui.ae2pr.computation_controller.endpoint_roles_value": "%s TX / %s RX",
     "gui.ae2pr.crystal_workstation.mode.cutting": "Cutting",
     "gui.ae2pr.crystal_workstation.mode.etching": "Etching",
-    "gui.ae2pr.high_reactivity_lava_smelter.durability": "Recipe durability: %s / %s",
+    "gui.ae2pr.high_reactivity_lava_smelter.durability": "Recipe durability: %s",
     "gui.ae2pr.high_reactivity_lava_smelter.error.durability": "Recipe durability depleted (insert sky dust)",
     "gui.ae2pr.machine_part.auto.disabled": "Disabled",
     "gui.ae2pr.machine_part.auto.enabled": "Enabled",

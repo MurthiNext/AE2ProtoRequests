@@ -9,6 +9,8 @@ import com.murthinext.ae2pr.integration.gtceu.GtceuCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -28,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
 
 final class Controller extends AbstractMultiblockControllerBlockEntity {
 
-    private static final int DUST_SLOT_CAPACITY = 64;
     private static final float LAVA_DAMAGE = 4.0F;
     private static final int POWER_SHORTAGE_INTERVAL = 20;
     private static final ResourceLocation SKY_DUST_ID = ResourceLocation.fromNamespaceAndPath("ae2", "sky_dust");
@@ -41,7 +42,38 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     private final ItemStackHandler dustSlot = new ItemStackHandler(1) {
         @Override
         public int getSlotLimit(int slot) {
-            return DUST_SLOT_CAPACITY;
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        protected int getStackLimit(int slot, ItemStack stack) {
+            return getSlotLimit(slot);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (amount == 0) {
+                return ItemStack.EMPTY;
+            }
+            validateSlotIndex(slot);
+            ItemStack existing = stacks.get(slot);
+            if (existing.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            int toExtract = Math.min(amount, existing.getCount());
+            if (toExtract >= existing.getCount()) {
+                if (!simulate) {
+                    stacks.set(slot, ItemStack.EMPTY);
+                    onContentsChanged(slot);
+                    return existing;
+                }
+                return existing.copy();
+            }
+            if (!simulate) {
+                stacks.set(slot, existing.copyWithCount(existing.getCount() - toExtract));
+                onContentsChanged(slot);
+            }
+            return existing.copyWithCount(toExtract);
         }
 
         @Override
@@ -52,6 +84,36 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+        }
+
+        @Override
+        public CompoundTag serializeNBT() {
+            CompoundTag tag = super.serializeNBT();
+            ListTag items = tag.getList("Items", Tag.TAG_COMPOUND);
+            for (int i = 0; i < items.size(); i++) {
+                CompoundTag item = items.getCompound(i);
+                item.putInt("Count", getStackInSlot(item.getInt("Slot")).getCount());
+            }
+            return tag;
+        }
+
+        @Override
+        public void deserializeNBT(CompoundTag tag) {
+            ListTag items = tag.getList("Items", Tag.TAG_COMPOUND);
+            for (int slot = 0; slot < getSlots(); slot++) {
+                setStackInSlot(slot, ItemStack.EMPTY);
+            }
+            for (int i = 0; i < items.size(); i++) {
+                CompoundTag item = items.getCompound(i).copy();
+                int slot = item.getInt("Slot");
+                if (slot >= 0 && slot < getSlots()) {
+                    int count = item.getInt("Count");
+                    item.putByte("Count", (byte) 1);
+                    ItemStack stack = ItemStack.of(item);
+                    stack.setCount(count);
+                    setStackInSlot(slot, stack);
+                }
+            }
         }
     };
     private LazyOptional<IItemHandler> dustCapability = LazyOptional.of(() -> dustSlot);
@@ -102,21 +164,20 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
 
     // 配方耐久
 
-    // 陨石粉转耐久：仅当一批耐久能完整存入时才消耗
+    // 陨石粉转耐久：投入的全部陨石粉按 1:32 转换，耐久无上限（受 int 上限约束）
     private void absorbDust() {
-        int max = ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY;
-        int perDust = Math.min(ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_PER_DUST, max);
-        if (durability > max - perDust) {
-            return;
-        }
         ItemStack stack = dustSlot.getStackInSlot(0);
         if (stack.isEmpty() || !isSkyDust(stack)) {
             return;
         }
-        if (dustSlot.extractItem(0, 1, false).isEmpty()) {
+        int perDust = ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_DURABILITY_PER_DUST;
+        long added = (long) stack.getCount() * perDust;
+        int next = MathUtils.saturateInt((long) durability + added);
+        if (next == durability) {
             return;
         }
-        durability += perDust;
+        dustSlot.extractItem(0, stack.getCount(), false);
+        durability = next;
         wakeUpJobSearch();
         markStateChanged();
     }
@@ -199,8 +260,7 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        durability =
-                MathUtils.clamp(tag.getInt(DURABILITY_ID), 0, ExtraConfig.HIGH_REACTIVITY_LAVA_SMELTER_MAX_DURABILITY);
+        durability = Math.max(0, tag.getInt(DURABILITY_ID));
         if (tag.contains(DUST_ID)) {
             dustSlot.deserializeNBT(tag.getCompound(DUST_ID));
         }
@@ -212,10 +272,12 @@ final class Controller extends AbstractMultiblockControllerBlockEntity {
         if (level == null) {
             return;
         }
-        ItemStack stack = dustSlot.getStackInSlot(0);
+        ItemStack stack = dustSlot.getStackInSlot(0).copy();
         if (!stack.isEmpty()) {
-            Block.popResource(level, worldPosition, stack.copy());
             dustSlot.setStackInSlot(0, ItemStack.EMPTY);
+            while (!stack.isEmpty()) {
+                Block.popResource(level, worldPosition, stack.split(stack.getMaxStackSize()));
+            }
         }
     }
 

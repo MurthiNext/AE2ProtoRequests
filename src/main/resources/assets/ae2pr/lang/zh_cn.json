@@ -173,7 +173,7 @@
     "gui.ae2pr.computation_controller.endpoint_roles_value": "%s 发 / %s 收",
     "gui.ae2pr.crystal_workstation.mode.cutting": "切割",
     "gui.ae2pr.crystal_workstation.mode.etching": "蚀刻",
-    "gui.ae2pr.high_reactivity_lava_smelter.durability": "配方耐久：%s / %s",
+    "gui.ae2pr.high_reactivity_lava_smelter.durability": "配方耐久：%s",
     "gui.ae2pr.high_reactivity_lava_smelter.error.durability": "配方耐久耗尽（放入陨石粉补充）",
     "gui.ae2pr.machine_part.auto.disabled": "已禁用",
     "gui.ae2pr.machine_part.auto.enabled": "已启用",
