@@ -37,7 +37,8 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "matter_refining_pool",
             "applied_energy_battery_station",
             "multi_factory",
-            "naming_factory");
+            "naming_factory",
+            "ore_processing_terminal");
 
     private static final Set<String> BESPOKE = Set.of(
             "alien_lava_bucket",

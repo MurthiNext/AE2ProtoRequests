@@ -835,7 +835,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     // 逐个过滤为多方块配方，避免对非本模组配方类型做强转
     @SuppressWarnings({"unchecked", "rawtypes"})
     protected List<MultiblockRecipe> recipes() {
-        if (level == null) {
+        if (level == null || !definition.hasRecipe()) {
             return List.of();
         }
         RecipeManager manager = level.getRecipeManager();

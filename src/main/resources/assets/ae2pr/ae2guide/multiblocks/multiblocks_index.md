@@ -42,6 +42,8 @@ navigation:
 
 [物质精炼池](matter_refining_pool.md)，在池中完成物质的精炼。
 
+[矿石处理终端](ore_processing_terminal.md)，连接并统筹各类矿处设备的中枢。
+
 [集成式质量发生器](integrated_mass_fabricator.md)，跨步有点大，但确实实用。
 
 [质能转换塔](matter_energy_conversion_tower.md)，这回真的是液态能源了！

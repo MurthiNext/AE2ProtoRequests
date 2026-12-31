@@ -24,6 +24,8 @@ public final class ModGuide {
     public static final ResourceLocation INTEGRATED_MASS_FABRICATOR_PAGE =
             Ids.of("multiblocks/integrated_mass_fabricator.md");
     public static final ResourceLocation MATTER_REFINING_POOL_PAGE = Ids.of("multiblocks/matter_refining_pool.md");
+    public static final ResourceLocation ORE_PROCESSING_TERMINAL_PAGE =
+            Ids.of("multiblocks/ore_processing_terminal.md");
     public static final ResourceLocation APPLIED_ENERGY_BATTERY_STATION_PAGE =
             Ids.of("multiblocks/applied_energy_battery_station.md");
     public static final ResourceLocation MATTER_ENERGY_CONVERSION_TOWER_PAGE =

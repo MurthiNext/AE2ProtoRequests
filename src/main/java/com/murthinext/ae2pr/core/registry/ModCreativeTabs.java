@@ -149,6 +149,7 @@ public final class ModCreativeTabs {
                         output.accept(ModMachines.multiFactory().item());
                         output.accept(ModMachines.integratedMassFabricator().item());
                         output.accept(ModMachines.matterRefiningPool().item());
+                        output.accept(ModMachines.oreProcessingTerminal().item());
                         output.accept(ModMachines.appliedEnergyBatteryStation().item());
                         output.accept(ModMachines.matterEnergyConversionTower().item());
 

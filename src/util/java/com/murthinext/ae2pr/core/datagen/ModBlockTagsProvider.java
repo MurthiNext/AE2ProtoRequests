@@ -36,7 +36,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             Map.entry("crystal_reaction_chamber", ToolTier.STONE),
             Map.entry("crystal_workstation", ToolTier.STONE),
             Map.entry("jig", ToolTier.STONE),
-            Map.entry("filter_press", ToolTier.STONE));
+            Map.entry("filter_press", ToolTier.STONE),
+            Map.entry("ore_processing_terminal", ToolTier.STONE));
 
     public ModBlockTagsProvider(
             PackOutput output,

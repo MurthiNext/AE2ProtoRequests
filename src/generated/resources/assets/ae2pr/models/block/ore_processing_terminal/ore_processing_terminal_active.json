@@ -1,0 +1,7 @@
+{
+    "parent": "ae2pr:block/ore_processing_terminal/ore_processing_terminal",
+    "textures": {
+        "overlay_front": "ae2pr:block/controller_front/terminal_active",
+        "overlay_front_emissive": "ae2pr:block/controller_front/terminal_active_emissive"
+    }
+}

@@ -25,6 +25,7 @@ import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransfor
 import com.murthinext.ae2pr.machine.matter_refining_pool.MatterRefiningPoolClient;
 import com.murthinext.ae2pr.machine.multi_factory.MultiFactoryClient;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
+import com.murthinext.ae2pr.machine.ore_processing_terminal.OreProcessingTerminalClient;
 import com.murthinext.nextui.client.GuiTheme;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -57,6 +58,7 @@ public final class MachineClients {
         MultiFactoryClient.registerScreen();
         IntegratedMassFabricatorClient.registerScreen();
         MatterRefiningPoolClient.registerScreen();
+        OreProcessingTerminalClient.registerScreen();
         AppliedEnergyBatteryStationClient.registerScreen();
         MatterEnergyConversionTowerClient.registerScreen();
         NamingFactoryClient.registerScreen();

@@ -91,7 +91,8 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             new MachineSpec("matter_energy_conversion_tower", "amethyst_react"),
             new MachineSpec("matter_phase_transformer", "lava_process"),
             new MachineSpec("matter_refining_pool", "lava_process"),
-            new MachineSpec("multi_factory", "amethyst_process"));
+            new MachineSpec("multi_factory", "amethyst_process"),
+            new MachineSpec("ore_processing_terminal", "terminal"));
 
     public ModBlockModelProvider(PackOutput output, String modId, ExistingFileHelper existingFileHelper) {
         super(output, modId, existingFileHelper);

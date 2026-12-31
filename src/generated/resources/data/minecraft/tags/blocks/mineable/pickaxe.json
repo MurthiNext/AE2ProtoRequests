@@ -88,6 +88,7 @@
         "ae2pr:multi_factory",
         "ae2pr:integrated_mass_fabricator",
         "ae2pr:matter_refining_pool",
+        "ae2pr:ore_processing_terminal",
         "ae2pr:applied_energy_battery_station",
         "ae2pr:matter_energy_conversion_tower",
         "ae2pr:naming_factory"

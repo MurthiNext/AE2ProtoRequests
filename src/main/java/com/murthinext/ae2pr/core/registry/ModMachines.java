@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransfor
 import com.murthinext.ae2pr.machine.matter_refining_pool.MatterRefiningPool;
 import com.murthinext.ae2pr.machine.multi_factory.MultiFactory;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
+import com.murthinext.ae2pr.machine.ore_processing_terminal.OreProcessingTerminal;
 import java.util.List;
 
 public final class ModMachines {
@@ -41,6 +42,7 @@ public final class ModMachines {
                 MultiFactory.register(),
                 IntegratedMassFabricator.register(),
                 MatterRefiningPool.register(),
+                OreProcessingTerminal.register(),
                 AppliedEnergyBatteryStation.register(),
                 MatterEnergyConversionTower.register(),
                 NamingFactory.register(),
@@ -89,6 +91,10 @@ public final class ModMachines {
 
     public static MultiblockMachineDefinition<?> matterRefiningPool() {
         return MatterRefiningPool.definition();
+    }
+
+    public static MultiblockMachineDefinition<?> oreProcessingTerminal() {
+        return OreProcessingTerminal.definition();
     }
 
     public static MultiblockMachineDefinition<?> appliedEnergyBatteryStation() {

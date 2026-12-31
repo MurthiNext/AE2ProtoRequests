@@ -62,6 +62,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
             Map.entry(ModMachines.matterPhaseTransformer().id(), 0xFF62D0DA),
             Map.entry(ModMachines.multiFactory().id(), 0xFFA47BD6),
             Map.entry(ModMachines.matterRefiningPool().id(), 0xFF62D0DA),
+            Map.entry(ModMachines.oreProcessingTerminal().id(), 0xFFA47BD6),
             Map.entry(ModMachines.appliedEnergyBatteryStation().id(), 0xFF62B8E8),
             Map.entry(ModMachines.matterEnergyConversionTower().id(), 0xFF9E7CE8));
 
