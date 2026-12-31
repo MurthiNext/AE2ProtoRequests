@@ -10,7 +10,7 @@ public final class OreProcessingTerminalClient {
 
     public static void registerScreen() {
         MachineClients.registerDefaultScreen(
-                OreProcessingTerminal.definition(),
+                OreProcessingTerminal.registered(),
                 Style.crystal(ModGuide.ORE_PROCESSING_TERMINAL_PAGE, 0xC89BFF),
                 controller -> {});
     }

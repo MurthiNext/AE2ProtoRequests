@@ -6,6 +6,7 @@ navigation:
   position: 1
 item_ids:
   - ae2pr:me_network_access_hatch
+  - ae2pr:me_data_link_hatch
   - ae2pr:certus_quartz_crystal_input_bus
   - ae2pr:certus_quartz_crystal_input_hatch
   - ae2pr:certus_quartz_crystal_output_bus
@@ -64,6 +65,19 @@ item_ids:
 实际分配受接入线缆及沿途网络的剩余频道限制：若最多只能分配 6 频道，机器就不可能获得超过 6 频道；频道不足、断线或网络断电时，机器暂停工作，网络恢复后继续。
 
 每台多方块机器最多安装 **1 个**接入仓，多装会导致结构无法成型。
+
+## ME 数据链接仓
+
+<BlockImage id="ae2pr:me_data_link_hatch" scale="3" />
+
+用于在主终端与从属多方块机器之间建立数据链接，**无法直接连接 ME 线缆或 ME 网络**。
+
+支持以下两种连接方式：
+
+- 面对面直连：将主终端与从属机器的 ME 数据链接仓正面紧贴相对摆放。
+- ME P2P 通道连接：将 ME P2P 通道贴在主终端的数据链接仓正面，再将同频率的输出端贴在各从属机器的数据链接仓正面。
+
+连接成功后，从属机器及其安装的样板总成仓会统一从主终端的<ItemLink id="ae2pr:me_network_access_hatch" />共享分配频道与网络访问能力。
 
 ## ME 样板总成仓
 

@@ -23,6 +23,7 @@ final class MachinePartAppearance {
                                         ModBlocks.ME_PATTERN_BUFFER.get(), ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()))
                         .toList(),
                 ModBlocks.ME_NETWORK_ACCESS_HATCH::get,
+                ModBlocks.ME_DATA_LINK_HATCH::get,
                 MachinePartAppearance::apply);
     }
 

@@ -24,7 +24,8 @@ final class Structure extends AbstractStructureFacade {
                     'S',
                     StructurePredicate.blocks(ModBlocks.ZIRCONIUM_IRON_ALLOY_MACHINE_CASING.get())
                             .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
-                                    .maxCount(1)))
+                                    .maxCount(1))
+                            .or(StructurePredicate.dataLinkHatch()))
             .where('L', StructurePredicate.blocks(ModBlocks.LOGISTICS_CONTROL_CASING.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))
             .where('V', StructurePredicate.blocks(ModBlocks.CRYSTAL_ASSEMBLY_LINE_GRATING.get()))

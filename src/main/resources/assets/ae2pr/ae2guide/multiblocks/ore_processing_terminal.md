@@ -12,11 +12,13 @@ item_ids:
 
 <BlockImage id="ae2pr:ore_processing_terminal" scale="3" />
 
-# 介绍
+矿石处理体系的中枢终端。
 
-矿石处理体系的中枢，用于连接[跳汰机](jig.md)、[压滤机](filter_press.md)、[物质精炼池](matter_refining_pool.md)等矿处设备。
+## 介绍
 
-该多方块结构不提供配方，不使用常规输入输出仓室与升级卡。
+- 该多方块结构本身不提供配方，不使用常规输入输出仓室与升级卡。
+- 通过仓室面对面直连或 ME P2P 通道，即可将矿处设备挂载到终端上。
+- 终端自身及所有已连接的设备共享这台终端接入仓的频道配额与网络访问。
 
 <GameScene zoom="3">
   <MultiblockStructure id="ae2pr:ore_processing_terminal" />

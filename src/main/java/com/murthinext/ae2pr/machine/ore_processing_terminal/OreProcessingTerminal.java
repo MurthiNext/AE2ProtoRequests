@@ -7,12 +7,13 @@ import net.minecraft.world.level.material.MapColor;
 
 public final class OreProcessingTerminal {
 
-    private static MultiblockMachineDefinition<?> definition;
+    private static MultiblockMachineDefinition<Controller> definition;
 
     private OreProcessingTerminal() {}
 
     public static MultiblockMachineDefinition<?> register() {
-        definition = MultiblockMachineDefinition.builder("ore_processing_terminal")
+        definition = MultiblockMachineDefinition.builder("ore_processing_terminal", Controller.class)
+                .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_PURPLE))
                 .structure(() -> Structure.INSTANCE)
                 .disableUpgradesTab()
@@ -22,6 +23,10 @@ public final class OreProcessingTerminal {
     }
 
     public static MultiblockMachineDefinition<?> definition() {
+        return registered();
+    }
+
+    static MultiblockMachineDefinition<Controller> registered() {
         return Objects.requireNonNull(definition, "Ore processing terminal not registered");
     }
 }

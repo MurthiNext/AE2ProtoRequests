@@ -23,6 +23,7 @@ public final class StructureHook {
     private record Hooks(
             Supplier<List<Block>> parts,
             @Nullable Supplier<Block> networkAccessHatch,
+            @Nullable Supplier<Block> dataLinkHatch,
             @Nullable PartAppearance partAppearance) {}
 
     private static final HookSlot<Hooks> HOOK = new HookSlot<>(
@@ -34,8 +35,10 @@ public final class StructureHook {
     public static void install(
             Supplier<List<Block>> parts,
             @Nullable Supplier<Block> networkAccessHatch,
+            @Nullable Supplier<Block> dataLinkHatch,
             @Nullable PartAppearance partAppearance) {
-        HOOK.install(new Hooks(Objects.requireNonNull(parts, "parts"), networkAccessHatch, partAppearance));
+        HOOK.install(
+                new Hooks(Objects.requireNonNull(parts, "parts"), networkAccessHatch, dataLinkHatch, partAppearance));
     }
 
     public static boolean isInstalled() {
@@ -49,6 +52,12 @@ public final class StructureHook {
     @Nullable
     static Block networkAccessHatch() {
         Supplier<Block> hatch = HOOK.require().networkAccessHatch();
+        return hatch == null ? null : hatch.get();
+    }
+
+    @Nullable
+    static Block dataLinkHatch() {
+        Supplier<Block> hatch = HOOK.require().dataLinkHatch();
         return hatch == null ? null : hatch.get();
     }
 

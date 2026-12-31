@@ -288,9 +288,10 @@ public final class MachineCTM implements CTMBinding {
             return CTMTextures.baseSprite(controllerCasingTexture(controller.definition()));
         }
         if (block == ModBlocks.ME_NETWORK_ACCESS_HATCH.get()
+                || block == ModBlocks.ME_DATA_LINK_HATCH.get()
                 || block == ModBlocks.ME_PATTERN_BUFFER.get()
                 || block == ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()) {
-            // 接入仓与样板总成（含镜像）成型外壳以水晶强化复合机壳为基础贴图
+            // 接入仓、数据链接仓与样板总成（含镜像）成型外壳以水晶强化复合机壳为基础贴图
             return CTMTextures.baseSprite(MachinePartFacade.CRYSTAL.texture());
         }
         if (!(block instanceof MachinePartBlock part)) {

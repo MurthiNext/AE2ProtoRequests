@@ -20,7 +20,6 @@ import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -84,20 +83,37 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
     }
 
     private void updateChannels() {
-        var host = controller;
+        ControllerHost host = controller;
         if (host == null || !isServing(host) || level == null || level.isClientSide) {
             return;
         }
-        var requests = new LinkedHashSet<ChannelRequest>();
-        requests.add(host.channelRequest());
-        requests.addAll(host.partChannelRequests());
+        Map<ChannelRequest, ControllerHost> requestOwners = new LinkedHashMap<>();
+        requestOwners.put(host.channelRequest(), host);
+        for (ChannelRequest partRequest : host.partChannelRequests()) {
+            requestOwners.putIfAbsent(partRequest, host);
+        }
+        if (!host.isWorkPaused()) {
+            for (ChannelRequest.Entry entry : host.extraChannelRequests()) {
+                ControllerHost extraHost = entry.host();
+                if (!extraHost.isControllerRemoved() && extraHost.isFormed()) {
+                    requestOwners.putIfAbsent(entry.request(), extraHost);
+                }
+            }
+        }
         IGridNode mainNode = getMainNode().getNode();
-        var retained = new ArrayList<ChannelRequest>(MAX_CHANNELS);
+        List<ChannelRequest> retained = new ArrayList<>(MAX_CHANNELS);
         long required = 0;
-        // 主机和仓室都以累计需求取得同一种配额，主机排在首位。
-        for (ChannelRequest request : requests) {
+        // 主机、仓室与通过数据链接仓挂载的从属机器按顺序共享同一配额，主机排在首位。
+        for (Map.Entry<ChannelRequest, ControllerHost> entry : requestOwners.entrySet()) {
+            ChannelRequest request = entry.getKey();
+            ControllerHost ownerHost = entry.getValue();
             int demand = request.demand();
             Claim claim = claims.get(request);
+            if (claim != null && claim.host() != ownerHost) {
+                claim.close();
+                claims.remove(request);
+                claim = null;
+            }
             if (demand == 0 || (claim == null && request.isBound())) {
                 continue;
             }
@@ -106,7 +122,7 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
                 continue;
             }
             if (claim == null) {
-                claim = new Claim(host, request);
+                claim = new Claim(ownerHost, request);
                 if (!request.tryBind(claim)) {
                     continue;
                 }
@@ -171,24 +187,58 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
     }
 
     @Override
-    public ChannelStatus getChannelStatus(ControllerHost host) {
-        if (!isServing(host)) {
+    public ChannelStatus getChannelStatus(ControllerHost target) {
+        ControllerHost owner = controller;
+        if (owner == null || !isServing(owner)) {
             return ChannelStatus.NONE;
         }
         int allocated = allocatedChannels();
-        Claim hostClaim = claims.get(host.channelRequest());
+        if (target == owner) {
+            Claim hostClaim = claims.get(owner.channelRequest());
+            ChannelStatus.Supply supply;
+            if (hostClaim == null || allocated < hostClaim.requiredThrough) {
+                supply = ChannelStatus.Supply.HOST_MISSING;
+            } else {
+                supply = allocated < requiredChannels ? ChannelStatus.Supply.INSUFFICIENT : ChannelStatus.Supply.NORMAL;
+            }
+            return new ChannelStatus(requiredChannels, allocated, MAX_CHANNELS, supply);
+        }
+        if (owner.isWorkPaused()) {
+            return ChannelStatus.NONE;
+        }
+        Claim subClaim = claims.get(target.channelRequest());
         ChannelStatus.Supply supply;
-        if (hostClaim == null || allocated < hostClaim.requiredThrough) {
+        if (subClaim == null || subClaim.host() != target || allocated < subClaim.requiredThrough) {
             supply = ChannelStatus.Supply.HOST_MISSING;
         } else {
-            supply = allocated < requiredChannels ? ChannelStatus.Supply.INSUFFICIENT : ChannelStatus.Supply.NORMAL;
+            boolean partsSupplied = true;
+            for (ChannelRequest partRequest : target.partChannelRequests()) {
+                if (partRequest.demand() <= 0) {
+                    continue;
+                }
+                Claim partClaim = claims.get(partRequest);
+                if (partClaim == null || partClaim.host() != target || allocated < partClaim.requiredThrough) {
+                    partsSupplied = false;
+                    break;
+                }
+            }
+            supply = partsSupplied ? ChannelStatus.Supply.NORMAL : ChannelStatus.Supply.INSUFFICIENT;
         }
         return new ChannelStatus(requiredChannels, allocated, MAX_CHANNELS, supply);
     }
 
     @Override
-    public boolean isNetworkConnected(ControllerHost host) {
-        return isServing(host) && host.channelRequest().isOnlineFor(host);
+    public boolean isNetworkConnected(ControllerHost target) {
+        ControllerHost owner = controller;
+        if (owner == null || !isServing(owner)) {
+            return false;
+        }
+        if (target == owner) {
+            return owner.channelRequest().isOnlineFor(owner);
+        }
+        return !owner.isWorkPaused()
+                && owner.channelRequest().isOnlineFor(owner)
+                && target.channelRequest().isOnlineFor(target);
     }
 
     @Override
@@ -309,9 +359,14 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
 
         @Override
         public boolean isOnline() {
-            return requiredThrough > 0
-                    && isServing(host)
-                    && getMainNode().isActive()
+            ControllerHost owner = controller;
+            if (requiredThrough <= 0 || owner == null || !isServing(owner)) {
+                return false;
+            }
+            if (host != owner && (owner.isWorkPaused() || !host.isFormed() || host.isControllerRemoved())) {
+                return false;
+            }
+            return getMainNode().isActive()
                     && allocatedChannels() >= requiredThrough
                     && (request.services() == null
                             || (serviceNode != null

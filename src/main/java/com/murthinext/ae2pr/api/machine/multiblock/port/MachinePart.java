@@ -23,6 +23,11 @@ public interface MachinePart {
     NetworkPart network();
 
     @Nullable
+    default DataLinkPart dataLink() {
+        return null;
+    }
+
+    @Nullable
     default ChannelRequest channelRequest() {
         return null;
     }
@@ -108,6 +113,19 @@ public interface MachinePart {
         long insertProduct(AEKey key, long amount);
 
         boolean isHatchRemoved();
+    }
+
+    interface DataLinkPart {
+
+        BlockPos getPartPos();
+
+        void bindController(ControllerHost controller, @Nullable NetworkPart hostNetwork);
+
+        void unbindController(ControllerHost controller);
+
+        List<ControllerHost> discoverLinkedControllers(ControllerHost host);
+
+        NetworkPart asSlaveNetworkPart();
     }
 
     interface PatternPart {

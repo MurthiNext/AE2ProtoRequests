@@ -12,7 +12,6 @@ item_ids:
 
 <BlockImage id="ae2pr:multi_factory" scale="3" />
 
-
 ## 介绍
 
 拥有两种加工模式：压印与充能。

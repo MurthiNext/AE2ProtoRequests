@@ -26,7 +26,7 @@ final class Structure extends AbstractStructureFacade {
                     StructurePredicate.blocks(MatterRefiningPool.definition().block()))
             .where(
                     'S',
-                    StructurePredicate.casingWithParts(
+                    StructurePredicate.casingWithDataLink(
                             ModBlocks.ZIRCONIUM_IRON_ALLOY_MACHINE_CASING.get(), MIN_CASING_COUNT))
             .where('B', StructurePredicate.blocks(ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.FIREPROOF_CRYSTAL_GLASS.get()))

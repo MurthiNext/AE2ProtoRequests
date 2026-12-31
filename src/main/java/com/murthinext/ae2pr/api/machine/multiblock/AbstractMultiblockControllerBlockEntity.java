@@ -172,6 +172,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected final List<MachinePart.FluidPart> inputHatches = new ArrayList<>();
     protected final List<MachinePart.FluidPart> outputHatches = new ArrayList<>();
     private final List<MachinePart.PatternPart> patternBuffers = new ArrayList<>();
+    protected final List<MachinePart.DataLinkPart> dataLinkHatches = new ArrayList<>();
     private final List<MachinePart> attachedParts = new ArrayList<>();
     private final ChannelRequest channelRequest;
     private final List<ChannelRequest> partChannelRequests = new ArrayList<>();
@@ -1089,6 +1090,10 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         return hatch != null && hatch.isNetworkConnected(this) ? hatch.getAvailableAEPower() : 0;
     }
 
+    protected final void refreshNetworkAccess() {
+        updateNetworkAccess();
+    }
+
     private void updateNetworkAccess() {
         var hatch = networkAccessHatch;
         if (isFormed() && hatch != null && !hatch.isHatchRemoved()) {
@@ -1165,6 +1170,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             part.detach();
         }
         attachedParts.clear();
+        dataLinkHatches.clear();
     }
 
     private void refreshParts(StructureResult result) {
@@ -1174,6 +1180,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         inputHatches.clear();
         outputHatches.clear();
         patternBuffers.clear();
+        dataLinkHatches.clear();
         partChannelRequests.clear();
         MachinePart.NetworkPart previousAccessHatch = networkAccessHatch;
         networkAccessHatch = null;
@@ -1213,11 +1220,23 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             if (pattern != null) {
                 patternBuffers.add(pattern);
             }
+            MachinePart.DataLinkPart dataLink = part.dataLink();
+            if (dataLink != null) {
+                dataLinkHatches.add(dataLink);
+            }
             ChannelRequest request = part.channelRequest();
             if (request != null) {
                 partChannelRequests.add(request);
             }
             collectExtraPart(pos, entity);
+        }
+        if (isDataLinkHost()) {
+            for (MachinePart.DataLinkPart dataLink : dataLinkHatches) {
+                dataLink.bindController(this, networkAccessHatch);
+            }
+        } else if (networkAccessHatch == null && !dataLinkHatches.isEmpty()) {
+            networkAccessHatch = dataLinkHatches.get(0).asSlaveNetworkPart();
+            networkAccessHatch.updateController(this);
         }
         if (previousAccessHatch != null && previousAccessHatch != networkAccessHatch) {
             previousAccessHatch.detachController(this);

@@ -83,6 +83,8 @@ public final class ChannelRequest {
         }
     }
 
+    public record Entry(ControllerHost host, ChannelRequest request) {}
+
     public interface Allocation {
 
         ControllerHost host();

@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
 
-// 结构单元格谓词：判断某位置是否匹配，支持整结构数量上下限与可选的朝向要求
 public abstract class StructurePredicate {
 
     private int minCount;
@@ -31,7 +30,7 @@ public abstract class StructurePredicate {
         return this;
     }
 
-    // 整结构最大出现次数；-1 表示不限制
+    // -1 表示不限制
     public StructurePredicate maxCount(int maxCount) {
         this.maxCount = maxCount;
         return this;
@@ -248,13 +247,33 @@ public abstract class StructurePredicate {
 
     // 机壳格：可额外要求结构内保留的最少机壳本体数量
     public static StructurePredicate casingWithParts(Block casing, int minCasingCount) {
+        return casingWithAccess(casing, minCasingCount, StructureHook.networkAccessHatch());
+    }
+
+    // 机壳格：接受机壳或常规仓室，但用最多 1 个 ME 数据链接仓替代 ME 网络接入仓
+    public static StructurePredicate casingWithDataLink(Block casing) {
+        return casingWithDataLink(casing, 0);
+    }
+
+    public static StructurePredicate casingWithDataLink(Block casing, int minCasingCount) {
+        return casingWithAccess(casing, minCasingCount, StructureHook.dataLinkHatch());
+    }
+
+    public static StructurePredicate dataLinkHatch() {
+        Block hatch = StructureHook.dataLinkHatch();
+        if (hatch == null) {
+            throw new IllegalStateException("Data link hatch not registered in StructureHook");
+        }
+        return blocks(hatch);
+    }
+
+    private static StructurePredicate casingWithAccess(Block casing, int minCasingCount, @Nullable Block accessHatch) {
         StructurePredicate predicate = blocks(casing).minCount(minCasingCount);
         for (Block part : StructureHook.parts()) {
             predicate = predicate.or(blocks(part));
         }
-        Block networkAccessHatch = StructureHook.networkAccessHatch();
-        if (networkAccessHatch != null) {
-            predicate = predicate.or(blocks(networkAccessHatch).maxCount(1));
+        if (accessHatch != null) {
+            predicate = predicate.or(blocks(accessHatch).maxCount(1));
         }
         return predicate.or(ExternalPart.INSTANCE);
     }

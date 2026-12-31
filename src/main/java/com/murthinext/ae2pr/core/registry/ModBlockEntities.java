@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.def.BlockSet;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronBlockEntity;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlockEntity;
+import com.murthinext.ae2pr.block.machine_part.MEDataLinkHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlockEntity;
@@ -40,6 +41,13 @@ public final class ModBlockEntities {
                     "me_network_access_hatch",
                     () -> BlockEntityType.Builder.of(
                                     MENetworkAccessHatchBlockEntity::new, ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<MEDataLinkHatchBlockEntity>> ME_DATA_LINK_HATCH =
+            BLOCK_ENTITIES.register(
+                    "me_data_link_hatch",
+                    () -> BlockEntityType.Builder.of(
+                                    MEDataLinkHatchBlockEntity::new, ModBlocks.ME_DATA_LINK_HATCH.get())
                             .build(null));
 
     public static final RegistryObject<BlockEntityType<MEPatternBufferBlockEntity>> ME_PATTERN_BUFFER =

@@ -21,6 +21,7 @@ import com.murthinext.ae2pr.block.feature.PipeBlock;
 import com.murthinext.ae2pr.block.feature.filter_press.FilterPressPlateBlock;
 import com.murthinext.ae2pr.block.feature.molecular_assembly_core.MolecularAssemblyCoreBlock;
 import com.murthinext.ae2pr.block.fluid.alien_lava.AlienLavaBlock;
+import com.murthinext.ae2pr.block.machine_part.MEDataLinkHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MENetworkAccessHatchBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlock;
@@ -95,6 +96,7 @@ public final class ModBlocks {
     public static BlockSet<Block> ZIRCONIUM_IRON_ALLOY_MACHINE_CASING;
     public static BlockSet<Block> POTENTIAL_STORAGE_BLOCK;
     public static BlockSet<MENetworkAccessHatchBlock> ME_NETWORK_ACCESS_HATCH;
+    public static BlockSet<MEDataLinkHatchBlock> ME_DATA_LINK_HATCH;
     public static BlockSet<MEPatternBufferBlock> ME_PATTERN_BUFFER;
     public static BlockSet<MEPatternBufferMirrorBlock> ME_PATTERN_BUFFER_MIRROR;
     public static BlockSet<QuantumEntanglementInterfaceBlock> QUANTUM_ENTANGLEMENT_INTERFACE;
@@ -313,6 +315,13 @@ public final class ModBlocks {
                 .model(BlockModel.FORMED6)
                 .modelPath("block/me_network_access_hatch/me_network_access_hatch")
                 .itemModel(ItemModel.NESTED)
+                .register();
+
+        ME_DATA_LINK_HATCH = REGISTRY.define("me_data_link_hatch")
+                .group(BlockGroup.MACHINE_PART)
+                .block(MEDataLinkHatchBlock::new)
+                .model(BlockModel.FORMED6)
+                .modelPath("block/me_data_link_hatch")
                 .register();
 
         ME_PATTERN_BUFFER = REGISTRY.define("me_pattern_buffer")

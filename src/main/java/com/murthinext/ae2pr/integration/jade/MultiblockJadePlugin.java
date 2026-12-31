@@ -8,6 +8,8 @@ import com.murthinext.ae2pr.api.machine.multiblock.MultiblockControllerBlock;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.block.machine_part.AbstractPatternBufferBlockEntity;
+import com.murthinext.ae2pr.block.machine_part.MEDataLinkHatchBlock;
+import com.murthinext.ae2pr.block.machine_part.MEDataLinkHatchBlockEntity;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlock;
 import com.murthinext.ae2pr.block.machine_part.MEPatternBufferMirrorBlockEntity;
 import com.murthinext.ae2pr.core.registry.ModMachines;
@@ -72,11 +74,13 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
     private final PatternBufferStorageProviders.Fluids patternBufferFluids = new PatternBufferStorageProviders.Fluids();
     private final PatternBufferStorageProviders.MirrorInfo patternBufferMirror =
             new PatternBufferStorageProviders.MirrorInfo();
+    private final DataLinkHatchProvider dataLinkHatch = new DataLinkHatchProvider();
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(serverData, AbstractMultiblockControllerBlockEntity.class);
         registration.registerBlockDataProvider(patternBufferMirror, MEPatternBufferMirrorBlockEntity.class);
+        registration.registerBlockDataProvider(dataLinkHatch, MEDataLinkHatchBlockEntity.class);
         registration.registerItemStorage(patternBufferItems, AbstractPatternBufferBlockEntity.class);
         registration.registerFluidStorage(patternBufferFluids, AbstractPatternBufferBlockEntity.class);
     }
@@ -85,6 +89,7 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(componentProvider, MultiblockControllerBlock.class);
         registration.registerBlockComponent(patternBufferMirror, MEPatternBufferMirrorBlock.class);
+        registration.registerBlockComponent(dataLinkHatch, MEDataLinkHatchBlock.class);
         registration.registerItemStorageClient(patternBufferItems);
         registration.registerFluidStorageClient(patternBufferFluids);
     }

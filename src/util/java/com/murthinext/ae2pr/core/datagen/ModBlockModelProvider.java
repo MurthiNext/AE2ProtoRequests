@@ -321,6 +321,13 @@ public final class ModBlockModelProvider extends BlockModelProvider {
         withExistingParent(hatchBase + "_formed", modLoc(tpl + "network_access_hatch"))
                 .texture("all", modLoc("block/casing/crystal_reinforced_composite_machine_casing"));
 
+        withExistingParent("block/me_data_link_hatch", modLoc(hatchBase))
+                .texture("overlay", modLoc("block/overlay/data_link_hatch"))
+                .texture("overlay_emissive", modLoc("block/overlay/data_link_hatch_emissive"));
+        withExistingParent("block/me_data_link_hatch_formed", modLoc(hatchBase + "_formed"))
+                .texture("overlay", modLoc("block/overlay/data_link_hatch"))
+                .texture("overlay_emissive", modLoc("block/overlay/data_link_hatch_emissive"));
+
         withExistingParent("block/me_pattern_buffer", modLoc(hatchBase))
                 .texture("overlay", modLoc("block/overlay/pattern_buffer"))
                 .texture("overlay_emissive", modLoc("block/overlay/pattern_buffer_emissive"));
