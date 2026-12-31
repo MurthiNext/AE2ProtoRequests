@@ -20,6 +20,9 @@ public final class Elements {
     public static final Element Ba = new Element("Ba", "Barium", 56, 81);
     public static final Element Au = new Element("Au", "Gold", 79, 117);
     public static final Element CRYSTALINE = Element.unknown("Cy♢", "Crystaline");
+    public static final Element SCULK = Element.unknown("Sk", "Sculk");
+    public static final Element ECHO = Element.unknown("Ec", "Echo");
+    public static final Element MATTER = Element.unknown("Mx", "Matter");
 
     private Elements() {}
 }

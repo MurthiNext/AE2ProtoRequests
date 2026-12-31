@@ -73,6 +73,7 @@ public final class ModMaterials {
                 .plate()
                 .dust()
                 .storageBlock(ModBlocks.METEOR_STEEL_BLOCK.itemHolder())
+                .formula("?Fe")
                 .color(0xE1EBF8)
                 .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/meteor_ingot")
                 .extraLayer(Form.PLATE, "ae2pr:item/material_overlays/meteor_plate")
@@ -93,6 +94,8 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Zr, 1)
+                .component(Elements.Fe, 1)
                 .color(0x6B7BB5)
                 .register();
         AMETHYST_STEEL = MATERIALS
@@ -100,6 +103,11 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Fe, 2)
+                .component(Elements.C, 1)
+                .component(Elements.Si, 4)
+                .component(Elements.O, 8)
+                .formula("Fe2C(SiO2)4")
                 .color(0x9C93C8)
                 .register();
         CRYSTAL_STEEL = MATERIALS
@@ -107,6 +115,13 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Sr, 1)
+                .component(Elements.MATTER, 1)
+                .component(Elements.Si, 1)
+                .component(Elements.O, 2)
+                .component(Elements.SCULK, 1)
+                .component(Elements.CRYSTALINE, 1)
+                .formula("SrMx(SiO2)·SkCy♢")
                 .color(0xADD4FF)
                 .register();
         STRONTIUM = MATERIALS
@@ -174,6 +189,8 @@ public final class ModMaterials {
         CARBON_ZIRCONIUM_MIXTURE = MATERIALS
                 .define("carbon_zirconium_mixture")
                 .dust()
+                .component(Elements.Zr, 4)
+                .component(Elements.C, 1)
                 .color(0x6F818D)
                 .register();
         ZIRCON = MATERIALS
@@ -207,8 +224,17 @@ public final class ModMaterials {
                 .component(Elements.O, 3)
                 .color(0xAF8D2E)
                 .register();
-        PSEUDO_STRONTIANITE =
-                MATERIALS.define("pseudo_strontianite").dust().color(0xB2BD9D).register();
+        PSEUDO_STRONTIANITE = MATERIALS
+                .define("pseudo_strontianite")
+                .dust()
+                .component(Elements.Sr, 4)
+                .component(Elements.C, 4)
+                .component(Elements.O, 16)
+                .component(Elements.Ba, 1)
+                .component(Elements.S, 1)
+                .formula("(SrCO3)4·BaSO4")
+                .color(0xB2BD9D)
+                .register();
         STRONTIUM_CARBONATE = MATERIALS
                 .define("strontium_carbonate")
                 .dust()
@@ -241,11 +267,16 @@ public final class ModMaterials {
                 .tag(Form.GEM, "ae2:all_fluix")
                 .tag(Form.DUST, "forge:dusts/fluix")
                 .storageBlock("ae2:fluix_block")
+                .component(Elements.Si, 1)
+                .component(Elements.O, 2)
+                .component(Elements.CRYSTALINE, 1)
+                .formula("SiO2·Cy♢")
                 .color(0xAD94FF)
                 .fluid(FluidSpec.water("liquid_fluix_crystal", 8, 2000, 3000, 293))
                 .register();
         COARSE_METEORITE_SLURRY = MATERIALS
                 .define("coarse_meteorite_slurry")
+                .formula("?·H2O")
                 .color(0x141819)
                 .fluid(FluidSpec.water("coarse_meteorite_slurry", 0, 3000, 8000, 350))
                 .fluidTextures(
@@ -253,6 +284,7 @@ public final class ModMaterials {
                 .register();
         COARSE_METEORITE_SOLUTION = MATERIALS
                 .define("coarse_meteorite_solution")
+                .formula("?(aq)")
                 .color(0x0D1213)
                 .fluid(FluidSpec.water("coarse_meteorite_solution", 0, 1600, 2200, 310))
                 .fluidTextures(
@@ -263,24 +295,46 @@ public final class ModMaterials {
                 .gem(ModItems.SCULK_CRYSTAL)
                 .storageBlock(ModBlocks.SCULK_CRYSTAL_BLOCK.itemHolder())
                 .dust()
+                .component(Elements.SCULK, 1)
+                .component(Elements.CRYSTALINE, 1)
                 .color(0x3FB39E)
                 .fluid(FluidSpec.water("liquid_sculk_crystal", 8, 2000, 3000, 293))
                 .register();
         DEEP_DARK_SCULK_CRYSTAL = MATERIALS
                 .define("deep_dark_sculk_crystal")
                 .gem(ModItems.DEEP_DARK_SCULK_CRYSTAL)
+                .component(Elements.SCULK, 2)
+                .component(Elements.CRYSTALINE, 1)
                 .register();
-        ECHO_CRYSTAL = MATERIALS.define("echo_crystal").gem(ModItems.ECHO_CRYSTAL).register();
+        ECHO_CRYSTAL = MATERIALS
+                .define("echo_crystal")
+                .gem(ModItems.ECHO_CRYSTAL)
+                .component(Elements.SCULK, 2)
+                .component(Elements.ECHO, 1)
+                .component(Elements.CRYSTALINE, 1)
+                .register();
         RESONANT_ECHO_CRYSTAL = MATERIALS
                 .define("resonant_echo_crystal")
                 .gem(ModItems.RESONANT_ECHO_CRYSTAL)
+                .component(Elements.SCULK, 2)
+                .component(Elements.ECHO, 1)
+                .component(Elements.CRYSTALINE, 1)
+                .formula("(Sk2EcCy♢)*")
                 .register();
         RESONANT_STONE = MATERIALS
                 .define("resonant_stone")
                 .gem(ModItems.RESONANT_STONE)
+                .component(Elements.Zr, 1)
+                .component(Elements.Si, 2)
+                .component(Elements.O, 6)
+                .component(Elements.SCULK, 2)
+                .component(Elements.ECHO, 1)
+                .component(Elements.CRYSTALINE, 1)
+                .formula("ZrSiO4·SiO2·(Sk2EcCy♢)*")
                 .register();
         LIQUID_SCULK = MATERIALS
                 .define("liquid_sculk")
+                .element(Elements.SCULK)
                 .color(0x2A7A68)
                 .fluid(FluidSpec.water("liquid_sculk", 2, 2000, 3000, 293).flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_sculk_still", "block/fluid/liquid_sculk_flow")
@@ -288,6 +342,7 @@ public final class ModMaterials {
                 .register();
         LIQUID_ECHO = MATERIALS
                 .define("liquid_echo")
+                .element(Elements.ECHO)
                 .color(0x24466E)
                 .fluid(FluidSpec.water("liquid_echo", 4, 2200, 3500, 293).flow(15, 3, 2))
                 .fluidTextures("block/fluid/liquid_echo_still", "block/fluid/liquid_echo_flow")
@@ -295,12 +350,16 @@ public final class ModMaterials {
                 .register();
         RESONANT_ECHO = MATERIALS
                 .define("resonant_echo")
+                .component(Elements.ECHO, 1)
+                .formula("Ec*")
                 .color(0x3BD6B5)
                 .fluid(FluidSpec.water("resonant_echo", 7, 2200, 3200, 293))
                 .fluidTextures("block/fluid/resonant_echo_still", "block/fluid/resonant_echo_flow")
                 .register();
         QUANTUM_ENTANGLED_ECHO = MATERIALS
                 .define("quantum_entangled_echo")
+                .component(Elements.ECHO, 2)
+                .formula("Ec2*")
                 .color(0x7D4CE0)
                 .fluid(FluidSpec.water("quantum_entangled_echo", 9, 2400, 2800, 293))
                 .fluidTextures("block/fluid/quantum_entangled_echo_still", "block/fluid/quantum_entangled_echo_flow")
@@ -314,11 +373,19 @@ public final class ModMaterials {
                 .register();
         CRYSTAL_ADHESIVE = MATERIALS
                 .define("crystal_adhesive")
+                .component(Elements.MATTER, 1)
+                .component(Elements.Si, 2)
+                .component(Elements.O, 5)
+                .component(Elements.CRYSTALINE, 1)
+                .formula("MxSi2O5·Cy♢")
                 .color(0xFACD8E)
                 .fluid(FluidSpec.water("crystal_adhesive", 6, 2400, 20000, 293))
                 .register();
         CERTUS_SOLUTION = MATERIALS
                 .define("certus_solution")
+                .component(Elements.H, 2)
+                .component(Elements.Si, 1)
+                .component(Elements.O, 3)
                 .color(0xA9C4FF)
                 .modelSet("fluid")
                 .fluid(FluidSpec.water("certus_solution", 0, 2000, 3000, 293).flow(1, 6, 1))
@@ -326,18 +393,30 @@ public final class ModMaterials {
                 .register();
         MATTER_GLUE = MATERIALS
                 .define("matter_glue")
+                .component(Elements.MATTER, 1)
+                .component(Elements.Si, 1)
+                .component(Elements.O, 4)
+                .component(Elements.H, 2)
+                .formula("MxSiO3·H2O")
                 .color(0xFFFFFF)
                 .fluid(FluidSpec.water("matter_glue", 0, 2400, 12000, 293).flow(60, 1, 3))
                 .fluidBlock(MapColor.SNOW, 0, MatterGlueBlock::new)
                 .register();
         REBIRTH_CATALYST = MATERIALS
                 .define("rebirth_catalyst")
+                .formula("SiO2·?·H2O")
                 .color(0xD6F7FF)
                 .fluid(FluidSpec.water("rebirth_catalyst", 6, 2000, 3000, 293))
                 .fluidExtraLayer("ae2pr:block/material_overlays/rebirth_glint")
                 .register();
         ME_SUPERCONDUCTING_SOLDER = MATERIALS
                 .define("me_superconducting_solder")
+                .component(Elements.Cu, 1)
+                .component(Elements.Si, 1)
+                .component(Elements.O, 2)
+                .component(Elements.SCULK, 1)
+                .component(Elements.CRYSTALINE, 2)
+                .formula("Cu(SiO2)·Sk(Cy♢)2")
                 .color(0x7EC8F8)
                 .fluid(FluidSpec.lava("me_superconducting_solder", 10, 3200, 4200, 620))
                 .fluidTextures(
@@ -345,6 +424,8 @@ public final class ModMaterials {
                 .register();
         MATTER_ENERGY = MATERIALS
                 .define("matter_energy")
+                .component(Elements.MATTER, 1)
+                .formula("Mx*")
                 .color(0xB894FF)
                 .fluid(FluidSpec.water("matter_energy", 15, 0, 600, 300))
                 .fluidTextures("block/fluid/matter_energy_still", "block/fluid/matter_energy_flow")
@@ -355,6 +436,7 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .formula("BaMxCy♢·?")
                 .color(0x4A4F8C)
                 .modelSet(Form.INGOT, "dark_metal")
                 .register();
@@ -363,6 +445,10 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.MATTER, 1)
+                .component(Elements.CRYSTALINE, 1)
+                .component(Elements.ECHO, 2)
+                .formula("MxCy♢·Ec2*")
                 .color(0x4A4F8C)
                 .modelSet(Form.INGOT, "dark_metal")
                 .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/entangle_ingot")
@@ -372,6 +458,7 @@ public final class ModMaterials {
         MATTER = MATERIALS
                 .define("matter")
                 .ingot()
+                .element(Elements.MATTER)
                 .color(0xEDEFF7)
                 .modelSet("dark_metal")
                 .register();
@@ -380,6 +467,10 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Ba, 1)
+                .component(Elements.Sr, 1)
+                .component(Elements.MATTER, 1)
+                .component(Elements.CRYSTALINE, 1)
                 .color(0x4CB0B5)
                 .modelSet(Form.INGOT, "dark_metal")
                 .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/flash")
@@ -389,6 +480,12 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Ba, 1)
+                .component(Elements.Sr, 1)
+                .component(Elements.MATTER, 1)
+                .component(Elements.CRYSTALINE, 1)
+                .component(Elements.ECHO, 1)
+                .formula("BaSrMxCy♢·Ec*")
                 .color(0x80C7C9)
                 .modelSet(Form.INGOT, "dark_metal")
                 .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/flash")
