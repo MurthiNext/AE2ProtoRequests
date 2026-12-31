@@ -78,7 +78,11 @@ public final class FluixPearlHandler {
 
         Vec3 start = new Vec3(serverPlayer.getX(), serverPlayer.getEyeY() - 0.1D, serverPlayer.getZ());
         Vec3 direction = serverPlayer.getLookAngle().normalize();
-        Prediction prediction = predictLanding(serverLevel, serverPlayer, start, direction);
+        Object[] prediction = predictLanding(serverLevel, serverPlayer, start, direction);
+        Vec3 target = (Vec3) prediction[0];
+        int travelTicks = (Integer) prediction[1];
+        double hitDistance = (Double) prediction[2];
+        HitResult hitResult = (HitResult) prediction[3];
 
         serverLevel.playSound(
                 null,
@@ -89,9 +93,9 @@ public final class FluixPearlHandler {
                 SoundSource.NEUTRAL,
                 0.5F,
                 0.4F / (serverLevel.getRandom().nextFloat() * 0.4F + 0.8F));
-        spawnDirectionGuide(serverLevel, start, direction, prediction.hitDistance());
+        spawnDirectionGuide(serverLevel, start, direction, hitDistance);
 
-        int cooldownTicks = Math.max(MIN_COOLDOWN_TICKS, prediction.travelTicks());
+        int cooldownTicks = Math.max(MIN_COOLDOWN_TICKS, travelTicks);
         serverPlayer.getCooldowns().addCooldown(fluixPearl, cooldownTicks);
         serverPlayer.awardStat(Stats.ITEM_USED.get(fluixPearl));
         if (!serverPlayer.getAbilities().instabuild) {
@@ -99,12 +103,7 @@ public final class FluixPearlHandler {
         }
 
         PENDING.put(
-                serverPlayer.getUUID(),
-                new PendingTeleport(
-                        serverLevel.dimension(),
-                        prediction.target(),
-                        prediction.hitResult(),
-                        prediction.travelTicks()));
+                serverPlayer.getUUID(), new PendingTeleport(serverLevel.dimension(), target, hitResult, travelTicks));
     }
 
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -177,7 +176,7 @@ public final class FluixPearlHandler {
                 null, targetX, targetY, targetZ, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
-    private static Prediction predictLanding(ServerLevel level, ServerPlayer player, Vec3 start, Vec3 direction) {
+    private static Object[] predictLanding(ServerLevel level, ServerPlayer player, Vec3 start, Vec3 direction) {
         int minY = level.getMinBuildHeight();
         int maxY = level.getMaxBuildHeight();
         double traveled = 0.0D;
@@ -196,7 +195,7 @@ public final class FluixPearlHandler {
                 if (clip != null && clip.getType() != HitResult.Type.MISS) {
                     double hitDistance = start.distanceTo(clip.getLocation());
                     Vec3 safePos = adjustSafeLanding(clip.getLocation(), direction, hitDistance);
-                    return new Prediction(safePos, computeTicks(hitDistance), hitDistance, clip);
+                    return new Object[] {safePos, computeTicks(hitDistance), hitDistance, clip};
                 }
                 double totalDistance = start.distanceTo(boundary);
                 Vec3 safePos = adjustSafeLanding(boundary, direction, totalDistance);
@@ -204,7 +203,7 @@ public final class FluixPearlHandler {
                         safePos,
                         Direction.getNearest(direction.x, direction.y, direction.z),
                         BlockPos.containing(safePos));
-                return new Prediction(safePos, computeTicks(totalDistance), totalDistance, miss);
+                return new Object[] {safePos, computeTicks(totalDistance), totalDistance, miss};
             }
 
             BlockHitResult clip = level.clip(
@@ -212,7 +211,7 @@ public final class FluixPearlHandler {
             if (clip.getType() != HitResult.Type.MISS) {
                 double hitDistance = start.distanceTo(clip.getLocation());
                 Vec3 safePos = adjustSafeLanding(clip.getLocation(), direction, hitDistance);
-                return new Prediction(safePos, computeTicks(hitDistance), hitDistance, clip);
+                return new Object[] {safePos, computeTicks(hitDistance), hitDistance, clip};
             }
 
             current = next;
@@ -310,8 +309,6 @@ public final class FluixPearlHandler {
                     1.0D);
         }
     }
-
-    private record Prediction(Vec3 target, int travelTicks, double hitDistance, HitResult hitResult) {}
 
     private static final class PendingTeleport {
         final ResourceKey<Level> dimension;

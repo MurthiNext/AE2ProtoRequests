@@ -79,20 +79,20 @@ public final class ModBlockModelProvider extends BlockModelProvider {
             "liquid_sculk", "block/fluid/liquid_sculk_still",
             "matter_glue", "block/material_sets/metallic/liquid");
 
-    private static final List<MachineSpec> MACHINES = List.of(
-            new MachineSpec("applied_energy_battery_station", "powerstation"),
-            new MachineSpec("crystal_assembly_line", "amethyst_process"),
-            new MachineSpec("crystal_reaction_chamber", "certus_react"),
-            new MachineSpec("crystal_workstation", "certus_process"),
-            new MachineSpec("filter_press", "certus_process"),
-            new MachineSpec("high_reactivity_lava_smelter", "lava_process"),
-            new MachineSpec("integrated_mass_fabricator", "mass_fabricator"),
-            new MachineSpec("jig", "certus_process"),
-            new MachineSpec("matter_energy_conversion_tower", "amethyst_react"),
-            new MachineSpec("matter_phase_transformer", "lava_process"),
-            new MachineSpec("matter_refining_pool", "lava_process"),
-            new MachineSpec("multi_factory", "amethyst_process"),
-            new MachineSpec("ore_processing_terminal", "terminal"));
+    private static final List<Object[]> MACHINES = List.<Object[]>of(
+            new Object[] {"applied_energy_battery_station", "powerstation"},
+            new Object[] {"crystal_assembly_line", "amethyst_process"},
+            new Object[] {"crystal_reaction_chamber", "certus_react"},
+            new Object[] {"crystal_workstation", "certus_process"},
+            new Object[] {"filter_press", "certus_process"},
+            new Object[] {"high_reactivity_lava_smelter", "lava_process"},
+            new Object[] {"integrated_mass_fabricator", "mass_fabricator"},
+            new Object[] {"jig", "certus_process"},
+            new Object[] {"matter_energy_conversion_tower", "amethyst_react"},
+            new Object[] {"matter_phase_transformer", "lava_process"},
+            new Object[] {"matter_refining_pool", "lava_process"},
+            new Object[] {"multi_factory", "amethyst_process"},
+            new Object[] {"ore_processing_terminal", "terminal"});
 
     public ModBlockModelProvider(PackOutput output, String modId, ExistingFileHelper existingFileHelper) {
         super(output, modId, existingFileHelper);
@@ -379,11 +379,12 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     }
 
     private void registerMachineModels() {
-        for (MachineSpec machine : MACHINES) {
-            String base = "block/" + machine.id() + "/" + machine.id();
-            String front = "block/controller_front/" + machine.front();
+        for (Object[] machine : MACHINES) {
+            String id = (String) machine[0];
+            String base = "block/" + id + "/" + id;
+            String front = "block/controller_front/" + (String) machine[1];
             frontOverlayCube(base, "overlay_front", "overlay_front_emissive")
-                    .texture("all", modLoc("block/controller_casing/" + machine.id()))
+                    .texture("all", modLoc("block/controller_casing/" + id))
                     .texture("overlay_front", modLoc(front))
                     .texture("overlay_front_emissive", modLoc(front + "_emissive"));
             machineStateVariants(base, front);
@@ -518,6 +519,4 @@ public final class ModBlockModelProvider extends BlockModelProvider {
     public String getName() {
         return "AE2PR Block Models";
     }
-
-    private record MachineSpec(String id, String front) {}
 }

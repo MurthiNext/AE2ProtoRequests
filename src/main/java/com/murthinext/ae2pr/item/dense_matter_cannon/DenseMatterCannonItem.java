@@ -132,8 +132,8 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        LoadedAmmo loaded = resolveLoadedAmmo(level, stack, player, true);
-        if (loaded == null || loaded.ammo() == null) {
+        Object[] loaded = resolveLoadedAmmo(level, stack, player, true);
+        if (loaded == null || loaded[3] == null) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -184,7 +184,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
 
     public boolean fireCannon(
             Level level, ItemStack stack, Player player, LookDirection dir, int chargedTicks, int shooterId) {
-        LoadedAmmo loaded = resolveLoadedAmmo(level, stack, player, false);
+        Object[] loaded = resolveLoadedAmmo(level, stack, player, false);
         if (loaded == null) {
             if (StorageCells.getCellInventory(stack, null) == null) {
                 return false;
@@ -195,7 +195,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
             return true;
         }
 
-        CannonAmmo ammo = loaded.ammo();
+        CannonAmmo ammo = (CannonAmmo) loaded[3];
         if (ammo == null) {
             return false;
         }
@@ -206,7 +206,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
             if (upgrades != null) {
                 shotPower += upgrades.getInstalledUpgrades(AEItems.SPEED_CARD);
             }
-            shotPower = Math.min(shotPower, (int) Math.min(Integer.MAX_VALUE, loaded.count()));
+            shotPower = Math.min(shotPower, (int) Math.min(Integer.MAX_VALUE, (Long) loaded[2]));
         }
 
         if (getAECurrentPower(stack) < ENERGY_PER_SHOT) {
@@ -222,7 +222,8 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
             return true;
         }
 
-        long extracted = loaded.inventory().extract(loaded.key(), 1, Actionable.MODULATE, new PlayerSource(player));
+        long extracted = ((StorageCell) loaded[0])
+                .extract((AEItemKey) loaded[1], 1, Actionable.MODULATE, new PlayerSource(player));
         if (extracted == 0) {
             return true;
         }
@@ -263,14 +264,8 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         return true;
     }
 
-    private record LoadedAmmo(
-            StorageCell inventory,
-            AEItemKey key,
-            long count,
-            @Nullable CannonAmmo ammo) {}
-
     @Nullable
-    private static LoadedAmmo resolveLoadedAmmo(Level level, ItemStack stack, Player player, boolean notifyEmpty) {
+    private static Object[] resolveLoadedAmmo(Level level, ItemStack stack, Player player, boolean notifyEmpty) {
         StorageCell inv = StorageCells.getCellInventory(stack, null);
         if (inv == null) {
             return null;
@@ -289,7 +284,7 @@ public class DenseMatterCannonItem extends AEBasePoweredItem implements IBasicCe
         if (ammo == null && notifyEmpty && !level.isClientSide()) {
             player.displayClientMessage(PlayerMessages.AmmoDepleted.text(), true);
         }
-        return new LoadedAmmo(inv, itemKey, req.getLongValue(), ammo);
+        return new Object[] {inv, itemKey, req.getLongValue(), ammo};
     }
 
     static boolean canApplyHitEffect(@Nullable Player shooter, LivingEntity target) {

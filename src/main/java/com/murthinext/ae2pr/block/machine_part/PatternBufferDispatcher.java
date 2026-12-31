@@ -17,6 +17,7 @@ final class PatternBufferDispatcher {
 
     private PatternBufferDispatcher() {}
 
+    @SuppressWarnings("unchecked")
     static boolean dispatch(
             MEPatternBufferBlockEntity master,
             IPatternDetails details,
@@ -25,29 +26,32 @@ final class PatternBufferDispatcher {
         if (callingGrid == null || !master.isOnline() || master.networkGrid() != callingGrid) {
             return false;
         }
-        MatchedSlot matched = matchSlot(master, details);
+        Object[] matched = matchSlot(master, details);
         if (matched == null) {
             return false;
         }
-        List<Target> targets = collectTargets(master, matched.slotIndex(), matched.baseDetails(), callingGrid);
+        int matchedSlot = (Integer) matched[0];
+        IPatternDetails baseDetails = (IPatternDetails) matched[1];
+        List<Object[]> targets = collectTargets(master, matchedSlot, baseDetails, callingGrid);
         if (targets.isEmpty()) {
             return false;
         }
 
-        PatternBatch batch = resolveBatch(matched.baseDetails(), details, inputs);
-        if (batch.unitInputs().isEmpty()) {
+        Object[] batch = resolveBatch(baseDetails, details, inputs);
+        Map<AEKey, BigInteger> unitInputs = (Map<AEKey, BigInteger>) batch[1];
+        if (unitInputs.isEmpty()) {
             return false;
         }
 
         int count = targets.size();
-        long batches = batch.batches();
-        int start = master.advanceSlotCursor(matched.slotIndex(), count, batches);
-        ItemStack patternStack = master.patterns().getStackInSlot(matched.slotIndex());
+        long batches = (Long) batch[0];
+        int start = master.advanceSlotCursor(matchedSlot, count, batches);
+        ItemStack patternStack = master.patterns().getStackInSlot(matchedSlot);
 
         if (batches == 1L || count == 1) {
-            Target chosen = targets.get(start);
-            Map<AEKey, BigInteger> total = scaleBatch(batch.unitInputs(), batches);
-            chosen.buffer().acceptSlotBatch(chosen.slotIndex(), matched.baseDetails(), patternStack, total);
+            Object[] chosen = targets.get(start);
+            Map<AEKey, BigInteger> total = scaleBatch(unitInputs, batches);
+            accept(chosen, baseDetails, patternStack, total);
             return true;
         }
 
@@ -58,33 +62,39 @@ final class PatternBufferDispatcher {
             if (share <= 0L) {
                 continue;
             }
-            Target chosen = targets.get((start + i) % count);
-            Map<AEKey, BigInteger> portion = scaleBatch(batch.unitInputs(), share);
-            chosen.buffer().acceptSlotBatch(chosen.slotIndex(), matched.baseDetails(), patternStack, portion);
+            Object[] chosen = targets.get((start + i) % count);
+            Map<AEKey, BigInteger> portion = scaleBatch(unitInputs, share);
+            accept(chosen, baseDetails, patternStack, portion);
         }
         return true;
     }
 
+    private static void accept(
+            Object[] target, IPatternDetails baseDetails, ItemStack patternStack, Map<AEKey, BigInteger> inputs) {
+        ((AbstractPatternBufferBlockEntity) target[0])
+                .acceptSlotBatch((Integer) target[1], baseDetails, patternStack, inputs);
+    }
+
     @Nullable
-    private static MatchedSlot matchSlot(MEPatternBufferBlockEntity master, IPatternDetails incoming) {
+    private static Object[] matchSlot(MEPatternBufferBlockEntity master, IPatternDetails incoming) {
         for (int i = 0; i < AbstractPatternBufferBlockEntity.SIZE; i++) {
             IPatternDetails slotDetails = master.slotDetails(i);
             if (incoming.equals(slotDetails)) {
-                return new MatchedSlot(i, slotDetails);
+                return new Object[] {i, slotDetails};
             }
         }
         for (int i = 0; i < AbstractPatternBufferBlockEntity.SIZE; i++) {
             IPatternDetails slotDetails = master.slotDetails(i);
             if (slotDetails != null && incoming.getDefinition().equals(slotDetails.getDefinition())) {
-                return new MatchedSlot(i, slotDetails);
+                return new Object[] {i, slotDetails};
             }
         }
         return null;
     }
 
-    private static List<Target> collectTargets(
+    private static List<Object[]> collectTargets(
             MEPatternBufferBlockEntity master, int preferredSlot, IPatternDetails baseDetails, IGrid callingGrid) {
-        List<Target> targets = new ArrayList<>();
+        List<Object[]> targets = new ArrayList<>();
         tryAddTarget(targets, master, preferredSlot, baseDetails, callingGrid);
         GlobalPos masterPos = master.globalPos();
         if (masterPos != null) {
@@ -96,7 +106,7 @@ final class PatternBufferDispatcher {
     }
 
     private static void tryAddTarget(
-            List<Target> targets,
+            List<Object[]> targets,
             AbstractPatternBufferBlockEntity candidate,
             int preferredSlot,
             IPatternDetails baseDetails,
@@ -106,13 +116,12 @@ final class PatternBufferDispatcher {
         }
         int slotIndex = candidate.findReceivableSlot(preferredSlot, baseDetails);
         if (slotIndex >= 0) {
-            targets.add(new Target(candidate, slotIndex));
+            targets.add(new Object[] {candidate, slotIndex});
         }
     }
 
     // 仅当入料为原样板精确整数倍且全部原料可整除时才按整份拆分，绝不拆解单份样板内部材料
-    private static PatternBatch resolveBatch(
-            IPatternDetails baseDetails, IPatternDetails incoming, KeyCounter[] inputs) {
+    private static Object[] resolveBatch(IPatternDetails baseDetails, IPatternDetails incoming, KeyCounter[] inputs) {
         Map<AEKey, BigInteger> totals = new LinkedHashMap<>();
         incoming.pushInputsToExternalInventory(inputs, (key, amount) -> {
             if (amount > 0L) {
@@ -120,12 +129,12 @@ final class PatternBufferDispatcher {
             }
         });
         if (totals.isEmpty() || incoming.equals(baseDetails)) {
-            return new PatternBatch(1L, totals);
+            return new Object[] {1L, totals};
         }
 
         long multiplier = detectMultiplier(baseDetails, incoming, inputs);
         if (multiplier <= 1L) {
-            return new PatternBatch(1L, totals);
+            return new Object[] {1L, totals};
         }
 
         BigInteger factor = BigInteger.valueOf(multiplier);
@@ -133,11 +142,11 @@ final class PatternBufferDispatcher {
         for (Map.Entry<AEKey, BigInteger> entry : totals.entrySet()) {
             BigInteger[] divRem = entry.getValue().divideAndRemainder(factor);
             if (divRem[0].signum() <= 0 || divRem[1].signum() != 0) {
-                return new PatternBatch(1L, totals);
+                return new Object[] {1L, totals};
             }
             unit.put(entry.getKey(), divRem[0]);
         }
-        return new PatternBatch(multiplier, unit);
+        return new Object[] {multiplier, unit};
     }
 
     private static long detectMultiplier(IPatternDetails baseDetails, IPatternDetails incoming, KeyCounter[] inputs) {
@@ -174,10 +183,4 @@ final class PatternBufferDispatcher {
         }
         return scaled;
     }
-
-    private record MatchedSlot(int slotIndex, IPatternDetails baseDetails) {}
-
-    private record Target(AbstractPatternBufferBlockEntity buffer, int slotIndex) {}
-
-    private record PatternBatch(long batches, Map<AEKey, BigInteger> unitInputs) {}
 }

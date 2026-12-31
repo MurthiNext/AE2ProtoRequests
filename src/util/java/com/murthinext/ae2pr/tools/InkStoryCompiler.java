@@ -33,6 +33,7 @@ public final class InkStoryCompiler {
 
     private InkStoryCompiler() {}
 
+    @SuppressWarnings("unchecked")
     public static void main(String[] args) throws Exception {
         Path source = Path.of(args[0]).toAbsolutePath().normalize();
         Path output = Path.of(args[1]).toAbsolutePath().normalize();
@@ -56,9 +57,9 @@ public final class InkStoryCompiler {
                     "At least one story content language directory is required: " + contentRoot);
         }
 
-        SharedNodes sharedNodes = loadSharedNodes(source.resolve("nodes"));
+        Object[] sharedNodes = loadSharedNodes(source.resolve("nodes"));
         List<String> langFiles = loadLangFiles(source.resolve("lang"));
-        DocumentSet documents = loadDocuments(contentRoot, sharedNodes.documents());
+        DocumentSet documents = loadDocuments(contentRoot, (Map<String, String>) sharedNodes[2]);
 
         Set<Path> targets = new HashSet<>();
         Map<String, Map<String, Integer>> languageExternals = new TreeMap<>();
@@ -67,29 +68,24 @@ public final class InkStoryCompiler {
             if (!LANGUAGE_NAME.matcher(langName).matches()) {
                 throw new IllegalArgumentException("Invalid story language directory name: " + langName);
             }
-            CompiledLanguage compiled =
-                    compileLanguage(mainInk, mainSource, langName, langContentDir, sharedNodes, output);
-            targets.add(compiled.target());
-            languageExternals.put(compiled.language(), compiled.externals());
+            Object[] compiled = compileLanguage(mainInk, mainSource, langName, langContentDir, sharedNodes, output);
+            targets.add((Path) compiled[1]);
+            languageExternals.put((String) compiled[0], (Map<String, Integer>) compiled[2]);
         }
 
         Path storyOut = output.resolve("assets/ae2pr/story");
         writeManifest(
                 storyOut.resolve("manifest.json"),
-                sharedNodes.nodePaths(),
+                (List<String>) sharedNodes[0],
                 langFiles,
                 documents.manifestFiles(),
                 languageExternals);
         cleanupStaleOutputs(storyOut, targets);
     }
 
-    private record SharedNodes(List<String> nodePaths, Map<String, String> entries, Map<String, String> documents) {}
-
     private record DocumentSet(Map<String, List<String>> manifestFiles) {}
 
-    private record CompiledLanguage(String language, Path target, Map<String, Integer> externals) {}
-
-    private static SharedNodes loadSharedNodes(Path nodesDir) throws Exception {
+    private static Object[] loadSharedNodes(Path nodesDir) throws Exception {
         if (!Files.isDirectory(nodesDir)) {
             throw new IllegalArgumentException("Story nodes directory is missing: " + nodesDir);
         }
@@ -173,7 +169,7 @@ public final class InkStoryCompiler {
                 }
             }
         }
-        return new SharedNodes(List.copyOf(nodePaths), entries, documents);
+        return new Object[] {List.copyOf(nodePaths), entries, documents};
     }
 
     private static DocumentSet loadDocuments(Path contentRoot, Map<String, String> requiredDocuments)
@@ -259,8 +255,9 @@ public final class InkStoryCompiler {
         return List.copyOf(langs);
     }
 
-    private static CompiledLanguage compileLanguage(
-            Path mainInk, String mainSource, String langName, Path langContentDir, SharedNodes sharedNodes, Path output)
+    @SuppressWarnings("unchecked")
+    private static Object[] compileLanguage(
+            Path mainInk, String mainSource, String langName, Path langContentDir, Object[] sharedNodes, Path output)
             throws Exception {
         Set<String> ids = new HashSet<>();
         validateLineIds(mainInk, mainSource, ids);
@@ -310,7 +307,7 @@ public final class InkStoryCompiler {
         String compiledJson = program.toJson();
         Map<String, Integer> externals = scanExternalCalls(SimpleJson.textToDictionary(compiledJson), langName);
 
-        for (Map.Entry<String, String> entry : sharedNodes.entries().entrySet()) {
+        for (Map.Entry<String, String> entry : ((Map<String, String>) sharedNodes[1]).entrySet()) {
             if (!program.hasFunction(entry.getValue())) {
                 throw new IllegalArgumentException("Story entry does not exist for node " + entry.getKey() + " in "
                         + langName + ": " + entry.getValue());
@@ -320,9 +317,9 @@ public final class InkStoryCompiler {
         Path target = output.resolve("assets/ae2pr/story/content/" + langName + "/main.ink.json");
         Files.createDirectories(target.getParent());
         Files.writeString(target, compiledJson, StandardCharsets.UTF_8);
-        System.out.println("Compiled story: " + langName + " ("
-                + sharedNodes.nodePaths().size() + " nodes, " + externals.size() + " external functions)");
-        return new CompiledLanguage(langName, target, externals);
+        System.out.println("Compiled story: " + langName + " (" + ((List<?>) sharedNodes[0]).size() + " nodes, "
+                + externals.size() + " external functions)");
+        return new Object[] {langName, target, externals};
     }
 
     private static void validateLineIds(Path file, String text, Set<String> ids) {

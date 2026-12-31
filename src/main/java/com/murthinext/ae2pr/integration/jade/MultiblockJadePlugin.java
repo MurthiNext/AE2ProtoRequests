@@ -95,15 +95,16 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
     }
 
     // 作业状态，默认从控制器基类读取
-    private JobState jobState(BlockEntity controller) {
+    private Object[] jobState(BlockEntity controller) {
         AbstractMultiblockControllerBlockEntity base = (AbstractMultiblockControllerBlockEntity) controller;
-        return new JobState(
-                base.isFormed(),
-                base.isNetworkConnected(),
-                base.getJobElapsed(),
-                base.getJobDuration(),
-                base.getJobItem(),
-                base.getJobFluid());
+        return new Object[] {
+            base.isFormed(),
+            base.isNetworkConnected(),
+            base.getJobElapsed(),
+            base.getJobDuration(),
+            base.getJobItem(),
+            base.getJobFluid()
+        };
     }
 
     private void appendExtraServerData(CompoundTag data, BlockEntity controller) {
@@ -125,9 +126,6 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
         }
     }
 
-    private record JobState(
-            boolean formed, boolean networkConnected, int elapsed, int duration, ItemStack item, FluidStack fluid) {}
-
     private final class ServerData implements IServerDataProvider<BlockAccessor> {
 
         @Override
@@ -138,24 +136,25 @@ public final class MultiblockJadePlugin implements IWailaPlugin {
                     || block.definition().controller(controller) == null) {
                 return;
             }
-            JobState state = jobState(controller);
+            Object[] state = jobState(controller);
             data.putString(KEY_MACHINE, base.machineKey());
-            data.putBoolean(KEY_FORMED, state.formed());
-            data.putBoolean(KEY_NETWORK_CONNECTED, state.networkConnected());
+            data.putBoolean(KEY_FORMED, (Boolean) state[0]);
+            data.putBoolean(KEY_NETWORK_CONNECTED, (Boolean) state[1]);
             data.putByte(
                     KEY_CHANNEL_SUPPLY, (byte) base.getChannelStatus().supply().id());
-            data.putInt(KEY_ELAPSED, state.elapsed());
-            data.putInt(KEY_DURATION, state.duration());
-            if (!state.item().isEmpty()) {
+            data.putInt(KEY_ELAPSED, (Integer) state[2]);
+            data.putInt(KEY_DURATION, (Integer) state[3]);
+            ItemStack item = (ItemStack) state[4];
+            FluidStack fluid = (FluidStack) state[5];
+            if (!item.isEmpty()) {
                 data.putString(
-                        KEY_ITEM,
-                        ForgeRegistries.ITEMS.getKey(state.item().getItem()).toString());
-                data.putInt(KEY_COUNT, state.item().getCount());
-            } else if (!state.fluid().isEmpty()) {
+                        KEY_ITEM, ForgeRegistries.ITEMS.getKey(item.getItem()).toString());
+                data.putInt(KEY_COUNT, item.getCount());
+            } else if (!fluid.isEmpty()) {
                 data.putString(
                         KEY_FLUID,
-                        ForgeRegistries.FLUIDS.getKey(state.fluid().getFluid()).toString());
-                data.putInt(KEY_AMOUNT, state.fluid().getAmount());
+                        ForgeRegistries.FLUIDS.getKey(fluid.getFluid()).toString());
+                data.putInt(KEY_AMOUNT, fluid.getAmount());
             }
             appendExtraServerData(data, controller);
         }

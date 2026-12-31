@@ -29,9 +29,7 @@ public final class MultiblockStructureElementCompiler implements SceneElementTag
 
     public static final String TAG_NAME = "MultiblockStructure";
 
-    private record StructureEntry(MultiblockPattern pattern, IntSupplier maxRepeatSlices) {}
-
-    private Map<ResourceLocation, StructureEntry> entries;
+    private Map<ResourceLocation, Object[]> entries;
 
     @Override
     public Set<String> getTagNames() {
@@ -44,7 +42,7 @@ public final class MultiblockStructureElementCompiler implements SceneElementTag
         if (id == null) {
             return;
         }
-        StructureEntry entry = entries().get(id);
+        Object[] entry = entries().get(id);
         if (entry == null) {
             errorSink.appendError(compiler, "Unknown multiblock structure: " + id, el);
             return;
@@ -57,9 +55,9 @@ public final class MultiblockStructureElementCompiler implements SceneElementTag
             errorSink.appendError(compiler, "Facing must be horizontal: " + facing.getSerializedName(), el);
             return;
         }
-        MultiblockPattern pattern = entry.pattern();
+        MultiblockPattern pattern = (MultiblockPattern) entry[0];
         int minRepeats = pattern.minRepeatSlices();
-        int maxRepeats = Math.max(minRepeats, entry.maxRepeatSlices().getAsInt());
+        int maxRepeats = Math.max(minRepeats, ((IntSupplier) entry[1]).getAsInt());
         int repeatSlices =
                 Mth.clamp(MdxAttrs.getInt(compiler, errorSink, el, "repeats", minRepeats), minRepeats, maxRepeats);
         Map<BlockPos, BlockState> states = MultiblockPreviewLayout.buildNormalizedStates(
@@ -70,19 +68,19 @@ public final class MultiblockStructureElementCompiler implements SceneElementTag
     }
 
     // 惰性初始化，避免在模组构造阶段触碰尚未完成的注册表
-    private Map<ResourceLocation, StructureEntry> entries() {
+    private Map<ResourceLocation, Object[]> entries() {
         if (entries == null) {
-            Map<ResourceLocation, StructureEntry> resolved = new HashMap<>();
+            Map<ResourceLocation, Object[]> resolved = new HashMap<>();
             for (MachineDefinition<?> machine : ModMachines.all()) {
                 if (machine instanceof MultiblockMachineDefinition<?> multiblock) {
                     AbstractStructureFacade structure = multiblock.structure();
                     resolved.put(
                             Ids.of(multiblock.id()),
-                            new StructureEntry(structure.pattern(), structure::maxRepeatSlices));
+                            new Object[] {structure.pattern(), (IntSupplier) structure::maxRepeatSlices});
                 }
             }
             MultiblockPattern reactor = CrystalReactor.pattern();
-            resolved.put(Ids.of("crystal_reactor"), new StructureEntry(reactor, reactor::maxRepeatSlices));
+            resolved.put(Ids.of("crystal_reactor"), new Object[] {reactor, (IntSupplier) reactor::maxRepeatSlices});
             entries = Map.copyOf(resolved);
         }
         return entries;
