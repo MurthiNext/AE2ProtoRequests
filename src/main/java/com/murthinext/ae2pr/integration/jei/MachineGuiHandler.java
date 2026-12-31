@@ -1,10 +1,9 @@
-package com.murthinext.ae2pr.integration.jei.gui;
+package com.murthinext.ae2pr.integration.jei;
 
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.client.AbstractMultiblockControllerScreen;
-import com.murthinext.ae2pr.integration.jei.AE2PRJeiPlugin;
 import com.murthinext.nextui.client.GuiExtraAreas;
 import java.util.Collection;
 import java.util.List;
@@ -20,7 +19,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
-public class MachineGuiHandler implements IGuiContainerHandler<AbstractContainerScreen<?>> {
+class MachineGuiHandler implements IGuiContainerHandler<AbstractContainerScreen<?>> {
 
     @Override
     public Collection<IGuiClickableArea> getGuiClickableAreas(

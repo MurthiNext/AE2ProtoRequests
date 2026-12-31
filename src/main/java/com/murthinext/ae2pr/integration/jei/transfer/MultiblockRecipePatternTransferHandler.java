@@ -4,10 +4,13 @@ import appeng.api.stacks.GenericStack;
 import appeng.integration.modules.jeirei.EncodingHelper;
 import appeng.menu.me.items.PatternEncodingTermMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
+import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
+import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
-import com.murthinext.ae2pr.integration.jei.category.CrystalAssemblyLineCategory;
+import com.murthinext.ae2pr.api.util.ModuleUtils;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,8 +24,14 @@ import net.minecraft.world.inventory.MenuType;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("removal")
-public class CrystalAssemblyLinePatternTransferHandler
+public class MultiblockRecipePatternTransferHandler
         implements IRecipeTransferHandler<PatternEncodingTermMenu, SimpleMultiblockRecipe> {
+
+    private final RecipeType<SimpleMultiblockRecipe> recipeType;
+
+    public MultiblockRecipePatternTransferHandler(RecipeType<SimpleMultiblockRecipe> recipeType) {
+        this.recipeType = recipeType;
+    }
 
     @Override
     public Class<? extends PatternEncodingTermMenu> getContainerClass() {
@@ -36,7 +45,7 @@ public class CrystalAssemblyLinePatternTransferHandler
 
     @Override
     public RecipeType<SimpleMultiblockRecipe> getRecipeType() {
-        return CrystalAssemblyLineCategory.RECIPE_TYPE;
+        return recipeType;
     }
 
     @Nullable
@@ -57,8 +66,9 @@ public class CrystalAssemblyLinePatternTransferHandler
 
     private static List<List<GenericStack>> inputs(SimpleMultiblockRecipe recipe) {
         List<List<GenericStack>> inputs = new ArrayList<>();
+        boolean blockCatalyst = ClientConfig.BLOCK_TRANSFER_CATALYST.get();
         for (ItemInput input : recipe.getItemInputs()) {
-            if (input.catalyst()) {
+            if (blockCatalyst && input.catalyst()) {
                 continue;
             }
             List<GenericStack> candidates = input.stacks().stream()
@@ -70,7 +80,7 @@ public class CrystalAssemblyLinePatternTransferHandler
             }
         }
         for (FluidInput fluid : recipe.getFluidInputs()) {
-            if (fluid.catalyst()) {
+            if (blockCatalyst && fluid.catalyst()) {
                 continue;
             }
             GenericStack fluidStack = GenericStack.fromFluidStack(fluid.stack());
@@ -78,14 +88,34 @@ public class CrystalAssemblyLinePatternTransferHandler
                 inputs.add(List.of(fluidStack));
             }
         }
+        if (!ClientConfig.BLOCK_TRANSFER_MODULE.get()) {
+            for (ModuleRequirement requirement : recipe.getModuleRequirements()) {
+                List<GenericStack> candidates = ModuleUtils.candidates(requirement).stream()
+                        .map(GenericStack::fromItemStack)
+                        .filter(Objects::nonNull)
+                        .toList();
+                if (!candidates.isEmpty()) {
+                    inputs.add(candidates);
+                }
+            }
+        }
         return inputs;
     }
 
     private static List<GenericStack> outputs(SimpleMultiblockRecipe recipe) {
-        return recipe.getItemOutputs().stream()
-                .map(ItemOutput::stack)
-                .map(GenericStack::fromItemStack)
-                .filter(Objects::nonNull)
-                .toList();
+        List<GenericStack> outputs = new ArrayList<>();
+        for (ItemOutput output : recipe.getItemOutputs()) {
+            GenericStack stack = GenericStack.fromItemStack(output.stack());
+            if (stack != null) {
+                outputs.add(stack);
+            }
+        }
+        for (FluidOutput output : recipe.getFluidOutputs()) {
+            GenericStack stack = GenericStack.fromFluidStack(output.stack());
+            if (stack != null) {
+                outputs.add(stack);
+            }
+        }
+        return outputs;
     }
 }

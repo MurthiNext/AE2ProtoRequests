@@ -1,8 +1,6 @@
 package com.murthinext.ae2pr.integration.jei.category;
 
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.MultiblockRecipe;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleDefinition;
-import com.murthinext.ae2pr.api.multiblock.module.ModuleProvider;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleRequirement;
 import com.murthinext.ae2pr.api.recipe.ChancedOutput;
 import com.murthinext.ae2pr.api.recipe.FluidInput;
@@ -10,14 +8,13 @@ import com.murthinext.ae2pr.api.recipe.FluidOutput;
 import com.murthinext.ae2pr.api.recipe.ItemInput;
 import com.murthinext.ae2pr.api.recipe.ItemOutput;
 import com.murthinext.ae2pr.api.text.AmountText;
+import com.murthinext.ae2pr.api.util.ModuleUtils;
 import com.murthinext.ae2pr.integration.jei.JeiRecipeInfo;
 import com.murthinext.ae2pr.integration.jei.render.CatalystLabelDrawable;
 import com.murthinext.ae2pr.integration.jei.render.ChancedRenderer;
 import com.murthinext.ae2pr.integration.jei.render.FluidSlotBackground;
 import com.murthinext.ae2pr.integration.jei.render.FluidStackAmountRenderer;
 import com.murthinext.ae2pr.integration.jei.render.ItemStackAmountRenderer;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.forge.ForgeTypes;
@@ -37,10 +34,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * 按槽位区域声明布局的机器配方分类：子类只给出区域与贴图，槽位填充与信息行统一处理。
@@ -233,7 +227,7 @@ public abstract class AbstractMachineCategory<T extends MultiblockRecipe> implem
         int limit = Math.min(requirements.size(), area.count());
         for (int index = 0; index < limit; index++) {
             ModuleRequirement requirement = requirements.get(index);
-            List<ItemStack> candidates = moduleCandidates(requirement);
+            List<ItemStack> candidates = ModuleUtils.candidates(requirement);
             if (candidates.isEmpty()) {
                 continue;
             }
@@ -245,28 +239,6 @@ public abstract class AbstractMachineCategory<T extends MultiblockRecipe> implem
             slot.addItemStacks(candidates)
                     .addRichTooltipCallback((view, tooltip) -> tooltip.add(moduleRequirementHint(requirement)));
         }
-    }
-
-    // 满足要求的模块方块，按等级升序轮播
-    private static List<ItemStack> moduleCandidates(ModuleRequirement requirement) {
-        List<Block> blocks = new ArrayList<>();
-        for (Block block : ForgeRegistries.BLOCKS.getValues()) {
-            if (block instanceof ModuleProvider provider) {
-                ModuleDefinition definition = provider.moduleDefinition();
-                if (definition.type().equals(requirement.type()) && definition.level() >= requirement.minLevel()) {
-                    blocks.add(block);
-                }
-            }
-        }
-        blocks.sort(Comparator.comparingInt(
-                block -> ((ModuleProvider) block).moduleDefinition().level()));
-        List<ItemStack> stacks = new ArrayList<>(blocks.size());
-        for (Block block : blocks) {
-            if (block.asItem() != Items.AIR) {
-                stacks.add(new ItemStack(block));
-            }
-        }
-        return stacks;
     }
 
     private static Component moduleRequirementHint(ModuleRequirement requirement) {

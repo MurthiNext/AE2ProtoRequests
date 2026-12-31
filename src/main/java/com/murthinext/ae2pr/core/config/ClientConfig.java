@@ -22,6 +22,13 @@ public final class ClientConfig {
     public static final Supplier<Boolean> ENABLE_COLORFUL_TOOLTIP =
             CONFIG.bool("tooltip.enableColorfulTooltip", true, "是否启用动态彩色 Tooltip，关闭后回退到静态 Tooltip");
 
+    // integration
+    // .jei
+    public static final Supplier<Boolean> BLOCK_TRANSFER_MODULE =
+            CONFIG.bool("integration.jei.blockTransferModule", true, "JEI 转移配方到样板时是否阻止写入多方块模块需求");
+    public static final Supplier<Boolean> BLOCK_TRANSFER_CATALYST =
+            CONFIG.bool("integration.jei.blockTransferCatalyst", false, "JEI 转移配方到样板时是否阻止写入催化剂输入");
+
     public static final ForgeConfigSpec SPEC = CONFIG.build();
 
     private ClientConfig() {}

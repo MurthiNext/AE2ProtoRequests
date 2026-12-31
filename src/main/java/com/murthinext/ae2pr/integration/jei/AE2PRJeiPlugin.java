@@ -5,13 +5,13 @@ import appeng.recipes.handlers.InscriberRecipe;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import com.murthinext.ae2pr.integration.jei.category.*;
-import com.murthinext.ae2pr.integration.jei.gui.MachineGuiHandler;
-import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPatternTransferHandler;
 import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreviewRecipe;
-import com.murthinext.ae2pr.integration.jei.transfer.CrystalAssemblyLinePatternTransferHandler;
+import com.murthinext.ae2pr.integration.jei.transfer.MultiblockPatternTransferHandler;
+import com.murthinext.ae2pr.integration.jei.transfer.MultiblockRecipePatternTransferHandler;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
 import java.util.Collection;
 import java.util.HashMap;
@@ -29,7 +29,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
-// 机器分类共用同一条注册流程，差异集中在 machines 数据表
 @JeiPlugin
 public class AE2PRJeiPlugin implements IModPlugin {
 
@@ -150,10 +149,25 @@ public class AE2PRJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-        registration.addRecipeTransferHandler(
-                new CrystalAssemblyLinePatternTransferHandler(), CrystalAssemblyLineCategory.RECIPE_TYPE);
+        for (MachineCategory machine : machines()) {
+            addMultiblockTransferHandler(registration, machine.jeiType());
+        }
+        for (MultiblockMode mode : workstationModes()) {
+            addMultiblockTransferHandler(registration, CrystalWorkstationCategory.recipeType(mode));
+        }
         registration.addRecipeTransferHandler(
                 new MultiblockPatternTransferHandler(), MultiblockPreviewCategory.RECIPE_TYPE);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void addMultiblockTransferHandler(
+            IRecipeTransferRegistration registration, mezz.jei.api.recipe.RecipeType<?> jeiType) {
+        if (!SimpleMultiblockRecipe.class.isAssignableFrom(jeiType.getRecipeClass())) {
+            return;
+        }
+        mezz.jei.api.recipe.RecipeType<SimpleMultiblockRecipe> type =
+                (mezz.jei.api.recipe.RecipeType<SimpleMultiblockRecipe>) (mezz.jei.api.recipe.RecipeType) jeiType;
+        registration.addRecipeTransferHandler(new MultiblockRecipePatternTransferHandler(type), type);
     }
 
     @Override
