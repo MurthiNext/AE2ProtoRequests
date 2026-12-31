@@ -1,0 +1,43 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 640000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:zirconium_iron_alloy_machine_casing",
+            "count": 1
+        },
+        {
+            "tag": "forge:plates/amethyst_steel",
+            "count": 16
+        },
+        {
+            "tag": "ae2pr:circuits/xpv",
+            "count": 1
+        },
+        {
+            "tag": "forge:pistons",
+            "count": 16
+        },
+        {
+            "item": "ae2pr:logistics_processor",
+            "count": 64
+        },
+        {
+            "item": "ae2:fluix_glass_cable",
+            "count": 16
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:crystal_adhesive",
+            "amount": 360
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:filter_press",
+            "count": 1
+        }
+    ]
+}

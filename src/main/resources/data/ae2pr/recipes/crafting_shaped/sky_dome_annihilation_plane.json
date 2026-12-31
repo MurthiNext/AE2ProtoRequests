@@ -10,10 +10,10 @@
             "item": "ae2:annihilation_plane"
         },
         "B": {
-            "item": "ae2:engineering_processor"
+            "tag": "ae2pr:circuits/past/ex2"
         },
         "C": {
-            "item": "ae2:sky_stone_block"
+            "item": "ae2pr:dense_sky_stone_block"
         },
         "D": {
             "tag": "forge:gems/fluix"

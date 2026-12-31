@@ -1,0 +1,25 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "DAD",
+        "DBD",
+        "DCD"
+    ],
+    "key": {
+        "A": {
+            "item": "ae2pr:high_energy_laser_emitter"
+        },
+        "B": {
+            "item": "ae2:dense_energy_cell"
+        },
+        "C": {
+            "item": "ae2:logic_processor"
+        },
+        "D": {
+            "tag": "forge:ingots/matter"
+        }
+    },
+    "result": {
+        "item": "ae2pr:high_energy_laser_pointer"
+    }
+}

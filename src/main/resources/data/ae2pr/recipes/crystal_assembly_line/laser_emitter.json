@@ -1,0 +1,39 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 60,
+    "energy": 160000,
+    "item_inputs": [
+        {
+            "tag": "forge:ingots/matter",
+            "count": 6
+        },
+        {
+            "item": "ae2:singularity",
+            "count": 8
+        },
+        {
+            "tag": "forge:gems/resonant_stone",
+            "count": 1
+        },
+        {
+            "tag": "ae2pr:circuits/past/ex2",
+            "count": 1
+        },
+        {
+            "item": "ae2pr:crystal_glass",
+            "count": 2
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:matter_glue",
+            "amount": 288
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:laser_emitter",
+            "count": 1
+        }
+    ]
+}

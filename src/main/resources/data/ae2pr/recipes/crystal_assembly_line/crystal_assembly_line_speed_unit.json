@@ -1,7 +1,7 @@
 {
     "type": "ae2pr:crystal_assembly_line",
     "duration": 100,
-    "energy": 1000000,
+    "energy": 100000,
     "item_inputs": [
         {
             "item": "ae2pr:crystal_assembly_line_unit",
@@ -12,7 +12,7 @@
             "count": 32
         },
         {
-            "tag": "ae2pr:circuits/past/ex3",
+            "tag": "ae2pr:circuits/past/ex2",
             "count": 2
         }
     ],

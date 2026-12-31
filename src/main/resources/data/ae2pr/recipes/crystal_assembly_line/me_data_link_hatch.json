@@ -1,0 +1,35 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 640000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:me_network_access_hatch",
+            "count": 1
+        },
+        {
+            "item": "ae2:me_p2p_tunnel",
+            "count": 16
+        },
+        {
+            "tag": "ae2:interface",
+            "count": 4
+        },
+        {
+            "tag": "ae2pr:circuits/past/ex2",
+            "count": 2
+        }
+    ],
+    "fluid_inputs": [
+        {
+            "fluid": "ae2pr:matter_glue",
+            "amount": 144
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:me_data_link_hatch",
+            "count": 1
+        }
+    ]
+}

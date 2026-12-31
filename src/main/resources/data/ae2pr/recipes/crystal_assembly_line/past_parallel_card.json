@@ -1,0 +1,25 @@
+{
+    "type": "ae2pr:crystal_assembly_line",
+    "duration": 100,
+    "energy": 640000,
+    "item_inputs": [
+        {
+            "item": "ae2pr:past_base_card",
+            "count": 1
+        },
+        {
+            "item": "ae2:engineering_processor",
+            "count": 64
+        },
+        {
+            "tag": "ae2pr:circuits/past/ex3",
+            "count": 2
+        }
+    ],
+    "item_outputs": [
+        {
+            "item": "ae2pr:past_parallel_card",
+            "count": 1
+        }
+    ]
+}
