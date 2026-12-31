@@ -39,7 +39,13 @@ public interface MachinePart {
 
     boolean isRecipeIsolated();
 
-    default void detach() {}
+    default boolean canAttachController(ControllerHost controller) {
+        return true;
+    }
+
+    default void attachController(ControllerHost controller) {}
+
+    default void detachController(ControllerHost controller) {}
 
     interface ItemPart {
 
@@ -106,11 +112,11 @@ public interface MachinePart {
 
         boolean isNetworkConnected(ControllerHost controller);
 
-        double extractAEPower(double amount, boolean simulate);
+        double extractAEPower(ControllerHost controller, double amount, boolean simulate);
 
-        double getAvailableAEPower();
+        double getAvailableAEPower(ControllerHost controller);
 
-        long insertProduct(AEKey key, long amount);
+        long insertProduct(ControllerHost controller, AEKey key, long amount);
 
         boolean isHatchRemoved();
     }

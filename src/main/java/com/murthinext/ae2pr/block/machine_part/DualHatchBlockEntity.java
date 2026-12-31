@@ -74,8 +74,8 @@ public class DualHatchBlockEntity extends ItemBusBlockEntity {
     }
 
     @Override
-    public void setRecipeIsolated(boolean recipeIsolated) {
-        super.setRecipeIsolated(recipeIsolated);
+    protected void onRecipeIsolationChanged() {
+        super.onRecipeIsolationChanged();
         fluidStorage.bumpRevision();
     }
 

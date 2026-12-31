@@ -192,7 +192,7 @@ public final class MEPatternBufferBlockEntity extends AbstractPatternBufferBlock
     }
 
     @Override
-    public void detach() {
+    protected void onBindingsChanged() {
         notifyMirrorsStateChanged();
     }
 

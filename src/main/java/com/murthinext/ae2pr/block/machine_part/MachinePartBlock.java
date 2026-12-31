@@ -1,14 +1,13 @@
 package com.murthinext.ae2pr.block.machine_part;
 
+import com.murthinext.ae2pr.api.machine.multiblock.port.HatchDescriptor;
+import com.murthinext.ae2pr.api.machine.multiblock.port.HatchKind;
 import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.text.Voltage;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
-import com.murthinext.ae2pr.api.wrench.Wrenchable;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.item.cell.collapsed.CollapseHandler;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -20,28 +19,21 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
-public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
+public class MachinePartBlock extends AbstractHatchBlock {
+
+    private static final HatchDescriptor DESCRIPTOR = HatchDescriptor.allowed(HatchKind.BASIC, null);
 
     public enum Tier {
         QUARTZ("certus_quartz_crystal", false, 1, 32 * 1024, 1, 16 * 1024 * 1000),
@@ -79,42 +71,20 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
         BOTH
     }
 
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    public static final BooleanProperty FORMED = BooleanProperty.create("formed");
-    public static final IntegerProperty STYLE = IntegerProperty.create("style", 1, MachinePartFacade.MAX_STYLE);
-    public static final int DEFAULT_STYLE = 1;
-
     private final Tier tier;
     private final Storage storage;
     private final boolean output;
 
     public MachinePartBlock(Tier tier, Storage storage, boolean output) {
-        super(Properties.of()
-                .mapColor(MapColor.METAL)
-                .strength(3.0F)
-                .sound(SoundType.METAL)
-                .requiresCorrectToolForDrops());
+        super(defaultProperties());
         this.tier = tier;
         this.storage = storage;
         this.output = output;
-        registerDefaultState(stateDefinition
-                .any()
-                .setValue(FACING, Direction.NORTH)
-                .setValue(FORMED, false)
-                .setValue(STYLE, DEFAULT_STYLE));
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FORMED, STYLE);
-    }
-
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState()
-                .setValue(FACING, context.getNearestLookingDirection().getOpposite())
-                .setValue(FORMED, false)
-                .setValue(STYLE, DEFAULT_STYLE);
+    public HatchDescriptor descriptor() {
+        return DESCRIPTOR;
     }
 
     @Override
@@ -138,10 +108,6 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
 
     public Tier tier() {
         return tier;
-    }
-
-    public static boolean isPart(BlockState state) {
-        return state.hasProperty(FORMED) && state.hasProperty(STYLE);
     }
 
     private static MachinePartBlock part(BlockState state) {
@@ -185,14 +151,8 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    public DirectionProperty wrenchFacing() {
-        return FACING;
-    }
-
-    @Override
     public InteractionResult use(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // 扳手交互
         if (player.getItemInHand(hand).is(WrenchTags.WRENCH)) {
             return InteractionResult.PASS;
         }
@@ -221,7 +181,6 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        // 破坏时掉落物品存储（成型切换不触发），流体不回收
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             if (level.getBlockEntity(pos) instanceof ItemBusBlockEntity bus) {
                 dropContents(level, pos, state, bus.getStorage());
@@ -230,7 +189,6 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
-    // 物品总量超量时整仓压成一个坍缩物品存储元件，否则逐个掉落
     private static void dropContents(Level level, BlockPos pos, BlockState state, IItemHandler handler) {
         ItemStack collapsed = CollapseHandler.tryCollapse(BuiltInRegistries.BLOCK.getKey(state.getBlock()), handler);
         if (collapsed != null) {
@@ -246,7 +204,7 @@ public class MachinePartBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    public void appendHoverText(
+    protected void appendHatchDescription(
             ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (storage != Storage.FLUIDS) {
             tooltip.add(Component.translatable(

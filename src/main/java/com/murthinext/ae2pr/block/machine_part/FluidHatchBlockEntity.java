@@ -1,12 +1,10 @@
 package com.murthinext.ae2pr.block.machine_part;
 
-import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -15,15 +13,10 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
-public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
-
-    private static final String AUTO_TRANSFER_ID = "autoTransfer";
-    private static final String RECIPE_ISOLATED_ID = "recipeIsolated";
+public class FluidHatchBlockEntity extends AbstractBasicHatchBlockEntity {
 
     private final MachinePartFluidStorage fluidStorage;
     private final FluidPart fluidPart;
-    private boolean autoTransfer = true;
-    private boolean recipeIsolated;
 
     public FluidHatchBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MACHINE_PART.get(), pos, state);
@@ -51,7 +44,7 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
 
             @Override
             public boolean isRecipeIsolated() {
-                return recipeIsolated;
+                return FluidHatchBlockEntity.this.isRecipeIsolated();
             }
 
             @Override
@@ -67,7 +60,7 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
 
             @Override
             public void flushAutoTransfer() {
-                if (autoTransfer && isOutputHatch()) {
+                if (isAutoTransfer() && isOutputHatch()) {
                     fluidStorage.serverTick();
                 }
             }
@@ -144,27 +137,13 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
         fluidStorage.reviveCaps();
     }
 
-    public boolean isAutoTransfer() {
-        return autoTransfer;
-    }
-
-    public void setAutoTransfer(boolean autoTransfer) {
-        this.autoTransfer = autoTransfer;
-        setChanged();
-    }
-
-    public boolean isRecipeIsolated() {
-        return recipeIsolated;
-    }
-
-    public void setRecipeIsolated(boolean recipeIsolated) {
-        this.recipeIsolated = recipeIsolated;
+    @Override
+    protected void onRecipeIsolationChanged() {
         fluidStorage.bumpRevision();
-        setChanged();
     }
 
     public void serverTick() {
-        if (autoTransfer) {
+        if (isAutoTransfer()) {
             fluidStorage.serverTick();
         }
     }
@@ -177,17 +156,11 @@ public class FluidHatchBlockEntity extends BlockEntity implements MachinePart {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         fluidStorage.save(tag);
-        tag.putBoolean(AUTO_TRANSFER_ID, autoTransfer);
-        tag.putBoolean(RECIPE_ISOLATED_ID, recipeIsolated);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         fluidStorage.load(tag);
-        if (tag.contains(AUTO_TRANSFER_ID)) {
-            autoTransfer = tag.getBoolean(AUTO_TRANSFER_ID);
-        }
-        recipeIsolated = tag.getBoolean(RECIPE_ISOLATED_ID);
     }
 }

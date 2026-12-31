@@ -744,7 +744,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         }
         for (var it = meOutput.listIterator(); it.hasNext(); ) {
             GenericStack stack = it.next();
-            long inserted = hatch.insertProduct(stack.what(), stack.amount());
+            long inserted = hatch.insertProduct(this, stack.what(), stack.amount());
             if (inserted <= 0) {
                 continue;
             }
@@ -1061,7 +1061,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected double extractNetworkEnergy(double amount, boolean simulate) {
         var hatch = networkAccessHatch;
         return hatch != null && hatch.isNetworkConnected(this)
-                ? hatch.extractAEPower(MathUtils.clamp(amount, 0.0D, (double) Long.MAX_VALUE), simulate)
+                ? hatch.extractAEPower(this, MathUtils.clamp(amount, 0.0D, (double) Long.MAX_VALUE), simulate)
                 : 0;
     }
 
@@ -1087,7 +1087,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     public double getNetworkStoredPower() {
         var hatch = networkAccessHatch;
-        return hatch != null && hatch.isNetworkConnected(this) ? hatch.getAvailableAEPower() : 0;
+        return hatch != null && hatch.isNetworkConnected(this) ? hatch.getAvailableAEPower(this) : 0;
     }
 
     protected final void refreshNetworkAccess() {
@@ -1127,6 +1127,23 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private void validateStructure(Direction facing) {
         StructureResult result =
                 structure.validate(level, worldPosition, facing, Direction.UP, structureFacade.maxRepeatSlices());
+        if (result.formed() && !result.fromCache()) {
+            BlockPos blocked = findShareConflict(result);
+            if (blocked != null) {
+                structure.invalidate();
+                result = new StructureResult(
+                        false,
+                        0,
+                        result.mirror(),
+                        1,
+                        blocked,
+                        ' ',
+                        level.getBlockState(blocked).getBlock(),
+                        List.of(),
+                        ModuleSnapshot.EMPTY,
+                        false);
+            }
+        }
         if (result.fromCache()) {
             // 结构未变化，但相邻控制器可能重置过部件外观，此处补回
             if (formedCells.isEmpty()) {
@@ -1165,11 +1182,22 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     protected void onPartsRefreshed(StructureResult result, boolean wasFormed) {}
 
+    @Nullable
+    private BlockPos findShareConflict(StructureResult result) {
+        for (BlockPos pos : result.cells()) {
+            if (level.getBlockEntity(pos) instanceof MachinePart part && !part.canAttachController(this)) {
+                return pos;
+            }
+        }
+        return null;
+    }
+
     private void detachParts() {
         for (MachinePart part : attachedParts) {
-            part.detach();
+            part.detachController(this);
         }
         attachedParts.clear();
+        patternBuffers.clear();
         dataLinkHatches.clear();
     }
 
@@ -1229,6 +1257,9 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
                 partChannelRequests.add(request);
             }
             collectExtraPart(pos, entity);
+        }
+        for (MachinePart part : attachedParts) {
+            part.attachController(this);
         }
         if (isDataLinkHost()) {
             for (MachinePart.DataLinkPart dataLink : dataLinkHatches) {

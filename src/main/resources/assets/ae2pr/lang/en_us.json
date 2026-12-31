@@ -568,6 +568,8 @@
     "tooltip.ae2pr.export": "§5Exporting",
     "tooltip.ae2pr.export_desc": "The requester is trying to export the crafting results to the system.",
     "tooltip.ae2pr.filter_press.desc": "Squeeze the slurry dry, one plate stack at a time.",
+    "tooltip.ae2pr.hatch.share.allowed": "§7Multiblock sharing: §aAllowed",
+    "tooltip.ae2pr.hatch.share.denied": "§7Multiblock sharing: §cForbidden",
     "tooltip.ae2pr.high_reactivity_lava_smelter.desc": "Here's the lava smelter(y), but where's the lava foundry?",
     "tooltip.ae2pr.idle": "§2Idling",
     "tooltip.ae2pr.idle_desc": "The requester is idling until it receives a redstone signal.",

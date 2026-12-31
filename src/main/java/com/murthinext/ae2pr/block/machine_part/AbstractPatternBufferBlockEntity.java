@@ -31,7 +31,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
@@ -41,8 +40,8 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class AbstractPatternBufferBlockEntity extends BlockEntity
-        implements MachinePart, MachinePart.PatternPart, ICraftingProvider {
+public abstract class AbstractPatternBufferBlockEntity extends AbstractAdvancedHatchBlockEntity<Void>
+        implements MachinePart.PatternPart, ICraftingProvider {
 
     static final int ROWS = 4;
     static final int COLUMNS = 9;
@@ -131,8 +130,12 @@ public abstract class AbstractPatternBufferBlockEntity extends BlockEntity
     }
 
     boolean isControllerAccepting() {
-        ControllerHost host = channelRequest.host();
-        return host != null && !host.isWorkPaused() && !host.isPaused();
+        for (ControllerHost host : bindings.hosts()) {
+            if (!host.isControllerRemoved() && host.isFormed() && !host.isWorkPaused() && !host.isPaused()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     boolean isLocked(int slot) {
@@ -331,7 +334,7 @@ public abstract class AbstractPatternBufferBlockEntity extends BlockEntity
 
     @Override
     public List<BufferedPattern> bufferedPatterns(ControllerHost host) {
-        if (!channelRequest.isOnlineFor(host)) {
+        if (!bindings.contains(host) || !host.isFormed() || host.isControllerRemoved() || !isOnline()) {
             return List.of();
         }
         List<BufferedPattern> pending = new ArrayList<>();

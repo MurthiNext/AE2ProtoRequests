@@ -50,11 +50,6 @@ public final class ChannelRequest {
         return allocation != null;
     }
 
-    @Nullable
-    public ControllerHost host() {
-        return allocation != null ? allocation.host() : null;
-    }
-
     public boolean tryBind(Allocation allocation) {
         if (this.allocation != null) {
             return false;
@@ -74,7 +69,7 @@ public final class ChannelRequest {
     }
 
     public boolean isOnlineFor(ControllerHost host) {
-        return allocation != null && allocation.host() == host && isOnline();
+        return demand() > 0 && allocation != null && allocation.isOnlineFor(host);
     }
 
     public void refreshServices() {
@@ -87,9 +82,9 @@ public final class ChannelRequest {
 
     public interface Allocation {
 
-        ControllerHost host();
-
         boolean isOnline();
+
+        boolean isOnlineFor(ControllerHost host);
 
         @Nullable
         IManagedGridNode serviceNode();

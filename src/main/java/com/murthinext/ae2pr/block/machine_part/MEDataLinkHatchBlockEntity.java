@@ -7,6 +7,7 @@ import appeng.parts.p2p.MEP2PTunnelPart;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart.NetworkPart;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +19,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-public final class MEDataLinkHatchBlockEntity extends BlockEntity implements MachinePart, MachinePart.DataLinkPart {
+public final class MEDataLinkHatchBlockEntity extends AbstractAdvancedHatchBlockEntity<NetworkPart>
+        implements MachinePart.DataLinkPart {
 
     public enum Role {
         UNFORMED,
@@ -34,12 +36,6 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
             ControllerHost terminalHost,
             @Nullable NetworkPart terminalNetwork) {}
 
-    @Nullable
-    private ControllerHost boundController;
-
-    @Nullable
-    private NetworkPart boundHostNetwork;
-
     private final NetworkPart slaveProxy = new SlaveNetworkProxy();
 
     public MEDataLinkHatchBlockEntity(BlockPos pos, BlockState state) {
@@ -47,7 +43,7 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
     }
 
     public Direction getFacing() {
-        return getBlockState().getValue(MachinePartBlock.FACING);
+        return getBlockState().getValue(AbstractHatchBlock.FACING);
     }
 
     @Override
@@ -84,23 +80,13 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
     }
 
     @Override
-    public void detach() {
-        boundController = null;
-        boundHostNetwork = null;
-    }
-
-    @Override
     public void bindController(ControllerHost controller, @Nullable NetworkPart hostNetwork) {
-        boundController = controller;
-        boundHostNetwork = controller.isDataLinkHost() ? hostNetwork : null;
+        bindings.put(controller, controller.isDataLinkHost() ? hostNetwork : null, sharePolicy());
     }
 
     @Override
     public void unbindController(ControllerHost controller) {
-        if (boundController == controller) {
-            boundController = null;
-            boundHostNetwork = null;
-        }
+        bindings.detach(controller);
     }
 
     @Override
@@ -110,7 +96,7 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
 
     @Override
     public List<ControllerHost> discoverLinkedControllers(ControllerHost host) {
-        if (level == null || level.isClientSide || isRemoved() || boundController != host || !host.isDataLinkHost()) {
+        if (level == null || level.isClientSide || isRemoved() || !bindings.contains(host) || !host.isDataLinkHost()) {
             return List.of();
         }
         Direction facing = getFacing();
@@ -122,8 +108,17 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
         if (frontBe instanceof MEDataLinkHatchBlockEntity peer
                 && !peer.isRemoved()
                 && peer.getFacing() == facing.getOpposite()) {
-            ControllerHost slave = peer.activeSlaveController();
-            return slave != null && slave != host ? List.of(slave) : List.of();
+            List<ControllerHost> slaves = peer.activeSlaveControllers();
+            if (slaves.isEmpty()) {
+                return List.of();
+            }
+            List<ControllerHost> found = new ArrayList<>(slaves.size());
+            for (ControllerHost slave : slaves) {
+                if (slave != host) {
+                    found.add(slave);
+                }
+            }
+            return found.isEmpty() ? List.of() : List.copyOf(found);
         }
         if (frontBe instanceof IPartHost partHost) {
             IPart part = partHost.getPart(facing.getOpposite());
@@ -141,9 +136,10 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
                     if (peer == null || peer == this) {
                         continue;
                     }
-                    ControllerHost slave = peer.activeSlaveController();
-                    if (slave != null && slave != host) {
-                        found.add(slave);
+                    for (ControllerHost slave : peer.activeSlaveControllers()) {
+                        if (slave != host && !found.contains(slave)) {
+                            found.add(slave);
+                        }
                     }
                 }
                 return found.isEmpty() ? List.of() : List.copyOf(found);
@@ -153,17 +149,17 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
     }
 
     public JadeInfo jadeInfo() {
-        ControllerHost controller = boundController;
-        if (level == null
-                || level.isClientSide
-                || controller == null
-                || controller.isControllerRemoved()
-                || !controller.isFormed()) {
+        if (level == null || level.isClientSide) {
             return new JadeInfo(Role.UNFORMED, 0, null);
         }
-        if (controller.isDataLinkHost()) {
+        ControllerHost terminal = firstValidHost(true);
+        if (terminal != null) {
             return new JadeInfo(
-                    Role.TERMINAL, discoverLinkedControllers(controller).size(), null);
+                    Role.TERMINAL, discoverLinkedControllers(terminal).size(), null);
+        }
+        ControllerHost machine = firstValidHost(false);
+        if (machine == null) {
+            return new JadeInfo(Role.UNFORMED, 0, null);
         }
         TerminalLink link = resolveTerminalLink();
         GlobalPos terminalPos = link != null ? link.terminalHatch().controllerGlobalPos() : null;
@@ -171,39 +167,58 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
     }
 
     @Nullable
-    private GlobalPos controllerGlobalPos() {
-        if (level == null || boundController == null) {
-            return null;
+    private ControllerHost firstValidHost(boolean terminal) {
+        for (ControllerHost controller : bindings.hosts()) {
+            if (controller.isDataLinkHost() != terminal) {
+                continue;
+            }
+            if (controller.isControllerRemoved() || !controller.isFormed()) {
+                continue;
+            }
+            return controller;
         }
-        return GlobalPos.of(level.dimension(), boundController.getControllerPos());
+        return null;
+    }
+
+    private List<ControllerHost> activeSlaveControllers() {
+        List<ControllerHost> slaves = new ArrayList<>();
+        for (ControllerHost controller : bindings.hosts()) {
+            if (controller.isDataLinkHost() || controller.isControllerRemoved() || !controller.isFormed()) {
+                continue;
+            }
+            slaves.add(controller);
+        }
+        return slaves;
     }
 
     @Nullable
-    private ControllerHost activeSlaveController() {
-        ControllerHost controller = boundController;
-        if (controller == null
-                || controller.isDataLinkHost()
-                || controller.isControllerRemoved()
-                || !controller.isFormed()) {
+    private GlobalPos controllerGlobalPos() {
+        if (level == null) {
             return null;
         }
-        return controller;
+        ControllerHost controller = firstValidHost(true);
+        if (controller == null) {
+            controller = firstValidHost(false);
+        }
+        if (controller == null) {
+            return null;
+        }
+        return GlobalPos.of(level.dimension(), controller.getControllerPos());
     }
 
     @Nullable
     private TerminalLink asTerminalLink() {
-        ControllerHost controller = boundController;
-        if (controller == null
-                || !controller.isDataLinkHost()
-                || controller.isControllerRemoved()
-                || !controller.isFormed()) {
-            return null;
+        for (ControllerHost controller : bindings.hosts()) {
+            if (!controller.isDataLinkHost() || controller.isControllerRemoved() || !controller.isFormed()) {
+                continue;
+            }
+            NetworkPart network = bindings.value(controller);
+            if (network != null && network.isHatchRemoved()) {
+                network = null;
+            }
+            return new TerminalLink(this, controller, network);
         }
-        NetworkPart network = boundHostNetwork;
-        if (network != null && network.isHatchRemoved()) {
-            network = null;
-        }
-        return new TerminalLink(this, controller, network);
+        return null;
     }
 
     @Nullable
@@ -275,13 +290,13 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
 
     @Override
     public void onChunkUnloaded() {
-        detach();
+        bindings.clear();
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
-        detach();
+        bindings.clear();
         super.setRemoved();
     }
 
@@ -289,14 +304,10 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
 
         @Override
         public void updateController(ControllerHost controller) {
-            if (boundController != null
-                    && boundController != controller
-                    && !boundController.isControllerRemoved()
-                    && boundController.isFormed()) {
+            if (controller.isControllerRemoved()) {
                 return;
             }
-            boundController = controller;
-            boundHostNetwork = null;
+            bindings.put(controller, null, sharePolicy());
         }
 
         @Override
@@ -306,7 +317,7 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
 
         @Override
         public ChannelStatus getChannelStatus(ControllerHost controller) {
-            if (boundController != controller || isRemoved()) {
+            if (!bindings.contains(controller) || isRemoved()) {
                 return ChannelStatus.NONE;
             }
             TerminalLink link = resolveTerminalLink();
@@ -320,7 +331,7 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
 
         @Override
         public boolean isNetworkConnected(ControllerHost controller) {
-            if (boundController != controller || isRemoved()) {
+            if (!bindings.contains(controller) || isRemoved()) {
                 return false;
             }
             TerminalLink link = resolveTerminalLink();
@@ -333,38 +344,35 @@ public final class MEDataLinkHatchBlockEntity extends BlockEntity implements Mac
         }
 
         @Override
-        public double extractAEPower(double amount, boolean simulate) {
-            ControllerHost slave = boundController;
-            if (slave == null || !isNetworkConnected(slave)) {
+        public double extractAEPower(ControllerHost controller, double amount, boolean simulate) {
+            if (!isNetworkConnected(controller)) {
                 return 0;
             }
             TerminalLink link = resolveTerminalLink();
             return link != null && link.terminalNetwork() != null
-                    ? link.terminalNetwork().extractAEPower(amount, simulate)
+                    ? link.terminalNetwork().extractAEPower(controller, amount, simulate)
                     : 0;
         }
 
         @Override
-        public double getAvailableAEPower() {
-            ControllerHost slave = boundController;
-            if (slave == null || !isNetworkConnected(slave)) {
+        public double getAvailableAEPower(ControllerHost controller) {
+            if (!isNetworkConnected(controller)) {
                 return 0;
             }
             TerminalLink link = resolveTerminalLink();
             return link != null && link.terminalNetwork() != null
-                    ? link.terminalNetwork().getAvailableAEPower()
+                    ? link.terminalNetwork().getAvailableAEPower(controller)
                     : 0;
         }
 
         @Override
-        public long insertProduct(AEKey key, long amount) {
-            ControllerHost slave = boundController;
-            if (slave == null || !isNetworkConnected(slave)) {
+        public long insertProduct(ControllerHost controller, AEKey key, long amount) {
+            if (!isNetworkConnected(controller)) {
                 return 0;
             }
             TerminalLink link = resolveTerminalLink();
             return link != null && link.terminalNetwork() != null
-                    ? link.terminalNetwork().insertProduct(key, amount)
+                    ? link.terminalNetwork().insertProduct(controller, key, amount)
                     : 0;
         }
 

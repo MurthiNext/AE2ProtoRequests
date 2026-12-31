@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.block.machine_part;
 
-import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,14 +20,10 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
-public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
+public class ItemBusBlockEntity extends AbstractBasicHatchBlockEntity {
 
     private static final String STORAGE_ID = "storage";
-    private static final String AUTO_TRANSFER_ID = "autoTransfer";
-    private static final String RECIPE_ISOLATED_ID = "recipeIsolated";
 
-    private boolean autoTransfer = true;
-    private boolean recipeIsolated;
     private long contentRevision;
 
     private final ItemStackHandler storage;
@@ -151,7 +146,7 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
 
             @Override
             public boolean isRecipeIsolated() {
-                return recipeIsolated;
+                return ItemBusBlockEntity.this.isRecipeIsolated();
             }
 
             @Override
@@ -232,23 +227,9 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
         return MachinePartBlock.isOutput(getBlockState());
     }
 
-    public boolean isAutoTransfer() {
-        return autoTransfer;
-    }
-
-    public void setAutoTransfer(boolean autoTransfer) {
-        this.autoTransfer = autoTransfer;
-        setChanged();
-    }
-
-    public boolean isRecipeIsolated() {
-        return recipeIsolated;
-    }
-
-    public void setRecipeIsolated(boolean recipeIsolated) {
-        this.recipeIsolated = recipeIsolated;
+    @Override
+    protected void onRecipeIsolationChanged() {
         contentRevision++;
-        setChanged();
     }
 
     // 与朝向面的外部容器搬运物品
@@ -257,7 +238,7 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
     }
 
     private void flushItemAutoTransfer() {
-        if (!autoTransfer || level == null || level.isClientSide) {
+        if (!isAutoTransfer() || level == null || level.isClientSide) {
             return;
         }
         boolean output = isOutputBus();
@@ -336,8 +317,6 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put(STORAGE_ID, storage.serializeNBT());
-        tag.putBoolean(AUTO_TRANSFER_ID, autoTransfer);
-        tag.putBoolean(RECIPE_ISOLATED_ID, recipeIsolated);
     }
 
     @Override
@@ -346,9 +325,5 @@ public class ItemBusBlockEntity extends BlockEntity implements MachinePart {
         if (tag.contains(STORAGE_ID)) {
             storage.deserializeNBT(tag.getCompound(STORAGE_ID));
         }
-        if (tag.contains(AUTO_TRANSFER_ID)) {
-            autoTransfer = tag.getBoolean(AUTO_TRANSFER_ID);
-        }
-        recipeIsolated = tag.getBoolean(RECIPE_ISOLATED_ID);
     }
 }

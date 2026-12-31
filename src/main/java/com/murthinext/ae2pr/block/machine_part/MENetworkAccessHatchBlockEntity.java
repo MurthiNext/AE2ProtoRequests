@@ -14,10 +14,13 @@ import appeng.me.helpers.MachineSource;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
+import com.murthinext.ae2pr.api.machine.multiblock.port.HatchBindings;
+import com.murthinext.ae2pr.api.machine.multiblock.port.HatchPart;
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.core.registry.ModBlockEntities;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
-        implements MachinePart, MachinePart.NetworkPart {
+        implements HatchPart, MachinePart.NetworkPart {
 
     private static final int MAX_CHANNELS = 8;
 
@@ -38,12 +41,11 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
 
     private final List<IManagedGridNode> channelNodes = new ArrayList<>();
     private final Map<ChannelRequest, Claim> claims = new LinkedHashMap<>();
+    private final HatchBindings<Void> bindings = new HatchBindings<>();
+    private final Map<ControllerHost, ControllerHost> extraHostGates = new LinkedHashMap<>();
     private final MachineSource actionSource =
             new MachineSource(() -> getMainNode().getNode());
     private int requiredChannels;
-
-    @Nullable
-    private ControllerHost controller;
 
     public MENetworkAccessHatchBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ME_NETWORK_ACCESS_HATCH.get(), pos, state);
@@ -52,7 +54,7 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
 
     @Override
     public Set<Direction> getGridConnectableSides(BlockOrientation orientation) {
-        return EnumSet.of(getBlockState().getValue(MENetworkAccessHatchBlock.FACING));
+        return EnumSet.of(getBlockState().getValue(AbstractHatchBlock.FACING));
     }
 
     public void updateGridConnectableSides() {
@@ -60,61 +62,108 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
     }
 
     @Override
+    public boolean canAttachController(ControllerHost controller) {
+        return bindings.canAttach(controller, sharePolicy());
+    }
+
+    @Override
+    public void attachController(ControllerHost controller) {
+        updateController(controller);
+    }
+
+    @Override
     public void updateController(ControllerHost controller) {
-        if (this.controller != null
-                && this.controller != controller
-                && !this.controller.isControllerRemoved()
-                && this.controller.isFormed()) {
+        if (controller == null) {
             return;
         }
-        if (this.controller != controller) {
-            clearChannelNodes();
-            this.controller = controller;
+        bindings.pruneInactive();
+        if (controller.isControllerRemoved() || !controller.isFormed()) {
+            if (bindings.detach(controller)) {
+                updateChannels();
+            }
+            return;
         }
+        bindings.put(controller, null, sharePolicy());
         updateChannels();
     }
 
     @Override
     public void detachController(ControllerHost controller) {
-        if (this.controller == controller) {
-            clearChannelNodes();
-            this.controller = null;
+        if (controller == null) {
+            return;
         }
+        bindings.detach(controller);
+        updateChannels();
     }
 
     private void updateChannels() {
-        ControllerHost host = controller;
-        if (host == null || !isServing(host) || level == null || level.isClientSide) {
+        if (level == null || level.isClientSide) {
             return;
         }
-        Map<ChannelRequest, ControllerHost> requestOwners = new LinkedHashMap<>();
-        requestOwners.put(host.channelRequest(), host);
-        for (ChannelRequest partRequest : host.partChannelRequests()) {
-            requestOwners.putIfAbsent(partRequest, host);
+        bindings.pruneInactive();
+        List<ControllerHost> hosts = new ArrayList<>(bindings.hosts());
+        hosts.sort(Comparator.comparing(ControllerHost::getControllerPos));
+        Map<ControllerHost, List<ChannelRequest.Entry>> extras = new LinkedHashMap<>();
+        extraHostGates.clear();
+        Map<ChannelRequest, Pending> pending = new LinkedHashMap<>();
+
+        // 所有主机的主频道优先分配，保证共享接入仓的每个主机都能连网
+        for (ControllerHost host : hosts) {
+            addDemand(pending, host.channelRequest(), host, null);
         }
-        if (!host.isWorkPaused()) {
-            for (ChannelRequest.Entry entry : host.extraChannelRequests()) {
+        for (ControllerHost host : hosts) {
+            List<ChannelRequest.Entry> entries = host.extraChannelRequests();
+            if (entries.isEmpty()) {
+                continue;
+            }
+            extras.put(host, entries);
+            if (host.isWorkPaused()) {
+                continue;
+            }
+            for (ChannelRequest.Entry entry : entries) {
                 ControllerHost extraHost = entry.host();
-                if (!extraHost.isControllerRemoved() && extraHost.isFormed()) {
-                    requestOwners.putIfAbsent(entry.request(), extraHost);
+                if (extraHost.isControllerRemoved() || !extraHost.isFormed()) {
+                    continue;
+                }
+                extraHostGates.putIfAbsent(extraHost, host);
+                if (entry.request() == extraHost.channelRequest()) {
+                    addDemand(pending, entry.request(), extraHost, host);
                 }
             }
         }
+        for (ControllerHost host : hosts) {
+            for (ChannelRequest request : host.partChannelRequests()) {
+                addDemand(pending, request, host, null);
+            }
+        }
+        for (Map.Entry<ControllerHost, List<ChannelRequest.Entry>> extra : extras.entrySet()) {
+            ControllerHost host = extra.getKey();
+            if (host.isWorkPaused()) {
+                continue;
+            }
+            for (ChannelRequest.Entry entry : extra.getValue()) {
+                ControllerHost extraHost = entry.host();
+                if (extraHost.isControllerRemoved() || !extraHost.isFormed()) {
+                    continue;
+                }
+                if (entry.request() != extraHost.channelRequest()) {
+                    addDemand(pending, entry.request(), extraHost, host);
+                }
+            }
+        }
+
         IGridNode mainNode = getMainNode().getNode();
         List<ChannelRequest> retained = new ArrayList<>(MAX_CHANNELS);
         long required = 0;
-        // 主机、仓室与通过数据链接仓挂载的从属机器按顺序共享同一配额，主机排在首位。
-        for (Map.Entry<ChannelRequest, ControllerHost> entry : requestOwners.entrySet()) {
-            ChannelRequest request = entry.getKey();
-            ControllerHost ownerHost = entry.getValue();
+        // 同一请求被多个主机共用时只计一次配额，主机、仓室与从属机器共同分享 8 频道池
+        for (Pending entry : pending.values()) {
+            ChannelRequest request = entry.request;
             int demand = request.demand();
-            Claim claim = claims.get(request);
-            if (claim != null && claim.host() != ownerHost) {
-                claim.close();
-                claims.remove(request);
-                claim = null;
+            if (demand <= 0) {
+                continue;
             }
-            if (demand == 0 || (claim == null && request.isBound())) {
+            Claim claim = claims.get(request);
+            if (claim == null && request.isBound()) {
                 continue;
             }
             required += demand;
@@ -122,12 +171,13 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
                 continue;
             }
             if (claim == null) {
-                claim = new Claim(ownerHost, request);
+                claim = new Claim(request);
                 if (!request.tryBind(claim)) {
                     continue;
                 }
                 claims.put(request, claim);
             }
+            claim.setHosts(entry.hosts);
             claim.requiredThrough = (int) required;
             retained.add(request);
         }
@@ -144,6 +194,19 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
             for (Claim claim : claims.values()) {
                 claim.updateServices(mainNode);
             }
+        }
+    }
+
+    private static void addDemand(
+            Map<ChannelRequest, Pending> pending,
+            ChannelRequest request,
+            ControllerHost host,
+            @Nullable ControllerHost gate) {
+        Pending entry = pending.computeIfAbsent(request, Pending::new);
+        if (!entry.hosts.containsKey(host)) {
+            entry.hosts.put(host, gate);
+        } else if (gate == null) {
+            entry.hosts.put(host, null);
         }
     }
 
@@ -168,10 +231,6 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
         }
     }
 
-    private boolean isServing(ControllerHost host) {
-        return controller == host && !isRemoved() && !host.isControllerRemoved() && host.isFormed();
-    }
-
     private int allocatedChannels() {
         IGridNode mainNode = getMainNode().getNode();
         if (mainNode == null || mainNode.getInWorldConnections().isEmpty() || !mainNode.hasGridBooted()) {
@@ -188,62 +247,55 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
 
     @Override
     public ChannelStatus getChannelStatus(ControllerHost target) {
-        ControllerHost owner = controller;
-        if (owner == null || !isServing(owner)) {
+        if (target == null || isRemoved()) {
             return ChannelStatus.NONE;
+        }
+        boolean direct = bindings.contains(target);
+        if (!direct) {
+            ControllerHost gate = extraHostGates.get(target);
+            if (gate == null || gate.isControllerRemoved() || !gate.isFormed() || gate.isWorkPaused()) {
+                return ChannelStatus.NONE;
+            }
         }
         int allocated = allocatedChannels();
-        if (target == owner) {
-            Claim hostClaim = claims.get(owner.channelRequest());
-            ChannelStatus.Supply supply;
-            if (hostClaim == null || allocated < hostClaim.requiredThrough) {
-                supply = ChannelStatus.Supply.HOST_MISSING;
-            } else {
-                supply = allocated < requiredChannels ? ChannelStatus.Supply.INSUFFICIENT : ChannelStatus.Supply.NORMAL;
+        Claim mainClaim = claims.get(target.channelRequest());
+        if (mainClaim == null || !mainClaim.serves(target) || allocated < mainClaim.requiredThrough) {
+            return new ChannelStatus(requiredChannels, allocated, MAX_CHANNELS, ChannelStatus.Supply.HOST_MISSING);
+        }
+        boolean partsSupplied = true;
+        for (ChannelRequest partRequest : target.partChannelRequests()) {
+            if (partRequest.demand() <= 0) {
+                continue;
             }
-            return new ChannelStatus(requiredChannels, allocated, MAX_CHANNELS, supply);
-        }
-        if (owner.isWorkPaused()) {
-            return ChannelStatus.NONE;
-        }
-        Claim subClaim = claims.get(target.channelRequest());
-        ChannelStatus.Supply supply;
-        if (subClaim == null || subClaim.host() != target || allocated < subClaim.requiredThrough) {
-            supply = ChannelStatus.Supply.HOST_MISSING;
-        } else {
-            boolean partsSupplied = true;
-            for (ChannelRequest partRequest : target.partChannelRequests()) {
-                if (partRequest.demand() <= 0) {
-                    continue;
-                }
-                Claim partClaim = claims.get(partRequest);
-                if (partClaim == null || partClaim.host() != target || allocated < partClaim.requiredThrough) {
+            Claim partClaim = claims.get(partRequest);
+            if (partClaim != null) {
+                if (!partClaim.serves(target) || allocated < partClaim.requiredThrough) {
                     partsSupplied = false;
                     break;
                 }
+            } else if (!partRequest.isOnline()) {
+                partsSupplied = false;
+                break;
             }
-            supply = partsSupplied ? ChannelStatus.Supply.NORMAL : ChannelStatus.Supply.INSUFFICIENT;
         }
+        ChannelStatus.Supply supply = !partsSupplied || allocated < requiredChannels
+                ? ChannelStatus.Supply.INSUFFICIENT
+                : ChannelStatus.Supply.NORMAL;
         return new ChannelStatus(requiredChannels, allocated, MAX_CHANNELS, supply);
     }
 
     @Override
     public boolean isNetworkConnected(ControllerHost target) {
-        ControllerHost owner = controller;
-        if (owner == null || !isServing(owner)) {
+        if (target == null || isRemoved()) {
             return false;
         }
-        if (target == owner) {
-            return owner.channelRequest().isOnlineFor(owner);
-        }
-        return !owner.isWorkPaused()
-                && owner.channelRequest().isOnlineFor(owner)
-                && target.channelRequest().isOnlineFor(target);
+        Claim claim = claims.get(target.channelRequest());
+        return claim != null && claim.isOnlineFor(target);
     }
 
     @Override
-    public double extractAEPower(double amount, boolean simulate) {
-        if (controller == null || !isNetworkConnected(controller)) {
+    public double extractAEPower(ControllerHost controller, double amount, boolean simulate) {
+        if (!isNetworkConnected(controller)) {
             return 0;
         }
         double clamped = MathUtils.clamp(amount, 0.0D, (double) Long.MAX_VALUE);
@@ -257,15 +309,15 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
     }
 
     @Override
-    public double getAvailableAEPower() {
-        return controller != null && isNetworkConnected(controller)
+    public double getAvailableAEPower(ControllerHost controller) {
+        return isNetworkConnected(controller)
                 ? getMainNode().getGrid().getEnergyService().getStoredPower()
                 : 0;
     }
 
     @Override
-    public long insertProduct(AEKey key, long amount) {
-        return controller != null && isNetworkConnected(controller)
+    public long insertProduct(ControllerHost controller, AEKey key, long amount) {
+        return isNetworkConnected(controller)
                 ? getMainNode()
                         .getGrid()
                         .getStorageService()
@@ -315,6 +367,8 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
     private void clearChannelNodes() {
         claims.values().forEach(Claim::close);
         claims.clear();
+        bindings.clear();
+        extraHostGates.clear();
         requiredChannels = 0;
         for (IManagedGridNode node : channelNodes) {
             node.destroy();
@@ -325,21 +379,29 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
     @Override
     public void onChunkUnloaded() {
         clearChannelNodes();
-        controller = null;
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
         clearChannelNodes();
-        controller = null;
         super.setRemoved();
+    }
+
+    private static final class Pending {
+
+        private final ChannelRequest request;
+        private final Map<ControllerHost, ControllerHost> hosts = new LinkedHashMap<>();
+
+        private Pending(ChannelRequest request) {
+            this.request = request;
+        }
     }
 
     private final class Claim implements ChannelRequest.Allocation {
 
-        private final ControllerHost host;
         private final ChannelRequest request;
+        private final Map<ControllerHost, ControllerHost> hosts = new LinkedHashMap<>();
 
         @Nullable
         private IManagedGridNode serviceNode;
@@ -347,31 +409,70 @@ public class MENetworkAccessHatchBlockEntity extends AENetworkBlockEntity
         private int requiredThrough;
         private boolean advertised;
 
-        private Claim(ControllerHost host, ChannelRequest request) {
-            this.host = host;
+        private Claim(ChannelRequest request) {
             this.request = request;
         }
 
-        @Override
-        public ControllerHost host() {
-            return host;
+        private void setHosts(Map<ControllerHost, ControllerHost> desired) {
+            hosts.clear();
+            hosts.putAll(desired);
+        }
+
+        private boolean serves(ControllerHost host) {
+            return hosts.containsKey(host);
         }
 
         @Override
         public boolean isOnline() {
-            ControllerHost owner = controller;
-            if (requiredThrough <= 0 || owner == null || !isServing(owner)) {
+            if (requiredThrough <= 0 || !baseOnline()) {
                 return false;
             }
-            if (host != owner && (owner.isWorkPaused() || !host.isFormed() || host.isControllerRemoved())) {
+            for (Map.Entry<ControllerHost, ControllerHost> entry : hosts.entrySet()) {
+                if (isHostValid(entry.getKey(), entry.getValue())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean isOnlineFor(ControllerHost host) {
+            if (host == null || requiredThrough <= 0 || !hosts.containsKey(host) || !baseOnline()) {
                 return false;
             }
-            return getMainNode().isActive()
-                    && allocatedChannels() >= requiredThrough
-                    && (request.services() == null
-                            || (serviceNode != null
-                                    && serviceNode.isActive()
-                                    && serviceNode.getGrid() == getMainNode().getGrid()));
+            return isHostValid(host, hosts.get(host));
+        }
+
+        private boolean baseOnline() {
+            if (isRemoved() || level == null || !getMainNode().isActive()) {
+                return false;
+            }
+            if (allocatedChannels() < requiredThrough) {
+                return false;
+            }
+            if (request.services() != null) {
+                return serviceNode != null
+                        && serviceNode.isActive()
+                        && serviceNode.getGrid() == getMainNode().getGrid();
+            }
+            return true;
+        }
+
+        private boolean isHostValid(ControllerHost host, @Nullable ControllerHost gate) {
+            if (host.isControllerRemoved() || !host.isFormed()) {
+                return false;
+            }
+            if (gate == null) {
+                return true;
+            }
+            if (gate.isControllerRemoved() || !gate.isFormed() || gate.isWorkPaused()) {
+                return false;
+            }
+            Claim gateClaim = claims.get(gate.channelRequest());
+            if (gateClaim == null || !gateClaim.serves(gate)) {
+                return false;
+            }
+            return gateClaim == this || allocatedChannels() >= gateClaim.requiredThrough;
         }
 
         @Nullable

@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.integration.gtceu;
 
+import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.util.ReflectionUtils;
 import com.murthinext.ae2pr.api.util.ReflectiveBridge;
@@ -512,7 +513,7 @@ final class GtceuHatchBridge {
         }
 
         @Override
-        public void detach() {
+        public void detachController(ControllerHost host) {
             if (itemPart != null) {
                 itemPart.detach();
             }

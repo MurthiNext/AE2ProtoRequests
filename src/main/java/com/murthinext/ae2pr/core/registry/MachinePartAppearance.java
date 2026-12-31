@@ -36,17 +36,20 @@ final class MachinePartAppearance {
             FormedActiveBlock.applyState(level, pos, formed, active);
             return;
         }
+        if (!MachinePartBlock.isPart(state)) {
+            return;
+        }
+        // 共用仓室已成型时保留首个主机的样式，避免多个主机反复重绘外观
+        if (formed && state.getValue(MachinePartBlock.FORMED)) {
+            return;
+        }
         int targetStyle = formed ? style : MachinePartBlock.DEFAULT_STYLE;
         BlockState updated = state;
-        if (MachinePartBlock.isPart(state)) {
-            if (state.getValue(MachinePartBlock.FORMED) != formed) {
-                updated = updated.setValue(MachinePartBlock.FORMED, formed);
-            }
-            if (updated.getValue(MachinePartBlock.STYLE) != targetStyle) {
-                updated = updated.setValue(MachinePartBlock.STYLE, targetStyle);
-            }
-        } else {
-            return;
+        if (state.getValue(MachinePartBlock.FORMED) != formed) {
+            updated = updated.setValue(MachinePartBlock.FORMED, formed);
+        }
+        if (updated.getValue(MachinePartBlock.STYLE) != targetStyle) {
+            updated = updated.setValue(MachinePartBlock.STYLE, targetStyle);
         }
         if (updated != state) {
             level.setBlock(pos, updated, Block.UPDATE_ALL);
