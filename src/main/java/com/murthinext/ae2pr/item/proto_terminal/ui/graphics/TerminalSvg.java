@@ -32,7 +32,7 @@ public enum TerminalSvg {
     TOOL_SPINNER("tool_spinner", 48),
     TOOL_RUNNING_DOTS("tool_running_dots", 72);
 
-    private static final String SVG_PREFIX = "gui/proto_terminal/";
+    private static final String SVG_PREFIX = "textures/gui/proto_terminal/";
     private static final String TEXTURE_PREFIX = "dynamic/proto_terminal/";
 
     private final ResourceLocation svgLocation;
