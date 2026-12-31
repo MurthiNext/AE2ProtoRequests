@@ -23,7 +23,3 @@ item_ids:
 ## 介绍
 
 早期合金，主要用于合成机器与机械方块。
-
-## 获取来源
-
-- AEV 阶段，使用[高反应性熔岩冶炼炉](../multiblocks/high_reactivity_lava_smelter.md)冶炼得到。

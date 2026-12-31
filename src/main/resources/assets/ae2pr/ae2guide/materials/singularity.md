@@ -28,12 +28,6 @@ item_ids:
 
 将大量水晶压缩进奇点之中，并注入巨量的能量……
 
-## 获取来源
-
-- AEV 阶段初期，可以使用[水晶装配线](../multiblocks/crystal_assembly_line.md)佐以<ItemLink id="ae2pr:crystal_assembly_line_charging_unit" />加工得到。
-- AEV 阶段，可以通过[水晶反应仓](../multiblocks/crystal_reaction_chamber.md)更高效地循环增产。
-- XPV 阶段，可以使用[集成式质量发生器](../multiblocks/integrated_mass_fabricator.md)更高效地循环增产。
-
 ## 特殊奇点
 
 <ItemGrid>   

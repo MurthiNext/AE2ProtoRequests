@@ -27,7 +27,3 @@ item_ids:
 是外星造物吗？
 
 我们第一次从陨石中探索到了未知……
-
-## 获取来源
-
-- AEV 阶段，使用[水晶反应仓](../multiblocks/crystal_reaction_chamber.md)高能电离液态水晶得到。

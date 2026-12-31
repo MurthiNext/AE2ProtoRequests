@@ -21,7 +21,7 @@ item_ids:
   <ItemIcon id="ae2pr:knt_19_antiresonance_alloy_plate" />
   <ItemIcon id="ae2pr:knt_1202_unstable_resonance_alloy_ingot" />
   <ItemIcon id="ae2pr:knt_1202_unstable_resonance_alloy_dust" />
-  <ItemIcon id="ae2pr:knt_1202_unstable_resonance_alloy_platet" />
+  <ItemIcon id="ae2pr:knt_1202_unstable_resonance_alloy_plate" />
 </ItemGrid>
 
 **XPV 级材料**
@@ -31,7 +31,3 @@ item_ids:
 该系列合金得名于 "Kanata"。
 
 这个名字真的很好听，对吧？
-
-## 获取来源
-
-- XPV 阶段，使用[高反应性熔岩冶炼炉](../multiblocks/high_reactivity_lava_smelter.md)冶炼得到。

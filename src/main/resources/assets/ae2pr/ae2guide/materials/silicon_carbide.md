@@ -8,6 +8,7 @@ item_ids:
   - ae2pr:silicon_carbide_ingot
   - ae2pr:silicon_carbide_dust
   - ae2pr:silicon_carbide_plate
+  - ae2pr:liquid_silicon_carbide_bucket
 ---
 
 # 碳化硅
@@ -26,7 +27,3 @@ item_ids:
 冷知识：现实中并不存在液态的碳化硅，极高温下该合金会直接升华，但这里它存在了。
 
 可能是因为遥远星球的祝福吧……（目移）
-
-## 获取来源
-
-- AEV 阶段，使用[高反应性熔岩冶炼炉](../multiblocks/high_reactivity_lava_smelter.md)冶炼得到。

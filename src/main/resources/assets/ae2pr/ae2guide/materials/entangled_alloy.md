@@ -6,7 +6,7 @@ navigation:
   position: 120
 item_ids:
   - ae2pr:entangled_alloy_ingot
-  - ae2pr:entangled_alloyl_dust
+  - ae2pr:entangled_alloy_dust
   - ae2pr:entangled_alloy_plate
 ---
 
@@ -23,7 +23,3 @@ item_ids:
 ## 介绍
 
 此时空的混沌存在。
-
-## 获取来源
-
-- XPV 阶段，使用[高反应性熔岩冶炼炉](../multiblocks/high_reactivity_lava_smelter.md)冶炼得到。

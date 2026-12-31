@@ -35,7 +35,13 @@ public final class ModMaterials {
     public static Material BARIUM_SULFATE;
     public static Material CERTUS_QUARTZ;
     public static Material FLUIX_CRYSTAL;
+    public static Material COARSE_METEORITE_SLURRY;
+    public static Material COARSE_METEORITE_SOLUTION;
     public static Material SCULK_CRYSTAL;
+    public static Material DEEP_DARK_SCULK_CRYSTAL;
+    public static Material ECHO_CRYSTAL;
+    public static Material RESONANT_ECHO_CRYSTAL;
+    public static Material RESONANT_STONE;
     public static Material LIQUID_SCULK;
     public static Material LIQUID_ECHO;
     public static Material RESONANT_ECHO;
@@ -181,6 +187,20 @@ public final class ModMaterials {
                 .color(0xAD94FF)
                 .fluid(FluidSpec.water("liquid_fluix_crystal", 8, 2000, 3000, 293))
                 .register();
+        COARSE_METEORITE_SLURRY = MATERIALS
+                .define("coarse_meteorite_slurry")
+                .color(0x141819)
+                .fluid(FluidSpec.water("coarse_meteorite_slurry", 0, 3000, 8000, 350))
+                .fluidTextures(
+                        "block/fluid/coarse_meteorite_slurry_still", "block/fluid/coarse_meteorite_slurry_flow")
+                .register();
+        COARSE_METEORITE_SOLUTION = MATERIALS
+                .define("coarse_meteorite_solution")
+                .color(0x0D1213)
+                .fluid(FluidSpec.water("coarse_meteorite_solution", 0, 1600, 2200, 310))
+                .fluidTextures(
+                        "block/fluid/coarse_meteorite_solution_still", "block/fluid/coarse_meteorite_solution_flow")
+                .register();
         SCULK_CRYSTAL = MATERIALS
                 .define("sculk_crystal")
                 .gem(ModItems.SCULK_CRYSTAL)
@@ -189,16 +209,16 @@ public final class ModMaterials {
                 .color(0x3FB39E)
                 .fluid(FluidSpec.water("liquid_sculk_crystal", 8, 2000, 3000, 293))
                 .register();
-        MATERIALS
+        DEEP_DARK_SCULK_CRYSTAL = MATERIALS
                 .define("deep_dark_sculk_crystal")
                 .gem(ModItems.DEEP_DARK_SCULK_CRYSTAL)
                 .register();
-        MATERIALS.define("echo_crystal").gem(ModItems.ECHO_CRYSTAL).register();
-        MATERIALS
+        ECHO_CRYSTAL = MATERIALS.define("echo_crystal").gem(ModItems.ECHO_CRYSTAL).register();
+        RESONANT_ECHO_CRYSTAL = MATERIALS
                 .define("resonant_echo_crystal")
                 .gem(ModItems.RESONANT_ECHO_CRYSTAL)
                 .register();
-        MATERIALS
+        RESONANT_STONE = MATERIALS
                 .define("resonant_stone")
                 .gem(ModItems.RESONANT_STONE)
                 .register();
@@ -230,6 +250,7 @@ public final class ModMaterials {
                 .register();
         CRYSTALINE = MATERIALS
                 .define("crystaline")
+                .gem(ModItems.CRYSTALINE)
                 .color(0x94CDFF)
                 .fluid(FluidSpec.water("liquid_crystaline", 8, 2000, 3000, 293))
                 .register();

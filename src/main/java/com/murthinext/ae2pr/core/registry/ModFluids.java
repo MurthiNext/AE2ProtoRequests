@@ -34,8 +34,6 @@ public final class ModFluids {
     public static RegistryObject<ForgeFlowingFluid> ALIEN_LAVA;
     public static RegistryObject<ForgeFlowingFluid> FLOWING_ALIEN_LAVA;
     public static FluidSet ALIEN_LAVA_SET;
-    public static FluidSet COARSE_METEORITE_SLURRY;
-    public static FluidSet COARSE_METEORITE_SOLUTION;
     public static RegistryObject<FluidType> AE_ENERGY_TYPE;
     public static RegistryObject<Fluid> AE_ENERGY;
 
@@ -53,16 +51,6 @@ public final class ModFluids {
         ALIEN_LAVA = ALIEN_LAVA_SET.source();
         FLOWING_ALIEN_LAVA = ALIEN_LAVA_SET.flowing();
         ModItems.ALIEN_LAVA_BUCKET = ALIEN_LAVA_SET.bucket();
-
-        COARSE_METEORITE_SLURRY = FLUID_REGISTRY
-                .define("coarse_meteorite_slurry")
-                .waterLike(0, 3000, 8000, 350)
-                .register();
-
-        COARSE_METEORITE_SOLUTION = FLUID_REGISTRY
-                .define("coarse_meteorite_solution")
-                .waterLike(0, 1600, 2200, 310)
-                .register();
 
         AE_ENERGY_TYPE = AE2_FLUID_TYPES.register("ae", AEEnergyFluid.Type::new);
         AE_ENERGY = AE2_FLUIDS.register("ae", AEEnergyFluid::new);

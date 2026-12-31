@@ -112,10 +112,6 @@ public final class ModCreativeTabs {
                                     .ifPresent(fluid ->
                                             output.accept(fluid.bucket().get()));
                         }
-                        output.accept(ModFluids.COARSE_METEORITE_SLURRY.bucket().get());
-                        output.accept(
-                                ModFluids.COARSE_METEORITE_SOLUTION.bucket().get());
-
                         // 储存方块
                         acceptGroup(output, BlockGroup.STORAGE_BLOCK);
 

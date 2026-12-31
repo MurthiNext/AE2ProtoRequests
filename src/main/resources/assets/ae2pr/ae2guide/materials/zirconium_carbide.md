@@ -8,6 +8,7 @@ item_ids:
   - ae2pr:zirconium_carbide_ingot
   - ae2pr:zirconium_carbide_dust
   - ae2pr:zirconium_carbide_plate
+  - ae2pr:liquid_zirconium_carbide_bucket
 ---
 
 # 碳化锆
@@ -24,7 +25,3 @@ item_ids:
 ## 介绍
 
 碳化物。
-
-## 获取来源
-
-- AEV 阶段，使用[高反应性熔岩冶炼炉](../multiblocks/high_reactivity_lava_smelter.md)冶炼得到。
