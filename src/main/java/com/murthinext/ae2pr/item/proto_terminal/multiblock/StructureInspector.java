@@ -401,6 +401,7 @@ final class StructureInspector {
             hash = mix(hash, diagnostic.pipeDisconnectedCount());
             hash = mix(hash, diagnostic.maxCountExceededCount());
             hash = mix(hash, diagnostic.moduleConflictCount());
+            hash = mix(hash, diagnostic.shareConflictCount());
             hash = mix(hash, diagnostic.unloadedCount());
             BlockPos.MutableBlockPos neighborCursor = new BlockPos.MutableBlockPos();
             for (StructureDiagnostic.CellDiagnostic cell : diagnostic.cells()) {

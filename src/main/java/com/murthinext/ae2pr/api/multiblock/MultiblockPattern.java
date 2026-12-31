@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.api.multiblock;
 
+import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
+import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleInstance;
 import com.murthinext.ae2pr.api.multiblock.module.ModuleSnapshot;
 import java.util.ArrayList;
@@ -337,6 +339,7 @@ public final class MultiblockPattern {
         int totalIssues = 0;
         int nonMissingIssues = 0;
         int sliceIndex = 0;
+        ControllerHost host = controllerHost(level, controllerPos);
         for (int i = 0; i < slices.size(); i++) {
             Slice slice = slices.get(i);
             for (int rep = 0; rep < repeats[i]; rep++, sliceIndex++) {
@@ -367,6 +370,9 @@ public final class MultiblockPattern {
                                 }
                             }
                             if (exceeded) {
+                                totalIssues++;
+                                nonMissingIssues++;
+                            } else if (hasShareConflict(level, pos, state, host)) {
                                 totalIssues++;
                                 nonMissingIssues++;
                             } else {
@@ -424,7 +430,9 @@ public final class MultiblockPattern {
         int wrongOrientationCount = 0;
         int pipeDisconnectedCount = 0;
         int maxCountExceededCount = 0;
+        int shareConflictCount = 0;
         int unloadedCount = 0;
+        ControllerHost host = controllerHost(level, controllerPos);
 
         int sliceIndex = 0;
         for (int i = 0; i < slices.size(); i++) {
@@ -474,6 +482,15 @@ public final class MultiblockPattern {
                                         symbol,
                                         predicate,
                                         StructureDiagnostic.CellStatus.MAX_COUNT_EXCEEDED,
+                                        state,
+                                        expectedBlock));
+                            } else if (hasShareConflict(level, pos, state, host)) {
+                                shareConflictCount++;
+                                cells.add(new StructureDiagnostic.CellDiagnostic(
+                                        pos,
+                                        symbol,
+                                        predicate,
+                                        StructureDiagnostic.CellStatus.SHARE_CONFLICT,
                                         state,
                                         expectedBlock));
                             } else {
@@ -568,6 +585,7 @@ public final class MultiblockPattern {
                 && pipeDisconnectedCount == 0
                 && maxCountExceededCount == 0
                 && moduleConflictCount == 0
+                && shareConflictCount == 0
                 && unloadedCount == 0
                 && countViolations.isEmpty()
                 && moduleViolations.isEmpty();
@@ -584,11 +602,25 @@ public final class MultiblockPattern {
                 pipeDisconnectedCount,
                 maxCountExceededCount,
                 moduleConflictCount,
+                shareConflictCount,
                 unloadedCount,
                 List.copyOf(cells),
                 List.copyOf(countViolations),
                 List.copyOf(moduleViolations),
                 formed ? ModuleSnapshot.of(modules) : ModuleSnapshot.EMPTY);
+    }
+
+    @Nullable
+    private static ControllerHost controllerHost(Level level, BlockPos controllerPos) {
+        return level.getBlockEntity(controllerPos) instanceof ControllerHost host ? host : null;
+    }
+
+    private static boolean hasShareConflict(
+            Level level, BlockPos pos, BlockState state, @Nullable ControllerHost host) {
+        if (host == null || !state.hasBlockEntity()) {
+            return false;
+        }
+        return level.getBlockEntity(pos) instanceof MachinePart part && !part.canAttachController(host);
     }
 
     @Nullable
@@ -728,6 +760,7 @@ public final class MultiblockPattern {
         char firstExpected = ' ';
         Block firstFound = null;
         int sliceIndex = 0;
+        ControllerHost host = controllerHost(level, controllerPos);
         for (int i = 0; i < slices.size(); i++) {
             Slice slice = slices.get(i);
             for (int rep = 0; rep < repeats[i]; rep++, sliceIndex++) {
@@ -754,6 +787,8 @@ public final class MultiblockPattern {
                                 }
                             }
                             if (exceeded) {
+                                matched = null;
+                            } else if (hasShareConflict(level, pos, state, host)) {
                                 matched = null;
                             } else {
                                 matched.collectModules(pos, state, modules);

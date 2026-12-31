@@ -1127,23 +1127,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     private void validateStructure(Direction facing) {
         StructureResult result =
                 structure.validate(level, worldPosition, facing, Direction.UP, structureFacade.maxRepeatSlices());
-        if (result.formed() && !result.fromCache()) {
-            BlockPos blocked = findShareConflict(result);
-            if (blocked != null) {
-                structure.invalidate();
-                result = new StructureResult(
-                        false,
-                        0,
-                        result.mirror(),
-                        1,
-                        blocked,
-                        ' ',
-                        level.getBlockState(blocked).getBlock(),
-                        List.of(),
-                        ModuleSnapshot.EMPTY,
-                        false);
-            }
-        }
         if (result.fromCache()) {
             // 结构未变化，但相邻控制器可能重置过部件外观，此处补回
             if (formedCells.isEmpty()) {
@@ -1181,16 +1164,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected void onPartsRefreshed(StructureResult result, boolean wasFormed) {}
-
-    @Nullable
-    private BlockPos findShareConflict(StructureResult result) {
-        for (BlockPos pos : result.cells()) {
-            if (level.getBlockEntity(pos) instanceof MachinePart part && !part.canAttachController(this)) {
-                return pos;
-            }
-        }
-        return null;
-    }
 
     private void detachParts() {
         for (MachinePart part : attachedParts) {

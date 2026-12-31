@@ -290,6 +290,7 @@ final class InfoCardContent {
 
         appendModuleViolations(entries, diagnostic);
         appendCountViolations(entries, diagnostic);
+        appendShareConflicts(entries, diagnostic);
         appendCellErrors(entries, diagnostic);
 
         if (diagnostic.missingCount() > 0) {
@@ -377,6 +378,31 @@ final class InfoCardContent {
                         false,
                         ACCENT_WARNING));
             }
+        }
+    }
+
+    private static void appendShareConflicts(List<Entry> entries, StructureDiagnostic diagnostic) {
+        if (diagnostic.shareConflictCount() <= 0) {
+            return;
+        }
+        entries.add(new Entry(
+                Component.translatable(
+                        "gui.ae2pr.proto_terminal.inspector.reason.share_conflict",
+                        AmountText.exact(diagnostic.shareConflictCount())),
+                ColorUtils.blend(ACCENT_ERROR, 0xFFFFFF, 0.25F),
+                false,
+                ACCENT_ERROR));
+        StructureDiagnostic.CellDiagnostic sample =
+                firstCell(diagnostic, StructureDiagnostic.CellStatus.SHARE_CONFLICT);
+        if (sample != null) {
+            entries.add(new Entry(
+                    Component.translatable(
+                            "gui.ae2pr.proto_terminal.inspector.detail.share_conflict",
+                            formatCoords(sample.pos()),
+                            sample.actualState().getBlock().getName()),
+                    TEXT_MUTED,
+                    true,
+                    0));
         }
     }
 

@@ -21,6 +21,7 @@ public record StructureDiagnostic(
         int pipeDisconnectedCount,
         int maxCountExceededCount,
         int moduleConflictCount,
+        int shareConflictCount,
         int unloadedCount,
         List<CellDiagnostic> cells,
         List<CountViolation> countViolations,
@@ -28,7 +29,7 @@ public record StructureDiagnostic(
         ModuleSnapshot modules) {
 
     public static final StructureDiagnostic EMPTY = new StructureDiagnostic(
-            false, 0, Mirror.NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of(), ModuleSnapshot.EMPTY);
+            false, 0, Mirror.NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of(), ModuleSnapshot.EMPTY);
 
     public StructureDiagnostic {
         Objects.requireNonNull(mirror, "mirror");
@@ -46,6 +47,7 @@ public record StructureDiagnostic(
         PIPE_DISCONNECTED,
         MAX_COUNT_EXCEEDED,
         MODULE_CONFLICT,
+        SHARE_CONFLICT,
         UNLOADED;
 
         public boolean isErrorOnExistingBlock() {
@@ -53,7 +55,8 @@ public record StructureDiagnostic(
                     || this == WRONG_ORIENTATION
                     || this == PIPE_DISCONNECTED
                     || this == MAX_COUNT_EXCEEDED
-                    || this == MODULE_CONFLICT;
+                    || this == MODULE_CONFLICT
+                    || this == SHARE_CONFLICT;
         }
 
         public boolean isOrientationOrConnectionError() {
@@ -97,6 +100,7 @@ public record StructureDiagnostic(
                 || pipeDisconnectedCount > 0
                 || maxCountExceededCount > 0
                 || moduleConflictCount > 0
+                || shareConflictCount > 0
                 || unloadedCount > 0
                 || !countViolations.isEmpty()
                 || !moduleViolations.isEmpty();
@@ -106,6 +110,7 @@ public record StructureDiagnostic(
         return wrongBlockCount > 0
                 || maxCountExceededCount > 0
                 || moduleConflictCount > 0
+                || shareConflictCount > 0
                 || !moduleViolations.isEmpty()
                 || countViolations.stream().anyMatch(v -> v.kind() == CountViolation.Kind.TOO_MANY);
     }
