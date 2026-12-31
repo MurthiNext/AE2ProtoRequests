@@ -108,8 +108,6 @@ public final class ServerConfig {
             CONFIG.bool("change.enableBetterMatterCannon", true, "是否启用物质炮的手感优化特性");
     public static final Supplier<Boolean> ENABLE_EDITABLE_MATTER_CANNON =
             CONFIG.bool("change.enableEditableMatterCannon", true, "是否启用物质炮在元件工作台中的编辑操作");
-    public static final Supplier<Boolean> ENABLE_ACCELERATED_GUIDEME =
-            CONFIG.bool("change.enableAcceleratedGuideME", true, "是否启用本模组对 GuideME 的 VBO 缓存优化等加速渲染特性");
 
     // explode
     public static final Supplier<Boolean> ENABLE_EXPLODE_HURT =

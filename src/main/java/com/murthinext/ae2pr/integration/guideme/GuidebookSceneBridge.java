@@ -7,7 +7,7 @@ import com.murthinext.ae2pr.api.client.scene.SceneBlockAccess;
 import com.murthinext.ae2pr.api.client.scene.SnapshotBlockAccess;
 import com.murthinext.ae2pr.api.client.scene.SparseSnapshotBlockAccess;
 import com.murthinext.ae2pr.client.render.scene.SceneMeshController;
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import guideme.scene.CameraSettings;
 import guideme.scene.GuidebookScene;
 import guideme.scene.SodiumCompat;
@@ -92,7 +92,7 @@ public final class GuidebookSceneBridge {
             MultiBufferSource.BufferSource buffers,
             BlockEntityRendererCallback blockEntityCallback,
             EntitiesRendererCallback entitiesCallback) {
-        if (!ServerConfig.ENABLE_ACCELERATED_GUIDEME.get()) {
+        if (!ClientConfig.ENABLE_ACCELERATED_GUIDEME.get()) {
             if (!CONTROLLERS.isEmpty()) {
                 clear();
             }

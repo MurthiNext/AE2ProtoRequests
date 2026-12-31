@@ -1,6 +1,6 @@
 package com.murthinext.ae2pr.mixin.guideme;
 
-import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.integration.guideme.GuidebookSceneBridge;
 import guideme.scene.CameraSettings;
 import guideme.scene.GuidebookScene;
@@ -59,7 +59,7 @@ public abstract class GuidebookSceneMixin {
     // 消除原版每格 8 倍重复角循环，纯方块场景直接 O(1) 复用已缓存包围盒
     @Inject(method = "getWorldCenter", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2pr$fastWorldCenter(CallbackInfoReturnable<Vector3fc> cir) {
-        if (!ServerConfig.ENABLE_ACCELERATED_GUIDEME.get()
+        if (!ClientConfig.ENABLE_ACCELERATED_GUIDEME.get()
                 || level.getEntitiesForRendering().iterator().hasNext()
                 || !level.hasFilledBlocks()) {
             return;
@@ -73,7 +73,7 @@ public abstract class GuidebookSceneMixin {
 
     @Inject(method = "getScreenBounds", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2pr$fastScreenBounds(CallbackInfoReturnable<Vector4f> cir) {
-        if (!ServerConfig.ENABLE_ACCELERATED_GUIDEME.get()
+        if (!ClientConfig.ENABLE_ACCELERATED_GUIDEME.get()
                 || !(level instanceof GuidebookSceneBridge.OptimizedLevel optimized)) {
             return;
         }

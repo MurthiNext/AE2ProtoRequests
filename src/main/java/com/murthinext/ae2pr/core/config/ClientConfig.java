@@ -29,6 +29,10 @@ public final class ClientConfig {
     public static final Supplier<Boolean> BLOCK_TRANSFER_CATALYST =
             CONFIG.bool("integration.jei.blockTransferCatalyst", false, "JEI 转移配方到样板时是否阻止写入催化剂输入");
 
+    // change
+    public static final Supplier<Boolean> ENABLE_ACCELERATED_GUIDEME =
+            CONFIG.bool("change.enableAcceleratedGuideME", true, "是否启用本模组对 GuideME 的 VBO 缓存优化等加速渲染特性");
+
     public static final ForgeConfigSpec SPEC = CONFIG.build();
 
     private ClientConfig() {}
