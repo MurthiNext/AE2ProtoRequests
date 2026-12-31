@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.machine.matter_energy_conversion_tower;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
@@ -40,7 +42,7 @@ final class Structure extends AbstractStructureFacade {
                     'K',
                     StructurePredicate.blocks(
                             MatterEnergyConversionTower.definition().block()))
-            .where('P', StructurePredicate.casingWithParts(ModBlocks.POTENTIAL_STORAGE_BLOCK.get(), MIN_CASING_COUNT))
+            .where('P', StructurePredicate.casingWith(ModBlocks.POTENTIAL_STORAGE_BLOCK.get(), MIN_CASING_COUNT, ALL))
             .where('C', StructurePredicate.blocks(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()))
             .where('R', StructurePredicate.blocks(ModBlocks.MATTER_ENERGY_RESONANCE_COIL.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.REINFORCED_GLASS.get()))

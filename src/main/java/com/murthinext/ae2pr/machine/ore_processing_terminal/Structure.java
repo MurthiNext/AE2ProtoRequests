@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.machine.ore_processing_terminal;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
@@ -8,6 +10,8 @@ import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 
 final class Structure extends AbstractStructureFacade {
+
+    private static final int MIN_CASING_COUNT = 19;
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.UP, RelativeDirection.BACK, RelativeDirection.RIGHT)
@@ -22,9 +26,10 @@ final class Structure extends AbstractStructureFacade {
                     StructurePredicate.blocks(OreProcessingTerminal.definition().block()))
             .where(
                     'S',
-                    StructurePredicate.blocks(ModBlocks.ZIRCONIUM_IRON_ALLOY_MACHINE_CASING.get())
-                            .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
-                                    .maxCount(1))
+                    StructurePredicate.casingWith(
+                                    ModBlocks.ZIRCONIUM_IRON_ALLOY_MACHINE_CASING.get(),
+                                    MIN_CASING_COUNT,
+                                    NETWORK_ACCESS)
                             .or(StructurePredicate.dataLinkHatch()))
             .where('L', StructurePredicate.blocks(ModBlocks.LOGISTICS_CONTROL_CASING.get()))
             .where('G', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))

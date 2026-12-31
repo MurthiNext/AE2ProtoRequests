@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.machine.applied_energy_battery_station;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
@@ -16,6 +18,7 @@ final class Structure extends AbstractStructureFacade {
 
     static final int CAVITY_BASE_Y_OFFSET = 2;
     static final int CAVITY_SIZE = 3;
+    private static final int MIN_CASING_COUNT = 25;
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.UP, RelativeDirection.BACK, RelativeDirection.RIGHT)
@@ -38,9 +41,8 @@ final class Structure extends AbstractStructureFacade {
                             AppliedEnergyBatteryStation.definition().block()))
             .where(
                     'S',
-                    StructurePredicate.blocks(ModBlocks.POTENTIAL_STORAGE_BLOCK.get())
-                            .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
-                                    .maxCount(1)))
+                    StructurePredicate.casingWith(
+                            ModBlocks.POTENTIAL_STORAGE_BLOCK.get(), MIN_CASING_COUNT, NETWORK_ACCESS))
             .where('G', StructurePredicate.blocks(ModBlocks.REINFORCED_GLASS.get()))
             .where(
                     'E',

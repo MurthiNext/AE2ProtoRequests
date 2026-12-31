@@ -240,23 +240,26 @@ public abstract class StructurePredicate {
         return new Blocks(new LinkedHashSet<>(List.of(blocks)));
     }
 
-    // 机壳格：接受机壳或任意仓室，ME 接入仓最多 1 个
-    public static StructurePredicate casingWithParts(Block casing) {
-        return casingWithParts(casing, 0);
+    public static StructurePredicate casing(Block casing) {
+        return casing(casing, 0);
     }
 
-    // 机壳格：可额外要求结构内保留的最少机壳本体数量
-    public static StructurePredicate casingWithParts(Block casing, int minCasingCount) {
-        return casingWithAccess(casing, minCasingCount, StructureHook.networkAccessHatch());
+    public static StructurePredicate casing(Block casing, int minCasingCount) {
+        return blocks(casing).minCount(minCasingCount);
     }
 
-    // 机壳格：接受机壳或常规仓室，但用最多 1 个 ME 数据链接仓替代 ME 网络接入仓
-    public static StructurePredicate casingWithDataLink(Block casing) {
-        return casingWithDataLink(casing, 0);
+    public static StructurePredicate casingWith(Block casing, CasingPart... parts) {
+        return casingWith(casing, 0, parts);
     }
 
-    public static StructurePredicate casingWithDataLink(Block casing, int minCasingCount) {
-        return casingWithAccess(casing, minCasingCount, StructureHook.dataLinkHatch());
+    public static StructurePredicate casingWith(Block casing, int minCasingCount, CasingPart... parts) {
+        StructurePredicate predicate = casing(casing, minCasingCount);
+        for (CasingPart part : parts) {
+            for (StructurePredicate leaf : part.predicates()) {
+                predicate = predicate.or(leaf);
+            }
+        }
+        return predicate;
     }
 
     public static StructurePredicate dataLinkHatch() {
@@ -267,15 +270,45 @@ public abstract class StructurePredicate {
         return blocks(hatch);
     }
 
-    private static StructurePredicate casingWithAccess(Block casing, int minCasingCount, @Nullable Block accessHatch) {
-        StructurePredicate predicate = blocks(casing).minCount(minCasingCount);
-        for (Block part : StructureHook.parts()) {
-            predicate = predicate.or(blocks(part));
+    // 机壳格可接受的仓室大类
+    public enum CasingPart {
+        MACHINE_PARTS,
+        PATTERN_BUFFER,
+        NETWORK_ACCESS,
+        DATA_LINK,
+        EXTERNAL,
+        ALL;
+
+        private List<StructurePredicate> predicates() {
+            if (this == ALL) {
+                List<StructurePredicate> result = new ArrayList<>();
+                for (CasingPart part : values()) {
+                    if (part != ALL) {
+                        result.addAll(part.predicates());
+                    }
+                }
+                return result;
+            }
+            StructurePredicate leaf = switch (this) {
+                case MACHINE_PARTS -> blocksOrNull(StructureHook.parts());
+                case PATTERN_BUFFER -> blocksOrNull(StructureHook.patternBuffers());
+                case NETWORK_ACCESS -> limitedHatch(StructureHook.networkAccessHatch());
+                case DATA_LINK -> limitedHatch(StructureHook.dataLinkHatch());
+                case EXTERNAL -> ExternalPart.INSTANCE;
+                case ALL -> null;
+            };
+            return leaf == null ? List.of() : List.of(leaf);
         }
-        if (accessHatch != null) {
-            predicate = predicate.or(blocks(accessHatch).maxCount(1));
+
+        @Nullable
+        private static StructurePredicate blocksOrNull(List<Block> list) {
+            return list.isEmpty() ? null : blocks(list.toArray(Block[]::new));
         }
-        return predicate.or(ExternalPart.INSTANCE);
+
+        @Nullable
+        private static StructurePredicate limitedHatch(@Nullable Block hatch) {
+            return hatch == null ? null : blocks(hatch).maxCount(1);
+        }
     }
 
     // 管道格：按实际连接纹理判定相邻管段是否连通，朝向提示仅用于搭建与预览摆姿

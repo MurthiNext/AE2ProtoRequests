@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.machine.integrated_mass_fabricator;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
@@ -16,6 +18,7 @@ final class Structure extends AbstractStructureFacade {
 
     static final int RADIUS = 6;
     static final int CORE_Y_OFFSET = 5;
+    private static final int MIN_CASING_COUNT = 152;
 
     static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.UP, RelativeDirection.BACK, RelativeDirection.RIGHT)
@@ -208,7 +211,7 @@ final class Structure extends AbstractStructureFacade {
                     'K',
                     StructurePredicate.blocks(
                             IntegratedMassFabricator.definition().block()))
-            .where('C', StructurePredicate.casingWithParts(ModBlocks.MASS_AGGREGATION_CASING.get()))
+            .where('C', StructurePredicate.casingWith(ModBlocks.MASS_AGGREGATION_CASING.get(), MIN_CASING_COUNT, ALL))
             .where('F', StructurePredicate.blocks(ModBlocks.DENSE_MATTER_FRAME.get()))
             .where('V', StructurePredicate.blocks(ModBlocks.PHASE_CHANGE_HEAT_VENT.get()))
             .where('u', focusingUnit(RelativeDirection.UP))

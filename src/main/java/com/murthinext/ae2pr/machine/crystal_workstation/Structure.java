@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_workstation;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.Mirror;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
@@ -16,6 +18,8 @@ import org.jetbrains.annotations.Nullable;
 
 final class Structure extends AbstractStructureFacade {
 
+    private static final int MIN_CASING_COUNT = 45;
+
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT)
             .origin(0, 4)
@@ -27,7 +31,10 @@ final class Structure extends AbstractStructureFacade {
             .where(
                     'K',
                     StructurePredicate.blocks(CrystalWorkstation.definition().block()))
-            .where('A', StructurePredicate.casingWithParts(ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get()))
+            .where(
+                    'A',
+                    StructurePredicate.casingWith(
+                            ModBlocks.CRYSTAL_ENERGY_AGGREGATION_CASING.get(), MIN_CASING_COUNT, ALL))
             .where('B', StructurePredicate.blocks(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get()))
             .where('C', StructurePredicate.blocks(ModBlocks.CRYSTAL_ENERGY_INJECTION_CASING.get()))
             .where('D', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))

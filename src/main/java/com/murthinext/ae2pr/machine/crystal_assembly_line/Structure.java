@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.machine.crystal_assembly_line;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
@@ -13,6 +15,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class Structure extends AbstractStructureFacade {
+
+    private static final int MIN_CASING_COUNT = 6;
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.BACK)
@@ -31,13 +35,13 @@ final class Structure extends AbstractStructureFacade {
                     StructurePredicate.blocks(CrystalAssemblyLine.definition().block()))
             .where(
                     'F',
-                    StructurePredicate.blocks(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get())
-                            .or(StructurePredicate.blocks(ModBlocks.ME_PATTERN_BUFFER.get()))
-                            .or(StructurePredicate.blocks(ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()))
+                    StructurePredicate.casingWith(
+                                    ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get(),
+                                    MIN_CASING_COUNT,
+                                    PATTERN_BUFFER,
+                                    NETWORK_ACCESS)
                             .or(StructurePredicate.blocks(
-                                    ModBlocks.QUARTZ_PARTS.inputHatch().get()))
-                            .or(StructurePredicate.blocks(ModBlocks.ME_NETWORK_ACCESS_HATCH.get())
-                                    .maxCount(1)))
+                                    ModBlocks.QUARTZ_PARTS.inputHatch().get())))
             .where('Y', StructurePredicate.blocks(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get()))
             .where(
                     'I',

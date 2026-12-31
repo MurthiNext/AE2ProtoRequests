@@ -66,14 +66,20 @@ public final class ModSelfCheck {
             }
         }
         List<Block> parts;
+        List<Block> patternBuffers;
         try {
             parts = StructureHook.parts();
+            patternBuffers = StructureHook.patternBuffers();
         } catch (IllegalStateException exception) {
             missing.add(exception.getMessage());
             parts = List.of();
+            patternBuffers = List.of();
         }
         if (parts.isEmpty()) {
             missing.add("StructureHook.parts");
+        }
+        if (patternBuffers.isEmpty()) {
+            missing.add("StructureHook.patternBuffers");
         }
         if (ModNetwork.messageCount() <= 0) {
             missing.add("ModNetwork messages");

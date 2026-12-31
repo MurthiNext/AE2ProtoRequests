@@ -5,7 +5,7 @@ import com.murthinext.ae2pr.api.multiblock.StructureHook;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
 import com.murthinext.ae2pr.block.feature.FormedActiveBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
-import java.util.stream.Stream;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -17,11 +17,10 @@ final class MachinePartAppearance {
 
     static void install() {
         StructureHook.install(
-                () -> Stream.concat(
-                                ModBlocks.machineParts().stream().map(BlockSet::get),
-                                Stream.<Block>of(
-                                        ModBlocks.ME_PATTERN_BUFFER.get(), ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()))
+                () -> ModBlocks.machineParts().stream()
+                        .<Block>map(BlockSet::get)
                         .toList(),
+                () -> List.of(ModBlocks.ME_PATTERN_BUFFER.get(), ModBlocks.ME_PATTERN_BUFFER_MIRROR.get()),
                 ModBlocks.ME_NETWORK_ACCESS_HATCH::get,
                 ModBlocks.ME_DATA_LINK_HATCH::get,
                 MachinePartAppearance::apply);

@@ -1,17 +1,21 @@
 package com.murthinext.ae2pr.machine.crystal_reaction_chamber;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import appeng.core.definitions.AEBlocks;
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 final class Structure extends AbstractStructureFacade {
+
+    private static final int MIN_CASING_COUNT = 19;
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT)
@@ -25,7 +29,10 @@ final class Structure extends AbstractStructureFacade {
                     'K',
                     StructurePredicate.blocks(
                             CrystalReactionChamber.definition().block()))
-            .where('S', StructurePredicate.casingWithParts(ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get()))
+            .where(
+                    'S',
+                    StructurePredicate.casingWith(
+                            ModBlocks.CRYSTAL_REINFORCED_COMPOSITE_MACHINE_CASING.get(), MIN_CASING_COUNT, ALL))
             .where('B', StructurePredicate.blocks(ModBlocks.CRYSTAL_GLASS.get()))
             .where('D', StructurePredicate.blocks(ModBlocks.METEOR_STEEL_BLOCK.get()))
             .where('E', StructurePredicate.blocks(ModBlocks.LOGISTICS_CONTROL_CASING.get()))

@@ -22,6 +22,7 @@ public final class StructureHook {
 
     private record Hooks(
             Supplier<List<Block>> parts,
+            Supplier<List<Block>> patternBuffers,
             @Nullable Supplier<Block> networkAccessHatch,
             @Nullable Supplier<Block> dataLinkHatch,
             @Nullable PartAppearance partAppearance) {}
@@ -34,11 +35,16 @@ public final class StructureHook {
     // 只允许安装一次，避免结构谓词读取到被覆盖的仓室表
     public static void install(
             Supplier<List<Block>> parts,
+            Supplier<List<Block>> patternBuffers,
             @Nullable Supplier<Block> networkAccessHatch,
             @Nullable Supplier<Block> dataLinkHatch,
             @Nullable PartAppearance partAppearance) {
-        HOOK.install(
-                new Hooks(Objects.requireNonNull(parts, "parts"), networkAccessHatch, dataLinkHatch, partAppearance));
+        HOOK.install(new Hooks(
+                Objects.requireNonNull(parts, "parts"),
+                Objects.requireNonNull(patternBuffers, "patternBuffers"),
+                networkAccessHatch,
+                dataLinkHatch,
+                partAppearance));
     }
 
     public static boolean isInstalled() {
@@ -47,6 +53,10 @@ public final class StructureHook {
 
     public static List<Block> parts() {
         return HOOK.require().parts().get();
+    }
+
+    public static List<Block> patternBuffers() {
+        return HOOK.require().patternBuffers().get();
     }
 
     @Nullable

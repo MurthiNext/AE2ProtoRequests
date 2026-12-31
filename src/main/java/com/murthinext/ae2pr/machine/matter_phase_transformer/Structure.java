@@ -1,11 +1,13 @@
 package com.murthinext.ae2pr.machine.matter_phase_transformer;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
 import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import com.murthinext.ae2pr.core.registry.ModModules;
 import net.minecraft.core.BlockPos;
@@ -17,6 +19,7 @@ final class Structure extends AbstractStructureFacade {
     // 相对于中央反应器底面的两个腔室端面
     static final int EMITTER_Y = 4;
     static final int COLLECTOR_Y = -3;
+    private static final int MIN_CASING_COUNT = 26;
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT)
@@ -30,7 +33,7 @@ final class Structure extends AbstractStructureFacade {
                     'C',
                     StructurePredicate.blocks(
                             MatterPhaseTransformer.definition().block()))
-            .where('B', StructurePredicate.casingWithParts(ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get()))
+            .where('B', StructurePredicate.casingWith(ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get(), MIN_CASING_COUNT, ALL))
             .where('G', StructurePredicate.blocks(ModBlocks.FIREPROOF_CRYSTAL_GLASS.get()))
             .where('L', StructurePredicate.blocks(ModBlocks.LOGISTICS_CONTROL_CASING.get()))
             .where('K', StructurePredicate.moduleSlot(ModModules.ENERGY_CORE))

@@ -1,10 +1,12 @@
 package com.murthinext.ae2pr.machine.high_reactivity_lava_smelter;
 
+import static com.murthinext.ae2pr.api.multiblock.StructurePredicate.CasingPart.*;
+
 import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
-import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.api.multiblock.MultiblockPattern;
 import com.murthinext.ae2pr.api.multiblock.RelativeDirection;
 import com.murthinext.ae2pr.api.multiblock.StructurePredicate;
+import com.murthinext.ae2pr.core.registry.MachinePartFacade;
 import com.murthinext.ae2pr.core.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +15,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 
 final class Structure extends AbstractStructureFacade {
+
+    private static final int MIN_CASING_COUNT = 31;
 
     private static final MultiblockPattern PATTERN = MultiblockPattern.builder(
                     RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.BACK)
@@ -25,7 +29,7 @@ final class Structure extends AbstractStructureFacade {
                     'C',
                     StructurePredicate.blocks(
                             HighReactivityLavaSmelter.definition().block()))
-            .where('B', StructurePredicate.casingWithParts(ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get()))
+            .where('B', StructurePredicate.casingWith(ModBlocks.ZIRCONIA_CORUNDUM_BRICKS.get(), MIN_CASING_COUNT, ALL))
             .where('G', StructurePredicate.blocks(ModBlocks.FIREPROOF_CRYSTAL_GLASS.get()))
             .where(
                     'P',
@@ -47,10 +51,7 @@ final class Structure extends AbstractStructureFacade {
     static BlockPos chimneyTopPos(BlockPos controllerPos, Direction facing, boolean mirrorSide, boolean mirrorFront) {
         Direction sliceFacing = RelativeDirection.RIGHT.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
         Direction charFacing = RelativeDirection.BACK.getFacing(facing, Direction.UP, mirrorSide, mirrorFront);
-        return controllerPos
-                .relative(sliceFacing, 1)
-                .relative(Direction.UP, 7)
-                .relative(charFacing, 1);
+        return controllerPos.relative(sliceFacing, 1).relative(Direction.UP, 7).relative(charFacing, 1);
     }
 
     // 炉膛底面 2×2 池面的世界坐标，用于假熔岩渲染与伤害判定
