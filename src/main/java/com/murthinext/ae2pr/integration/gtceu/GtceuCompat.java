@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.integration.gtceu;
 
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
+import com.murthinext.ae2pr.api.material.MaterialDataHook;
 import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.util.ModLoadedCache;
 import com.murthinext.ae2pr.core.config.ServerConfig;
@@ -49,6 +50,14 @@ public final class GtceuCompat {
 
     public static ExternalPartHook.ExternalParts externalParts() {
         return EXTERNAL_PARTS;
+    }
+
+    public static MaterialDataHook.Resolver materialDataResolver() {
+        return GtceuMaterialBridge::resolve;
+    }
+
+    public static boolean displaysMaterialFormula(ItemStack stack) {
+        return isLoaded() && GtceuMaterialBridge.willDisplayFormula(stack);
     }
 
     public static void emitPollution(ServerLevel level, BlockPos pos, float strength) {

@@ -4,6 +4,7 @@ import com.murthinext.ae2pr.api.def.FluidBlockFactory;
 import com.murthinext.ae2pr.api.def.FluidBuilder;
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.FormulaUtils;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,8 +42,15 @@ public final class MaterialBuilder {
     private final Map<Form, List<ResourceLocation>> extraLayers = new LinkedHashMap<>();
     private final Map<Form, String> formModelSets = new LinkedHashMap<>();
     private final List<ResourceLocation> fluidExtraLayers = new ArrayList<>();
+    private final List<Composition.Component> components = new ArrayList<>();
     private int color = 0xFFFFFF;
     private String modelSet = "metallic";
+
+    @Nullable
+    private Element element;
+
+    @Nullable
+    private String formula;
 
     @Nullable
     private FluidSpec fluidSpec;
@@ -181,6 +189,48 @@ public final class MaterialBuilder {
         return this;
     }
 
+    public MaterialBuilder element(Element element) {
+        ensureNotRegistered();
+        Objects.requireNonNull(element, "element");
+        if (this.element != null) {
+            throw new IllegalStateException("Duplicate element declaration for " + id);
+        }
+        if (!components.isEmpty()) {
+            throw new IllegalStateException("Cannot declare element and components together: " + id);
+        }
+        this.element = element;
+        return this;
+    }
+
+    public MaterialBuilder component(Element element, long amount) {
+        ensureNotRegistered();
+        if (this.element != null) {
+            throw new IllegalStateException("Cannot declare components on elemental material: " + id);
+        }
+        components.add(new Composition.Component.ElementPart(element, amount));
+        return this;
+    }
+
+    public MaterialBuilder component(Material material, long amount) {
+        ensureNotRegistered();
+        if (this.element != null) {
+            throw new IllegalStateException("Cannot declare components on elemental material: " + id);
+        }
+        components.add(new Composition.Component.MaterialPart(material, amount));
+        return this;
+    }
+
+    public MaterialBuilder formula(String formula) {
+        ensureNotRegistered();
+        String plain =
+                FormulaUtils.plain(Objects.requireNonNull(formula, "formula")).trim();
+        if (plain.isEmpty()) {
+            throw new IllegalArgumentException("Material formula must not be blank: " + id);
+        }
+        this.formula = plain;
+        return this;
+    }
+
     public MaterialBuilder fluid(FluidSpec fluidSpec) {
         ensureNotRegistered();
         this.fluidSpec = Objects.requireNonNull(fluidSpec, "fluidSpec");
@@ -252,7 +302,20 @@ public final class MaterialBuilder {
                     flowingTexture != null ? flowingTexture : defaultTexture,
                     fluidExtraLayers);
         }
-        material = new Material(id, resolvedForms, color, modelSet, extraLayers, formModelSets, fluidTextures);
+        Composition declaredComposition = element != null
+                ? Composition.ofElement(element)
+                : components.isEmpty() ? Composition.empty() : Composition.of(components);
+        material = new Material(
+                id,
+                resolvedForms,
+                color,
+                modelSet,
+                extraLayers,
+                formModelSets,
+                fluidTextures,
+                element,
+                declaredComposition,
+                formula);
         if (fluidTextures != null) {
             int tint = fluidTextures.layered() || stillTexture != null ? FluidBuilder.NO_TINT : material.argb(0);
             FluidBuilder fluidBuilder = registry.fluids()

@@ -2,12 +2,15 @@ package com.murthinext.ae2pr.api.material;
 
 import com.murthinext.ae2pr.api.def.FluidSet;
 import com.murthinext.ae2pr.api.util.ColorUtils;
+import com.murthinext.ae2pr.api.util.FormulaUtils;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.RegistryObject;
@@ -29,6 +32,17 @@ public final class Material {
     @Nullable
     private final FluidTextures fluidTextures;
 
+    @Nullable
+    private final Element element;
+
+    private final Composition declaredComposition;
+
+    @Nullable
+    private final String formulaOverride;
+
+    @Nullable
+    private volatile MaterialDataHook.ExternalData externalData;
+
     private FluidSet fluidSet;
 
     Material(
@@ -38,7 +52,10 @@ public final class Material {
             String modelSet,
             Map<Form, List<ResourceLocation>> extraLayers,
             Map<Form, String> formModelSets,
-            @Nullable FluidTextures fluidTextures) {
+            @Nullable FluidTextures fluidTextures,
+            @Nullable Element element,
+            Composition declaredComposition,
+            @Nullable String formulaOverride) {
         this.id = id;
         this.forms = Collections.unmodifiableMap(new LinkedHashMap<>(forms));
         this.color = color;
@@ -46,6 +63,9 @@ public final class Material {
         this.extraLayers = copyLayers(extraLayers);
         this.formModelSets = Collections.unmodifiableMap(new LinkedHashMap<>(formModelSets));
         this.fluidTextures = fluidTextures;
+        this.element = element;
+        this.declaredComposition = declaredComposition;
+        this.formulaOverride = formulaOverride;
     }
 
     private static Map<Form, List<ResourceLocation>> copyLayers(Map<Form, List<ResourceLocation>> source) {
@@ -111,6 +131,102 @@ public final class Material {
             throw new IllegalStateException("Fluid already attached to material " + id);
         }
         this.fluidSet = fluidSet;
+    }
+
+    public boolean isElement() {
+        return element != null;
+    }
+
+    public Optional<Element> element() {
+        if (element != null) {
+            return Optional.of(element);
+        }
+        MaterialDataHook.ExternalData data = externalData();
+        return data == null ? Optional.empty() : Optional.ofNullable(data.element());
+    }
+
+    public Composition composition() {
+        if (!declaredComposition.isEmpty()) {
+            return declaredComposition;
+        }
+        MaterialDataHook.ExternalData data = externalData();
+        if (data == null) {
+            return declaredComposition;
+        }
+        if (data.composition() != null) {
+            return data.composition();
+        }
+        return data.element() != null ? Composition.ofElement(data.element()) : declaredComposition;
+    }
+
+    public boolean hasComposition() {
+        return !composition().isEmpty();
+    }
+
+    public List<Composition.Component> components() {
+        return composition().components();
+    }
+
+    public Optional<Map<Element, Long>> elementCounts() {
+        Set<Material> visiting = Collections.newSetFromMap(new IdentityHashMap<>());
+        visiting.add(this);
+        return composition().elementCounts(visiting);
+    }
+
+    public String formula() {
+        if (formulaOverride != null) {
+            return formulaOverride;
+        }
+        if (!declaredComposition.isEmpty()) {
+            return declaredComposition.formula();
+        }
+        MaterialDataHook.ExternalData data = externalData();
+        if (data == null) {
+            return "";
+        }
+        if (data.formula() != null && !data.formula().isEmpty()) {
+            return data.formula();
+        }
+        if (data.composition() != null) {
+            return data.composition().formula();
+        }
+        return data.element() != null ? data.element().symbol() : "";
+    }
+
+    public boolean hasFormula() {
+        return !formula().isEmpty();
+    }
+
+    public String formattedFormula() {
+        return FormulaUtils.format(formula());
+    }
+
+    boolean isSimpleFormula() {
+        if (isElement()) {
+            return true;
+        }
+        List<Composition.Component> parts = composition().components();
+        return parts.size() == 1 && parts.get(0) instanceof Composition.Component.ElementPart;
+    }
+
+    @Nullable
+    private MaterialDataHook.ExternalData externalData() {
+        if (hasLocalChemicalData()) {
+            return null;
+        }
+        MaterialDataHook.ExternalData cached = externalData;
+        if (cached != null) {
+            return cached;
+        }
+        MaterialDataHook.ExternalData resolved = MaterialDataHook.resolve(id);
+        if (resolved != null) {
+            externalData = resolved;
+        }
+        return resolved;
+    }
+
+    private boolean hasLocalChemicalData() {
+        return element != null || !declaredComposition.isEmpty() || formulaOverride != null;
     }
 
     /**

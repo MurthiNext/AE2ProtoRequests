@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseHook;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
+import com.murthinext.ae2pr.api.material.MaterialDataHook;
 import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.upgrade.UpgradeModifierHook;
 import com.murthinext.ae2pr.block.cauldron.RebirthCauldronInteractions;
@@ -104,6 +105,7 @@ public class ae2pr {
                 ModRecipes.RECIPE_TYPES, ModRecipes.SERIALIZERS);
         MachineTuningHook.install(
                 () -> ExtraConfig.LOSSY_SPEED_PER_CARD, () -> ExtraConfig.LOSSY_ENERGY_MULTIPLIER_PER_CARD);
+        MaterialDataHook.install(GtceuCompat.materialDataResolver());
     }
 
     private static void registerContent() {

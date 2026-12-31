@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.core.registry;
 
+import com.murthinext.ae2pr.api.material.Elements;
 import com.murthinext.ae2pr.api.material.FluidSpec;
 import com.murthinext.ae2pr.api.material.Form;
 import com.murthinext.ae2pr.api.material.Material;
@@ -83,6 +84,7 @@ public final class ModMaterials {
                 .plate()
                 .dust()
                 .optionalStorageBlockTag("forge:storage_blocks/zirconium")
+                .element(Elements.Zr)
                 .color(0xDDEDF4)
                 .fluid(FluidSpec.lava("liquid_zirconium", 8, 2600, 5000, 293))
                 .register();
@@ -112,6 +114,7 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .element(Elements.Sr)
                 .color(0xFDFAE0)
                 .fluid(FluidSpec.lava("liquid_strontium", 8, 2600, 5000, 293))
                 .register();
@@ -120,6 +123,7 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .element(Elements.Ba)
                 .color(0xF5FCFF)
                 .fluid(FluidSpec.lava("liquid_barium", 8, 2600, 5000, 293))
                 .register();
@@ -128,6 +132,8 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Zr, 1)
+                .component(Elements.C, 1)
                 .color(0x555F68)
                 .fluid(FluidSpec.lava("liquid_zirconium_carbide", 8, 2800, 5200, 293))
                 .register();
@@ -136,6 +142,8 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
+                .component(Elements.Si, 1)
+                .component(Elements.C, 1)
                 .color(0x3A5854)
                 .fluid(FluidSpec.lava("liquid_silicon_carbide", 8, 2800, 5200, 293))
                 .register();
@@ -144,11 +152,25 @@ public final class ModMaterials {
                 .dust()
                 .tag(Form.GEM, "forge:gems/amethyst")
                 .storageBlock("minecraft:amethyst_block")
+                .component(Elements.Si, 4)
+                .component(Elements.O, 8)
+                .component(Elements.Fe, 1)
+                .formula("(SiO2)4Fe")
                 .color(0xC78DF3)
                 .fluid(FluidSpec.water("liquid_amethyst", 8, 2000, 3000, 293))
                 .register();
-        COAL = MATERIALS.define("coal").dust().color(0x8D7867).register();
-        CARBON = MATERIALS.define("carbon").dust().color(0x222528).register();
+        COAL = MATERIALS
+                .define("coal")
+                .dust()
+                .component(Elements.C, 1)
+                .color(0x8D7867)
+                .register();
+        CARBON = MATERIALS
+                .define("carbon")
+                .dust()
+                .element(Elements.C)
+                .color(0x222528)
+                .register();
         CARBON_ZIRCONIUM_MIXTURE = MATERIALS
                 .define("carbon_zirconium_mixture")
                 .dust()
@@ -159,23 +181,58 @@ public final class ModMaterials {
                 .gem(ModItems.ZIRCON)
                 .storageBlock(ModBlocks.ZIRCON_BLOCK.itemHolder())
                 .dust()
+                .component(Elements.Zr, 1)
+                .component(Elements.Si, 1)
+                .component(Elements.O, 4)
                 .color(0xE8E8E8)
                 .register();
-        COPPER_OXIDE = MATERIALS.define("copper_oxide").dust().color(0x33363A).register();
-        IRON_OXIDE = MATERIALS.define("iron_oxide").dust().color(0xA55837).register();
-        GOLD_OXIDE = MATERIALS.define("gold_oxide").dust().color(0xAF8D2E).register();
+        COPPER_OXIDE = MATERIALS
+                .define("copper_oxide")
+                .dust()
+                .component(Elements.Cu, 1)
+                .component(Elements.O, 1)
+                .color(0x33363A)
+                .register();
+        IRON_OXIDE = MATERIALS
+                .define("iron_oxide")
+                .dust()
+                .component(Elements.Fe, 2)
+                .component(Elements.O, 3)
+                .color(0xA55837)
+                .register();
+        GOLD_OXIDE = MATERIALS
+                .define("gold_oxide")
+                .dust()
+                .component(Elements.Au, 2)
+                .component(Elements.O, 3)
+                .color(0xAF8D2E)
+                .register();
         PSEUDO_STRONTIANITE =
                 MATERIALS.define("pseudo_strontianite").dust().color(0xB2BD9D).register();
-        STRONTIUM_CARBONATE =
-                MATERIALS.define("strontium_carbonate").dust().color(0xD9D9D0).register();
-        BARIUM_SULFATE =
-                MATERIALS.define("barium_sulfate").dust().color(0xDCE0E5).register();
+        STRONTIUM_CARBONATE = MATERIALS
+                .define("strontium_carbonate")
+                .dust()
+                .component(Elements.Sr, 1)
+                .component(Elements.C, 1)
+                .component(Elements.O, 3)
+                .color(0xD9D9D0)
+                .register();
+        BARIUM_SULFATE = MATERIALS
+                .define("barium_sulfate")
+                .dust()
+                .component(Elements.Ba, 1)
+                .component(Elements.S, 1)
+                .component(Elements.O, 4)
+                .color(0xDCE0E5)
+                .register();
 
         CERTUS_QUARTZ = MATERIALS
                 .define("certus_quartz")
                 .tag(Form.GEM, "ae2:all_certus_quartz")
                 .tag(Form.DUST, "forge:dusts/certus_quartz")
                 .storageBlockTag("forge:storage_blocks/certus_quartz")
+                .component(Elements.Si, 1)
+                .component(Elements.O, 2)
                 .color(0x94B7FF)
                 .fluid(FluidSpec.water("liquid_certus_quartz", 8, 2000, 3000, 293))
                 .register();
@@ -251,6 +308,7 @@ public final class ModMaterials {
         CRYSTALINE = MATERIALS
                 .define("crystaline")
                 .gem(ModItems.CRYSTALINE)
+                .element(Elements.CRYSTALINE)
                 .color(0x94CDFF)
                 .fluid(FluidSpec.water("liquid_crystaline", 8, 2000, 3000, 293))
                 .register();
