@@ -3,6 +3,8 @@ package com.murthinext.ae2pr.machine.crystal_workstation;
 import com.murthinext.ae2pr.api.def.BlockProperties;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMachineDefinition;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
+import com.murthinext.ae2pr.block.feature.EnergyCoreBlock;
+import com.murthinext.ae2pr.core.config.ExtraConfig;
 import java.util.Objects;
 import net.minecraft.world.level.material.MapColor;
 
@@ -20,6 +22,7 @@ public final class CrystalWorkstation {
                 .controller(Controller::new)
                 .properties(() -> BlockProperties.metal(MapColor.COLOR_LIGHT_BLUE))
                 .structure(() -> Structure.INSTANCE)
+                .bonus(EnergyCoreBlock.parallelTierBonus(ExtraConfig.ENERGY_CORE_PARALLEL_MULTIPLIER_PER_TIER))
                 .modes(OperatingMode.class)
                 .register();
         return definition;

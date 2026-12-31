@@ -1,9 +1,12 @@
 package com.murthinext.ae2pr.api.machine.multiblock;
 
+import com.murthinext.ae2pr.api.multiblock.AbstractStructureFacade;
+import com.murthinext.ae2pr.api.text.AmountText;
 import com.murthinext.ae2pr.api.util.TextUtils;
 import com.murthinext.ae2pr.api.wrench.WrenchTags;
 import com.murthinext.ae2pr.api.wrench.Wrenchable;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -132,6 +135,14 @@ public final class MultiblockControllerBlock<E extends AbstractMultiblockControl
             if (bonusTooltip != null) {
                 tooltip.add(bonusTooltip);
             }
+        }
+        AbstractStructureFacade structure = definition.structure();
+        int maxExtraSlices = structure.maxRepeatSlices() - structure.pattern().minRepeatSlices();
+        if (maxExtraSlices > 0) {
+            tooltip.add(Component.translatable(
+                            "tooltip.ae2pr.multiblock.max_extra_slices",
+                            Component.literal(AmountText.exact(maxExtraSlices)).withStyle(ChatFormatting.WHITE))
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 

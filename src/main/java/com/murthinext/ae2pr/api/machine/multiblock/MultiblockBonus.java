@@ -12,6 +12,7 @@ import java.util.function.IntSupplier;
 import java.util.function.IntToDoubleFunction;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -83,7 +84,13 @@ public final class MultiblockBonus {
 
     public static MultiblockBonus repeatSliceParallel(IntSupplier perSlice) {
         Objects.requireNonNull(perSlice, "perSlice");
-        return repeatSlice(DataStat.PARALLEL, perSlice::getAsInt);
+        return repeatSlice(DataStat.PARALLEL, perSlice::getAsInt)
+                .withTooltip(() -> Component.translatable(
+                                "tooltip.ae2pr.multiblock.repeat_slice_parallel_bonus",
+                                Component.literal(AmountText.exact(1)).withStyle(ChatFormatting.WHITE),
+                                Component.literal("+" + AmountText.exact(perSlice.getAsInt()))
+                                        .withStyle(ChatFormatting.WHITE))
+                        .withStyle(ChatFormatting.GRAY));
     }
 
     public static MultiblockBonus repeatSliceSpeed(DoubleSupplier perSlice) {

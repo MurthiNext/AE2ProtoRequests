@@ -599,6 +599,8 @@
     "tooltip.ae2pr.missing_desc": "The system is missing ingredients to craft the requested item or fluid.",
     "tooltip.ae2pr.multi_factory.desc": "Batch-process inscriber and charger recipes.",
     "tooltip.ae2pr.multiblock.energy_core_parallel_bonus": "For every %1$s tier above High Energy Core, base parallel %2$s",
+    "tooltip.ae2pr.multiblock.max_extra_slices": "Up to %1$s extra slices",
+    "tooltip.ae2pr.multiblock.repeat_slice_parallel_bonus": "For every %1$s extra slice, base parallel %2$s",
     "tooltip.ae2pr.naming_factory.desc": "Inscribe a name onto stacks of items in bulk.",
     "tooltip.ae2pr.ore_processing_terminal.desc": "Central terminal for linking ore processing machines.",
     "tooltip.ae2pr.redstone_requester_desc": "§bSubmits a crafting request for every marked item when it receives a redstone signal. The number of markable items is configurable. Does not keep items in stock.",

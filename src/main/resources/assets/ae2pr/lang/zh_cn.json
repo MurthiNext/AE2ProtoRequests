@@ -599,6 +599,8 @@
     "tooltip.ae2pr.missing_desc": "网络中缺少合成该物品/流体所需的材料。",
     "tooltip.ae2pr.multi_factory.desc": "集中处理压印与充能配方。",
     "tooltip.ae2pr.multiblock.energy_core_parallel_bonus": "能量核心每高出高能核心 %1$s 级，基础并行数 %2$s",
+    "tooltip.ae2pr.multiblock.max_extra_slices": "结构最多拓展 %1$s 片",
+    "tooltip.ae2pr.multiblock.repeat_slice_parallel_bonus": "结构每拓展 %1$s 片，基础并行数 %2$s",
     "tooltip.ae2pr.naming_factory.desc": "批量为你手上的物品打上名字。",
     "tooltip.ae2pr.ore_processing_terminal.desc": "统筹连接各矿石处理设备的中枢终端。",
     "tooltip.ae2pr.redstone_requester_desc": "§b接收到红石信号时，对其中的所有标记物品各发起一次合成请求。",
