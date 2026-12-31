@@ -299,7 +299,7 @@ final class InfoCardRenderer {
         fill(matrix, quads, width - arm, height - thick, width, height, 0.0F, cornerColor);
         fill(matrix, quads, width - thick, height - arm, width, height, 0.0F, cornerColor);
 
-        float badgeW = badgeTextWidth + 14.0F;
+        float badgeW = badgeTextWidth + 10.0F;
         float badgeX = width - InfoCardContent.PAD_X - badgeW;
         float badgeY = InfoCardContent.PAD_Y - 1.5F;
         float badgeH = 11.0F;
@@ -321,7 +321,6 @@ final class InfoCardRenderer {
                 badgeY + badgeH,
                 0.0F,
                 ColorUtils.withAlpha(accentRgb, 0.88F * visibility));
-        fill(matrix, quads, badgeX + 4.2F, badgeY + 4.1F, badgeX + 7.0F, badgeY + 6.9F, 0.0F, cornerColor);
 
         float sepLeft = InfoCardContent.PAD_X;
         float sepRight = width - InfoCardContent.PAD_X;
@@ -404,24 +403,6 @@ final class InfoCardRenderer {
                         ColorUtils.scaleAlpha(DIVIDER_COLOR, visibility));
             }
         }
-
-        if (!layout.body().isEmpty()) {
-            int rowY = layout.bodyStartY();
-            for (InfoCardContent.WrappedEntry entry : layout.body()) {
-                if (entry.firstLine() && !entry.indent() && entry.bulletRgb() != 0) {
-                    fill(
-                            matrix,
-                            quads,
-                            InfoCardContent.PAD_X + 0.5F,
-                            rowY + 2.6F,
-                            InfoCardContent.PAD_X + 3.3F,
-                            rowY + 5.4F,
-                            0.0F,
-                            ColorUtils.withAlpha(entry.bulletRgb(), 0.94F * visibility));
-                }
-                rowY += entry.indent() ? InfoCardContent.SUB_LINE_HEIGHT : InfoCardContent.LINE_HEIGHT;
-            }
-        }
     }
 
     private static void renderCardText(
@@ -476,6 +457,19 @@ final class InfoCardRenderer {
 
         int y = layout.bodyStartY();
         for (InfoCardContent.WrappedEntry entry : layout.body()) {
+            if (entry.firstLine() && !entry.indent() && entry.bulletRgb() != 0) {
+                font.drawInBatch(
+                        "-",
+                        InfoCardContent.PAD_X + 1.0F,
+                        y,
+                        ColorUtils.withAlpha(entry.bulletRgb(), 0.94F * visibility),
+                        false,
+                        textMatrix,
+                        buffers,
+                        Font.DisplayMode.SEE_THROUGH,
+                        0,
+                        LightTexture.FULL_BRIGHT);
+            }
             int x = InfoCardContent.PAD_X + (entry.indent() ? 8 : 7);
             font.drawInBatch(
                     entry.text(),

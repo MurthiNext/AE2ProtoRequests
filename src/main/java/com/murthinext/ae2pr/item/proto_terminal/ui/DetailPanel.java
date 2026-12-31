@@ -74,7 +74,6 @@ abstract class DetailPanel {
             float width,
             int bgColor,
             int borderColor,
-            int dotColor,
             int textColor,
             float textAlpha,
             String label,
@@ -390,21 +389,14 @@ abstract class DetailPanel {
                         alpha * 0.42F,
                         FLASH_WHITE);
             }
-            float dotPulse = badgeMode == BadgeMode.LOCKED_PERSISTENT ? 0.6F : 0.55F + 0.45F * Mth.sin(now / 260.0F);
-            float dotX = panelX + badgeSlant * 0.5F + 5.5F;
-            float dotY = badgeY + 5.0F;
-            graphics.fill(
-                    Math.round(dotX),
-                    Math.round(dotY),
-                    Math.round(dotX) + 3,
-                    Math.round(dotY) + 3,
-                    ColorUtils.withAlpha(visual.dotColor(), alpha * dotPulse));
             if (alpha * visual.textAlpha() >= 4.0F / 255.0F) {
+                String clipped = font.plainSubstrByWidth(
+                        visual.label(), Math.max(16, Math.round(visual.width()) - 14));
                 TerminalPanel.text(
                         graphics,
                         font,
-                        font.plainSubstrByWidth(visual.label(), Math.max(16, Math.round(visual.width()) - 18)),
-                        dotX + 6.0F,
+                        clipped,
+                        panelX + (visual.width() - font.width(clipped)) * 0.5F,
                         badgeY + 3.0F,
                         ColorUtils.withAlpha(visual.textColor(), alpha * visual.textAlpha() * 0.95F));
             }
@@ -425,7 +417,6 @@ abstract class DetailPanel {
                     1.0F,
                     badgeWidth(label),
                     TerminalPanel.LOCKED_PANEL,
-                    TerminalPanel.LOCKED_ACCENT,
                     TerminalPanel.LOCKED_ACCENT,
                     TerminalPanel.LOCKED_TEXT,
                     1.0F,
@@ -451,7 +442,6 @@ abstract class DetailPanel {
                     Mth.lerp(morph, badgeWidth(lockedLabel), badgeWidth(unlockedLabel)),
                     ColorUtils.blendOpaque(TerminalPanel.LOCKED_PANEL, 0xFF082131, morph),
                     accent,
-                    accent,
                     showingOld
                             ? TerminalPanel.LOCKED_TEXT
                             : ColorUtils.blendOpaque(UNLOCK_ACCENT, FLASH_WHITE, flash * 0.45F),
@@ -473,14 +463,13 @@ abstract class DetailPanel {
                 0xFF09182D,
                 COMPLETED_GREEN,
                 COMPLETED_GREEN,
-                COMPLETED_GREEN,
                 1.0F,
                 label,
                 -1.0F);
     }
 
     private float badgeWidth(String label) {
-        return Math.min(116.0F, font.width(label) + 22.0F);
+        return Math.min(116.0F, font.width(label) + 14.0F);
     }
 
     private void renderLockTip(GuiGraphics graphics, float reveal, int shift) {
