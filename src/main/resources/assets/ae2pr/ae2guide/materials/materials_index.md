@@ -14,6 +14,10 @@ AE2 Proto Requests 添加了基于陨石与赛特斯石英水晶的科技树，�
 
 *“借由他人，寻找自我。”*
 
+## 特殊
+
+- [奇点家族](singularity.md)
+
 ## AEV 阶段
 
 - [异星熔岩](alien_lava.md)
@@ -22,5 +26,14 @@ AE2 Proto Requests 添加了基于陨石与赛特斯石英水晶的科技树，�
 - [锆](zirconium.md)
 - [锆铁合金](zirconium_iron_alloy.md)
 - [紫晶钢](amethyst_steel.md)
-- [高能奇点](high_energy_singularity.md)
 - [水晶素](crystaline.md)
+- [碳化锆](zirconium_carbide.md)
+- [碳化硅](silicon_carbide.md)
+
+## XPV 阶段
+- [锶](strontium.md)
+- [钡](barium.md)
+- [致密合金](dense_alloy.md)
+- [纠缠合金](entangled_alloy.md)
+- [“物质”](matter.md)
+- [水晶钢](crystal_steel.md)

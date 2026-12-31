@@ -10,9 +10,16 @@ navigation:
 
 这里是一些更关乎 AE2 模组本身的物品。
 
-包括一些用于改进网络调度的元件、或者单纯的小机器。
+包括一些用于改进网络调度的元件、或者单纯的小机器、小工具。
+
+## 玩法物品
 
 - [源始终端](proto_terminal.md)
+- [致密物质炮](dense_matter_cannon.md)
+- [激光笔](laser_pointer.md)
+
+## AE2 物品
+
 - [应能元件](applied_energy_cell.md)
 - [过滤元件](filter_cell.md)
 - [ME 通式发信器](multi_level_emitter.md)
