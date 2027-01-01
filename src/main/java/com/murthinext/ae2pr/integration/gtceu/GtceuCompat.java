@@ -56,8 +56,9 @@ public final class GtceuCompat {
         return GtceuMaterialBridge::resolve;
     }
 
-    public static boolean displaysMaterialFormula(ItemStack stack) {
-        return isLoaded() && GtceuMaterialBridge.willDisplayFormula(stack);
+    @Nullable
+    public static String displayedMaterialFormula(ItemStack stack) {
+        return isLoaded() ? GtceuMaterialBridge.displayedFormula(stack) : null;
     }
 
     public static void emitPollution(ServerLevel level, BlockPos pos, float strength) {

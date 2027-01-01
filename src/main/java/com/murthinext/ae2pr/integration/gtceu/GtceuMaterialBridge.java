@@ -30,27 +30,30 @@ final class GtceuMaterialBridge {
 
     private GtceuMaterialBridge() {}
 
-    static boolean willDisplayFormula(ItemStack stack) {
+    @Nullable
+    static String displayedFormula(ItemStack stack) {
         if (!GtceuCompat.isLoaded() || stack.isEmpty()) {
-            return false;
+            return null;
         }
         Handles handles = BRIDGE.get();
         if (handles == null) {
-            return false;
+            return null;
         }
         try {
             Object entry = handles.getMaterialEntry.invoke(null, stack.getItem());
-            if (entry != null && handles.hasFormula(handles.entryMaterial.invoke(entry))) {
-                return true;
+            if (entry != null) {
+                String formula = handles.formulaOf(handles.entryMaterial.invoke(entry));
+                if (formula != null) {
+                    return formula;
+                }
             }
             if (stack.getItem() instanceof BucketItem bucket) {
-                Object fluidMaterial = handles.getMaterial.invoke(null, bucket.getFluid());
-                return handles.hasFormula(fluidMaterial);
+                return handles.formulaOf(handles.getMaterial.invoke(null, bucket.getFluid()));
             }
-            return false;
+            return null;
         } catch (Throwable throwable) {
             BRIDGE.failOnce("Failed to inspect GTCEu material tooltip for " + stack.getItem(), throwable);
-            return false;
+            return null;
         }
     }
 
@@ -290,12 +293,13 @@ final class GtceuMaterialBridge {
             return registryGet.invoke(registry, key);
         }
 
-        boolean hasFormula(@Nullable Object material) throws Exception {
+        @Nullable
+        String formulaOf(@Nullable Object material) throws Exception {
             if (material == null) {
-                return false;
+                return null;
             }
             String formula = (String) getFormula.invoke(material);
-            return formula != null && !formula.isEmpty();
+            return formula == null || formula.isEmpty() ? null : formula;
         }
     }
 }

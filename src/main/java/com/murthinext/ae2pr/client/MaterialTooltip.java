@@ -3,6 +3,7 @@ package com.murthinext.ae2pr.client;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.material.Material;
 import com.murthinext.ae2pr.api.material.MaterialForm;
+import com.murthinext.ae2pr.api.util.FormulaUtils;
 import com.murthinext.ae2pr.core.registry.ModMaterials;
 import com.murthinext.ae2pr.integration.gtceu.GtceuCompat;
 import java.util.IdentityHashMap;
@@ -30,7 +31,7 @@ final class MaterialTooltip {
 
     private MaterialTooltip() {}
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onItemTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) {
@@ -40,26 +41,36 @@ final class MaterialTooltip {
         if (material == null || !material.hasFormula()) {
             return;
         }
-        List<Component> tooltip = event.getToolTip();
         String formatted = material.formattedFormula();
-        if (formatted.isEmpty() || GtceuCompat.displaysMaterialFormula(stack)) {
+        if (formatted.isEmpty()) {
             return;
         }
-        if (containsFormula(tooltip, formatted, material.formula())) {
+        List<Component> tooltip = event.getToolTip();
+        String gtFormula = GtceuCompat.displayedMaterialFormula(stack);
+        String expected = gtFormula != null ? gtFormula : formatted;
+        int existing = findFormula(tooltip, expected, formatted, material.formula());
+        if (existing == 1) {
             return;
         }
-        Component line = Component.literal(formatted).withStyle(ChatFormatting.YELLOW);
-        tooltip.add(tooltip.isEmpty() ? 0 : Math.min(1, tooltip.size()), line);
+        Component line;
+        if (existing > 1) {
+            line = tooltip.remove(existing);
+        } else {
+            line = Component.literal(expected).withStyle(ChatFormatting.YELLOW);
+        }
+        tooltip.add(tooltip.isEmpty() ? 0 : 1, line);
     }
 
-    private static boolean containsFormula(List<Component> tooltip, String formatted, String plain) {
-        for (Component line : tooltip) {
-            String text = line.getString();
-            if (text.equals(formatted) || text.equals(plain)) {
-                return true;
+    private static int findFormula(List<Component> tooltip, String... formulas) {
+        for (int i = 1; i < tooltip.size(); i++) {
+            String text = FormulaUtils.plain(tooltip.get(i).getString());
+            for (String formula : formulas) {
+                if (text.equals(FormulaUtils.plain(formula))) {
+                    return i;
+                }
             }
         }
-        return false;
+        return -1;
     }
 
     private static Map<Item, Material> materialByItem() {
