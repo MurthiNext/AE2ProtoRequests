@@ -13,7 +13,21 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 全局流光象限 CTM：根据连通域整体拓扑决定流动主轴，并按世界坐标相位从 16×16（8 相位）象限图集连续切片。
+ * 全局流光象限 CTM：以整片连通域为单位决定流动主轴，并按世界坐标相位从 16×16 象限图集连续切片，
+ * 让相邻方块上的纹理像同一张流动的贴图，而不是各自重复的整块图案。
+ *
+ * <p>工作流程：
+ * <ul>
+ *     <li>主轴解析：沿方块平面扫描连通域；有上下邻居时为 {@link FlowAxis#VERTICAL}，
+ *         单块为 {@link FlowAxis#SINGLE}，单行/单列为 {@link FlowAxis#X_BEAM}，其余平面为 {@link FlowAxis#Z_PLANE}</li>
+ *     <li>{@link State}：把连接掩码、三项世界坐标相位（{@value #PHASES} 相位循环）与流动主轴
+ *         打包为不可变快照，可直接存入 ModelData 缓存</li>
+ *     <li>面片构建：通过 {@link QuadrantCTMMeshBuilder#buildWithSelector} 按面朝向与流动主轴
+ *         选择垂直流光、水平流光或恒定相位选块器</li>
+ * </ul>
+ *
+ * <p>图集按 16×16 格划分，每相位占 2 列：上半区（行 0..7）为各相位的 4×4 连通象限区域，
+ * 下半区依次存放垂直外沿（行 8..9）、水平连接（行 10..11）、水平外沿（行 12..13）与恒定相位（行 14..15）切片。
  */
 @OnlyIn(Dist.CLIENT)
 public final class FlowCTM {
@@ -36,7 +50,9 @@ public final class FlowCTM {
         SINGLE
     }
 
-    // 不可变全局流光快照，可直接存入 ModelData 供后台区块构建或 AE2 部件模型缓存
+    /**
+     * 不可变全局流光快照，可直接存入 ModelData 供后台区块构建或 AE2 部件模型缓存。
+     */
     public record State(int worldMask, int phaseX, int phaseY, int phaseNegZ, FlowAxis flowAxis) {
 
         public static final State ISOLATED = new State(CTMMask.NONE, 0, 0, 0, FlowAxis.SINGLE);
@@ -102,8 +118,8 @@ public final class FlowCTM {
                 atlas,
                 State.of(worldMask, pos, flowAxis),
                 quad.getDirection(),
-                CTMMeshBuilder.uAxis(quad),
-                CTMMeshBuilder.vAxis(quad));
+                CTMGeometry.uAxis(quad),
+                CTMGeometry.vAxis(quad));
     }
 
     public static List<BakedQuad> build(
@@ -115,7 +131,7 @@ public final class FlowCTM {
             @Nullable Direction uAxis,
             @Nullable Direction vAxis) {
         QuadrantTileSelector selector = selectorFor(face, uAxis, vAxis, state);
-        return QuadrantCTMMeshBuilder.build(
+        return QuadrantCTMMeshBuilder.buildWithSelector(
                 quad, base, atlas, state.worldMask(), ATLAS_GRID, ATLAS_GRID, uAxis, vAxis, selector);
     }
 

@@ -6,32 +6,35 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 连接纹理的面重写：按邻居掩码选图块并重写 UV。
+ * 连接纹理网格重写的统一入口：按基础贴图登记的图集布局分派到对应的连接方式，
+ * 并提供全局面片操作（整组换贴图、按贴图相对位置重映射 UV、估算面内 UV 轴方向）。
+ *
+ * <p>两类连接方式彼此独立：
+ * <ul>
+ *     <li>{@link Tile47CTMMeshBuilder}：8×8 47-tile 图集，按四边与四角状态选单块图块</li>
+ *     <li>{@link QuadrantCTMMeshBuilder}：4×4 象限图集，把面拆成四象限分别取块</li>
+ * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 public final class CTMMeshBuilder {
 
-    private static final int STRIDE = CTMGeometry.STRIDE;
-    private static final int UV_OFFSET = CTMGeometry.UV_OFFSET;
-    private static final int GRID = CTMLayout.TILE_47.grid();
-    private static final float EPS = 1.0E-4F;
-
-    private static final int[] VALID_CORNERS = {0, 0, 0, 0, 0, 1, 2, 3, 0, 4, 8, 12, 0, 5, 10, 15};
-
-    private static final int[] TILE_OFFSET = {0, 1, 2, 3, 4, 5, 7, 9, 13, 14, 16, 18, 22, 23, 27, 31};
-
     private CTMMeshBuilder() {}
 
-    // 按底图所用的连接方式重写整组面，未登记连接图集的面原样保留
+    /**
+     * 按每张基础贴图登记的连接布局重写整组面；未登记连接图集或仅登记底图的面原样保留。
+     *
+     * @param quads 原模型面片
+     * @param worldMask 世界空间连接掩码，位定义见 {@link CTMMask}
+     * @param pos 方块位置，供 47-tile 挑选斑点变体
+     * @return 重写后的面片列表
+     */
     public static List<BakedQuad> rewrite(List<BakedQuad> quads, int worldMask, BlockPos pos) {
         List<BakedQuad> result = new ArrayList<>(quads.size());
-        int positionHash = Long.hashCode(Mth.getSeed(pos.getX(), pos.getY(), pos.getZ()));
         for (BakedQuad quad : quads) {
             TextureAtlasSprite base = quad.getSprite();
             CTMLayout layout = CTMTextures.layoutFor(base);
@@ -42,36 +45,13 @@ public final class CTMMeshBuilder {
             }
             switch (layout) {
                 case QUADRANT -> result.addAll(QuadrantCTMMeshBuilder.build(quad, base, atlas, worldMask));
-                case TILE_47 -> result.add(rewriteTile(quad, base, atlas, worldMask, positionHash));
+                case TILE_47 -> result.add(Tile47CTMMeshBuilder.build(quad, base, atlas, worldMask, pos));
                 case SPRITE_ONLY -> result.add(quad);
             }
         }
         return result;
     }
 
-    // 每个斑点变体占一张正方形 47-tile 图集，沿 V 轴叠放
-    private static BakedQuad rewriteTile(
-            BakedQuad quad, TextureAtlasSprite base, TextureAtlasSprite atlas, int worldMask, int positionHash) {
-        int[] src = quad.getVertices();
-        int[] out = src.clone();
-
-        int variantCount = CTMGeometry.sectionCount(atlas);
-        int variant = Math.floorMod(positionHash + quad.getDirection().ordinal(), variantCount);
-        int tileIndex = tileIndex(src, worldMask);
-        int tileX = tileIndex % GRID;
-        int tileY = variant * GRID + tileIndex / GRID;
-
-        float tileWidth = (atlas.getU1() - atlas.getU0()) / GRID;
-        float tileHeight = (atlas.getV1() - atlas.getV0()) / (variantCount * GRID);
-        float tileU0 = atlas.getU0() + tileX * tileWidth;
-        float tileV0 = atlas.getV0() + tileY * tileHeight;
-
-        CTMGeometry.remapQuadUv(out, src, base, tileU0, tileV0, tileWidth, tileHeight);
-        return new BakedQuad(
-                out, quad.getTintIndex(), quad.getDirection(), atlas, quad.isShade(), quad.hasAmbientOcclusion());
-    }
-
-    // 替换贴图并按贴图内相对位置重映射 UV
     public static BakedQuad retarget(BakedQuad quad, TextureAtlasSprite from, TextureAtlasSprite to) {
         int[] src = quad.getVertices();
         int[] out = src.clone();
@@ -82,7 +62,6 @@ public final class CTMMeshBuilder {
                 out, quad.getTintIndex(), quad.getDirection(), to, quad.isShade(), quad.hasAmbientOcclusion());
     }
 
-    // 把指定贴图的面整组换成另一张贴图
     public static List<BakedQuad> retarget(List<BakedQuad> quads, TextureAtlasSprite from, TextureAtlasSprite to) {
         if (from == null || to == null || from == to) {
             return quads;
@@ -94,98 +73,19 @@ public final class CTMMeshBuilder {
         return result;
     }
 
+    /**
+     * 估算面片 U 轴在世界空间中的主方向；UV 在 U 上无变化时返回 {@code null}。
+     */
     @Nullable
     public static Direction uAxis(BakedQuad quad) {
-        return axisFromUvs(quad.getVertices(), true);
+        return CTMGeometry.uAxis(quad);
     }
 
+    /**
+     * 估算面片 V 轴在世界空间中的主方向；UV 在 V 上无变化时返回 {@code null}。
+     */
     @Nullable
     public static Direction vAxis(BakedQuad quad) {
-        return axisFromUvs(quad.getVertices(), false);
-    }
-
-    // 计算该面的 47-tile 图块序号，角掩码需两条邻边均已连接
-    private static int tileIndex(int[] vertices, int worldMask) {
-        Direction uAxis = axisFromUvs(vertices, true);
-        Direction vAxis = axisFromUvs(vertices, false);
-        int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
-        int cornerMask = 0;
-        for (int c = 0; c < 4; c++) {
-            int bit = 1 << c;
-            if (CTMGeometry.diagonalConnected(bit, edgeMask, worldMask, uAxis, vAxis)) {
-                cornerMask |= bit;
-            }
-        }
-
-        // 图块序号 = 起始序号 + 角状态变体
-        int valid = VALID_CORNERS[edgeMask];
-        int variant = 0;
-        int shift = 0;
-        for (int c = 0; c < 4; c++) {
-            if ((valid & (1 << c)) != 0) {
-                if ((cornerMask & (1 << c)) != 0) {
-                    variant |= 1 << shift;
-                }
-                shift++;
-            }
-        }
-        return TILE_OFFSET[edgeMask] + variant;
-    }
-
-    @Nullable
-    private static Direction axisFromUvs(int[] vertices, boolean forU) {
-        int component = forU ? 0 : 1;
-        float min = Float.MAX_VALUE;
-        float max = -Float.MAX_VALUE;
-        for (int i = 0; i < 4; i++) {
-            float uv = Float.intBitsToFloat(vertices[i * STRIDE + UV_OFFSET + component]);
-            min = Math.min(min, uv);
-            max = Math.max(max, uv);
-        }
-        if (max - min < EPS) {
-            return null;
-        }
-
-        float[] minPos = new float[3];
-        float[] maxPos = new float[3];
-        int minCount = 0;
-        int maxCount = 0;
-        for (int i = 0; i < 4; i++) {
-            float uv = Float.intBitsToFloat(vertices[i * STRIDE + UV_OFFSET + component]);
-            float[] target = null;
-            if (Math.abs(uv - min) < EPS) {
-                target = minPos;
-                minCount++;
-            } else if (Math.abs(uv - max) < EPS) {
-                target = maxPos;
-                maxCount++;
-            }
-            if (target != null) {
-                target[0] += Float.intBitsToFloat(vertices[i * STRIDE]);
-                target[1] += Float.intBitsToFloat(vertices[i * STRIDE + 1]);
-                target[2] += Float.intBitsToFloat(vertices[i * STRIDE + 2]);
-            }
-        }
-        if (minCount == 0 || maxCount == 0) {
-            return null;
-        }
-        for (int i = 0; i < 3; i++) {
-            minPos[i] /= minCount;
-            maxPos[i] /= maxCount;
-        }
-        return dominantDirection(maxPos[0] - minPos[0], maxPos[1] - minPos[1], maxPos[2] - minPos[2]);
-    }
-
-    private static Direction dominantDirection(float dx, float dy, float dz) {
-        float ax = Math.abs(dx);
-        float ay = Math.abs(dy);
-        float az = Math.abs(dz);
-        if (ax >= ay && ax >= az) {
-            return dx >= 0.0F ? Direction.EAST : Direction.WEST;
-        }
-        if (ay >= az) {
-            return dy >= 0.0F ? Direction.UP : Direction.DOWN;
-        }
-        return dz >= 0.0F ? Direction.SOUTH : Direction.NORTH;
+        return CTMGeometry.vAxis(quad);
     }
 }

@@ -20,8 +20,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>两种连接方式都只需登记一张底图：
  * <ul>
- * <li>{@link #registerTile47} —— 8×8 图集，按边与角选块（{@link CTMMeshBuilder}）</li>
- * <li>{@link #registerQuadrant} —— 4×4 图集，一个面拆四象限取块（{@link QuadrantCTMMeshBuilder}）</li>
+ *     <li>{@link #registerTile47}：8×8 47-tile 图集，按边与角状态选单块（{@link Tile47CTMMeshBuilder}）</li>
+ *     <li>{@link #registerQuadrant}：4×4 象限图集，一个面拆四象限取块（{@link QuadrantCTMMeshBuilder}）</li>
+ *     <li>{@link #registerSprite}：仅登记底图用于换装取图，不参与连接</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

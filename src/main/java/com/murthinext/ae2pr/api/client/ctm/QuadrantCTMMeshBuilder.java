@@ -10,28 +10,42 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 象限连接纹理：把一个面拆成 4 个象限，各自从 4×4 格（32×32）象限图集里取一块。
+ * 象限连接纹理的面重写：把一个面按面内 U/V 中点拆成 4 个象限，
+ * 每个象限按四邻接与对角连接状态从象限图集中取一块切片。
+ *
+ * <p>象限编号 {@code qx}/{@code qy}：0 为最小 U/V 一侧，1 为最大 U/V 一侧。
+ * 设 {@code horizontal} 表示该象限对应 U 侧边连接，{@code vertical} 表示 V 侧边连接，
+ * {@code diagonal} 表示该象限对角邻居连接。标准 4×4 图集映射如下：
  * <ul>
- * <li>(0..1, 0..1) 未连接 —— 直接取基础贴图的对应象限，保留外框、铆钉与槽纹</li>
- * <li>(0..1, 0..1) 图集 四邻接 + 对角全连接 —— 无缝面板</li>
- * <li>(0..1, 2..3) 仅水平相连 —— 斜纹横向展开、竖向槽纹消失</li>
- * <li>(2..3, 0..1) 仅竖直相连 —— 竖向槽纹保留并延长</li>
- * <li>(2..3, 2..3) 两邻边相连但缺对角 —— 凹角</li>
+ *     <li>四边均不连：返回 {@code null}，沿用基础贴图的对应象限，保留外框、铆钉与槽纹</li>
+ *     <li>两邻边相连且对角相连：图集 {@code (qx, qy)}，无缝面板</li>
+ *     <li>两邻边相连但缺对角：图集 {@code (qx + 2, qy + 2)}，凹角</li>
+ *     <li>仅水平相连：图集 {@code (qx, qy + 2)}</li>
+ *     <li>仅竖直相连：图集 {@code (qx + 2, qy)}</li>
  * </ul>
+ *
+ * <p>图集分段：图集高度为宽度的整数倍时视为沿 V 轴叠放的若干方形分段
+ * （见 {@link CTMGeometry#sectionCount(TextureAtlasSprite)}）：
+ * <ul>
+ *     <li>1 段：普通 4×4 象限图集</li>
+ *     <li>2 段：两套相位，上半面（{@code qy = 0}）用 {@code topPhase}，下半面（{@code qy = 1}）用 {@code bottomPhase}</li>
+ *     <li>3 段：前两段为相位，第三段为反相位外角块；未连接象限在相位与所在半面不匹配时改取该段</li>
+ * </ul>
+ *
+ * <p>入口按用途区分：{@link #build} 为标准象限映射，{@link #buildPhased} 支持相位分段图集，
+ * {@link #buildWithSelector} 支持自定义网格与逐象限选块（供 {@link FlowCTM} 等使用）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class QuadrantCTMMeshBuilder {
 
-    // 图集每边的格数
     private static final int GRID = CTMLayout.QUADRANT.grid();
-
     private static final int STRIDE = CTMGeometry.STRIDE;
     private static final int UV_OFFSET = CTMGeometry.UV_OFFSET;
     private static final float HALF = 0.5F;
     private static final float EPS = 1.0E-4F;
 
     /**
-     * 自定义象限图集切片描述，支持局部 UV 翻转与转置。
+     * 象限图集中的一个切片位置，支持在切片内翻转或转置 UV。
      */
     public record QuadrantTile(int col, int row, boolean flipU, boolean flipV, boolean transpose) {
 
@@ -41,7 +55,7 @@ public final class QuadrantCTMMeshBuilder {
     }
 
     /**
-     * 按象限位置与邻接关系选择目标图集格；返回 {@code null} 时沿用基础贴图的对应象限。
+     * 自定义象限选块器：按象限位置与邻接状态返回目标切片。
      */
     @FunctionalInterface
     public interface QuadrantTileSelector {
@@ -52,10 +66,9 @@ public final class QuadrantCTMMeshBuilder {
 
     private QuadrantCTMMeshBuilder() {}
 
-    // 把单个面拆成 4 个象限面
     public static List<BakedQuad> build(
             BakedQuad quad, TextureAtlasSprite base, TextureAtlasSprite atlas, int worldMask) {
-        return build(quad, base, atlas, worldMask, 0, 0);
+        return build(quad, base, atlas, worldMask, CTMGeometry.uAxis(quad), CTMGeometry.vAxis(quad));
     }
 
     public static List<BakedQuad> build(
@@ -65,29 +78,21 @@ public final class QuadrantCTMMeshBuilder {
             int worldMask,
             @Nullable Direction uAxis,
             @Nullable Direction vAxis) {
-        return build(quad, base, atlas, worldMask, 0, 0, uAxis, vAxis);
+        return buildStandard(quad, base, atlas, worldMask, 0, 0, uAxis, vAxis);
     }
 
-    // 支持沿 V 轴叠放多套 4×4 相位图集（2 套：相位 0/1；3 套：第 3 套左上 16×16 提供反相位外角块）
-    public static List<BakedQuad> build(
+    public static List<BakedQuad> buildPhased(
             BakedQuad quad,
             TextureAtlasSprite base,
             TextureAtlasSprite atlas,
             int worldMask,
             int topPhase,
             int bottomPhase) {
-        return build(
-                quad,
-                base,
-                atlas,
-                worldMask,
-                topPhase,
-                bottomPhase,
-                CTMMeshBuilder.uAxis(quad),
-                CTMMeshBuilder.vAxis(quad));
+        return buildPhased(
+                quad, base, atlas, worldMask, topPhase, bottomPhase, CTMGeometry.uAxis(quad), CTMGeometry.vAxis(quad));
     }
 
-    public static List<BakedQuad> build(
+    public static List<BakedQuad> buildPhased(
             BakedQuad quad,
             TextureAtlasSprite base,
             TextureAtlasSprite atlas,
@@ -96,42 +101,10 @@ public final class QuadrantCTMMeshBuilder {
             int bottomPhase,
             @Nullable Direction uAxis,
             @Nullable Direction vAxis) {
-        int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
-
-        int sectionCount = CTMGeometry.sectionCount(atlas);
-        boolean hasAltCorner = sectionCount == 3;
-        int phaseCount = hasAltCorner ? 2 : sectionCount;
-
-        Corners corners = Corners.of(quad, base);
-        float tileWidth = (atlas.getU1() - atlas.getU0()) / GRID;
-        float tileHeight = (atlas.getV1() - atlas.getV0()) / (GRID * sectionCount);
-
-        List<BakedQuad> result = new ArrayList<>(4);
-        for (int qx = 0; qx < 2; qx++) {
-            for (int qy = 0; qy < 2; qy++) {
-                boolean horizontal = (edgeMask & (1 << qx)) != 0;
-                boolean vertical = (edgeMask & (1 << (2 + qy))) != 0;
-                boolean diagonal = CTMGeometry.diagonalConnected(1 << (qy * 2 + qx), edgeMask, worldMask, uAxis, vAxis);
-                int[] cell = cell(qx, qy, horizontal, vertical, diagonal);
-                if (phaseCount > 1) {
-                    int phase = Math.floorMod(qy == 0 ? topPhase : bottomPhase, phaseCount);
-                    if (cell != null) {
-                        cell[1] += phase * GRID;
-                    } else if (hasAltCorner && phase != qy) {
-                        cell = new int[] {qx, 2 * GRID + qy};
-                    }
-                }
-                BakedQuad sub = corners.subQuad(quad, base, atlas, qx, qy, cell, tileWidth, tileHeight);
-                if (sub != null) {
-                    result.add(sub);
-                }
-            }
-        }
-        return result;
+        return buildStandard(quad, base, atlas, worldMask, topPhase, bottomPhase, uAxis, vAxis);
     }
 
-    // 支持自定义网格行列数与逐象限 UV 变换的高级象限图集构建
-    public static List<BakedQuad> build(
+    public static List<BakedQuad> buildWithSelector(
             BakedQuad quad,
             TextureAtlasSprite base,
             TextureAtlasSprite atlas,
@@ -139,19 +112,76 @@ public final class QuadrantCTMMeshBuilder {
             int gridCols,
             int gridRows,
             QuadrantTileSelector selector) {
-        return build(
+        return buildWithSelector(
                 quad,
                 base,
                 atlas,
                 worldMask,
                 gridCols,
                 gridRows,
-                CTMMeshBuilder.uAxis(quad),
-                CTMMeshBuilder.vAxis(quad),
+                CTMGeometry.uAxis(quad),
+                CTMGeometry.vAxis(quad),
                 selector);
     }
 
-    public static List<BakedQuad> build(
+    public static List<BakedQuad> buildWithSelector(
+            BakedQuad quad,
+            TextureAtlasSprite base,
+            TextureAtlasSprite atlas,
+            int worldMask,
+            int gridCols,
+            int gridRows,
+            @Nullable Direction uAxis,
+            @Nullable Direction vAxis,
+            QuadrantTileSelector selector) {
+        return buildTiles(quad, base, atlas, worldMask, gridCols, gridRows, uAxis, vAxis, selector);
+    }
+
+    private static List<BakedQuad> buildStandard(
+            BakedQuad quad,
+            TextureAtlasSprite base,
+            TextureAtlasSprite atlas,
+            int worldMask,
+            int topPhase,
+            int bottomPhase,
+            @Nullable Direction uAxis,
+            @Nullable Direction vAxis) {
+        int sectionCount = CTMGeometry.sectionCount(atlas);
+        boolean hasAltCorner = sectionCount == 3;
+        int phaseCount = hasAltCorner ? 2 : sectionCount;
+        QuadrantTileSelector resolver = (qx, qy, horizontal, vertical, diagonal) -> {
+            QuadrantTile tile = standardTile(qx, qy, horizontal, vertical, diagonal);
+            if (phaseCount <= 1) {
+                return tile;
+            }
+            int phase = Math.floorMod(qy == 0 ? topPhase : bottomPhase, phaseCount);
+            if (tile != null) {
+                int rowOffset = phase * GRID;
+                return rowOffset == 0
+                        ? tile
+                        : new QuadrantTile(
+                                tile.col(), tile.row() + rowOffset, tile.flipU(), tile.flipV(), tile.transpose());
+            }
+            if (hasAltCorner && phase != qy) {
+                return new QuadrantTile(qx, 2 * GRID + qy);
+            }
+            return null;
+        };
+        return buildTiles(quad, base, atlas, worldMask, GRID, GRID, uAxis, vAxis, resolver);
+    }
+
+    @Nullable
+    private static QuadrantTile standardTile(int qx, int qy, boolean horizontal, boolean vertical, boolean diagonal) {
+        if (!horizontal && !vertical) {
+            return null;
+        }
+        if (horizontal && vertical) {
+            return diagonal ? new QuadrantTile(qx, qy) : new QuadrantTile(qx + 2, qy + 2);
+        }
+        return horizontal ? new QuadrantTile(qx, qy + 2) : new QuadrantTile(qx + 2, qy);
+    }
+
+    private static List<BakedQuad> buildTiles(
             BakedQuad quad,
             TextureAtlasSprite base,
             TextureAtlasSprite atlas,
@@ -162,7 +192,6 @@ public final class QuadrantCTMMeshBuilder {
             @Nullable Direction vAxis,
             QuadrantTileSelector selector) {
         int edgeMask = CTMGeometry.edgeMask(uAxis, vAxis, worldMask);
-
         Corners corners = Corners.of(quad, base);
         float tileWidth = (atlas.getU1() - atlas.getU0()) / gridCols;
         float tileHeight = (atlas.getV1() - atlas.getV0()) / gridRows;
@@ -183,19 +212,6 @@ public final class QuadrantCTMMeshBuilder {
         return result;
     }
 
-    // 该象限对应的图集格 {@code {col, row}}；{@code null} 表示沿用基础贴图的对应象限
-    @Nullable
-    private static int[] cell(int qx, int qy, boolean horizontal, boolean vertical, boolean diagonal) {
-        if (!horizontal && !vertical) {
-            return null;
-        }
-        if (horizontal && vertical) {
-            return diagonal ? new int[] {qx, qy} : new int[] {qx + 2, qy + 2};
-        }
-        return horizontal ? new int[] {qx, qy + 2} : new int[] {qx + 2, qy};
-    }
-
-    // 原面四角按 (s, t) 归一化位置索引，支持完整面与局部子矩形面的按象限切片
     private record Corners(float[][] pos, float uMin, float uMax, float vMin, float vMax, boolean ccw) {
 
         static Corners of(BakedQuad quad, TextureAtlasSprite base) {
@@ -242,20 +258,6 @@ public final class QuadrantCTMMeshBuilder {
             float near = pos[0][component] * (1.0F - ps) + pos[1][component] * ps;
             float far = pos[2][component] * (1.0F - ps) + pos[3][component] * ps;
             return near * (1.0F - pt) + far * pt;
-        }
-
-        @Nullable
-        BakedQuad subQuad(
-                BakedQuad quad,
-                TextureAtlasSprite base,
-                TextureAtlasSprite atlas,
-                int qx,
-                int qy,
-                @Nullable int[] cell,
-                float tileWidth,
-                float tileHeight) {
-            QuadrantTile tile = cell == null ? null : new QuadrantTile(cell[0], cell[1]);
-            return subQuad(quad, base, atlas, qx, qy, tile, tileWidth, tileHeight);
         }
 
         @Nullable

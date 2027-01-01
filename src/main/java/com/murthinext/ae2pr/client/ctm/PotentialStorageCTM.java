@@ -49,7 +49,7 @@ public final class PotentialStorageCTM {
             int downDist = bounds.maxV();
             int topPhase = upDist <= downDist ? 0 : 1;
             int bottomPhase = upDist < downDist ? 0 : 1;
-            result.addAll(QuadrantCTMMeshBuilder.build(quad, base, atlas, worldMask, topPhase, bottomPhase));
+            result.addAll(QuadrantCTMMeshBuilder.buildPhased(quad, base, atlas, worldMask, topPhase, bottomPhase));
         }
         return result;
     }
