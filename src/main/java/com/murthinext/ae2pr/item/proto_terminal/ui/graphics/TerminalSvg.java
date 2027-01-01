@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 
 /**
  * 源始终端图形资产注册表：静态图标走 SDF/RGBA 图集，标题帧走预烘焙图集，动画图标走程序化绘制。
@@ -151,9 +152,10 @@ public enum TerminalSvg {
         float drawH = docH * fit;
         float drawX = x + (boxWidth - drawW) * 0.5F;
         float drawY = y + (boxHeight - drawH) * 0.5F;
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(drawX, deviceScale);
-        float snappedY = GuiPixelUtils.snap(drawY, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX = GuiPixelUtils.snapX(pose, drawX);
+        float snappedY = GuiPixelUtils.snapY(pose, drawY);
         float snappedWidth = GuiPixelUtils.snapLength(drawW, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(drawH, deviceScale);
         TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
@@ -178,9 +180,10 @@ public enum TerminalSvg {
             int color,
             float opacity,
             long elapsedMillis) {
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
         switch (kind) {

@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -126,7 +127,7 @@ public final class TerminalIconRenderer extends RenderStateShard {
         }
         registered = false;
         Runnable release = () -> {
-            var textureManager = Minecraft.getInstance().getTextureManager();
+            TextureManager textureManager = Minecraft.getInstance().getTextureManager();
             textureManager.release(SDF_ATLAS_LOCATION);
             textureManager.release(DOCUMENT_ATLAS_LOCATION);
             textureManager.release(TITLE_ATLAS_LOCATION);
@@ -205,5 +206,6 @@ public final class TerminalIconRenderer extends RenderStateShard {
                 .color(red, green, blue, alpha)
                 .uv(uv.u1(), uv.v0())
                 .endVertex();
+        TerminalPanel.flushIfImmediate(graphics);
     }
 }

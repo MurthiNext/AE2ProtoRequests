@@ -44,22 +44,23 @@ public final class ChoiceEffect {
         }
         int cyan = ColorUtils.withAlpha(CYAN, alpha * glitch * 0.8F);
         int red = ColorUtils.withAlpha(RED, alpha * glitch * 0.8F);
+        int finalSignal = signal;
 
-        if (glitch > 0.01F) {
-            TerminalPanel.panel(graphics, x + jitter - split, y + glitch, width, height, slant, 0, cyan);
-            TerminalPanel.panel(graphics, x + jitter + split, y - glitch, width, height, slant, 0, red);
-        }
-        TerminalPanel.panel(
-                graphics,
-                x + jitter,
-                y,
-                width,
-                height,
-                slant,
-                ColorUtils.withAlpha(hovered ? 0xFF10233D : TerminalPanel.PANEL, alpha),
-                ColorUtils.withAlpha(hovered ? TerminalPanel.ACCENT : TerminalPanel.BORDER, alpha));
+        TerminalPanel.batch(graphics, () -> {
+            if (glitch > 0.01F) {
+                TerminalPanel.panel(graphics, x + jitter - split, y + glitch, width, height, slant, 0, cyan);
+                TerminalPanel.panel(graphics, x + jitter + split, y - glitch, width, height, slant, 0, red);
+            }
+            TerminalPanel.panel(
+                    graphics,
+                    x + jitter,
+                    y,
+                    width,
+                    height,
+                    slant,
+                    ColorUtils.withAlpha(hovered ? 0xFF10233D : TerminalPanel.PANEL, alpha),
+                    ColorUtils.withAlpha(hovered ? TerminalPanel.ACCENT : TerminalPanel.BORDER, alpha));
 
-        graphics.drawManaged(() -> {
             graphics.pose().pushPose();
             try {
                 graphics.pose().translate(jitter, 0, 0);
@@ -74,15 +75,20 @@ public final class ChoiceEffect {
             } finally {
                 graphics.pose().popPose();
             }
-        });
 
-        if (glitch > 0.06F) {
-            int tearY = y + 2 + (signal >>> 6 & 15) % (height - 4);
-            int tearWidth = Math.max(3, Math.round(width * glitch * 0.42F));
-            int tearX = x + (signal >>> 10 & 31) % Math.max(1, width - tearWidth - 6) + 3;
-            TerminalPanel.fill(graphics, tearX + jitter, tearY, tearX + jitter + tearWidth, tearY + 1, cyan);
-            TerminalPanel.fill(
-                    graphics, x + width - tearWidth - jitter, tearY + 2, x + width + split - jitter, tearY + 3, red);
-        }
+            if (glitch > 0.06F) {
+                int tearY = y + 2 + (finalSignal >>> 6 & 15) % (height - 4);
+                int tearWidth = Math.max(3, Math.round(width * glitch * 0.42F));
+                int tearX = x + (finalSignal >>> 10 & 31) % Math.max(1, width - tearWidth - 6) + 3;
+                TerminalPanel.fill(graphics, tearX + jitter, tearY, tearX + jitter + tearWidth, tearY + 1, cyan);
+                TerminalPanel.fill(
+                        graphics,
+                        x + width - tearWidth - jitter,
+                        tearY + 2,
+                        x + width + split - jitter,
+                        tearY + 3,
+                        red);
+            }
+        });
     }
 }

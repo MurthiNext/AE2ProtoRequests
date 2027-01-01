@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
@@ -220,10 +221,11 @@ final class TreeCanvas {
 
     private static void emitClipMask(VertexConsumer vertices, Matrix4f pose, long elapsed, OpeningPixel openingPixels) {
         if (elapsed >= EntranceTimeline.OPEN_DURATION) {
-            float x = TreeViewport.MAIN_X;
-            float y = TreeViewport.MAIN_Y;
-            float width = TreeViewport.MAIN_WIDTH;
-            float height = TreeViewport.MAIN_HEIGHT;
+            float deviceScale = GuiPixelUtils.deviceScale(pose);
+            float x = GuiPixelUtils.snapX(pose, TreeViewport.MAIN_X);
+            float y = GuiPixelUtils.snapY(pose, TreeViewport.MAIN_Y);
+            float width = GuiPixelUtils.snapLength(TreeViewport.MAIN_WIDTH, deviceScale);
+            float height = GuiPixelUtils.snapLength(TreeViewport.MAIN_HEIGHT, deviceScale);
             float slant = TreeViewport.MAIN_SLANT;
             maskVertex(vertices, pose, x + slant, y);
             maskVertex(vertices, pose, x, y + height);
@@ -307,10 +309,22 @@ final class TreeCanvas {
         float fringe = 1 / deviceScale;
         float lineMargin = Math.max(1, zoom) / 2 + fringe;
         if (elapsed < assembly.endTime()) {
-            graphics.drawManaged(() -> renderAssembledConnectionLayer(
-                    graphics, viewport, deviceScale, hasRunner, elapsed, left, top, right, bottom, lineMargin, true));
+            TerminalPanel.batch(
+                    graphics,
+                    () -> renderAssembledConnectionLayer(
+                            graphics,
+                            viewport,
+                            deviceScale,
+                            hasRunner,
+                            elapsed,
+                            left,
+                            top,
+                            right,
+                            bottom,
+                            lineMargin,
+                            true));
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             for (StoryTree.Node node : story.nodes()) {
                 if (node.isDocument() || !isNodeVisible(node, hasRunner)) {
                     continue;

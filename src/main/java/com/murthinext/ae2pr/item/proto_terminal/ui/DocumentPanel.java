@@ -169,7 +169,7 @@ final class DocumentPanel extends DetailPanel {
         float leftX = bandLeft(ruleY) + CONTENT_INDENT + shift;
         float rightX = bandLeft(ruleY) + span - 4.0F + shift;
         float accentEnd = Math.min(rightX, leftX + 32.0F);
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             TerminalPanel.line(
                     graphics, leftX, ruleY, accentEnd, ruleY, ColorUtils.withAlpha(ACTIVE_CYAN, reveal * 0.72F), 1.4F);
             if (rightX > accentEnd + 3.0F) {
@@ -267,8 +267,10 @@ final class DocumentPanel extends DetailPanel {
         float lineY = topY + RULE_HEIGHT * 0.5F;
         float leftX = bandLeft(lineY) + CONTENT_INDENT + shift;
         float rightX = bandLeft(lineY) + span - CONTENT_INDENT + shift;
-        graphics.drawManaged(() -> TerminalPanel.line(
-                graphics, leftX, lineY, rightX, lineY, ColorUtils.withAlpha(COLOR_RULE, reveal * 0.58F), 1.0F));
+        TerminalPanel.batch(
+                graphics,
+                () -> TerminalPanel.line(
+                        graphics, leftX, lineY, rightX, lineY, ColorUtils.withAlpha(COLOR_RULE, reveal * 0.58F), 1.0F));
     }
 
     private void renderLines(
@@ -281,7 +283,7 @@ final class DocumentPanel extends DetailPanel {
             boolean forceBold,
             float reveal,
             int shift) {
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             for (int i = 0; i < lines.size(); i++) {
                 float lineY = startY + i * lineHeight;
                 if (lineY + lineHeight < VIEW_TOP || lineY > VIEW_BOTTOM) {

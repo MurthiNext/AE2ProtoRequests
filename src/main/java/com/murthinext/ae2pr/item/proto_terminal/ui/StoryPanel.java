@@ -393,56 +393,58 @@ final class StoryPanel extends DetailPanel {
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(offsetX, offsetY, 0.0F);
-            if (block.showHeader()) {
-                renderSpeakerHeader(graphics, block, headerY, span, shift, past, alpha);
-            }
+            TerminalPanel.batch(graphics, () -> {
+                if (block.showHeader()) {
+                    renderSpeakerHeader(graphics, block, headerY, span, shift, past, alpha);
+                }
 
-            CardPalette palette = paletteFor(block.kind());
-            int bgColor = ColorUtils.blendOpaque(palette.bgActive(), palette.bgPast(), past);
-            int barColor = ColorUtils.blendOpaque(palette.barActive(), palette.barPast(), past);
-            int borderColor = ColorUtils.blendOpaque(palette.borderActive(), palette.borderPast(), past);
-            float bgAlpha = Mth.lerp(past, palette.alphaActive(), palette.alphaPast());
+                CardPalette palette = paletteFor(block.kind());
+                int bgColor = ColorUtils.blendOpaque(palette.bgActive(), palette.bgPast(), past);
+                int barColor = ColorUtils.blendOpaque(palette.barActive(), palette.barPast(), past);
+                int borderColor = ColorUtils.blendOpaque(palette.borderActive(), palette.borderPast(), past);
+                float bgAlpha = Mth.lerp(past, palette.alphaActive(), palette.alphaPast());
 
-            TerminalPanel.panel(
-                    graphics,
-                    bottomLeftX,
-                    cardY,
-                    span + cardSlant,
-                    cardHeight,
-                    cardSlant,
-                    ColorUtils.withAlpha(bgColor, alpha * bgAlpha),
-                    ColorUtils.withAlpha(borderColor, alpha * Mth.lerp(past, 0.64F, 0.32F)));
+                TerminalPanel.panel(
+                        graphics,
+                        bottomLeftX,
+                        cardY,
+                        span + cardSlant,
+                        cardHeight,
+                        cardSlant,
+                        ColorUtils.withAlpha(bgColor, alpha * bgAlpha),
+                        ColorUtils.withAlpha(borderColor, alpha * Mth.lerp(past, 0.64F, 0.32F)));
 
-            float barWidth = Mth.lerp(past, ACTIVE_BAR_WIDTH, PAST_BAR_WIDTH);
-            int barArgb = ColorUtils.withAlpha(barColor, alpha * Mth.lerp(past, 0.95F, 0.62F));
-            TerminalPanel.slantStrip(graphics, bottomLeftX, cardY, barWidth, cardHeight, cardSlant, barArgb);
+                float barWidth = Mth.lerp(past, ACTIVE_BAR_WIDTH, PAST_BAR_WIDTH);
+                int barArgb = ColorUtils.withAlpha(barColor, alpha * Mth.lerp(past, 0.95F, 0.62F));
+                TerminalPanel.slantStrip(graphics, bottomLeftX, cardY, barWidth, cardHeight, cardSlant, barArgb);
 
-            int textColor = ColorUtils.withAlpha(
-                    ColorUtils.blendOpaque(TerminalPanel.TEXT, TEXT_PAST, past), alpha * Mth.lerp(past, 1.0F, 0.88F));
-            int padY = block.kind() == EntryKind.PLAIN ? PLAIN_PAD_Y : CARD_PAD_Y;
-            List<String> lines = block.visibleLines();
-            graphics.drawManaged(() -> {
+                int textColor = ColorUtils.withAlpha(
+                        ColorUtils.blendOpaque(TerminalPanel.TEXT, TEXT_PAST, past),
+                        alpha * Mth.lerp(past, 1.0F, 0.88F));
+                int padY = block.kind() == EntryKind.PLAIN ? PLAIN_PAD_Y : CARD_PAD_Y;
+                List<String> lines = block.visibleLines();
                 for (int i = 0; i < lines.size(); i++) {
                     String line = lines.get(i);
                     float lineY = cardY + padY + i * LINE_HEIGHT;
                     float lineX = bandLeft(lineY) + CARD_PAD_X + shift;
                     TerminalPanel.text(graphics, font, line, lineX, lineY, textColor);
                 }
-            });
 
-            if (block.showCursor() && !lines.isEmpty()) {
-                int lastLineIndex = lines.size() - 1;
-                float cursorY = cardY + padY + lastLineIndex * LINE_HEIGHT;
-                float cursorX = bandLeft(cursorY) + CARD_PAD_X + shift + font.width(lines.get(lastLineIndex)) + 1.0F;
-                float blink = 0.35F + 0.65F * (0.5F + 0.5F * Mth.sin(now / 120.0F));
-                TerminalPanel.fill(
-                        graphics,
-                        cursorX,
-                        cursorY,
-                        cursorX + 3.0F,
-                        cursorY + 8.0F,
-                        ColorUtils.withAlpha(ACTIVE_CYAN, alpha * blink));
-            }
+                if (block.showCursor() && !lines.isEmpty()) {
+                    int lastLineIndex = lines.size() - 1;
+                    float cursorY = cardY + padY + lastLineIndex * LINE_HEIGHT;
+                    float cursorX =
+                            bandLeft(cursorY) + CARD_PAD_X + shift + font.width(lines.get(lastLineIndex)) + 1.0F;
+                    float blink = 0.35F + 0.65F * (0.5F + 0.5F * Mth.sin(now / 120.0F));
+                    TerminalPanel.fill(
+                            graphics,
+                            cursorX,
+                            cursorY,
+                            cursorX + 3.0F,
+                            cursorY + 8.0F,
+                            ColorUtils.withAlpha(ACTIVE_CYAN, alpha * blink));
+                }
+            });
         } finally {
             graphics.pose().popPose();
         }
@@ -470,8 +472,10 @@ final class StoryPanel extends DetailPanel {
         float ruleEnd = bandLeft(headerY + 5.0F) + span + shift - 2.0F;
         if (ruleEnd > ruleStart + 8.0F) {
             int ruleColor = ColorUtils.withAlpha(accent, alpha * Mth.lerp(past, 0.24F, 0.11F));
-            graphics.drawManaged(() ->
-                    TerminalPanel.line(graphics, ruleStart, headerY + 5.0F, ruleEnd, headerY + 5.0F, ruleColor, 1.0F));
+            TerminalPanel.batch(
+                    graphics,
+                    () -> TerminalPanel.line(
+                            graphics, ruleStart, headerY + 5.0F, ruleEnd, headerY + 5.0F, ruleColor, 1.0F));
         }
     }
 

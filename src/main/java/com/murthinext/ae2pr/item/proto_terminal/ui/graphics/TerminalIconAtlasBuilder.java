@@ -9,6 +9,7 @@ import java.awt.image.DataBufferInt;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -20,14 +21,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
 final class TerminalIconAtlasBuilder {
 
     private static final int ICON_SCALE = 12;
+    private static final int SDF_ICON_SCALE = 4;
+    private static final int SDF_PADDING = 8;
+    private static final int SDF_OVERSAMPLE = 4;
     private static final int ATLAS_WIDTH = 1024;
     private static final int ATLAS_GAP = 4;
     private static final int TITLE_FRAME_WIDTH = 640;
     private static final int TITLE_COLUMNS = 3;
     private static final float TITLE_FPS = 24.0F;
-    private static final float SDF_RANGE = 4.0F;
-    private static final float DIAGONAL = (float) Math.sqrt(2.0D);
-    private static final float INF = 1.0E9F;
+    private static final float SDF_RANGE = 8.0F;
+    private static final double INF = 1.0E9D;
 
     private TerminalIconAtlasBuilder() {}
 
@@ -58,10 +61,19 @@ final class TerminalIconAtlasBuilder {
             if (document == null) {
                 continue;
             }
-            int width = iconWidth(document);
-            int height = iconHeight(document);
-            BufferedImage image = rasterize(document, width, height, 0L, false);
-            entries.add(new AtlasEntry(asset, width, height, encodeSdf(image, width, height)));
+            int innerWidth = scaledSize(document.width(), SDF_ICON_SCALE);
+            int innerHeight = scaledSize(document.height(), SDF_ICON_SCALE);
+            int width = innerWidth + SDF_PADDING * 2;
+            int height = innerHeight + SDF_PADDING * 2;
+            entries.add(new AtlasEntry(
+                    asset,
+                    width,
+                    height,
+                    SDF_PADDING,
+                    SDF_PADDING,
+                    innerWidth,
+                    innerHeight,
+                    buildSdfPixels(document, innerWidth, innerHeight)));
         }
         return packSdf(entries);
     }
@@ -76,10 +88,10 @@ final class TerminalIconAtlasBuilder {
             if (document == null) {
                 continue;
             }
-            int width = iconWidth(document);
-            int height = iconHeight(document);
+            int width = scaledSize(document.width(), ICON_SCALE);
+            int height = scaledSize(document.height(), ICON_SCALE);
             BufferedImage image = rasterize(document, width, height, 0L, false);
-            entries.add(new AtlasEntry(asset, width, height, imagePixels(image)));
+            entries.add(new AtlasEntry(asset, width, height, 0, 0, width, height, imagePixels(image)));
         }
         return packDocuments(entries);
     }
@@ -132,37 +144,25 @@ final class TerminalIconAtlasBuilder {
                 atlasWidth, atlasHeight, pixels, docWidth, docHeight, endMillis, frames);
     }
 
-    private static int iconWidth(SvgDocument document) {
-        return Math.max(1, Math.round(document.width() * ICON_SCALE));
-    }
-
-    private static int iconHeight(SvgDocument document) {
-        return Math.max(1, Math.round(document.height() * ICON_SCALE));
+    private static int scaledSize(float dimension, int scale) {
+        return Math.max(1, Math.round(dimension * scale));
     }
 
     private static TerminalIconAtlasData.SdfAtlas packSdf(List<AtlasEntry> entries) {
         Layout layout = pack(entries);
         int[] pixels = new int[layout.width * layout.height];
-        for (int i = 0; i < pixels.length; i++) {
-            pixels[i] = 0xFF000000;
-        }
+        Arrays.fill(pixels, 0xFF000000);
         Map<TerminalSvg, TerminalIconAtlasData.UvRect> regions = new EnumMap<>(TerminalSvg.class);
         for (PlacedEntry placed : layout.entries) {
-            copyImage(
-                    placed.entry.pixels,
-                    placed.entry.width,
-                    placed.entry.height,
-                    pixels,
-                    layout.width,
-                    placed.x,
-                    placed.y);
+            AtlasEntry entry = placed.entry;
+            copyImage(entry.pixels, entry.width, entry.height, pixels, layout.width, placed.x, placed.y);
             regions.put(
-                    placed.entry.asset,
+                    entry.asset,
                     new TerminalIconAtlasData.UvRect(
-                            placed.x / (float) layout.width,
-                            placed.y / (float) layout.height,
-                            (placed.x + placed.entry.width) / (float) layout.width,
-                            (placed.y + placed.entry.height) / (float) layout.height));
+                            (placed.x + entry.padX) / (float) layout.width,
+                            (placed.y + entry.padY) / (float) layout.height,
+                            (placed.x + entry.padX + entry.innerWidth) / (float) layout.width,
+                            (placed.y + entry.padY + entry.innerHeight) / (float) layout.height));
         }
         return new TerminalIconAtlasData.SdfAtlas(layout.width, layout.height, pixels, regions);
     }
@@ -172,21 +172,15 @@ final class TerminalIconAtlasBuilder {
         int[] pixels = new int[layout.width * layout.height];
         Map<TerminalSvg, TerminalIconAtlasData.UvRect> regions = new EnumMap<>(TerminalSvg.class);
         for (PlacedEntry placed : layout.entries) {
-            copyImage(
-                    placed.entry.pixels,
-                    placed.entry.width,
-                    placed.entry.height,
-                    pixels,
-                    layout.width,
-                    placed.x,
-                    placed.y);
+            AtlasEntry entry = placed.entry;
+            copyImage(entry.pixels, entry.width, entry.height, pixels, layout.width, placed.x, placed.y);
             regions.put(
-                    placed.entry.asset,
+                    entry.asset,
                     new TerminalIconAtlasData.UvRect(
-                            placed.x / (float) layout.width,
-                            placed.y / (float) layout.height,
-                            (placed.x + placed.entry.width) / (float) layout.width,
-                            (placed.y + placed.entry.height) / (float) layout.height));
+                            (placed.x + entry.padX) / (float) layout.width,
+                            (placed.y + entry.padY) / (float) layout.height,
+                            (placed.x + entry.padX + entry.innerWidth) / (float) layout.width,
+                            (placed.y + entry.padY + entry.innerHeight) / (float) layout.height));
         }
         return new TerminalIconAtlasData.DocumentAtlas(layout.width, layout.height, pixels, regions);
     }
@@ -196,6 +190,7 @@ final class TerminalIconAtlasBuilder {
         int cursorX = 0;
         int cursorY = 0;
         int rowHeight = 0;
+        int maxWidth = 1;
         int maxHeight = 1;
         for (AtlasEntry entry : entries) {
             if (cursorX > 0 && cursorX + entry.width > ATLAS_WIDTH) {
@@ -204,29 +199,43 @@ final class TerminalIconAtlasBuilder {
                 rowHeight = 0;
             }
             placedEntries.add(new PlacedEntry(entry, cursorX, cursorY));
+            maxWidth = Math.max(maxWidth, cursorX + entry.width);
             cursorX += entry.width + ATLAS_GAP;
             rowHeight = Math.max(rowHeight, entry.height);
             maxHeight = Math.max(maxHeight, cursorY + rowHeight);
         }
-        return new Layout(ATLAS_WIDTH, maxHeight, placedEntries);
+        return new Layout(maxWidth, maxHeight, placedEntries);
     }
 
     private static BufferedImage rasterize(
             SvgDocument document, int width, int height, long timeMillis, boolean animated) {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        return rasterize(document, width, height, 0, 0, width, height, timeMillis, animated);
+    }
+
+    private static BufferedImage rasterize(
+            SvgDocument document,
+            int imageWidth,
+            int imageHeight,
+            int offsetX,
+            int offsetY,
+            int drawWidth,
+            int drawHeight,
+            long timeMillis,
+            boolean animated) {
+        BufferedImage image = new BufferedImage(imageWidth, imageHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         try {
             graphics.setComposite(AlphaComposite.Clear);
-            graphics.fillRect(0, 0, width, height);
+            graphics.fillRect(0, 0, imageWidth, imageHeight);
             graphics.setComposite(AlphaComposite.SrcOver);
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             if (animated) {
-                document.render(graphics, 0.0F, 0.0F, width, height, timeMillis);
+                document.render(graphics, offsetX, offsetY, drawWidth, drawHeight, timeMillis);
             } else {
-                document.render(graphics, 0.0F, 0.0F, width, height);
+                document.render(graphics, offsetX, offsetY, drawWidth, drawHeight);
             }
         } finally {
             graphics.dispose();
@@ -238,73 +247,118 @@ final class TerminalIconAtlasBuilder {
         return ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
     }
 
-    private static int[] encodeSdf(BufferedImage image, int width, int height) {
-        int[] source = imagePixels(image);
-        boolean[] inside = new boolean[width * height];
+    private static int[] buildSdfPixels(SvgDocument document, int innerWidth, int innerHeight) {
+        int outWidth = innerWidth + SDF_PADDING * 2;
+        int outHeight = innerHeight + SDF_PADDING * 2;
+        int hiWidth = outWidth * SDF_OVERSAMPLE;
+        int hiHeight = outHeight * SDF_OVERSAMPLE;
+        BufferedImage hiImage = rasterize(
+                document,
+                hiWidth,
+                hiHeight,
+                SDF_PADDING * SDF_OVERSAMPLE,
+                SDF_PADDING * SDF_OVERSAMPLE,
+                innerWidth * SDF_OVERSAMPLE,
+                innerHeight * SDF_OVERSAMPLE,
+                0L,
+                false);
+        int[] source = imagePixels(hiImage);
+        boolean[] inside = new boolean[hiWidth * hiHeight];
         for (int i = 0; i < inside.length; i++) {
             inside[i] = (source[i] >>> 24) >= 128;
         }
-        float[] distanceToOutside = distanceTransform(inside, width, height, true);
-        float[] distanceToInside = distanceTransform(inside, width, height, false);
-        int[] encoded = new int[width * height];
-        for (int i = 0; i < encoded.length; i++) {
-            float signedDistance = inside[i] ? distanceToOutside[i] : -distanceToInside[i];
-            float normalized = 0.5F + signedDistance / (2.0F * SDF_RANGE);
-            int value = Math.max(0, Math.min(255, Math.round(normalized * 255.0F)));
-            encoded[i] = 0xFF000000 | (value << 16) | (value << 8) | value;
+        double[] distToOutside = squaredEuclideanDistance(inside, hiWidth, hiHeight, true);
+        double[] distToInside = squaredEuclideanDistance(inside, hiWidth, hiHeight, false);
+        int[] encoded = new int[outWidth * outHeight];
+        double invSamples = 1.0D / (SDF_OVERSAMPLE * SDF_OVERSAMPLE);
+        double hiRange = SDF_RANGE * SDF_OVERSAMPLE;
+        for (int y = 0; y < outHeight; y++) {
+            int hiBaseY = y * SDF_OVERSAMPLE;
+            for (int x = 0; x < outWidth; x++) {
+                int hiBaseX = x * SDF_OVERSAMPLE;
+                double sum = 0.0D;
+                for (int oy = 0; oy < SDF_OVERSAMPLE; oy++) {
+                    int row = (hiBaseY + oy) * hiWidth + hiBaseX;
+                    for (int ox = 0; ox < SDF_OVERSAMPLE; ox++) {
+                        int idx = row + ox;
+                        double sd = inside[idx]
+                                ? Math.sqrt(distToOutside[idx]) - 0.5D
+                                : -(Math.sqrt(distToInside[idx]) - 0.5D);
+                        sum += sd;
+                    }
+                }
+                double normalized = 0.5D + (sum * invSamples) / (2.0D * hiRange);
+                int value = Math.max(0, Math.min(255, (int) Math.round(normalized * 255.0D)));
+                encoded[y * outWidth + x] = 0xFF000000 | (value << 16) | (value << 8) | value;
+            }
         }
         return encoded;
     }
 
-    private static float[] distanceTransform(boolean[] inside, int width, int height, boolean insideToOutside) {
-        int size = width * height;
-        float[] distance = new float[size];
-        for (int i = 0; i < size; i++) {
-            distance[i] = inside[i] == insideToOutside ? INF : 0.0F;
+    private static double[] squaredEuclideanDistance(boolean[] inside, int width, int height, boolean insideToOutside) {
+        int maxDim = Math.max(width, height);
+        double[] f = new double[maxDim];
+        double[] d = new double[maxDim];
+        int[] v = new int[maxDim];
+        double[] z = new double[maxDim + 1];
+        double[] grid = new double[width * height];
+
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                f[y] = inside[y * width + x] == insideToOutside ? INF : 0.0D;
+            }
+            edt1d(f, d, v, z, height);
+            for (int y = 0; y < height; y++) {
+                grid[y * width + x] = d[y];
+            }
         }
+
+        double[] result = new double[width * height];
         for (int y = 0; y < height; y++) {
             int row = y * width;
-            for (int x = 0; x < width; x++) {
-                int index = row + x;
-                float best = distance[index];
-                if (x > 0) {
-                    best = Math.min(best, distance[index - 1] + 1.0F);
-                }
-                if (y > 0) {
-                    int above = index - width;
-                    best = Math.min(best, distance[above] + 1.0F);
-                    if (x > 0) {
-                        best = Math.min(best, distance[above - 1] + DIAGONAL);
-                    }
-                    if (x + 1 < width) {
-                        best = Math.min(best, distance[above + 1] + DIAGONAL);
-                    }
-                }
-                distance[index] = best;
-            }
+            System.arraycopy(grid, row, f, 0, width);
+            edt1d(f, d, v, z, width);
+            System.arraycopy(d, 0, result, row, width);
         }
-        for (int y = height - 1; y >= 0; y--) {
-            int row = y * width;
-            for (int x = width - 1; x >= 0; x--) {
-                int index = row + x;
-                float best = distance[index];
-                if (x + 1 < width) {
-                    best = Math.min(best, distance[index + 1] + 1.0F);
-                }
-                if (y + 1 < height) {
-                    int below = index + width;
-                    best = Math.min(best, distance[below] + 1.0F);
-                    if (x > 0) {
-                        best = Math.min(best, distance[below - 1] + DIAGONAL);
-                    }
-                    if (x + 1 < width) {
-                        best = Math.min(best, distance[below + 1] + DIAGONAL);
-                    }
-                }
-                distance[index] = best;
+        return result;
+    }
+
+    private static void edt1d(double[] f, double[] d, int[] v, double[] z, int n) {
+        int k = -1;
+        for (int q = 0; q < n; q++) {
+            double fq = f[q];
+            if (fq >= INF) {
+                continue;
             }
+            if (k < 0) {
+                k = 0;
+                v[0] = q;
+                z[0] = Double.NEGATIVE_INFINITY;
+                z[1] = Double.POSITIVE_INFINITY;
+                continue;
+            }
+            double s = ((fq + (double) q * q) - (f[v[k]] + (double) v[k] * v[k])) / (2.0D * (q - v[k]));
+            while (k > 0 && s <= z[k]) {
+                k--;
+                s = ((fq + (double) q * q) - (f[v[k]] + (double) v[k] * v[k])) / (2.0D * (q - v[k]));
+            }
+            k++;
+            v[k] = q;
+            z[k] = s;
+            z[k + 1] = Double.POSITIVE_INFINITY;
         }
-        return distance;
+        if (k < 0) {
+            Arrays.fill(d, 0, n, INF);
+            return;
+        }
+        int idx = 0;
+        for (int q = 0; q < n; q++) {
+            while (z[idx + 1] < q) {
+                idx++;
+            }
+            double dx = q - v[idx];
+            d[q] = dx * dx + f[v[idx]];
+        }
     }
 
     private static void copyImage(BufferedImage image, int[] target, int targetWidth, int offsetX, int offsetY) {
@@ -318,7 +372,15 @@ final class TerminalIconAtlasBuilder {
         }
     }
 
-    private record AtlasEntry(TerminalSvg asset, int width, int height, int[] pixels) {}
+    private record AtlasEntry(
+            TerminalSvg asset,
+            int width,
+            int height,
+            int padX,
+            int padY,
+            int innerWidth,
+            int innerHeight,
+            int[] pixels) {}
 
     private record PlacedEntry(AtlasEntry entry, int x, int y) {}
 

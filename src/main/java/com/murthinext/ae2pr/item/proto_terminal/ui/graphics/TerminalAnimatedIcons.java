@@ -35,9 +35,9 @@ final class TerminalAnimatedIcons {
         if (alpha <= 1.0F / 255.0F || width <= 0.0F || height <= 0.0F) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float time = (elapsedMillis % SPINNER_PERIOD_MILLIS) / (float) SPINNER_PERIOD_MILLIS;
         Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float time = (Math.floorMod(elapsedMillis, SPINNER_PERIOD_MILLIS)) / (float) SPINNER_PERIOD_MILLIS;
         VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
         float unitX = width / 8.0F;
         float unitY = height / 8.0F;
@@ -48,8 +48,8 @@ final class TerminalAnimatedIcons {
             float tileOpacity = alpha * spinnerOpacity(progress);
             float left = x + SPINNER_X[i] * unitX;
             float top = y + SPINNER_Y[i] * unitY;
-            float snappedLeft = GuiPixelUtils.snap(left, deviceScale);
-            float snappedTop = GuiPixelUtils.snap(top, deviceScale);
+            float snappedLeft = GuiPixelUtils.snapX(pose, left);
+            float snappedTop = GuiPixelUtils.snapY(pose, top);
             float snappedWidth = GuiPixelUtils.snapLength(2.0F * unitX, deviceScale);
             float snappedHeight = GuiPixelUtils.snapLength(2.0F * unitY, deviceScale);
             quad(
@@ -61,6 +61,7 @@ final class TerminalAnimatedIcons {
                     snappedHeight,
                     ColorUtils.withAlpha(color, tileOpacity));
         }
+        TerminalPanel.flushIfImmediate(graphics);
     }
 
     static void renderRunningDots(
@@ -69,11 +70,11 @@ final class TerminalAnimatedIcons {
         if (alpha <= 1.0F / 255.0F || width <= 0.0F || height <= 0.0F) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float position = (elapsedMillis % DOTS_PERIOD_MILLIS) / (float) DOTS_PERIOD_MILLIS * 8.0F;
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float position = (Math.floorMod(elapsedMillis, DOTS_PERIOD_MILLIS)) / (float) DOTS_PERIOD_MILLIS * 8.0F;
         int keyIndex = Math.min(7, (int) Math.floor(position));
         float fraction = position - keyIndex;
-        Matrix4f pose = graphics.pose().last().pose();
         VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
         float unitX = width / 12.0F;
         float unitY = height / 4.0F;
@@ -84,8 +85,8 @@ final class TerminalAnimatedIcons {
             float tileOpacity = alpha * (from + (to - from) * fraction);
             float left = x + DOTS_X[i] * unitX;
             float top = y + unitY;
-            float snappedLeft = GuiPixelUtils.snap(left, deviceScale);
-            float snappedTop = GuiPixelUtils.snap(top, deviceScale);
+            float snappedLeft = GuiPixelUtils.snapX(pose, left);
+            float snappedTop = GuiPixelUtils.snapY(pose, top);
             float snappedWidth = GuiPixelUtils.snapLength(2.0F * unitX, deviceScale);
             float snappedHeight = GuiPixelUtils.snapLength(2.0F * unitY, deviceScale);
             quad(
@@ -97,6 +98,7 @@ final class TerminalAnimatedIcons {
                     snappedHeight,
                     ColorUtils.withAlpha(DOTS_COLOR, tileOpacity));
         }
+        TerminalPanel.flushIfImmediate(graphics);
     }
 
     private static int spinnerColor(float progress) {

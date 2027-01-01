@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.vfx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
@@ -168,30 +169,81 @@ public final class Starfield {
         if (width <= slant || height <= 0) {
             return;
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             Matrix4f matrix = graphics.pose().last().pose();
+            float deviceScale = GuiPixelUtils.deviceScale(matrix);
+            float snappedX = GuiPixelUtils.snapX(matrix, x);
+            float snappedY = GuiPixelUtils.snapY(matrix, y);
+            float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
+            float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
+            if (snappedWidth <= slant) {
+                return;
+            }
             boolean antialias = ShapeRenderer.isReady();
             VertexConsumer vertices = antialias
                     ? ShapeRenderer.buffer(graphics)
                     : graphics.bufferSource().getBuffer(RenderType.gui());
-            float span = width - slant;
-            float slope = slant / height;
-            float padV = antialias ? ShapeRenderer.pixelSize(matrix) : 0;
+            float span = snappedWidth - slant;
+            float slope = slant / snappedHeight;
+            float padV = antialias ? 1.0F / deviceScale : 0;
             float padU = padV * (1 + Math.abs(slope));
-            float originX = x + slant;
-            for (int row = 0; row < height; row += MESH_STEP) {
-                int bottom = Math.min(row + MESH_STEP, height);
+            float originX = snappedX + slant;
+            for (float row = 0; row < snappedHeight; row += MESH_STEP) {
+                float bottom = Math.min(row + MESH_STEP, snappedHeight);
                 float topV = row == 0 ? -padV : row;
-                float bottomV = bottom == height ? height + padV : bottom;
-                for (int column = 0; column < span; column += MESH_STEP) {
+                float bottomV = bottom == snappedHeight ? snappedHeight + padV : bottom;
+                for (float column = 0; column < span; column += MESH_STEP) {
                     float right = Math.min(column + MESH_STEP, span);
                     float leftU = column == 0 ? -padU : column;
                     float rightU = right == span ? span + padU : right;
-                    nebulaVertex(vertices, matrix, antialias, originX, y, slope, leftU, topV, span, height, seconds);
-                    nebulaVertex(vertices, matrix, antialias, originX, y, slope, leftU, bottomV, span, height, seconds);
                     nebulaVertex(
-                            vertices, matrix, antialias, originX, y, slope, rightU, bottomV, span, height, seconds);
-                    nebulaVertex(vertices, matrix, antialias, originX, y, slope, rightU, topV, span, height, seconds);
+                            vertices,
+                            matrix,
+                            antialias,
+                            originX,
+                            snappedY,
+                            slope,
+                            leftU,
+                            topV,
+                            span,
+                            snappedHeight,
+                            seconds);
+                    nebulaVertex(
+                            vertices,
+                            matrix,
+                            antialias,
+                            originX,
+                            snappedY,
+                            slope,
+                            leftU,
+                            bottomV,
+                            span,
+                            snappedHeight,
+                            seconds);
+                    nebulaVertex(
+                            vertices,
+                            matrix,
+                            antialias,
+                            originX,
+                            snappedY,
+                            slope,
+                            rightU,
+                            bottomV,
+                            span,
+                            snappedHeight,
+                            seconds);
+                    nebulaVertex(
+                            vertices,
+                            matrix,
+                            antialias,
+                            originX,
+                            snappedY,
+                            slope,
+                            rightU,
+                            topV,
+                            span,
+                            snappedHeight,
+                            seconds);
                 }
             }
         });
@@ -260,7 +312,7 @@ public final class Starfield {
         if (width <= slant || height <= 0 || opacity <= 0) {
             return;
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             Matrix4f matrix = graphics.pose().last().pose();
             VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
             for (int index = 0; index < stars.length; index++) {
@@ -342,7 +394,7 @@ public final class Starfield {
         if (panelWidth <= slant || panelHeight <= 0) {
             return;
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             for (DetailStar star : detailStars) {
                 int px = (int) star.x();
                 int py = (int) star.y();

@@ -66,27 +66,27 @@ public final class TerminalButton extends Button {
         graphics.pose().translate(getX() + offsetX, getY() + offsetY, 0);
         graphics.pose().scale(scale, scale, 1);
         try {
-            TerminalPanel.panel(graphics, 0, 0, width, height, slant, fill, border);
-            if (icon == Icon.CLOSE || icon == Icon.BACK) {
-                TerminalSvg iconSvg = icon == Icon.CLOSE ? TerminalSvg.CLOSE : TerminalSvg.BACK;
-                iconSvg.renderCentered(graphics, width / 2.0F, height / 2.0F, 16.0F, 16.0F, text, 0L);
-                return;
-            }
-            if (icon == Icon.DOCUMENT) {
-                renderDocumentIcon(graphics, highlighted);
-                return;
-            }
-            Font font = Minecraft.getInstance().font;
-            if (height > 22) {
-                renderNodeDetails(graphics, highlighted, border);
-            }
-            if (locked) {
-                // 未解锁的剧情块不显示标题
-                TerminalPanel.fill(graphics, 14, height - 7, 24, height - 6, border);
-            } else if (height > 22) {
-                List<FormattedCharSequence> lines = font.split(getMessage(), width - 34);
-                int count = Math.min(2, lines.size());
-                graphics.drawManaged(() -> {
+            TerminalPanel.batch(graphics, () -> {
+                TerminalPanel.panel(graphics, 0, 0, width, height, slant, fill, border);
+                if (icon == Icon.CLOSE || icon == Icon.BACK) {
+                    TerminalSvg iconSvg = icon == Icon.CLOSE ? TerminalSvg.CLOSE : TerminalSvg.BACK;
+                    iconSvg.renderCentered(graphics, width / 2.0F, height / 2.0F, 16.0F, 16.0F, text, 0L);
+                    return;
+                }
+                if (icon == Icon.DOCUMENT) {
+                    renderDocumentIcon(graphics, highlighted);
+                    return;
+                }
+                Font font = Minecraft.getInstance().font;
+                if (height > 22) {
+                    renderNodeDetails(graphics, highlighted, border);
+                }
+                if (locked) {
+                    // 未解锁的剧情块不显示标题
+                    TerminalPanel.fill(graphics, 14, height - 7, 24, height - 6, border);
+                } else if (height > 22) {
+                    List<FormattedCharSequence> lines = font.split(getMessage(), width - 34);
+                    int count = Math.min(2, lines.size());
                     for (int i = 0; i < count; i++) {
                         FormattedCharSequence line = lines.get(i);
                         TerminalPanel.text(
@@ -97,11 +97,11 @@ public final class TerminalButton extends Button {
                                 (height - count * 12) / 2.0F + i * 12 + 2,
                                 text);
                     }
-                });
-            } else {
-                TerminalPanel.text(
-                        graphics, font, getMessage(), width / 2.0F - font.width(getMessage()) / 2.0F, 7, text);
-            }
+                } else {
+                    TerminalPanel.text(
+                            graphics, font, getMessage(), width / 2.0F - font.width(getMessage()) / 2.0F, 7, text);
+                }
+            });
         } finally {
             graphics.pose().popPose();
         }
@@ -128,7 +128,7 @@ public final class TerminalButton extends Button {
         }
         int accent = ColorUtils.withAlpha(accentBase, opacity * (locked ? 0.72F : 0.92F));
         float slope = slant / Math.max(1, height);
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             // 沿左斜边内侧绘制斜向状态强调条
             float inset = 3.5F;
             float topY = 5.0F;

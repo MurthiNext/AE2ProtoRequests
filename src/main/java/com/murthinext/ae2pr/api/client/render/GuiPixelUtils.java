@@ -11,6 +11,7 @@ import org.joml.Matrix4f;
 public final class GuiPixelUtils {
 
     private static final float MIN_DEVICE_SCALE = 1.0E-4F;
+    private static final float ROTATION_EPSILON = 1.0E-5F;
 
     private GuiPixelUtils() {}
 
@@ -32,6 +33,32 @@ public final class GuiPixelUtils {
         return Math.round(value * deviceScale) / deviceScale;
     }
 
+    public static float snapX(Matrix4f pose, float x) {
+        if (hasRotation(pose)) {
+            return x;
+        }
+        float scaleX = pose.m00();
+        if (Math.abs(scaleX) < MIN_DEVICE_SCALE) {
+            return x;
+        }
+        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        double screenPx = (scaleX * (double) x + pose.m30()) * guiScale;
+        return (float) ((Math.round(screenPx) / guiScale - pose.m30()) / scaleX);
+    }
+
+    public static float snapY(Matrix4f pose, float y) {
+        if (hasRotation(pose)) {
+            return y;
+        }
+        float scaleY = pose.m11();
+        if (Math.abs(scaleY) < MIN_DEVICE_SCALE) {
+            return y;
+        }
+        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        double screenPx = (scaleY * (double) y + pose.m31()) * guiScale;
+        return (float) ((Math.round(screenPx) / guiScale - pose.m31()) / scaleY);
+    }
+
     public static float snapFloor(float value, float deviceScale) {
         return (float) Math.floor(value * deviceScale) / deviceScale;
     }
@@ -42,5 +69,13 @@ public final class GuiPixelUtils {
 
     public static float snapLength(float length, float deviceScale) {
         return Math.max(1.0F, Math.round(length * deviceScale)) / deviceScale;
+    }
+
+    public static float snapBorderPixels(float deviceScale) {
+        return Math.max(1.0F, Math.round(deviceScale));
+    }
+
+    private static boolean hasRotation(Matrix4f pose) {
+        return Math.abs(pose.m01()) > ROTATION_EPSILON || Math.abs(pose.m10()) > ROTATION_EPSILON;
     }
 }

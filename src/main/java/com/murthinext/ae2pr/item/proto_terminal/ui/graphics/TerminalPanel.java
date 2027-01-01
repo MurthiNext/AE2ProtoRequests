@@ -28,7 +28,28 @@ public final class TerminalPanel {
     public static final int LOCKED_TEXT = 0xFF7C90A6;
     public static final float EDGE_SLOPE = 38.0F / 324;
 
+    private static int batchDepth;
+
     private TerminalPanel() {}
+
+    public static void batch(GuiGraphics graphics, Runnable action) {
+        if (batchDepth > 0) {
+            action.run();
+            return;
+        }
+        batchDepth++;
+        try {
+            graphics.drawManaged(action);
+        } finally {
+            batchDepth--;
+        }
+    }
+
+    public static void flushIfImmediate(GuiGraphics graphics) {
+        if (batchDepth == 0) {
+            graphics.flush();
+        }
+    }
 
     public static float slant(float height) {
         return height * EDGE_SLOPE;
@@ -44,42 +65,33 @@ public final class TerminalPanel {
         if (width <= slant || height <= 0 || (fill | border) >>> 24 == 0) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
-        float snappedSlant = GuiPixelUtils.snap(slant, deviceScale);
-        if (snappedWidth <= snappedSlant) {
+        if (snappedWidth <= slant) {
             return;
         }
-        graphics.drawManaged(() -> {
-            if (ShapeRenderer.isReady()) {
-                ShapeRenderer.panel(
-                        graphics, snappedX, snappedY, snappedWidth, snappedHeight, snappedSlant, fill, border);
-            } else {
-                quad(
-                        graphics,
-                        snappedX + snappedSlant,
-                        snappedY,
-                        snappedX,
-                        snappedY + snappedHeight,
-                        snappedX + snappedWidth - snappedSlant,
-                        snappedY + snappedHeight,
-                        snappedX + snappedWidth,
-                        snappedY,
-                        fill,
-                        fill);
-                outline(
-                        graphics,
-                        Math.round(snappedX),
-                        Math.round(snappedY),
-                        Math.round(snappedWidth),
-                        Math.round(snappedHeight),
-                        snappedSlant,
-                        border);
-            }
-        });
+        if (ShapeRenderer.isReady()) {
+            ShapeRenderer.panel(graphics, snappedX, snappedY, snappedWidth, snappedHeight, slant, fill, border);
+        } else {
+            quad(
+                    graphics,
+                    snappedX + slant,
+                    snappedY,
+                    snappedX,
+                    snappedY + snappedHeight,
+                    snappedX + snappedWidth - slant,
+                    snappedY + snappedHeight,
+                    snappedX + snappedWidth,
+                    snappedY,
+                    fill,
+                    fill);
+            outlineFallback(graphics, snappedX, snappedY, snappedWidth, snappedHeight, slant, border);
+        }
+        flushIfImmediate(graphics);
     }
 
     // 绘制上下水平齐平、左右严格平行于面板斜率的填充斜条
@@ -88,30 +100,29 @@ public final class TerminalPanel {
         if (stripWidth <= 0 || height <= 0 || fill >>> 24 == 0) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         float snappedWidth = GuiPixelUtils.snapLength(stripWidth, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
-        float snappedSlant = GuiPixelUtils.snap(slant, deviceScale);
-        graphics.drawManaged(() -> {
-            if (ShapeRenderer.isReady()) {
-                ShapeRenderer.slantStrip(graphics, snappedX, snappedY, snappedWidth, snappedHeight, snappedSlant, fill);
-            } else {
-                quad(
-                        graphics,
-                        snappedX + snappedSlant,
-                        snappedY,
-                        snappedX,
-                        snappedY + snappedHeight,
-                        snappedX + snappedWidth,
-                        snappedY + snappedHeight,
-                        snappedX + snappedWidth + snappedSlant,
-                        snappedY,
-                        fill,
-                        fill);
-            }
-        });
+        if (ShapeRenderer.isReady()) {
+            ShapeRenderer.slantStrip(graphics, snappedX, snappedY, snappedWidth, snappedHeight, slant, fill);
+        } else {
+            quad(
+                    graphics,
+                    snappedX + slant,
+                    snappedY,
+                    snappedX,
+                    snappedY + snappedHeight,
+                    snappedX + snappedWidth,
+                    snappedY + snappedHeight,
+                    snappedX + snappedWidth + slant,
+                    snappedY,
+                    fill,
+                    fill);
+        }
+        flushIfImmediate(graphics);
     }
 
     public record ConnectionPath(float[] xs, float[] ys) {}
@@ -180,17 +191,19 @@ public final class TerminalPanel {
         if (color >>> 24 == 0 || width <= 0) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX1 = GuiPixelUtils.snap(x1, deviceScale);
-        float snappedY1 = GuiPixelUtils.snap(y1, deviceScale);
-        float snappedX2 = GuiPixelUtils.snap(x2, deviceScale);
-        float snappedY2 = GuiPixelUtils.snap(y2, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX1 = GuiPixelUtils.snapX(pose, x1);
+        float snappedY1 = GuiPixelUtils.snapY(pose, y1);
+        float snappedX2 = GuiPixelUtils.snapX(pose, x2);
+        float snappedY2 = GuiPixelUtils.snapY(pose, y2);
         float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
         if (ShapeRenderer.isReady()) {
             ShapeRenderer.line(graphics, snappedX1, snappedY1, snappedX2, snappedY2, color, snappedWidth);
         } else {
             pixelLine(graphics, snappedX1, snappedY1, snappedX2, snappedY2, color, snappedWidth);
         }
+        flushIfImmediate(graphics);
     }
 
     public static void pixelLine(GuiGraphics graphics, float x1, float y1, float x2, float y2, int color, float width) {
@@ -207,19 +220,29 @@ public final class TerminalPanel {
         if (width <= slant || height <= 0 || color >>> 24 == 0) {
             return;
         }
-        if (ShapeRenderer.isReady()) {
-            float deviceScale = GuiPixelUtils.deviceScale(graphics);
-            float snappedX = GuiPixelUtils.snap(x, deviceScale);
-            float snappedY = GuiPixelUtils.snap(y, deviceScale);
-            float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
-            float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
-            float snappedSlant = GuiPixelUtils.snap(slant, deviceScale);
-            if (snappedWidth > snappedSlant) {
-                ShapeRenderer.panel(graphics, snappedX, snappedY, snappedWidth, snappedHeight, snappedSlant, 0, color);
-            }
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
+        float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
+        float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
+        if (snappedWidth <= slant) {
             return;
         }
-        float slope = slant / (float) Math.max(1, height);
+        if (ShapeRenderer.isReady()) {
+            ShapeRenderer.panel(graphics, snappedX, snappedY, snappedWidth, snappedHeight, slant, 0, color);
+        } else {
+            outlineFallback(graphics, snappedX, snappedY, snappedWidth, snappedHeight, slant, color);
+        }
+        flushIfImmediate(graphics);
+    }
+
+    private static void outlineFallback(
+            GuiGraphics graphics, float x, float y, float width, float height, float slant, int color) {
+        if (color >>> 24 == 0 || width <= slant || height <= 0) {
+            return;
+        }
+        float slope = slant / Math.max(1.0F, height);
         quad(graphics, x + slant, y, x + slant - slope, y + 1, x + width - slope, y + 1, x + width, y, color, color);
         quad(
                 graphics,
@@ -249,9 +272,9 @@ public final class TerminalPanel {
     }
 
     public static void text(GuiGraphics graphics, Font font, String content, float x, float y, int color) {
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(snappedX, snappedY, 0.0F);
@@ -262,9 +285,9 @@ public final class TerminalPanel {
     }
 
     public static void text(GuiGraphics graphics, Font font, Component content, float x, float y, int color) {
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(snappedX, snappedY, 0.0F);
@@ -276,9 +299,9 @@ public final class TerminalPanel {
 
     public static void text(
             GuiGraphics graphics, Font font, FormattedCharSequence content, float x, float y, int color) {
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(snappedX, snappedY, 0.0F);
@@ -292,16 +315,16 @@ public final class TerminalPanel {
         if (color >>> 24 == 0) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float left = GuiPixelUtils.snap(Math.min(x1, x2), deviceScale);
-        float top = GuiPixelUtils.snap(Math.min(y1, y2), deviceScale);
-        float right = GuiPixelUtils.snap(Math.max(x1, x2), deviceScale);
-        float bottom = GuiPixelUtils.snap(Math.max(y1, y2), deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float left = GuiPixelUtils.snapX(pose, Math.min(x1, x2));
+        float top = GuiPixelUtils.snapY(pose, Math.min(y1, y2));
+        float right = GuiPixelUtils.snapX(pose, Math.max(x1, x2));
+        float bottom = GuiPixelUtils.snapY(pose, Math.max(y1, y2));
         if (right <= left || bottom <= top) {
             return;
         }
         quad(graphics, left, top, left, bottom, right, bottom, right, top, color, color);
-        graphics.flush();
+        flushIfImmediate(graphics);
     }
 
     public static void sweep(
@@ -318,47 +341,48 @@ public final class TerminalPanel {
         if (peakAlpha < 2.0F / 255.0F || span <= 2.0F || height <= 2) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        Matrix4f pose = graphics.pose().last().pose();
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float snappedX = GuiPixelUtils.snapX(pose, x);
+        float snappedY = GuiPixelUtils.snapY(pose, y);
         float snappedWidth = GuiPixelUtils.snapLength(span + slant, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
-        float snappedSlant = GuiPixelUtils.snap(slant, deviceScale);
-        float snappedSpan = Math.max(1.0F, snappedWidth - snappedSlant);
+        float snappedSpan = Math.max(1.0F, snappedWidth - slant);
+        float borderInset = GuiPixelUtils.snapBorderPixels(deviceScale) / deviceScale;
         float center = Mth.lerp(progress, -halfWidth, snappedSpan + halfWidth);
-        float slope = snappedSlant / Math.max(1.0F, snappedHeight);
-        graphics.drawManaged(() -> {
-            Matrix4f matrix = graphics.pose().last().pose();
-            VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
-            sweepBand(
-                    vertices,
-                    matrix,
-                    snappedX,
-                    snappedY,
-                    snappedSlant,
-                    slope,
-                    snappedSpan,
-                    snappedHeight,
-                    center - halfWidth,
-                    center,
-                    0.0F,
-                    peakAlpha,
-                    color);
-            sweepBand(
-                    vertices,
-                    matrix,
-                    snappedX,
-                    snappedY,
-                    snappedSlant,
-                    slope,
-                    snappedSpan,
-                    snappedHeight,
-                    center,
-                    center + halfWidth,
-                    peakAlpha,
-                    0.0F,
-                    color);
-        });
+        float slope = slant / Math.max(1.0F, snappedHeight);
+        VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
+        sweepBand(
+                vertices,
+                pose,
+                snappedX,
+                snappedY,
+                slant,
+                slope,
+                snappedSpan,
+                snappedHeight,
+                borderInset,
+                center - halfWidth,
+                center,
+                0.0F,
+                peakAlpha,
+                color);
+        sweepBand(
+                vertices,
+                pose,
+                snappedX,
+                snappedY,
+                slant,
+                slope,
+                snappedSpan,
+                snappedHeight,
+                borderInset,
+                center,
+                center + halfWidth,
+                peakAlpha,
+                0.0F,
+                color);
+        flushIfImmediate(graphics);
     }
 
     private static void sweepBand(
@@ -370,6 +394,7 @@ public final class TerminalPanel {
             float slope,
             float span,
             float height,
+            float borderInset,
             float startU,
             float endU,
             float startAlpha,
@@ -383,14 +408,15 @@ public final class TerminalPanel {
         float total = endU - startU;
         int leftColor = ColorUtils.withAlpha(color, Mth.lerp((clampedStart - startU) / total, startAlpha, endAlpha));
         int rightColor = ColorUtils.withAlpha(color, Mth.lerp((clampedEnd - startU) / total, startAlpha, endAlpha));
-        float topLeftX = x + slant + clampedStart;
-        float topRightX = x + slant + clampedEnd;
-        float bottomLeftX = topLeftX - slope * height;
-        float bottomRightX = topRightX - slope * height;
-        vertex(vertices, matrix, topLeftX, y + 1.0F, leftColor);
-        vertex(vertices, matrix, bottomLeftX, y + height - 1.0F, leftColor);
-        vertex(vertices, matrix, bottomRightX, y + height - 1.0F, rightColor);
-        vertex(vertices, matrix, topRightX, y + 1.0F, rightColor);
+        float insetY = Math.min(borderInset, height * 0.25F);
+        float topLeftX = x + slant + clampedStart - slope * insetY;
+        float topRightX = x + slant + clampedEnd - slope * insetY;
+        float bottomLeftX = x + slant + clampedStart - slope * (height - insetY);
+        float bottomRightX = x + slant + clampedEnd - slope * (height - insetY);
+        vertex(vertices, matrix, topLeftX, y + insetY, leftColor);
+        vertex(vertices, matrix, bottomLeftX, y + height - insetY, leftColor);
+        vertex(vertices, matrix, bottomRightX, y + height - insetY, rightColor);
+        vertex(vertices, matrix, topRightX, y + insetY, rightColor);
     }
 
     private static void quad(

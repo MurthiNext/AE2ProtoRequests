@@ -103,7 +103,8 @@ public final class ShapeRenderer extends RenderStateShard {
             int fill,
             int border) {
         Matrix4f pose = graphics.pose().last().pose();
-        float pixel = pixelSize(pose);
+        float deviceScale = GuiPixelUtils.deviceScale(pose);
+        float pixel = 1.0F / deviceScale;
         // 扩大几何范围，给中心落在轮廓外的像素也留出覆盖率采样空间
         float padU = pixel * (Math.abs(vx) + Math.abs(vy));
         float padV = pixel * (Math.abs(ux) + Math.abs(uy));
@@ -111,8 +112,7 @@ public final class ShapeRenderer extends RenderStateShard {
         float right = width + padU;
         float top = -padV;
         float bottom = height + padV;
-        float borderWidth =
-                border >>> 24 == 0 ? 0.0F : GuiPixelUtils.snapLength(1.0F, GuiPixelUtils.deviceScale(graphics));
+        float borderWidth = border >>> 24 == 0 ? 0.0F : GuiPixelUtils.snapBorderPixels(deviceScale);
         VertexConsumer vertices = buffer(graphics);
         vertex(
                 vertices,

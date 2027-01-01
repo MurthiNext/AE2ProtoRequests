@@ -10,11 +10,12 @@ out vec4 fragColor;
 
 void main() {
     float distance = texture(Sampler0, texCoord).r;
-    if (distance < 0.5) {
-        discard;
-    }
+    float grad = length(vec2(dFdx(distance), dFdy(distance)));
+    float aa = clamp(grad * 0.7071, 1e-4, 0.45);
+    float coverage = smoothstep(0.5 - aa, 0.5 + aa, distance);
     vec4 color = vertexColor * ColorModulator;
-    if (color.a <= 0.0) {
+    color.a *= coverage;
+    if (color.a <= 1e-4) {
         discard;
     }
     fragColor = color;

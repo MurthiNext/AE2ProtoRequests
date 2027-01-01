@@ -59,8 +59,8 @@ final class TreeViewport {
         if (state == null) {
             return;
         }
-        panX = snap(Mth.clamp(state.panX(), -PAN_LIMIT, PAN_LIMIT), deviceScale);
-        panY = snap(Mth.clamp(state.panY(), -PAN_LIMIT, PAN_LIMIT), deviceScale);
+        panX = Mth.clamp(state.panX(), -PAN_LIMIT, PAN_LIMIT);
+        panY = Mth.clamp(state.panY(), -PAN_LIMIT, PAN_LIMIT);
         float zoom = quantizeZoom(Mth.clamp(state.zoom(), MIN_ZOOM, MAX_ZOOM));
         contentZoom = zoom;
         zoomFrom = zoom;
@@ -91,8 +91,6 @@ final class TreeViewport {
         int canvasTopPx = (int) Math.round((frameHeight - scaledHeight) / 2.0D);
         canvasLeft = (float) (canvasLeftPx / guiScale);
         canvasTop = (float) (canvasTopPx / guiScale);
-        panX = snap(panX, deviceScale);
-        panY = snap(panY, deviceScale);
         framebufferWidth = frameWidth;
         framebufferHeight = frameHeight;
     }
@@ -128,10 +126,6 @@ final class TreeViewport {
                 zoomAnchorY - TREE_TOP - (zoomAnchorY - TREE_TOP - panY) / contentZoom * zoom, -PAN_LIMIT, PAN_LIMIT);
         starfield.zoom(zoom, zoomAnchorX, zoomAnchorY);
         contentZoom = zoom;
-        if (progress >= 1) {
-            panX = snap(panX, deviceScale);
-            panY = snap(panY, deviceScale);
-        }
     }
 
     void startPan() {
@@ -147,8 +141,8 @@ final class TreeViewport {
     }
 
     void dragPan(double dragX, double dragY, Starfield starfield, float motionScale) {
-        float nextPanX = Mth.clamp(snap(panX + (float) (dragX / canvasScale), deviceScale), -PAN_LIMIT, PAN_LIMIT);
-        float nextPanY = Mth.clamp(snap(panY + (float) (dragY / canvasScale), deviceScale), -PAN_LIMIT, PAN_LIMIT);
+        float nextPanX = Mth.clamp(panX + (float) (dragX / canvasScale), -PAN_LIMIT, PAN_LIMIT);
+        float nextPanY = Mth.clamp(panY + (float) (dragY / canvasScale), -PAN_LIMIT, PAN_LIMIT);
         starfield.pan((nextPanX - panX) * motionScale, (nextPanY - panY) * motionScale);
         panX = nextPanX;
         panY = nextPanY;

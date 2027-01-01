@@ -66,7 +66,7 @@ public final class TreeAssemblyRenderer {
         graphics.pose().scale(zoom, zoom, 1);
         try {
             // 第一层：碎片速度拖尾与伴飞能量微粒
-            graphics.drawManaged(() -> {
+            TerminalPanel.batch(graphics, () -> {
                 Matrix4f matrix = graphics.pose().last().pose();
                 VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
                 for (TreeAssembly.Shard shard : plan.shards()) {
@@ -123,7 +123,7 @@ public final class TreeAssemblyRenderer {
             });
 
             // 第二层：已锁定碎片的无缝底板填充与外轮廓边框
-            graphics.drawManaged(() -> {
+            TerminalPanel.batch(graphics, () -> {
                 Matrix4f matrix = graphics.pose().last().pose();
                 VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
                 for (TreeAssembly.Shard shard : plan.shards()) {
@@ -151,7 +151,7 @@ public final class TreeAssemblyRenderer {
             });
 
             // 第三层：已锁定碎片的外边缘描边 + 飞行中碎片的全息残影与本体
-            graphics.drawManaged(() -> {
+            TerminalPanel.batch(graphics, () -> {
                 for (TreeAssembly.Shard shard : plan.shards()) {
                     float progress = TreeAssembly.progress(elapsed, shard.start(), TreeAssembly.SHARD_DURATION);
                     if (progress <= 0.0F) {
@@ -202,7 +202,7 @@ public final class TreeAssemblyRenderer {
             });
 
             // 第四层：碎片拼合瞬间的焊缝高光闪光
-            graphics.drawManaged(() -> {
+            TerminalPanel.batch(graphics, () -> {
                 Matrix4f matrix = graphics.pose().last().pose();
                 VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
                 for (TreeAssembly.Shard shard : plan.shards()) {
@@ -269,7 +269,7 @@ public final class TreeAssemblyRenderer {
         graphics.pose().translate(targetX, targetY, 0);
         graphics.pose().scale(zoom, zoom, 1);
         try {
-            graphics.drawManaged(() -> {
+            TerminalPanel.batch(graphics, () -> {
                 Matrix4f matrix = graphics.pose().last().pose();
                 VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
                 // 从左向右扫过的斜切高光束
@@ -327,14 +327,16 @@ public final class TreeAssemblyRenderer {
                 }
             });
 
-            graphics.drawManaged(() -> TerminalPanel.outline(
+            TerminalPanel.batch(
                     graphics,
-                    0,
-                    0,
-                    nodeWidth,
-                    nodeHeight,
-                    slant,
-                    ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, pulse * 0.82F)));
+                    () -> TerminalPanel.outline(
+                            graphics,
+                            0,
+                            0,
+                            nodeWidth,
+                            nodeHeight,
+                            slant,
+                            ColorUtils.withAlpha(locked ? TerminalPanel.LOCKED_ACCENT : FLASH_WHITE, pulse * 0.82F)));
         } finally {
             graphics.pose().popPose();
         }

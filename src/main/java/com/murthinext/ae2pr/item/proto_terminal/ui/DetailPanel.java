@@ -318,7 +318,7 @@ abstract class DetailPanel {
 
         float ruleLeft = bandLeft(RULE_Y) + shift;
         float ruleRight = headerRight(RULE_Y) + shift;
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             TerminalPanel.line(
                     graphics,
                     ruleLeft,
@@ -390,8 +390,7 @@ abstract class DetailPanel {
                         FLASH_WHITE);
             }
             if (alpha * visual.textAlpha() >= 4.0F / 255.0F) {
-                String clipped = font.plainSubstrByWidth(
-                        visual.label(), Math.max(16, Math.round(visual.width()) - 14));
+                String clipped = font.plainSubstrByWidth(visual.label(), Math.max(16, Math.round(visual.width()) - 14));
                 TerminalPanel.text(
                         graphics,
                         font,
@@ -458,14 +457,7 @@ abstract class DetailPanel {
                 ? 1.0F - MathUtils.easeInCubic(Mth.clamp((now - badgeExitAt) / (float) STATUS_EXIT_MS, 0.0F, 1.0F))
                 : MathUtils.easeOutCubic(Mth.clamp((now - badgeStartedAt) / (float) STATUS_ENTER_MS, 0.0F, 1.0F));
         return new BadgeVisual(
-                slide,
-                badgeWidth(label),
-                0xFF09182D,
-                COMPLETED_GREEN,
-                COMPLETED_GREEN,
-                1.0F,
-                label,
-                -1.0F);
+                slide, badgeWidth(label), 0xFF09182D, COMPLETED_GREEN, COMPLETED_GREEN, 1.0F, label, -1.0F);
     }
 
     private float badgeWidth(String label) {
@@ -519,23 +511,26 @@ abstract class DetailPanel {
         int panelHeight = 158;
         float panelSlant = TerminalPanel.slant(panelHeight);
         float panelX = outerRight(panelY) - BAND_PAD_RIGHT - panelWidth + shift;
-        TerminalPanel.panel(
-                graphics,
-                panelX,
-                panelY,
-                panelWidth,
-                panelHeight,
-                panelSlant,
-                ColorUtils.withAlpha(TerminalPanel.DETAIL_BACKGROUND, reveal * 0.95F),
-                border);
-        graphics.drawManaged(() -> TerminalPanel.line(
-                graphics,
-                panelX + panelSlant + 4.0F,
-                panelY + 2.5F,
-                panelX + panelWidth - 4.0F,
-                panelY + 2.5F,
-                ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * 0.35F),
-                1.0F));
+        TerminalPanel.batch(graphics, () -> {
+            TerminalPanel.panel(
+                    graphics,
+                    panelX,
+                    panelY,
+                    panelWidth,
+                    panelHeight,
+                    panelSlant,
+                    ColorUtils.withAlpha(TerminalPanel.DETAIL_BACKGROUND, reveal * 0.95F),
+                    border);
+            TerminalPanel.line(
+                    graphics,
+                    panelX + panelSlant + 4.0F,
+                    panelY + 2.5F,
+                    panelX + panelWidth - 4.0F,
+                    panelY + 2.5F,
+                    ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * 0.35F),
+                    1.0F);
+        });
+        graphics.flush();
         graphics.setColor(1, 1, 1, reveal * windowOpacity);
         try {
             graphics.blit(

@@ -104,126 +104,134 @@ public final class ToolCallEffect {
         graphics.pose().pushPose();
         try {
             graphics.pose().translate((1.0F - state.enter()) * 10.0F, 0.0F, 0.0F);
-            TerminalPanel.panel(graphics, panelX, topY, panelWidth, height, slant, fillColor, borderColor);
+            TerminalPanel.batch(graphics, () -> {
+                TerminalPanel.panel(graphics, panelX, topY, panelWidth, height, slant, fillColor, borderColor);
 
-            int barColor = ColorUtils.withAlpha(
-                    running
-                            ? ColorUtils.blendOpaque(ACTIVE_CYAN, FLASH_WHITE, pulse * 0.4F)
-                            : ColorUtils.blendOpaque(DONE_GREEN, DONE_GREEN_PAST, past),
-                    alpha * (running ? 0.95F : Mth.lerp(past, 0.9F, 0.6F)));
-            float settledBarWidth = Mth.lerp(past, DONE_BAR_WIDTH, PAST_BAR_WIDTH);
-            float barWidth = running
-                    ? RUNNING_BAR_WIDTH
-                    : settleProgress > 0.0F && settleProgress < 1.0F
-                            ? Mth.lerp(MathUtils.easeOutCubic(settleProgress), RUNNING_BAR_WIDTH, settledBarWidth)
-                            : settledBarWidth;
-            TerminalPanel.slantStrip(graphics, panelX, topY, barWidth, height, slant, barColor);
-
-            if (running) {
-                TerminalPanel.sweep(
-                        graphics,
-                        panelX,
-                        topY,
-                        span,
-                        height,
-                        slant,
-                        (now % 900L) / 900.0F,
-                        SWEEP_HALF_WIDTH,
-                        alpha * 0.24F,
-                        ACTIVE_CYAN);
-                renderProgressBar(graphics, panelX, topY, span, height, state.runProgress(), alpha);
-            } else if (settleFlash > 0.01F) {
-                TerminalPanel.sweep(
-                        graphics,
-                        panelX,
-                        topY,
-                        span,
-                        height,
-                        slant,
-                        settleProgress,
-                        SWEEP_HALF_WIDTH,
-                        alpha * settleFlash * 0.34F,
-                        FLASH_WHITE);
-            }
-
-            float slope = TerminalPanel.EDGE_SLOPE;
-            float iconCenterY = topY + 10.0F;
-            float iconCenterX = topLeftX - 10.0F * slope + INNER_PADDING_LEFT + 4.0F;
-            if (running) {
-                renderSpinner(graphics, iconCenterX, iconCenterY, now, alpha);
-            } else {
-                int checkColor = ColorUtils.withAlpha(
-                        settleFlash > 0.01F
-                                ? ColorUtils.blendOpaque(DONE_GREEN, FLASH_WHITE, settleFlash * 0.65F)
+                int barColor = ColorUtils.withAlpha(
+                        running
+                                ? ColorUtils.blendOpaque(ACTIVE_CYAN, FLASH_WHITE, pulse * 0.4F)
                                 : ColorUtils.blendOpaque(DONE_GREEN, DONE_GREEN_PAST, past),
-                        alpha);
-                renderCheckmark(graphics, iconCenterX, iconCenterY, checkColor);
-            }
+                        alpha * (running ? 0.95F : Mth.lerp(past, 0.9F, 0.6F)));
+                float settledBarWidth = Mth.lerp(past, DONE_BAR_WIDTH, PAST_BAR_WIDTH);
+                float barWidth = running
+                        ? RUNNING_BAR_WIDTH
+                        : settleProgress > 0.0F && settleProgress < 1.0F
+                                ? Mth.lerp(MathUtils.easeOutCubic(settleProgress), RUNNING_BAR_WIDTH, settledBarWidth)
+                                : settledBarWidth;
+                TerminalPanel.slantStrip(graphics, panelX, topY, barWidth, height, slant, barColor);
 
-            boolean twoLine = height > SINGLE_LINE_HEIGHT;
-            float firstRowY = topY + 6.0F;
-            float firstRowLeft = topLeftX - 6.0F * slope + INNER_PADDING_LEFT + ICON_SLOT_WIDTH;
-            float firstRowRight = topLeftX - 6.0F * slope + span - INNER_PADDING_RIGHT;
-            float secondRowY = topY + 18.0F;
-            float secondRowLeft = topLeftX - 18.0F * slope + INNER_PADDING_LEFT + ICON_SLOT_WIDTH;
-            float secondRowRight = topLeftX - 18.0F * slope + span - INNER_PADDING_RIGHT;
+                if (running) {
+                    TerminalPanel.sweep(
+                            graphics,
+                            panelX,
+                            topY,
+                            span,
+                            height,
+                            slant,
+                            (now % 900L) / 900.0F,
+                            SWEEP_HALF_WIDTH,
+                            alpha * 0.24F,
+                            ACTIVE_CYAN);
+                    renderProgressBar(graphics, panelX, topY, span, height, state.runProgress(), alpha);
+                } else if (settleFlash > 0.01F) {
+                    TerminalPanel.sweep(
+                            graphics,
+                            panelX,
+                            topY,
+                            span,
+                            height,
+                            slant,
+                            settleProgress,
+                            SWEEP_HALF_WIDTH,
+                            alpha * settleFlash * 0.34F,
+                            FLASH_WHITE);
+                }
 
-            int nameColor = ColorUtils.withAlpha(
-                    running ? ACTIVE_CYAN : ColorUtils.blendOpaque(NAME_ACTIVE, NAME_PAST, past), alpha);
-            int argsColor = ColorUtils.withAlpha(
-                    running ? ARGS_ACTIVE : ColorUtils.blendOpaque(ARGS_ACTIVE, ARGS_PAST, past), alpha);
+                float slope = TerminalPanel.EDGE_SLOPE;
+                float iconCenterY = topY + 10.0F;
+                float iconCenterX = topLeftX - 10.0F * slope + INNER_PADDING_LEFT + 4.0F;
+                if (running) {
+                    renderSpinner(graphics, iconCenterX, iconCenterY, now, alpha);
+                } else {
+                    int checkColor = ColorUtils.withAlpha(
+                            settleFlash > 0.01F
+                                    ? ColorUtils.blendOpaque(DONE_GREEN, FLASH_WHITE, settleFlash * 0.65F)
+                                    : ColorUtils.blendOpaque(DONE_GREEN, DONE_GREEN_PAST, past),
+                            alpha);
+                    renderCheckmark(graphics, iconCenterX, iconCenterY, checkColor);
+                }
 
-            if (running) {
-                String runningLabel = Component.translatable("gui.ae2pr.proto_terminal.tool.running")
-                        .getString();
-                int dotsWidth = 14;
-                int statusWidth = font.width(runningLabel) + dotsWidth + 6;
-                int signatureBudget = Math.max(
-                        24,
-                        Math.round(
-                                twoLine ? firstRowRight - firstRowLeft : firstRowRight - firstRowLeft - statusWidth));
-                renderSignature(graphics, font, firstRowLeft, firstRowY, signatureBudget, call, nameColor, argsColor);
-                float statusY = twoLine ? secondRowY : firstRowY;
-                float statusRight = twoLine ? secondRowRight : firstRowRight;
-                float labelX = statusRight - dotsWidth - font.width(runningLabel) - 2.0F;
-                TerminalPanel.text(
-                        graphics,
-                        font,
-                        runningLabel,
-                        labelX,
-                        statusY,
-                        ColorUtils.withAlpha(
-                                ColorUtils.blendOpaque(TerminalPanel.ACCENT, ACTIVE_CYAN, pulse), alpha * 0.85F));
-                renderRunningDots(graphics, statusRight - dotsWidth + 2.0F, statusY + 4.0F, now, alpha);
-            } else {
-                String resultText = call.result();
-                int resultMaxWidth = Math.max(24, Math.round((firstRowRight - firstRowLeft) / (twoLine ? 1.0F : 2.0F)));
-                String shownResult = clipEllipsis(font, resultText, resultMaxWidth);
-                int resultBlockWidth = ARROW_WIDTH + font.width(shownResult);
-                int signatureBudget = twoLine
-                        ? Math.max(24, Math.round(firstRowRight - firstRowLeft))
-                        : Math.max(24, Math.round(firstRowRight - firstRowLeft - resultBlockWidth - RESULT_GAP));
-                renderSignature(graphics, font, firstRowLeft, firstRowY, signatureBudget, call, nameColor, argsColor);
+                boolean twoLine = height > SINGLE_LINE_HEIGHT;
+                float firstRowY = topY + 6.0F;
+                float firstRowLeft = topLeftX - 6.0F * slope + INNER_PADDING_LEFT + ICON_SLOT_WIDTH;
+                float firstRowRight = topLeftX - 6.0F * slope + span - INNER_PADDING_RIGHT;
+                float secondRowY = topY + 18.0F;
+                float secondRowLeft = topLeftX - 18.0F * slope + INNER_PADDING_LEFT + ICON_SLOT_WIDTH;
+                float secondRowRight = topLeftX - 18.0F * slope + span - INNER_PADDING_RIGHT;
 
-                float resultFade =
-                        settleProgress > 0.0F ? MathUtils.easeOutCubic(Math.min(1.0F, settleProgress * 1.8F)) : 1.0F;
-                float resultAlpha = alpha * resultFade;
-                if (resultAlpha >= 4.0F / 255.0F) {
-                    float resultY = twoLine ? secondRowY : firstRowY;
-                    float resultX = twoLine ? secondRowLeft + 2.0F : firstRowRight - resultBlockWidth;
-                    int arrowColor = ColorUtils.withAlpha(
-                            ColorUtils.blendOpaque(TerminalPanel.ACCENT, ARGS_PAST, past), resultAlpha * 0.85F);
-                    renderResultArrow(graphics, resultX, resultY + 4.0F, arrowColor);
-                    int valueColor = resultColor(resultText, past, settleFlash);
+                int nameColor = ColorUtils.withAlpha(
+                        running ? ACTIVE_CYAN : ColorUtils.blendOpaque(NAME_ACTIVE, NAME_PAST, past), alpha);
+                int argsColor = ColorUtils.withAlpha(
+                        running ? ARGS_ACTIVE : ColorUtils.blendOpaque(ARGS_ACTIVE, ARGS_PAST, past), alpha);
+
+                if (running) {
+                    String runningLabel = Component.translatable("gui.ae2pr.proto_terminal.tool.running")
+                            .getString();
+                    int dotsWidth = 14;
+                    int statusWidth = font.width(runningLabel) + dotsWidth + 6;
+                    int signatureBudget = Math.max(
+                            24,
+                            Math.round(
+                                    twoLine
+                                            ? firstRowRight - firstRowLeft
+                                            : firstRowRight - firstRowLeft - statusWidth));
+                    renderSignature(
+                            graphics, font, firstRowLeft, firstRowY, signatureBudget, call, nameColor, argsColor);
+                    float statusY = twoLine ? secondRowY : firstRowY;
+                    float statusRight = twoLine ? secondRowRight : firstRowRight;
+                    float labelX = statusRight - dotsWidth - font.width(runningLabel) - 2.0F;
                     TerminalPanel.text(
                             graphics,
                             font,
-                            shownResult,
-                            resultX + ARROW_WIDTH,
-                            resultY,
-                            ColorUtils.withAlpha(valueColor, resultAlpha));
+                            runningLabel,
+                            labelX,
+                            statusY,
+                            ColorUtils.withAlpha(
+                                    ColorUtils.blendOpaque(TerminalPanel.ACCENT, ACTIVE_CYAN, pulse), alpha * 0.85F));
+                    renderRunningDots(graphics, statusRight - dotsWidth + 2.0F, statusY + 4.0F, now, alpha);
+                } else {
+                    String resultText = call.result();
+                    int resultMaxWidth =
+                            Math.max(24, Math.round((firstRowRight - firstRowLeft) / (twoLine ? 1.0F : 2.0F)));
+                    String shownResult = clipEllipsis(font, resultText, resultMaxWidth);
+                    int resultBlockWidth = ARROW_WIDTH + font.width(shownResult);
+                    int signatureBudget = twoLine
+                            ? Math.max(24, Math.round(firstRowRight - firstRowLeft))
+                            : Math.max(24, Math.round(firstRowRight - firstRowLeft - resultBlockWidth - RESULT_GAP));
+                    renderSignature(
+                            graphics, font, firstRowLeft, firstRowY, signatureBudget, call, nameColor, argsColor);
+
+                    float resultFade = settleProgress > 0.0F
+                            ? MathUtils.easeOutCubic(Math.min(1.0F, settleProgress * 1.8F))
+                            : 1.0F;
+                    float resultAlpha = alpha * resultFade;
+                    if (resultAlpha >= 4.0F / 255.0F) {
+                        float resultY = twoLine ? secondRowY : firstRowY;
+                        float resultX = twoLine ? secondRowLeft + 2.0F : firstRowRight - resultBlockWidth;
+                        int arrowColor = ColorUtils.withAlpha(
+                                ColorUtils.blendOpaque(TerminalPanel.ACCENT, ARGS_PAST, past), resultAlpha * 0.85F);
+                        renderResultArrow(graphics, resultX, resultY + 4.0F, arrowColor);
+                        int valueColor = resultColor(resultText, past, settleFlash);
+                        TerminalPanel.text(
+                                graphics,
+                                font,
+                                shownResult,
+                                resultX + ARROW_WIDTH,
+                                resultY,
+                                ColorUtils.withAlpha(valueColor, resultAlpha));
+                    }
                 }
-            }
+            });
         } finally {
             graphics.pose().popPose();
         }
@@ -245,7 +253,7 @@ public final class ToolCallEffect {
             TerminalPanel.text(graphics, font, clipEllipsis(font, name, maxWidth), x, y, nameColor);
             return;
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             TerminalPanel.text(graphics, font, name, x, y, nameColor);
             int remaining = maxWidth - nameWidth;
             if (remaining > 6) {
@@ -276,7 +284,7 @@ public final class ToolCallEffect {
         float clamped = Mth.clamp(progress, 0.0F, 1.0F);
         float barLength = Math.max(2.0F, (span - 4.0F) * MathUtils.easeOutCubic(clamped));
         float barY = y + height - 1.5F;
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             TerminalPanel.line(
                     graphics,
                     x + 2.0F,

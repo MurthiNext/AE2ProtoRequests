@@ -10,6 +10,7 @@ import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalButton;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalStencilClip;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.OpeningPixel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.Starfield;
@@ -180,6 +181,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
 
     @Override
     protected void init() {
+        TerminalStencilClip.ensureMainTargetStencil();
         viewport.resize(width, height, minecraft.getWindow());
         treeCanvas.rebuildButtons(this::addRenderableWidget, this::showNode);
         backButton = addRenderableWidget(new TerminalButton(
@@ -274,14 +276,14 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
             if (progress < 1) {
                 openingPixels.renderFrontier(graphics, progress, seconds);
             } else {
-                graphics.drawManaged(() -> TerminalPanel.outline(
+                TerminalPanel.outline(
                         graphics,
                         TreeViewport.MAIN_X,
                         TreeViewport.MAIN_Y,
                         TreeViewport.MAIN_WIDTH,
                         TreeViewport.MAIN_HEIGHT,
                         TreeViewport.MAIN_SLANT,
-                        TerminalPanel.BORDER));
+                        TerminalPanel.BORDER);
             }
         } finally {
             graphics.setColor(1, 1, 1, 1);

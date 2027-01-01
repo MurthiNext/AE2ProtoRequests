@@ -223,7 +223,7 @@ public final class OpeningPixel {
         if (bands.isEmpty() || color >>> 24 == 0) {
             return;
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             Matrix4f matrix = graphics.pose().last().pose();
             VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
             for (ClipBand band : bands) {
@@ -239,7 +239,7 @@ public final class OpeningPixel {
         if (bands.isEmpty()) {
             return;
         }
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             Matrix4f matrix = graphics.pose().last().pose();
             VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
             for (ClipBand band : bands) {
@@ -262,7 +262,7 @@ public final class OpeningPixel {
             return;
         }
         float outlineOpacity = 1 - MathUtils.smoothstep((progress - 0.9F) / 0.1F);
-        graphics.drawManaged(() -> {
+        TerminalPanel.batch(graphics, () -> {
             Matrix4f matrix = graphics.pose().last().pose();
             VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
             for (Edge edge : edges) {
