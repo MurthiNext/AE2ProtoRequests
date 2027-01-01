@@ -1,7 +1,7 @@
 {
     "blend": {
         "func": "add",
-        "srcrgb": "srcalpha",
+        "srcrgb": "one",
         "dstrgb": "1-srcalpha"
     },
     "vertex": "ae2pr:terminal_icon_rgba",

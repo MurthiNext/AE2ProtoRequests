@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalFramebuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -18,7 +19,10 @@ final class FadeOut {
     }
 
     static void clear() {
-        fadingScreen = null;
+        if (fadingScreen != null) {
+            fadingScreen = null;
+            TerminalFramebuffer.release();
+        }
     }
 
     static void onRenderGui(RenderGuiEvent.Post event) {

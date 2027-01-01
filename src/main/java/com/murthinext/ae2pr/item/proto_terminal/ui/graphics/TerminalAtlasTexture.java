@@ -11,20 +11,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 @OnlyIn(Dist.CLIENT)
 final class TerminalAtlasTexture extends AbstractTexture {
 
-    TerminalAtlasTexture(ResourceLocation location, int width, int height, int[] argb, boolean mipmap) {
+    private TerminalAtlasTexture(int width, int height, int[] argb, int maxMipLevel) {
         RenderSystem.assertOnRenderThread();
-        int maxLevel = 0;
-        if (mipmap) {
-            while ((width >> (maxLevel + 1)) > 0 && (height >> (maxLevel + 1)) > 0) {
-                maxLevel++;
-            }
-        }
-        TextureUtil.prepareImage(NativeImage.InternalGlFormat.RGBA, getId(), maxLevel, width, height);
+        int mipLevel = computeMipLevel(width, height, maxMipLevel);
+        TextureUtil.prepareImage(NativeImage.InternalGlFormat.RGBA, getId(), mipLevel, width, height);
         NativeImage image = new NativeImage(width, height, false);
         try {
             int index = 0;
@@ -36,7 +32,10 @@ final class TerminalAtlasTexture extends AbstractTexture {
                 }
             }
             GlStateManager._bindTexture(getId());
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
             image.upload(0, 0, 0, false);
+            boolean mipmap = mipLevel > 0;
             if (mipmap) {
                 GlStateManager._bindTexture(getId());
                 GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
@@ -45,7 +44,23 @@ final class TerminalAtlasTexture extends AbstractTexture {
         } finally {
             image.close();
         }
-        Minecraft.getInstance().getTextureManager().register(location, this);
+    }
+
+    static void register(ResourceLocation location, TerminalIconAtlasData.ImageData imageData, int maxMipLevel) {
+        TerminalAtlasTexture texture =
+                new TerminalAtlasTexture(imageData.width(), imageData.height(), imageData.pixels(), maxMipLevel);
+        Minecraft.getInstance().getTextureManager().register(location, texture);
+    }
+
+    private static int computeMipLevel(int width, int height, int maxMipLevel) {
+        if (maxMipLevel <= 0) {
+            return 0;
+        }
+        int level = 0;
+        while (level < maxMipLevel && (width >> (level + 1)) > 0 && (height >> (level + 1)) > 0) {
+            level++;
+        }
+        return level;
     }
 
     @Override

@@ -9,8 +9,8 @@ import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalButton;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalFramebuffer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
-import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalStencilClip;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.OpeningPixel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.Starfield;
@@ -181,7 +181,6 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
 
     @Override
     protected void init() {
-        TerminalStencilClip.ensureMainTargetStencil();
         viewport.resize(width, height, minecraft.getWindow());
         treeCanvas.rebuildButtons(this::addRenderableWidget, this::showNode);
         backButton = addRenderableWidget(new TerminalButton(
@@ -228,66 +227,70 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
         boolean showingDetail = detail != null && detailClosingStarted < 0;
         treeCanvas.updateReveals(elapsed, hasRunner, showingDetail);
         float seconds = elapsed / 1000.0F;
-        graphics.pose().pushPose();
-        graphics.pose().translate(viewport.canvasLeft(), viewport.canvasTop(), 0);
-        graphics.pose().scale(viewport.canvasScale(), viewport.canvasScale(), 1);
-        graphics.setColor(1, 1, 1, windowOpacity);
-        try {
-            float progress = timeline.opening(elapsed);
-            renderBackdrop(graphics, progress, seconds);
-            treeCanvas.updateNodePositions(elapsed, hasRunner, viewport);
-            closeButton.setOpacity(timeline.headerOpacity(elapsed));
-            updateVisibility();
-            int localMouseX = (int) viewport.localX(mouseX);
-            int localMouseY = (int) viewport.localY(mouseY);
-            if (elapsed >= EntranceTimeline.CONTENT_START) {
-                boolean allowHover = !showingDetail && insideAperture(localMouseX, localMouseY, elapsed);
-                treeCanvas.render(
-                        graphics,
-                        viewport,
-                        openingPixels,
-                        hasRunner,
-                        allowHover,
-                        localMouseX,
-                        localMouseY,
-                        partialTick,
-                        elapsed);
-                renderTitle(graphics, elapsed);
-                if (detail != null) {
-                    int dimColor = ColorUtils.withAlpha(0x020712, detailOpacity * 0.72F);
-                    if (progress < 1) {
-                        openingPixels.renderDim(graphics, dimColor);
-                    } else {
-                        TerminalPanel.panel(
-                                graphics,
-                                TreeViewport.MAIN_X,
-                                TreeViewport.MAIN_Y,
-                                TreeViewport.MAIN_WIDTH,
-                                TreeViewport.MAIN_HEIGHT,
-                                TreeViewport.MAIN_SLANT,
-                                dimColor,
-                                0);
+        try (TerminalFramebuffer.Scope offscreen = TerminalFramebuffer.begin(graphics)) {
+            float passOpacity = offscreen.isActive() ? 1.0F : windowOpacity;
+            graphics.pose().pushPose();
+            graphics.pose().translate(viewport.canvasLeft(), viewport.canvasTop(), 0);
+            graphics.pose().scale(viewport.canvasScale(), viewport.canvasScale(), 1);
+            graphics.setColor(1, 1, 1, passOpacity);
+            try {
+                float progress = timeline.opening(elapsed);
+                renderBackdrop(graphics, progress, seconds);
+                treeCanvas.updateNodePositions(elapsed, hasRunner, viewport);
+                closeButton.setOpacity(timeline.headerOpacity(elapsed));
+                updateVisibility();
+                int localMouseX = (int) viewport.localX(mouseX);
+                int localMouseY = (int) viewport.localY(mouseY);
+                if (elapsed >= EntranceTimeline.CONTENT_START) {
+                    boolean allowHover = !showingDetail && insideAperture(localMouseX, localMouseY, elapsed);
+                    treeCanvas.render(
+                            graphics,
+                            viewport,
+                            openingPixels,
+                            hasRunner,
+                            allowHover,
+                            localMouseX,
+                            localMouseY,
+                            partialTick,
+                            elapsed);
+                    renderTitle(graphics, elapsed);
+                    if (detail != null) {
+                        int dimColor = ColorUtils.withAlpha(0x020712, detailOpacity * 0.72F);
+                        if (progress < 1) {
+                            openingPixels.renderDim(graphics, dimColor);
+                        } else {
+                            TerminalPanel.panel(
+                                    graphics,
+                                    TreeViewport.MAIN_X,
+                                    TreeViewport.MAIN_Y,
+                                    TreeViewport.MAIN_WIDTH,
+                                    TreeViewport.MAIN_HEIGHT,
+                                    TreeViewport.MAIN_SLANT,
+                                    dimColor,
+                                    0);
+                        }
+                        renderDetail(graphics, now, detailOpacity, passOpacity, localMouseX, localMouseY);
+                        backButton.render(graphics, localMouseX, localMouseY, partialTick);
                     }
-                    renderDetail(graphics, now, detailOpacity, localMouseX, localMouseY);
-                    backButton.render(graphics, localMouseX, localMouseY, partialTick);
+                    closeButton.render(graphics, localMouseX, localMouseY, partialTick);
                 }
-                closeButton.render(graphics, localMouseX, localMouseY, partialTick);
+                if (progress < 1) {
+                    openingPixels.renderFrontier(graphics, progress, seconds);
+                } else {
+                    TerminalPanel.outline(
+                            graphics,
+                            TreeViewport.MAIN_X,
+                            TreeViewport.MAIN_Y,
+                            TreeViewport.MAIN_WIDTH,
+                            TreeViewport.MAIN_HEIGHT,
+                            TreeViewport.MAIN_SLANT,
+                            TerminalPanel.BORDER);
+                }
+            } finally {
+                graphics.setColor(1, 1, 1, 1);
+                graphics.pose().popPose();
             }
-            if (progress < 1) {
-                openingPixels.renderFrontier(graphics, progress, seconds);
-            } else {
-                TerminalPanel.outline(
-                        graphics,
-                        TreeViewport.MAIN_X,
-                        TreeViewport.MAIN_Y,
-                        TreeViewport.MAIN_WIDTH,
-                        TreeViewport.MAIN_HEIGHT,
-                        TreeViewport.MAIN_SLANT,
-                        TerminalPanel.BORDER);
-            }
-        } finally {
-            graphics.setColor(1, 1, 1, 1);
-            graphics.pose().popPose();
+            offscreen.finishAndComposite(windowOpacity);
         }
     }
 
@@ -357,7 +360,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 elapsed - EntranceTimeline.HEADER_START);
     }
 
-    private void renderDetail(GuiGraphics graphics, long now, float reveal, int mouseX, int mouseY) {
+    private void renderDetail(GuiGraphics graphics, long now, float reveal, float passOpacity, int mouseX, int mouseY) {
         if (reveal < 4.0F / 255) {
             return;
         }
@@ -389,7 +392,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 DETAIL_SLANT,
                 (now - openingStarted) / 1000.0F,
                 reveal * 0.7F);
-        detail.render(graphics, now, reveal, detailShift, windowOpacity, mouseX, mouseY, detailClosingStarted < 0);
+        detail.render(graphics, now, reveal, detailShift, passOpacity, mouseX, mouseY, detailClosingStarted < 0);
     }
 
     private void showNode(StoryTree.Node node) {
@@ -599,6 +602,9 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
         saveView();
         if (detail != null) {
             detail.save();
+        }
+        if (terminalClosingStarted < 0) {
+            TerminalFramebuffer.release();
         }
         StoryClient.clearSyncListener(this);
         StoryClient.stopWatching();

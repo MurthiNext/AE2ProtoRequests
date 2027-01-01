@@ -1,6 +1,5 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -62,16 +61,10 @@ public final class TerminalStencilClip implements AutoCloseable {
         }
     }
 
-    public static void ensureMainTargetStencil() {
-        RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
-        if (!mainTarget.isStencilEnabled()) {
-            mainTarget.enableStencil();
-        }
-    }
-
     public static TerminalStencilClip begin(GuiGraphics graphics, MaskEmitter maskEmitter) {
         graphics.flush();
-        boolean hasStencil = Minecraft.getInstance().getMainRenderTarget().isStencilEnabled()
+        boolean hasStencil = TerminalFramebuffer.isCapturing()
+                || Minecraft.getInstance().getMainRenderTarget().isStencilEnabled()
                 || GL11.glGetInteger(GL11.GL_STENCIL_BITS) > 0;
         if (!hasStencil) {
             return new TerminalStencilClip(graphics, false);

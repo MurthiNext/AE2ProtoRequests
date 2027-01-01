@@ -1,5 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.StoryRunner;
@@ -531,6 +533,12 @@ abstract class DetailPanel {
                     1.0F);
         });
         graphics.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         graphics.setColor(1, 1, 1, reveal * windowOpacity);
         try {
             graphics.blit(
@@ -547,6 +555,8 @@ abstract class DetailPanel {
                     node.imageHeight());
         } finally {
             graphics.setColor(1, 1, 1, windowOpacity);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
         }
     }
 

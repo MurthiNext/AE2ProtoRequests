@@ -21,6 +21,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 final class TerminalIconAtlasBuilder {
 
     private static final int ICON_SCALE = 12;
+    private static final int RGBA_PADDING = 8;
     private static final int SDF_ICON_SCALE = 4;
     private static final int SDF_PADDING = 8;
     private static final int SDF_OVERSAMPLE = 4;
@@ -44,14 +45,21 @@ final class TerminalIconAtlasBuilder {
         }
     }
 
-    static TerminalIconAtlasData.Bundle build(Map<TerminalSvg, SvgDocument> documents) {
-        TerminalIconAtlasData.SdfAtlas sdf = buildSdfAtlas(documents);
-        TerminalIconAtlasData.DocumentAtlas documentAtlas = buildDocumentAtlas(documents);
-        TerminalIconAtlasData.TitleAtlas titleAtlas = buildTitleAtlas(documents);
-        return new TerminalIconAtlasData.Bundle(sdf, documentAtlas, titleAtlas);
+    static TerminalIconAtlasData.UploadBundle build(Map<TerminalSvg, SvgDocument> documents) {
+        PackedAtlas sdf = buildSdfAtlas(documents);
+        PackedAtlas documentAtlas = buildDocumentAtlas(documents);
+        BuiltTitle titleAtlas = buildTitleAtlas(documents);
+        TerminalIconAtlasData.Metadata metadata = new TerminalIconAtlasData.Metadata(
+                sdf.regions,
+                documentAtlas.regions,
+                titleAtlas.docWidth,
+                titleAtlas.docHeight,
+                titleAtlas.animationEndMillis,
+                titleAtlas.frames);
+        return new TerminalIconAtlasData.UploadBundle(metadata, sdf.image, documentAtlas.image, titleAtlas.image);
     }
 
-    private static TerminalIconAtlasData.SdfAtlas buildSdfAtlas(Map<TerminalSvg, SvgDocument> documents) {
+    private static PackedAtlas buildSdfAtlas(Map<TerminalSvg, SvgDocument> documents) {
         List<AtlasEntry> entries = new ArrayList<>();
         for (TerminalSvg asset : TerminalSvg.values()) {
             if (asset.kind() != TerminalSvg.Kind.SDF_ICON) {
@@ -75,10 +83,10 @@ final class TerminalIconAtlasBuilder {
                     innerHeight,
                     buildSdfPixels(document, innerWidth, innerHeight)));
         }
-        return packSdf(entries);
+        return packEntries(entries, 0xFF000000);
     }
 
-    private static TerminalIconAtlasData.DocumentAtlas buildDocumentAtlas(Map<TerminalSvg, SvgDocument> documents) {
+    private static PackedAtlas buildDocumentAtlas(Map<TerminalSvg, SvgDocument> documents) {
         List<AtlasEntry> entries = new ArrayList<>();
         for (TerminalSvg asset : TerminalSvg.values()) {
             if (asset.kind() != TerminalSvg.Kind.DOCUMENT_ICON) {
@@ -88,24 +96,34 @@ final class TerminalIconAtlasBuilder {
             if (document == null) {
                 continue;
             }
-            int width = scaledSize(document.width(), ICON_SCALE);
-            int height = scaledSize(document.height(), ICON_SCALE);
-            BufferedImage image = rasterize(document, width, height, 0L, false);
-            entries.add(new AtlasEntry(asset, width, height, 0, 0, width, height, imagePixels(image)));
+            int innerWidth = scaledSize(document.width(), ICON_SCALE);
+            int innerHeight = scaledSize(document.height(), ICON_SCALE);
+            int width = innerWidth + RGBA_PADDING * 2;
+            int height = innerHeight + RGBA_PADDING * 2;
+            BufferedImage image = rasterize(
+                    document, width, height, RGBA_PADDING, RGBA_PADDING, innerWidth, innerHeight, 0L, false, true);
+            entries.add(new AtlasEntry(
+                    asset, width, height, RGBA_PADDING, RGBA_PADDING, innerWidth, innerHeight, imagePixels(image)));
         }
-        return packDocuments(entries);
+        return packEntries(entries, 0x00000000);
     }
 
-    private static TerminalIconAtlasData.TitleAtlas buildTitleAtlas(Map<TerminalSvg, SvgDocument> documents) {
+    private static BuiltTitle buildTitleAtlas(Map<TerminalSvg, SvgDocument> documents) {
         SvgDocument document = documents.get(TerminalSvg.TITLE);
         if (document == null) {
-            return new TerminalIconAtlasData.TitleAtlas(
-                    1, 1, new int[1], 1.0F, 1.0F, 0L, new TerminalIconAtlasData.UvRect[0]);
+            return new BuiltTitle(
+                    new TerminalIconAtlasData.ImageData(1, 1, new int[1]),
+                    1.0F,
+                    1.0F,
+                    0L,
+                    new TerminalIconAtlasData.UvRect[0]);
         }
         float docWidth = document.width();
         float docHeight = document.height();
-        int frameWidth = TITLE_FRAME_WIDTH;
-        int frameHeight = Math.max(1, Math.round(frameWidth * (docHeight / Math.max(1.0F, docWidth))));
+        int innerWidth = TITLE_FRAME_WIDTH;
+        int innerHeight = Math.max(1, Math.round(innerWidth * (docHeight / Math.max(1.0F, docWidth))));
+        int frameWidth = innerWidth + RGBA_PADDING * 2;
+        int frameHeight = innerHeight + RGBA_PADDING * 2;
         boolean animated = document.isAnimated() && document.animationEndMillis() > 0L;
         long endMillis = animated ? document.animationEndMillis() : 0L;
         int frameCount;
@@ -132,26 +150,42 @@ final class TerminalIconAtlasBuilder {
                             ? Math.round(endMillis * (i / (double) (frameCount - 1)))
                             : Math.round(i * 1000.0D / TITLE_FPS))
                     : 0L;
-            BufferedImage image = rasterize(document, frameWidth, frameHeight, timeMillis, animated);
+            BufferedImage image = rasterize(
+                    document,
+                    frameWidth,
+                    frameHeight,
+                    RGBA_PADDING,
+                    RGBA_PADDING,
+                    innerWidth,
+                    innerHeight,
+                    timeMillis,
+                    animated,
+                    true);
             copyImage(image, pixels, atlasWidth, x, y);
             frames[i] = new TerminalIconAtlasData.UvRect(
-                    x / (float) atlasWidth,
-                    y / (float) atlasHeight,
-                    (x + frameWidth) / (float) atlasWidth,
-                    (y + frameHeight) / (float) atlasHeight);
+                    (x + RGBA_PADDING) / (float) atlasWidth,
+                    (y + RGBA_PADDING) / (float) atlasHeight,
+                    (x + RGBA_PADDING + innerWidth) / (float) atlasWidth,
+                    (y + RGBA_PADDING + innerHeight) / (float) atlasHeight);
         }
-        return new TerminalIconAtlasData.TitleAtlas(
-                atlasWidth, atlasHeight, pixels, docWidth, docHeight, endMillis, frames);
+        return new BuiltTitle(
+                new TerminalIconAtlasData.ImageData(atlasWidth, atlasHeight, pixels),
+                docWidth,
+                docHeight,
+                endMillis,
+                frames);
     }
 
     private static int scaledSize(float dimension, int scale) {
         return Math.max(1, Math.round(dimension * scale));
     }
 
-    private static TerminalIconAtlasData.SdfAtlas packSdf(List<AtlasEntry> entries) {
+    private static PackedAtlas packEntries(List<AtlasEntry> entries, int clearColor) {
         Layout layout = pack(entries);
         int[] pixels = new int[layout.width * layout.height];
-        Arrays.fill(pixels, 0xFF000000);
+        if (clearColor != 0) {
+            Arrays.fill(pixels, clearColor);
+        }
         Map<TerminalSvg, TerminalIconAtlasData.UvRect> regions = new EnumMap<>(TerminalSvg.class);
         for (PlacedEntry placed : layout.entries) {
             AtlasEntry entry = placed.entry;
@@ -164,25 +198,7 @@ final class TerminalIconAtlasBuilder {
                             (placed.x + entry.padX + entry.innerWidth) / (float) layout.width,
                             (placed.y + entry.padY + entry.innerHeight) / (float) layout.height));
         }
-        return new TerminalIconAtlasData.SdfAtlas(layout.width, layout.height, pixels, regions);
-    }
-
-    private static TerminalIconAtlasData.DocumentAtlas packDocuments(List<AtlasEntry> entries) {
-        Layout layout = pack(entries);
-        int[] pixels = new int[layout.width * layout.height];
-        Map<TerminalSvg, TerminalIconAtlasData.UvRect> regions = new EnumMap<>(TerminalSvg.class);
-        for (PlacedEntry placed : layout.entries) {
-            AtlasEntry entry = placed.entry;
-            copyImage(entry.pixels, entry.width, entry.height, pixels, layout.width, placed.x, placed.y);
-            regions.put(
-                    entry.asset,
-                    new TerminalIconAtlasData.UvRect(
-                            (placed.x + entry.padX) / (float) layout.width,
-                            (placed.y + entry.padY) / (float) layout.height,
-                            (placed.x + entry.padX + entry.innerWidth) / (float) layout.width,
-                            (placed.y + entry.padY + entry.innerHeight) / (float) layout.height));
-        }
-        return new TerminalIconAtlasData.DocumentAtlas(layout.width, layout.height, pixels, regions);
+        return new PackedAtlas(new TerminalIconAtlasData.ImageData(layout.width, layout.height, pixels), regions);
     }
 
     private static Layout pack(List<AtlasEntry> entries) {
@@ -208,11 +224,6 @@ final class TerminalIconAtlasBuilder {
     }
 
     private static BufferedImage rasterize(
-            SvgDocument document, int width, int height, long timeMillis, boolean animated) {
-        return rasterize(document, width, height, 0, 0, width, height, timeMillis, animated);
-    }
-
-    private static BufferedImage rasterize(
             SvgDocument document,
             int imageWidth,
             int imageHeight,
@@ -221,8 +232,10 @@ final class TerminalIconAtlasBuilder {
             int drawWidth,
             int drawHeight,
             long timeMillis,
-            boolean animated) {
-        BufferedImage image = new BufferedImage(imageWidth, imageHeight, BufferedImage.TYPE_INT_ARGB);
+            boolean animated,
+            boolean premultiplied) {
+        int imageType = premultiplied ? BufferedImage.TYPE_INT_ARGB_PRE : BufferedImage.TYPE_INT_ARGB;
+        BufferedImage image = new BufferedImage(imageWidth, imageHeight, imageType);
         Graphics2D graphics = image.createGraphics();
         try {
             graphics.setComposite(AlphaComposite.Clear);
@@ -261,6 +274,7 @@ final class TerminalIconAtlasBuilder {
                 innerWidth * SDF_OVERSAMPLE,
                 innerHeight * SDF_OVERSAMPLE,
                 0L,
+                false,
                 false);
         int[] source = imagePixels(hiImage);
         boolean[] inside = new boolean[hiWidth * hiHeight];
@@ -371,6 +385,16 @@ final class TerminalIconAtlasBuilder {
             System.arraycopy(source, row * sourceWidth, target, (offsetY + row) * targetWidth + offsetX, sourceWidth);
         }
     }
+
+    private record PackedAtlas(
+            TerminalIconAtlasData.ImageData image, Map<TerminalSvg, TerminalIconAtlasData.UvRect> regions) {}
+
+    private record BuiltTitle(
+            TerminalIconAtlasData.ImageData image,
+            float docWidth,
+            float docHeight,
+            long animationEndMillis,
+            TerminalIconAtlasData.UvRect[] frames) {}
 
     private record AtlasEntry(
             TerminalSvg asset,

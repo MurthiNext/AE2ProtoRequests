@@ -1,9 +1,9 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalFramebuffer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalIconRenderer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalSvg;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
@@ -19,7 +19,7 @@ public final class TerminalUi {
         modBus.addListener(ShapeRenderer::registerShaders);
         modBus.addListener(TerminalIconRenderer::registerShaders);
         modBus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) TerminalSvg::reload));
+                event.registerReloadListener(TerminalSvg.createReloadListener()));
         forgeBus.addListener(FadeOut::onRenderGui);
         forgeBus.addListener(FadeOut::onClientTick);
     }
@@ -31,6 +31,7 @@ public final class TerminalUi {
     public static void reset() {
         FadeOut.clear();
         TerminalScreen.clearSavedView();
+        TerminalFramebuffer.release();
         TerminalSvg.release();
     }
 }

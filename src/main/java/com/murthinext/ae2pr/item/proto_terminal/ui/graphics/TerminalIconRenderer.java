@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
 import com.google.common.collect.ImmutableMap;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -24,6 +25,7 @@ import org.joml.Matrix4f;
 @OnlyIn(Dist.CLIENT)
 public final class TerminalIconRenderer extends RenderStateShard {
 
+    private static final int RGBA_MAX_MIP_LEVEL = 3;
     private static final ResourceLocation SDF_ATLAS_LOCATION = Ids.of("dynamic/proto_terminal/icons_sdf");
     private static final ResourceLocation DOCUMENT_ATLAS_LOCATION = Ids.of("dynamic/proto_terminal/icons_document");
     private static final ResourceLocation TITLE_ATLAS_LOCATION = Ids.of("dynamic/proto_terminal/title_frames");
@@ -31,6 +33,20 @@ public final class TerminalIconRenderer extends RenderStateShard {
             "Position", DefaultVertexFormat.ELEMENT_POSITION,
             "Color", DefaultVertexFormat.ELEMENT_COLOR,
             "UV0", DefaultVertexFormat.ELEMENT_UV0));
+    private static final TransparencyStateShard PREMULTIPLIED_TRANSPARENCY = new TransparencyStateShard(
+            "ae2pr_premultiplied_transparency",
+            () -> {
+                RenderSystem.enableBlend();
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.ONE,
+                        GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                        GlStateManager.SourceFactor.ONE,
+                        GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            },
+            () -> {
+                RenderSystem.disableBlend();
+                RenderSystem.defaultBlendFunc();
+            });
     private static ShaderInstance sdfShader;
     private static ShaderInstance colorShader;
     private static final RenderType SDF_ICONS = RenderType.create(
@@ -56,7 +72,7 @@ public final class TerminalIconRenderer extends RenderStateShard {
             RenderType.CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> colorShader))
                     .setTextureState(new TextureStateShard(DOCUMENT_ATLAS_LOCATION, true, true))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .createCompositeState(false));
     private static final RenderType TITLE_FRAMES = RenderType.create(
@@ -68,12 +84,11 @@ public final class TerminalIconRenderer extends RenderStateShard {
             false,
             RenderType.CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> colorShader))
-                    .setTextureState(new TextureStateShard(TITLE_ATLAS_LOCATION, true, false))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setTextureState(new TextureStateShard(TITLE_ATLAS_LOCATION, true, true))
+                    .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .createCompositeState(false));
 
-    private static TerminalIconAtlasData.Bundle uploadedData;
     private static int uploadedVersion = -1;
     private static boolean registered;
 
@@ -98,29 +113,27 @@ public final class TerminalIconRenderer extends RenderStateShard {
         return sdfShader != null && colorShader != null;
     }
 
-    static void ensureAtlases(TerminalIconAtlasData.Bundle data, int version) {
-        if (data == null || !isReady()) {
+    static boolean hasUploaded(int version) {
+        return registered && uploadedVersion == version;
+    }
+
+    static void uploadAtlases(TerminalIconAtlasData.UploadBundle bundle, int version) {
+        if (bundle == null || !isReady()) {
             return;
         }
         RenderSystem.assertOnRenderThread();
-        if (version == uploadedVersion && uploadedData == data) {
+        if (registered && version == uploadedVersion) {
             return;
         }
         releaseAtlases();
-        TerminalIconAtlasData.SdfAtlas sdf = data.sdf();
-        new TerminalAtlasTexture(SDF_ATLAS_LOCATION, sdf.width(), sdf.height(), sdf.pixels(), false);
-        TerminalIconAtlasData.DocumentAtlas documents = data.documents();
-        new TerminalAtlasTexture(
-                DOCUMENT_ATLAS_LOCATION, documents.width(), documents.height(), documents.pixels(), true);
-        TerminalIconAtlasData.TitleAtlas title = data.title();
-        new TerminalAtlasTexture(TITLE_ATLAS_LOCATION, title.width(), title.height(), title.pixels(), false);
+        TerminalAtlasTexture.register(SDF_ATLAS_LOCATION, bundle.sdf(), 0);
+        TerminalAtlasTexture.register(DOCUMENT_ATLAS_LOCATION, bundle.documents(), RGBA_MAX_MIP_LEVEL);
+        TerminalAtlasTexture.register(TITLE_ATLAS_LOCATION, bundle.title(), RGBA_MAX_MIP_LEVEL);
         registered = true;
-        uploadedData = data;
         uploadedVersion = version;
     }
 
     public static void releaseAtlases() {
-        uploadedData = null;
         uploadedVersion = -1;
         if (!registered) {
             return;

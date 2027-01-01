@@ -6,18 +6,15 @@ final class TerminalIconAtlasData {
 
     record UvRect(float u0, float v0, float u1, float v1) {}
 
-    record SdfAtlas(int width, int height, int[] pixels, Map<TerminalSvg, UvRect> regions) {}
+    record ImageData(int width, int height, int[] pixels) {}
 
-    record DocumentAtlas(int width, int height, int[] pixels, Map<TerminalSvg, UvRect> regions) {}
+    record Metadata(
+            Map<TerminalSvg, UvRect> sdfRegions,
+            Map<TerminalSvg, UvRect> documentRegions,
+            float titleDocWidth,
+            float titleDocHeight,
+            long titleAnimationEndMillis,
+            UvRect[] titleFrames) {}
 
-    record TitleAtlas(
-            int width,
-            int height,
-            int[] pixels,
-            float docWidth,
-            float docHeight,
-            long animationEndMillis,
-            UvRect[] frames) {}
-
-    record Bundle(SdfAtlas sdf, DocumentAtlas documents, TitleAtlas title) {}
+    record UploadBundle(Metadata metadata, ImageData sdf, ImageData documents, ImageData title) {}
 }

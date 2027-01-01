@@ -1,5 +1,6 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
@@ -12,7 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
@@ -45,7 +49,8 @@ public enum TerminalSvg {
 
     private static final String SVG_PREFIX = "textures/gui/proto_terminal/";
 
-    private static volatile TerminalIconAtlasData.Bundle atlasData;
+    private static volatile TerminalIconAtlasData.Metadata metadata;
+    private static volatile TerminalIconAtlasData.UploadBundle pendingUpload;
     private static final AtomicInteger atlasVersion = new AtomicInteger();
 
     private final ResourceLocation svgLocation;
@@ -60,26 +65,27 @@ public enum TerminalSvg {
         return kind;
     }
 
-    public static void reload(ResourceManager resourceManager) {
-        Map<TerminalSvg, SvgDocument> documents = new EnumMap<>(TerminalSvg.class);
-        for (TerminalSvg asset : values()) {
-            if (asset.kind == Kind.SPINNER || asset.kind == Kind.RUNNING_DOTS) {
-                continue;
+    public static PreparableReloadListener createReloadListener() {
+        return new SimplePreparableReloadListener<TerminalIconAtlasData.UploadBundle>() {
+            @Override
+            protected TerminalIconAtlasData.UploadBundle prepare(
+                    ResourceManager resourceManager, ProfilerFiller profiler) {
+                return buildBundle(resourceManager);
             }
-            SvgDocument document = asset.load(resourceManager);
-            if (document != null) {
-                documents.put(asset, document);
+
+            @Override
+            protected void apply(
+                    TerminalIconAtlasData.UploadBundle bundle,
+                    ResourceManager resourceManager,
+                    ProfilerFiller profiler) {
+                applyBundle(bundle);
             }
-        }
-        try {
-            atlasData = TerminalIconAtlasBuilder.build(documents);
-            atlasVersion.incrementAndGet();
-        } catch (RuntimeException exception) {
-            ae2pr.LOGGER.error("Failed to build proto terminal icon atlases", exception);
-        }
+        };
     }
 
     public static void release() {
+        pendingUpload = null;
+        metadata = null;
         TerminalIconRenderer.releaseAtlases();
     }
 
@@ -137,13 +143,12 @@ public enum TerminalSvg {
                 || elapsedMillis < 0L) {
             return;
         }
-        TerminalIconAtlasData.Bundle data = resolveAtlasData();
-        if (data == null || !TerminalIconRenderer.isReady() || data.title().frames().length == 0) {
+        TerminalIconAtlasData.Metadata data = ensureUploadedMetadata();
+        if (data == null || data.titleFrames().length == 0) {
             return;
         }
-        TerminalIconAtlasData.TitleAtlas title = data.title();
-        float docW = title.docWidth();
-        float docH = title.docHeight();
+        float docW = data.titleDocWidth();
+        float docH = data.titleDocHeight();
         if (docW <= 0.0F || docH <= 0.0F) {
             return;
         }
@@ -158,9 +163,8 @@ public enum TerminalSvg {
         float snappedY = GuiPixelUtils.snapY(pose, drawY);
         float snappedWidth = GuiPixelUtils.snapLength(drawW, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(drawH, deviceScale);
-        TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
-        TerminalIconAtlasData.UvRect[] frames = title.frames();
-        int frameIndex = titleFrame(title, elapsedMillis, frames.length);
+        TerminalIconAtlasData.UvRect[] frames = data.titleFrames();
+        int frameIndex = titleFrame(data, elapsedMillis, frames.length);
         TerminalIconRenderer.renderTitle(
                 graphics,
                 frames[frameIndex],
@@ -201,19 +205,18 @@ public enum TerminalSvg {
     }
 
     private void renderAtlasIcon(GuiGraphics graphics, float x, float y, float width, float height, int color) {
-        TerminalIconAtlasData.Bundle data = resolveAtlasData();
-        if (data == null || !TerminalIconRenderer.isReady()) {
+        TerminalIconAtlasData.Metadata data = ensureUploadedMetadata();
+        if (data == null) {
             return;
         }
-        TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
         if (kind == Kind.SDF_ICON) {
-            TerminalIconAtlasData.UvRect uv = data.sdf().regions().get(this);
+            TerminalIconAtlasData.UvRect uv = data.sdfRegions().get(this);
             if (uv != null) {
                 TerminalIconRenderer.renderSdf(graphics, uv, x, y, width, height, color);
             }
             return;
         }
-        TerminalIconAtlasData.UvRect uv = data.documents().regions().get(this);
+        TerminalIconAtlasData.UvRect uv = data.documentRegions().get(this);
         if (uv != null) {
             TerminalIconRenderer.renderDocument(graphics, uv, x, y, width, height, color);
         }
@@ -221,22 +224,20 @@ public enum TerminalSvg {
 
     private void renderTitleFrame(
             GuiGraphics graphics, float x, float y, float width, float height, int color, long elapsedMillis) {
-        TerminalIconAtlasData.Bundle data = resolveAtlasData();
-        if (data == null || !TerminalIconRenderer.isReady() || data.title().frames().length == 0) {
+        TerminalIconAtlasData.Metadata data = ensureUploadedMetadata();
+        if (data == null || data.titleFrames().length == 0) {
             return;
         }
-        TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
-        TerminalIconAtlasData.TitleAtlas title = data.title();
-        TerminalIconAtlasData.UvRect[] frames = title.frames();
-        int frameIndex = titleFrame(title, elapsedMillis, frames.length);
+        TerminalIconAtlasData.UvRect[] frames = data.titleFrames();
+        int frameIndex = titleFrame(data, elapsedMillis, frames.length);
         TerminalIconRenderer.renderTitle(graphics, frames[frameIndex], x, y, width, height, color);
     }
 
-    private static int titleFrame(TerminalIconAtlasData.TitleAtlas title, long elapsedMillis, int frameCount) {
+    private static int titleFrame(TerminalIconAtlasData.Metadata data, long elapsedMillis, int frameCount) {
         if (frameCount <= 1) {
             return 0;
         }
-        long endMillis = title.animationEndMillis();
+        long endMillis = data.titleAnimationEndMillis();
         if (endMillis <= 0L || endMillis == Long.MAX_VALUE) {
             long period = 1200L;
             long wrapped = Math.max(0L, elapsedMillis) % period;
@@ -246,17 +247,64 @@ public enum TerminalSvg {
         return (int) Math.round(clamped * (frameCount - 1) / (double) endMillis);
     }
 
-    private static TerminalIconAtlasData.Bundle resolveAtlasData() {
-        TerminalIconAtlasData.Bundle current = atlasData;
-        if (current != null) {
+    private static TerminalIconAtlasData.UploadBundle buildBundle(ResourceManager resourceManager) {
+        Map<TerminalSvg, SvgDocument> documents = new EnumMap<>(TerminalSvg.class);
+        for (TerminalSvg asset : values()) {
+            if (asset.kind == Kind.SPINNER || asset.kind == Kind.RUNNING_DOTS) {
+                continue;
+            }
+            SvgDocument document = asset.load(resourceManager);
+            if (document != null) {
+                documents.put(asset, document);
+            }
+        }
+        try {
+            return TerminalIconAtlasBuilder.build(documents);
+        } catch (RuntimeException exception) {
+            ae2pr.LOGGER.error("Failed to build proto terminal icon atlases", exception);
+            return null;
+        }
+    }
+
+    private static void applyBundle(TerminalIconAtlasData.UploadBundle bundle) {
+        if (bundle == null) {
+            return;
+        }
+        int version = atlasVersion.incrementAndGet();
+        metadata = bundle.metadata();
+        if (TerminalIconRenderer.isReady() && RenderSystem.isOnRenderThread()) {
+            TerminalIconRenderer.uploadAtlases(bundle, version);
+            pendingUpload = null;
+        } else {
+            pendingUpload = bundle;
+        }
+    }
+
+    private static TerminalIconAtlasData.Metadata ensureUploadedMetadata() {
+        if (!TerminalIconRenderer.isReady()) {
+            return null;
+        }
+        int version = atlasVersion.get();
+        TerminalIconAtlasData.Metadata current = metadata;
+        if (current != null && TerminalIconRenderer.hasUploaded(version)) {
             return current;
+        }
+        TerminalIconAtlasData.UploadBundle pending = pendingUpload;
+        if (pending != null) {
+            pendingUpload = null;
+            TerminalIconRenderer.uploadAtlases(pending, version);
+            return metadata;
         }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getResourceManager() == null) {
             return null;
         }
-        reload(minecraft.getResourceManager());
-        return atlasData;
+        TerminalIconAtlasData.UploadBundle rebuilt = buildBundle(minecraft.getResourceManager());
+        if (rebuilt == null) {
+            return null;
+        }
+        applyBundle(rebuilt);
+        return metadata;
     }
 
     private SvgDocument load(ResourceManager resourceManager) {

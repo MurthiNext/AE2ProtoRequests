@@ -9,8 +9,10 @@ in vec2 texCoord;
 out vec4 fragColor;
 
 void main() {
-    vec4 color = texture(Sampler0, texCoord) * vertexColor * ColorModulator;
-    if (color.a <= 0.0) {
+    vec4 tex = texture(Sampler0, texCoord);
+    vec4 tint = vertexColor * ColorModulator;
+    vec4 color = vec4(tex.rgb * tint.rgb * tint.a, tex.a * tint.a);
+    if (color.a <= 1e-4) {
         discard;
     }
     fragColor = color;
