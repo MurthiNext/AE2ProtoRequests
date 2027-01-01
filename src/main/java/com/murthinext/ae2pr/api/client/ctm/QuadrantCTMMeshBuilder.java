@@ -167,7 +167,7 @@ public final class QuadrantCTMMeshBuilder {
             }
             return null;
         };
-        return buildTiles(quad, base, atlas, worldMask, GRID, GRID, uAxis, vAxis, resolver);
+        return buildTiles(quad, base, atlas, worldMask, GRID, GRID * sectionCount, uAxis, vAxis, resolver);
     }
 
     @Nullable
