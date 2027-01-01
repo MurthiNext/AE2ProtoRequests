@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.item.proto_terminal.ui.graphics;
 
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.third_party.jsvg.SvgDocument;
 import java.io.IOException;
@@ -78,9 +79,14 @@ public enum TerminalSvg {
         if (opacity <= 1.0F / 255.0F || width <= 0.0F || height <= 0.0F || elapsedMillis < 0L) {
             return;
         }
-        SvgTexture texture = resolveTexture(graphics, width);
+        float deviceScale = GuiPixelUtils.deviceScale(graphics);
+        float snappedX = GuiPixelUtils.snap(x, deviceScale);
+        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
+        float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
+        SvgTexture texture = resolveTexture(graphics, snappedWidth);
         if (texture != null) {
-            texture.render(graphics, x, y, width, height, opacity, elapsedMillis);
+            texture.render(graphics, snappedX, snappedY, snappedWidth, snappedHeight, opacity, elapsedMillis);
         }
     }
 
@@ -89,9 +95,14 @@ public enum TerminalSvg {
         if (ColorUtils.alpha(tintColor) <= 1 || width <= 0.0F || height <= 0.0F || elapsedMillis < 0L) {
             return;
         }
-        SvgTexture texture = resolveTexture(graphics, width);
+        float deviceScale = GuiPixelUtils.deviceScale(graphics);
+        float snappedX = GuiPixelUtils.snap(x, deviceScale);
+        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
+        float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
+        SvgTexture texture = resolveTexture(graphics, snappedWidth);
         if (texture != null) {
-            texture.render(graphics, x, y, width, height, tintColor, elapsedMillis);
+            texture.render(graphics, snappedX, snappedY, snappedWidth, snappedHeight, tintColor, elapsedMillis);
         }
     }
 
@@ -142,8 +153,13 @@ public enum TerminalSvg {
         float drawH = docH * fit;
         float drawX = x + (boxWidth - drawW) * 0.5F;
         float drawY = y + (boxHeight - drawH) * 0.5F;
-        SvgTexture texture = ensureTexture(document, targetWidth(graphics, drawW), docW, docH);
-        texture.render(graphics, drawX, drawY, drawW, drawH, opacity, elapsedMillis);
+        float deviceScale = GuiPixelUtils.deviceScale(graphics);
+        float snappedX = GuiPixelUtils.snap(drawX, deviceScale);
+        float snappedY = GuiPixelUtils.snap(drawY, deviceScale);
+        float snappedWidth = GuiPixelUtils.snapLength(drawW, deviceScale);
+        float snappedHeight = GuiPixelUtils.snapLength(drawH, deviceScale);
+        SvgTexture texture = ensureTexture(document, targetWidth(graphics, snappedWidth), docW, docH);
+        texture.render(graphics, snappedX, snappedY, snappedWidth, snappedHeight, opacity, elapsedMillis);
     }
 
     private SvgTexture resolveTexture(GuiGraphics graphics, float drawWidth) {

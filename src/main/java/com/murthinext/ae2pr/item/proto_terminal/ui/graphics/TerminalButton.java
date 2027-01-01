@@ -82,22 +82,23 @@ public final class TerminalButton extends Button {
             }
             if (locked) {
                 // 未解锁的剧情块不显示标题
-                graphics.fill(14, height - 7, 24, height - 6, border);
+                TerminalPanel.fill(graphics, 14, height - 7, 24, height - 6, border);
             } else if (height > 22) {
                 List<FormattedCharSequence> lines = font.split(getMessage(), width - 34);
                 int count = Math.min(2, lines.size());
                 for (int i = 0; i < count; i++) {
                     FormattedCharSequence line = lines.get(i);
-                    graphics.drawString(
+                    TerminalPanel.text(
+                            graphics,
                             font,
                             line,
-                            (width - font.width(line)) / 2,
-                            (height - count * 12) / 2 + i * 12 + 2,
-                            text,
-                            false);
+                            (width - font.width(line)) / 2.0F,
+                            (height - count * 12) / 2.0F + i * 12 + 2,
+                            text);
                 }
             } else {
-                graphics.drawCenteredString(font, getMessage(), width / 2, 7, text);
+                TerminalPanel.text(
+                        graphics, font, getMessage(), width / 2.0F - font.width(getMessage()) / 2.0F, 7, text);
             }
         } finally {
             graphics.pose().popPose();
@@ -152,14 +153,15 @@ public final class TerminalButton extends Button {
             TerminalSvg.CHECKMARK.renderCentered(graphics, width - 12.0F, 8.5F, 8.5F, 8.5F, accent, 0L);
         }
         if (!locked) {
-            graphics.fill(14, height - 7, 25, height - 6, accent);
-            graphics.fill(27, height - 7, 30, height - 6, ColorUtils.withAlpha(accentBase, opacity * 0.52F));
+            TerminalPanel.fill(graphics, 14, height - 7, 25, height - 6, accent);
+            TerminalPanel.fill(
+                    graphics, 27, height - 7, 30, height - 6, ColorUtils.withAlpha(accentBase, opacity * 0.52F));
             if (!completed) {
                 int dotX = width - 13;
-                graphics.fill(dotX, 7, dotX + 2, 9, ColorUtils.withAlpha(accentBase, opacity * 0.8F));
+                TerminalPanel.fill(graphics, dotX, 7, dotX + 2, 9, ColorUtils.withAlpha(accentBase, opacity * 0.8F));
             }
         } else {
-            graphics.fill(26, height - 7, 28, height - 6, ColorUtils.withAlpha(border, opacity * 0.5F));
+            TerminalPanel.fill(graphics, 26, height - 7, 28, height - 6, ColorUtils.withAlpha(border, opacity * 0.5F));
         }
     }
 

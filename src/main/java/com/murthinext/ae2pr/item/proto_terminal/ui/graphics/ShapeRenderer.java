@@ -5,9 +5,9 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -63,10 +63,7 @@ public final class ShapeRenderer extends RenderStateShard {
     }
 
     public static float pixelSize(Matrix4f pose) {
-        float scale = (float) Math.hypot(pose.m00(), pose.m01());
-        return 1
-                / (float) (Math.max(1.0E-5F, scale)
-                        * Minecraft.getInstance().getWindow().getGuiScale());
+        return GuiPixelUtils.pixelSize(pose);
     }
 
     public static void line(GuiGraphics graphics, float x1, float y1, float x2, float y2, int color, float width) {

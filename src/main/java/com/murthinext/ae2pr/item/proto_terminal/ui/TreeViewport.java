@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.mojang.blaze3d.platform.Window;
+import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
@@ -33,6 +34,8 @@ final class TreeViewport {
     private static final float ZOOM_STEP = 0.2F;
     private static final float MIN_ZOOM = 0.25F;
     private static final float MAX_ZOOM = 3F;
+    private static final float ZOOM_QUANTUM = 0.05F;
+    private static final float INTEGER_SCALE_TOLERANCE = 0.85F;
     private static final long ZOOM_DURATION = 200;
 
     private List<ClipBand> treeClipBands = List.of();
@@ -48,6 +51,9 @@ final class TreeViewport {
     private float canvasScale = 1;
     private float canvasLeft;
     private float canvasTop;
+    private float deviceScale = 1;
+    private int canvasLeftPx;
+    private int canvasTopPx;
     private int framebufferWidth;
     private int framebufferHeight;
 
@@ -61,9 +67,9 @@ final class TreeViewport {
         if (state == null) {
             return;
         }
-        panX = Mth.clamp(state.panX(), -PAN_LIMIT, PAN_LIMIT);
-        panY = Mth.clamp(state.panY(), -PAN_LIMIT, PAN_LIMIT);
-        float zoom = Mth.clamp(state.zoom(), MIN_ZOOM, MAX_ZOOM);
+        panX = snap(Mth.clamp(state.panX(), -PAN_LIMIT, PAN_LIMIT), deviceScale);
+        panY = snap(Mth.clamp(state.panY(), -PAN_LIMIT, PAN_LIMIT), deviceScale);
+        float zoom = quantizeZoom(Mth.clamp(state.zoom(), MIN_ZOOM, MAX_ZOOM));
         contentZoom = zoom;
         zoomFrom = zoom;
         zoomTarget = zoom;
@@ -71,20 +77,38 @@ final class TreeViewport {
     }
 
     void resize(int screenWidth, int screenHeight, Window window) {
-        canvasScale = Math.max(
-                0.1F,
-                Math.min(1.5F, Math.min((screenWidth - 12.0F) / CANVAS_WIDTH, (screenHeight - 12.0F) / CANVAS_HEIGHT)));
-        canvasLeft = (screenWidth - CANVAS_WIDTH * canvasScale) / 2;
-        canvasTop = (screenHeight - CANVAS_HEIGHT * canvasScale) / 2;
-        double guiScale = window.getGuiScale();
+        double guiScale = Math.max(1.0E-4D, window.getGuiScale());
+        int frameWidth = window.getWidth();
+        int frameHeight = window.getHeight();
+        double margin = 12.0D * guiScale;
+        double desired = Math.max(
+                0.1D * guiScale,
+                Math.min(
+                        1.5D * guiScale,
+                        Math.min((frameWidth - margin) / CANVAS_WIDTH, (frameHeight - margin) / CANVAS_HEIGHT)));
+        int integerScale = (int) Math.floor(desired);
+        if (integerScale >= 1 && integerScale / desired >= INTEGER_SCALE_TOLERANCE) {
+            deviceScale = integerScale;
+        } else {
+            deviceScale = (float) desired;
+        }
+        canvasScale = (float) (deviceScale / guiScale);
+        double scaledWidth = CANVAS_WIDTH * (double) deviceScale;
+        double scaledHeight = CANVAS_HEIGHT * (double) deviceScale;
+        canvasLeftPx = (int) Math.round((frameWidth - scaledWidth) / 2.0D);
+        canvasTopPx = (int) Math.round((frameHeight - scaledHeight) / 2.0D);
+        canvasLeft = (float) (canvasLeftPx / guiScale);
+        canvasTop = (float) (canvasTopPx / guiScale);
+        panX = snap(panX, deviceScale);
+        panY = snap(panY, deviceScale);
         treeClipBands = ClipBand.slantPanel(
-                (canvasLeft + MAIN_X * canvasScale) * guiScale,
-                (canvasTop + MAIN_Y * canvasScale) * guiScale,
-                MAIN_WIDTH * canvasScale * guiScale,
-                MAIN_HEIGHT * canvasScale * guiScale,
-                MAIN_SLANT * canvasScale * guiScale);
-        framebufferWidth = window.getWidth();
-        framebufferHeight = window.getHeight();
+                canvasLeftPx + MAIN_X * (double) deviceScale,
+                canvasTopPx + MAIN_Y * (double) deviceScale,
+                MAIN_WIDTH * (double) deviceScale,
+                MAIN_HEIGHT * (double) deviceScale,
+                MAIN_SLANT * (double) deviceScale);
+        framebufferWidth = frameWidth;
+        framebufferHeight = frameHeight;
     }
 
     boolean needsResize(int screenWidth, int screenHeight, Window window) {
@@ -95,7 +119,7 @@ final class TreeViewport {
     }
 
     void beginZoom(double mouseX, double mouseY, double amount) {
-        float target = Mth.clamp(zoomTarget + (float) amount * ZOOM_STEP, MIN_ZOOM, MAX_ZOOM);
+        float target = Mth.clamp(quantizeZoom(zoomTarget + (float) amount * ZOOM_STEP), MIN_ZOOM, MAX_ZOOM);
         if (target == zoomTarget) {
             return;
         }
@@ -118,6 +142,10 @@ final class TreeViewport {
                 zoomAnchorY - TREE_TOP - (zoomAnchorY - TREE_TOP - panY) / contentZoom * zoom, -PAN_LIMIT, PAN_LIMIT);
         starfield.zoom(zoom, zoomAnchorX, zoomAnchorY);
         contentZoom = zoom;
+        if (progress >= 1) {
+            panX = snap(panX, deviceScale);
+            panY = snap(panY, deviceScale);
+        }
     }
 
     void startPan() {
@@ -133,23 +161,23 @@ final class TreeViewport {
     }
 
     void dragPan(double dragX, double dragY, Starfield starfield, float motionScale) {
-        float nextPanX = Mth.clamp(panX + (float) (dragX / canvasScale), -PAN_LIMIT, PAN_LIMIT);
-        float nextPanY = Mth.clamp(panY + (float) (dragY / canvasScale), -PAN_LIMIT, PAN_LIMIT);
+        float nextPanX = Mth.clamp(snap(panX + (float) (dragX / canvasScale), deviceScale), -PAN_LIMIT, PAN_LIMIT);
+        float nextPanY = Mth.clamp(snap(panY + (float) (dragY / canvasScale), deviceScale), -PAN_LIMIT, PAN_LIMIT);
         starfield.pan((nextPanX - panX) * motionScale, (nextPanY - panY) * motionScale);
         panX = nextPanX;
         panY = nextPanY;
     }
 
-    List<ClipBand> clipBandsFor(long elapsed, double guiScale, OpeningPixel openingPixels) {
+    List<ClipBand> clipBandsFor(long elapsed, OpeningPixel openingPixels) {
         if (elapsed >= EntranceTimeline.OPEN_DURATION) {
             return treeClipBands;
         }
         List<ClipBand> clipBands = new ArrayList<>();
         for (ClipBand band : openingPixels.bands()) {
-            int left = (int) Math.ceil((canvasLeft + band.left() * canvasScale) * guiScale - 0.5);
-            int top = (int) Math.ceil((canvasTop + band.top() * canvasScale) * guiScale - 0.5);
-            int right = (int) Math.ceil((canvasLeft + band.right() * canvasScale) * guiScale - 0.5);
-            int bottom = (int) Math.ceil((canvasTop + band.bottom() * canvasScale) * guiScale - 0.5);
+            int left = (int) Math.ceil(canvasLeftPx + band.left() * deviceScale - 0.5);
+            int top = (int) Math.ceil(canvasTopPx + band.top() * deviceScale - 0.5);
+            int right = (int) Math.ceil(canvasLeftPx + band.right() * deviceScale - 0.5);
+            int bottom = (int) Math.ceil(canvasTopPx + band.bottom() * deviceScale - 0.5);
             if (right > left && bottom > top) {
                 clipBands.add(new ClipBand(left, top, right, bottom));
             }
@@ -181,16 +209,16 @@ final class TreeViewport {
         return (screenY - canvasTop) / canvasScale;
     }
 
-    float toCanvasX(int pixelX, double guiScale) {
-        return (float) (pixelX / guiScale - canvasLeft) / canvasScale;
+    float toCanvasX(int pixelX) {
+        return (float) ((pixelX - canvasLeftPx) / deviceScale);
     }
 
-    float toCanvasY(int pixelY, double guiScale) {
-        return (float) (pixelY / guiScale - canvasTop) / canvasScale;
+    float toCanvasY(int pixelY) {
+        return (float) ((pixelY - canvasTopPx) / deviceScale);
     }
 
-    float deviceScale(Window window) {
-        return canvasScale * (float) window.getGuiScale();
+    float deviceScale() {
+        return deviceScale;
     }
 
     float treeX(float contentX, float deviceScale) {
@@ -205,7 +233,11 @@ final class TreeViewport {
         return TerminalPanel.contains(x, y, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT, MAIN_SLANT);
     }
 
+    private static float quantizeZoom(float zoom) {
+        return Math.round(zoom / ZOOM_QUANTUM) * ZOOM_QUANTUM;
+    }
+
     private static float snap(float value, float deviceScale) {
-        return Math.round(value * deviceScale) / deviceScale;
+        return GuiPixelUtils.snap(value, deviceScale);
     }
 }

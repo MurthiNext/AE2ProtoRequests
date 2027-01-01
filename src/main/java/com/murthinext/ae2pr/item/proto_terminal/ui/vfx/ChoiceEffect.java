@@ -78,9 +78,9 @@ public final class ChoiceEffect {
             int tearY = y + 2 + (signal >>> 6 & 15) % (height - 4);
             int tearWidth = Math.max(3, Math.round(width * glitch * 0.42F));
             int tearX = x + (signal >>> 10 & 31) % Math.max(1, width - tearWidth - 6) + 3;
-            graphics.fill(tearX + jitter, tearY, tearX + jitter + tearWidth, tearY + 1, cyan);
-            graphics.fill(
-                    x + width - tearWidth - jitter, tearY + 2, x + width + Math.round(split) - jitter, tearY + 3, red);
+            TerminalPanel.fill(graphics, tearX + jitter, tearY, tearX + jitter + tearWidth, tearY + 1, cyan);
+            TerminalPanel.fill(
+                    graphics, x + width - tearWidth - jitter, tearY + 2, x + width + split - jitter, tearY + 3, red);
         }
     }
 }

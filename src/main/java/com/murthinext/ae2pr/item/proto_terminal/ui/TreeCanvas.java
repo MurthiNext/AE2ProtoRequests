@@ -151,7 +151,7 @@ final class TreeCanvas {
 
     void updateNodePositions(long elapsed, boolean hasRunner, TreeViewport viewport, Window window) {
         // 剧情块与连线统一吸附到物理像素网格，保持描边亚像素相位恒定
-        float deviceScale = viewport.deviceScale(window);
+        float deviceScale = viewport.deviceScale();
         float zoom = viewport.contentZoom();
         for (int i = 0; i < nodeButtons.size(); i++) {
             StoryTree.Node node = story.nodes().get(i);
@@ -196,14 +196,13 @@ final class TreeCanvas {
             int mouseY,
             float partialTick,
             long elapsed) {
-        double guiScale = window.getGuiScale();
-        List<ClipBand> clipBands = viewport.clipBandsFor(elapsed, guiScale, openingPixels);
+        List<ClipBand> clipBands = viewport.clipBandsFor(elapsed, openingPixels);
         boolean wasScissored = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         int[] previousScissor = new int[4];
         GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, previousScissor);
         graphics.flush();
         try {
-            float deviceScale = viewport.deviceScale(window);
+            float deviceScale = viewport.deviceScale();
             boolean mouseInside = allowHover && viewport.insideTree(mouseX, mouseY);
             for (ClipBand band : clipBands) {
                 RenderSystem.enableScissor(
@@ -211,10 +210,10 @@ final class TreeCanvas {
                         window.getHeight() - band.bottom(),
                         band.right() - band.left(),
                         band.bottom() - band.top());
-                float left = viewport.toCanvasX(band.left(), guiScale);
-                float top = viewport.toCanvasY(band.top(), guiScale);
-                float right = viewport.toCanvasX(band.right(), guiScale);
-                float bottom = viewport.toCanvasY(band.bottom(), guiScale);
+                float left = viewport.toCanvasX(band.left());
+                float top = viewport.toCanvasY(band.top());
+                float right = viewport.toCanvasX(band.right());
+                float bottom = viewport.toCanvasY(band.bottom());
                 renderBand(
                         graphics,
                         viewport,

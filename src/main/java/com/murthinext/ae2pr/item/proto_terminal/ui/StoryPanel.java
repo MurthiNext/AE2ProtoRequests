@@ -433,9 +433,13 @@ final class StoryPanel extends DetailPanel {
                 float cursorY = cardY + padY + lastLineIndex * LINE_HEIGHT;
                 float cursorX = bandLeft(cursorY) + CARD_PAD_X + shift + font.width(lines.get(lastLineIndex)) + 1.0F;
                 float blink = 0.35F + 0.65F * (0.5F + 0.5F * Mth.sin(now / 120.0F));
-                int px = Math.round(cursorX);
-                int py = Math.round(cursorY);
-                graphics.fill(px, py, px + 3, py + 8, ColorUtils.withAlpha(ACTIVE_CYAN, alpha * blink));
+                TerminalPanel.fill(
+                        graphics,
+                        cursorX,
+                        cursorY,
+                        cursorX + 3.0F,
+                        cursorY + 8.0F,
+                        ColorUtils.withAlpha(ACTIVE_CYAN, alpha * blink));
             }
         } finally {
             graphics.pose().popPose();

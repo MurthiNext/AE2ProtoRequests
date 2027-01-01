@@ -244,9 +244,13 @@ final class DocumentPanel extends DetailPanel {
     private void renderListItem(GuiGraphics graphics, LaidOutBlock block, float topY, float reveal, int shift) {
         float bulletY = topY + 3.0F;
         float bulletX = bandLeft(bulletY) + CONTENT_INDENT + 4.0F + shift;
-        int bx = Math.round(bulletX);
-        int by = Math.round(bulletY);
-        graphics.fill(bx, by, bx + 3, by + 3, ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * 0.86F));
+        TerminalPanel.fill(
+                graphics,
+                bulletX,
+                bulletY,
+                bulletX + 3.0F,
+                bulletY + 3.0F,
+                ColorUtils.withAlpha(TerminalPanel.ACCENT, reveal * 0.86F));
         renderLines(
                 graphics,
                 block.lines(),
