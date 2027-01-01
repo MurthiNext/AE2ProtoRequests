@@ -2,7 +2,7 @@
     "type": "ae2:inscriber",
     "ingredients": {
         "middle": {
-            "tag": "forge:gems/zircon"
+            "tag": "forge:ingots/zircon"
         }
     },
     "mode": "inscribe",

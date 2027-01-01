@@ -10,6 +10,10 @@
         {
             "tag": "forge:dusts/amethyst",
             "count": 8
+        },
+        {
+            "item": "minecraft:coal",
+            "count": 1
         }
     ],
     "item_outputs": [

@@ -95,7 +95,7 @@ public final class ModMaterials {
                 .plate()
                 .dust()
                 .component(Elements.Zr, 1)
-                .component(Elements.Fe, 1)
+                .component(Elements.Fe, 2)
                 .color(0x6B7BB5)
                 .register();
         AMETHYST_STEEL = MATERIALS
@@ -107,7 +107,6 @@ public final class ModMaterials {
                 .component(Elements.C, 1)
                 .component(Elements.Si, 4)
                 .component(Elements.O, 8)
-                .formula("Fe2C(SiO2)4")
                 .color(0x9C93C8)
                 .register();
         CRYSTAL_STEEL = MATERIALS
@@ -118,10 +117,9 @@ public final class ModMaterials {
                 .component(Elements.Sr, 1)
                 .component(Elements.MATTER, 1)
                 .component(Elements.Si, 1)
-                .component(Elements.O, 2)
                 .component(Elements.SCULK, 1)
                 .component(Elements.CRYSTALINE, 1)
-                .formula("SrMx(SiO2)·SkCy♢")
+                .component(Elements.O, 2)
                 .color(0xADD4FF)
                 .register();
         STRONTIUM = MATERIALS
@@ -196,6 +194,7 @@ public final class ModMaterials {
         ZIRCON = MATERIALS
                 .define("zircon")
                 .gem(ModItems.ZIRCON)
+                .ingot(ModItems.ZIRCON_BRICK)
                 .storageBlock(ModBlocks.ZIRCON_BLOCK.itemHolder())
                 .dust()
                 .component(Elements.Zr, 1)
@@ -279,8 +278,7 @@ public final class ModMaterials {
                 .formula("?·H2O")
                 .color(0x141819)
                 .fluid(FluidSpec.water("coarse_meteorite_slurry", 0, 3000, 8000, 350))
-                .fluidTextures(
-                        "block/fluid/coarse_meteorite_slurry_still", "block/fluid/coarse_meteorite_slurry_flow")
+                .fluidTextures("block/fluid/coarse_meteorite_slurry_still", "block/fluid/coarse_meteorite_slurry_flow")
                 .register();
         COARSE_METEORITE_SOLUTION = MATERIALS
                 .define("coarse_meteorite_solution")
@@ -375,9 +373,8 @@ public final class ModMaterials {
                 .define("crystal_adhesive")
                 .component(Elements.MATTER, 1)
                 .component(Elements.Si, 2)
-                .component(Elements.O, 5)
                 .component(Elements.CRYSTALINE, 1)
-                .formula("MxSi2O5·Cy♢")
+                .component(Elements.O, 5)
                 .color(0xFACD8E)
                 .fluid(FluidSpec.water("crystal_adhesive", 6, 2400, 20000, 293))
                 .register();
@@ -395,16 +392,19 @@ public final class ModMaterials {
                 .define("matter_glue")
                 .component(Elements.MATTER, 1)
                 .component(Elements.Si, 1)
-                .component(Elements.O, 4)
+                .component(Elements.O, 3)
                 .component(Elements.H, 2)
-                .formula("MxSiO3·H2O")
+                .formula("MxSiO2·H2O")
                 .color(0xFFFFFF)
                 .fluid(FluidSpec.water("matter_glue", 0, 2400, 12000, 293).flow(60, 1, 3))
                 .fluidBlock(MapColor.SNOW, 0, MatterGlueBlock::new)
                 .register();
         REBIRTH_CATALYST = MATERIALS
                 .define("rebirth_catalyst")
-                .formula("SiO2·?·H2O")
+                .component(Elements.H, 2)
+                .component(Elements.Si, 1)
+                .component(Elements.O, 3)
+                .formula("(H2SiO3)*")
                 .color(0xD6F7FF)
                 .fluid(FluidSpec.water("rebirth_catalyst", 6, 2000, 3000, 293))
                 .fluidExtraLayer("ae2pr:block/material_overlays/rebirth_glint")
@@ -413,10 +413,9 @@ public final class ModMaterials {
                 .define("me_superconducting_solder")
                 .component(Elements.Cu, 1)
                 .component(Elements.Si, 1)
-                .component(Elements.O, 2)
                 .component(Elements.SCULK, 1)
                 .component(Elements.CRYSTALINE, 2)
-                .formula("Cu(SiO2)·Sk(Cy♢)2")
+                .component(Elements.O, 2)
                 .color(0x7EC8F8)
                 .fluid(FluidSpec.lava("me_superconducting_solder", 10, 3200, 4200, 620))
                 .fluidTextures(
@@ -436,7 +435,9 @@ public final class ModMaterials {
                 .ingot()
                 .plate()
                 .dust()
-                .formula("BaMxCy♢·?")
+                .component(Elements.Ba, 1)
+                .component(Elements.MATTER, 1)
+                .component(Elements.CRYSTALINE, 1)
                 .color(0x4A4F8C)
                 .modelSet(Form.INGOT, "dark_metal")
                 .register();
@@ -448,7 +449,6 @@ public final class ModMaterials {
                 .component(Elements.MATTER, 1)
                 .component(Elements.CRYSTALINE, 1)
                 .component(Elements.ECHO, 2)
-                .formula("MxCy♢·Ec2*")
                 .color(0x4A4F8C)
                 .modelSet(Form.INGOT, "dark_metal")
                 .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/entangle_ingot")
@@ -485,7 +485,6 @@ public final class ModMaterials {
                 .component(Elements.MATTER, 1)
                 .component(Elements.CRYSTALINE, 1)
                 .component(Elements.ECHO, 1)
-                .formula("BaSrMxCy♢·Ec*")
                 .color(0x80C7C9)
                 .modelSet(Form.INGOT, "dark_metal")
                 .extraLayer(Form.INGOT, "ae2pr:item/material_overlays/flash")

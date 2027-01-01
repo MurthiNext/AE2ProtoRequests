@@ -5,6 +5,7 @@
         "#forge:gems/deep_dark_sculk_crystal",
         "#forge:gems/echo_crystal",
         "#forge:gems/resonant_echo_crystal",
-        "#forge:gems/resonant_stone"
+        "#forge:gems/resonant_stone",
+        "#forge:gems/crystaline"
     ]
 }

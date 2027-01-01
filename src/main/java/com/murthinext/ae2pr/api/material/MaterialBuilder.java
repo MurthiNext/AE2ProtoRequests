@@ -79,6 +79,11 @@ public final class MaterialBuilder {
         return own(Form.INGOT);
     }
 
+    public MaterialBuilder ingot(RegistryObject<? extends Item> item) {
+        return addForm(new MaterialForm(
+                Form.INGOT, new MaterialForm.Origin.Own(item, Form.INGOT.tag(id)), Form.INGOT.defaultAmountMb()));
+    }
+
     public MaterialBuilder plate() {
         return own(Form.PLATE);
     }

@@ -59,27 +59,37 @@ public class MaterialRecipeProvider extends RecipeProvider {
                 continue;
             }
             MaterialForm base = material.form(baseForm).orElseThrow();
-            Ingredient baseIngredient = base.usesTag()
-                    ? Ingredient.of(TagKey.create(Registries.ITEM, base.ingredientId()))
-                    : Ingredient.of(BuiltInRegistries.ITEM.get(base.ingredientId()));
+            Ingredient baseIngredient = ingredient(base);
+
+            // 锆英石：砖与宝石均可压粉，但粉不可反烧回砖或宝石
+            boolean specialDustForms = material == ModMaterials.ZIRCON;
 
             material.item(Form.DUST).ifPresent(dust -> {
                 TagKey<Item> dustTag = Form.DUST.tag(material.id());
 
-                ingot.ifPresent(ingotItem -> {
-                    SimpleCookingRecipeBuilder.smelting(
-                                    Ingredient.of(dustTag), RecipeCategory.MISC, ingotItem.get(), 0.7F, 200)
-                            .unlockedBy("has_dust", has(dustTag))
-                            .save(writer, Ids.of("smelting/" + material.id() + "_dust"));
-                    SimpleCookingRecipeBuilder.blasting(
-                                    Ingredient.of(dustTag), RecipeCategory.MISC, ingotItem.get(), 0.7F, 100)
-                            .unlockedBy("has_dust", has(dustTag))
-                            .save(writer, Ids.of("blasting/" + material.id() + "_dust"));
-                });
+                if (!specialDustForms) {
+                    ingot.ifPresent(ingotItem -> {
+                        SimpleCookingRecipeBuilder.smelting(
+                                        Ingredient.of(dustTag), RecipeCategory.MISC, ingotItem.get(), 0.7F, 200)
+                                .unlockedBy("has_dust", has(dustTag))
+                                .save(writer, Ids.of("smelting/" + material.id() + "_dust"));
+                        SimpleCookingRecipeBuilder.blasting(
+                                        Ingredient.of(dustTag), RecipeCategory.MISC, ingotItem.get(), 0.7F, 100)
+                                .unlockedBy("has_dust", has(dustTag))
+                                .save(writer, Ids.of("blasting/" + material.id() + "_dust"));
+                    });
+                }
 
                 InscriberRecipeBuilder.inscribe(baseIngredient, dust.get(), 1)
                         .setMode(InscriberProcessType.INSCRIBE)
                         .save(writer, Ids.of("inscriber/" + material.id() + "_dust"));
+
+                if (specialDustForms) {
+                    material.form(Form.GEM)
+                            .ifPresent(gem -> InscriberRecipeBuilder.inscribe(ingredient(gem), dust.get(), 1)
+                                    .setMode(InscriberProcessType.INSCRIBE)
+                                    .save(writer, Ids.of("inscriber/" + material.id() + "_dust_from_gem")));
+                }
             });
 
             if (ingot.isPresent()) {
@@ -137,6 +147,12 @@ public class MaterialRecipeProvider extends RecipeProvider {
                 .requires(blockItem)
                 .unlockedBy("has_block", has(blockItem))
                 .save(writer, Ids.of("crafting_shapeless/" + itemPath(unitItem) + "_from_block"));
+    }
+
+    private static Ingredient ingredient(MaterialForm form) {
+        return form.usesTag()
+                ? Ingredient.of(TagKey.create(Registries.ITEM, form.ingredientId()))
+                : Ingredient.of(BuiltInRegistries.ITEM.get(form.ingredientId()));
     }
 
     private static String itemPath(Item item) {
