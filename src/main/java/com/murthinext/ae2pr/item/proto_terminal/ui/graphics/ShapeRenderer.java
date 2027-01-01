@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import java.io.IOException;
@@ -20,12 +21,14 @@ import org.joml.Matrix4f;
 @OnlyIn(Dist.CLIENT)
 public final class ShapeRenderer extends RenderStateShard {
 
-    private static final VertexFormat FORMAT = new VertexFormat(ImmutableMap.of(
-            "Position", DefaultVertexFormat.ELEMENT_POSITION,
-            "Color", DefaultVertexFormat.ELEMENT_COLOR,
-            "ShapePoint", DefaultVertexFormat.ELEMENT_UV0,
-            "ShapeSize", DefaultVertexFormat.ELEMENT_UV0,
-            "BorderColor", DefaultVertexFormat.ELEMENT_COLOR));
+    private static final VertexFormat FORMAT = new VertexFormat(ImmutableMap.<String, VertexFormatElement>builder()
+            .put("Position", DefaultVertexFormat.ELEMENT_POSITION)
+            .put("Color", DefaultVertexFormat.ELEMENT_COLOR)
+            .put("ShapePoint", DefaultVertexFormat.ELEMENT_UV0)
+            .put("ShapeSize", DefaultVertexFormat.ELEMENT_UV0)
+            .put("BorderColor", DefaultVertexFormat.ELEMENT_COLOR)
+            .put("BorderWidth", DefaultVertexFormat.ELEMENT_UV0)
+            .build());
     private static ShaderInstance shader;
     private static final RenderType SHAPES = RenderType.create(
             "ae2pr_terminal_shape",
@@ -108,6 +111,8 @@ public final class ShapeRenderer extends RenderStateShard {
         float right = width + padU;
         float top = -padV;
         float bottom = height + padV;
+        float borderWidth =
+                border >>> 24 == 0 ? 0.0F : GuiPixelUtils.snapLength(1.0F, GuiPixelUtils.deviceScale(graphics));
         VertexConsumer vertices = buffer(graphics);
         vertex(
                 vertices,
@@ -119,7 +124,8 @@ public final class ShapeRenderer extends RenderStateShard {
                 width,
                 height,
                 fill,
-                border);
+                border,
+                borderWidth);
         vertex(
                 vertices,
                 pose,
@@ -130,7 +136,8 @@ public final class ShapeRenderer extends RenderStateShard {
                 width,
                 height,
                 fill,
-                border);
+                border,
+                borderWidth);
         vertex(
                 vertices,
                 pose,
@@ -141,7 +148,8 @@ public final class ShapeRenderer extends RenderStateShard {
                 width,
                 height,
                 fill,
-                border);
+                border,
+                borderWidth);
         vertex(
                 vertices,
                 pose,
@@ -152,7 +160,8 @@ public final class ShapeRenderer extends RenderStateShard {
                 width,
                 height,
                 fill,
-                border);
+                border,
+                borderWidth);
     }
 
     public static void vertex(
@@ -166,11 +175,27 @@ public final class ShapeRenderer extends RenderStateShard {
             float height,
             int fill,
             int border) {
+        vertex(vertices, pose, x, y, u, v, width, height, fill, border, 0.0F);
+    }
+
+    public static void vertex(
+            VertexConsumer vertices,
+            Matrix4f pose,
+            float x,
+            float y,
+            float u,
+            float v,
+            float width,
+            float height,
+            int fill,
+            int border,
+            float borderWidth) {
         vertices.vertex(pose, x, y, 0)
                 .color(fill)
                 .uv(u, v)
                 .uv(width, height)
                 .color(border)
+                .uv(borderWidth, 0.0F)
                 .endVertex();
     }
 }

@@ -219,6 +219,22 @@ public final class OpeningPixel {
         return y1 < y2 && x1 < x2;
     }
 
+    public void renderDim(GuiGraphics graphics, int color) {
+        if (bands.isEmpty() || color >>> 24 == 0) {
+            return;
+        }
+        graphics.drawManaged(() -> {
+            Matrix4f matrix = graphics.pose().last().pose();
+            VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.gui());
+            for (ClipBand band : bands) {
+                vertex(vertices, matrix, band.left(), band.top(), color);
+                vertex(vertices, matrix, band.left(), band.bottom(), color);
+                vertex(vertices, matrix, band.right(), band.bottom(), color);
+                vertex(vertices, matrix, band.right(), band.top(), color);
+            }
+        });
+    }
+
     public void renderSurface(GuiGraphics graphics, Starfield starfield, float seconds) {
         if (bands.isEmpty()) {
             return;

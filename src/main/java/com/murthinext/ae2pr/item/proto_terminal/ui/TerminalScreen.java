@@ -8,7 +8,6 @@ import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
-import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalButton;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
@@ -192,7 +191,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 TerminalButton.Icon.CLOSE,
                 label("close"),
                 button -> closeTerminal()));
-        treeCanvas.updateNodePositions(0, runner != null, viewport, minecraft.getWindow());
+        treeCanvas.updateNodePositions(0, runner != null, viewport);
         updateVisibility();
     }
 
@@ -234,7 +233,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
         try {
             float progress = timeline.opening(elapsed);
             renderBackdrop(graphics, progress, seconds);
-            treeCanvas.updateNodePositions(elapsed, hasRunner, viewport, minecraft.getWindow());
+            treeCanvas.updateNodePositions(elapsed, hasRunner, viewport);
             closeButton.setOpacity(timeline.headerOpacity(elapsed));
             updateVisibility();
             int localMouseX = (int) viewport.localX(mouseX);
@@ -244,7 +243,6 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 treeCanvas.render(
                         graphics,
                         viewport,
-                        minecraft.getWindow(),
                         openingPixels,
                         hasRunner,
                         allowHover,
@@ -256,9 +254,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
                 if (detail != null) {
                     int dimColor = ColorUtils.withAlpha(0x020712, detailOpacity * 0.72F);
                     if (progress < 1) {
-                        for (ClipBand band : openingPixels.bands()) {
-                            graphics.fill(band.left(), band.top(), band.right(), band.bottom(), dimColor);
-                        }
+                        openingPixels.renderDim(graphics, dimColor);
                     } else {
                         TerminalPanel.panel(
                                 graphics,
@@ -544,8 +540,7 @@ final class TerminalScreen extends Screen implements StoryClient.SyncListener {
         if (viewport.isPanning() && button == 0) {
             float motion = minecraft.options.screenEffectScale().get().floatValue();
             viewport.dragPan(dragX, dragY, starfield, motion);
-            treeCanvas.updateNodePositions(
-                    Util.getMillis() - openingStarted, runner != null, viewport, minecraft.getWindow());
+            treeCanvas.updateNodePositions(Util.getMillis() - openingStarted, runner != null, viewport);
             return true;
         }
         return super.mouseDragged(

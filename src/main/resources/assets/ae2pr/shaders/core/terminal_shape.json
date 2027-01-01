@@ -11,7 +11,8 @@
         "Color",
         "ShapePoint",
         "ShapeSize",
-        "BorderColor"
+        "BorderColor",
+        "BorderWidth"
     ],
     "uniforms": [
         {

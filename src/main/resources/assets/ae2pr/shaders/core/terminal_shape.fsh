@@ -4,30 +4,27 @@ in vec2 shapePoint;
 flat in vec2 shapeSize;
 in vec4 fillColor;
 flat in vec4 borderColor;
+flat in vec2 borderWidth;
 
 uniform vec4 ColorModulator;
 
 out vec4 fragColor;
 
-float coverage(vec2 pixelMin, vec2 pixelMax, vec2 pixelSize, float inset) {
-    vec2 overlap = min(pixelMax, shapeSize - inset) - max(pixelMin, vec2(inset));
-    vec2 covered = clamp(overlap / pixelSize, 0.0, 1.0);
-    return covered.x * covered.y;
+bool inside(vec2 point, float inset) {
+    return point.x >= inset
+            && point.x <= shapeSize.x - inset
+            && point.y >= inset
+            && point.y <= shapeSize.y - inset;
 }
 
 void main() {
-    vec2 pixelSize = max(fwidth(shapePoint), vec2(1e-5));
-    vec2 pixelMin = shapePoint - 0.5 * pixelSize;
-    vec2 pixelMax = shapePoint + 0.5 * pixelSize;
-    float outer = coverage(pixelMin, pixelMax, pixelSize, 0.0);
-    float border = borderColor.a > 0.0
-            ? (outer - coverage(pixelMin, pixelMax, pixelSize, 1.0)) * borderColor.a
-            : 0.0;
-    float fill = (outer - border) * fillColor.a;
-    float alpha = fill + border;
-    if (alpha <= 0.0) {
+    if (!inside(shapePoint, 0.0)) {
         discard;
     }
-    vec3 rgb = (fillColor.rgb * fill + borderColor.rgb * border) / alpha;
-    fragColor = vec4(rgb, alpha) * ColorModulator;
+    bool onBorder = borderColor.a > 0.0 && !inside(shapePoint, borderWidth.x);
+    vec4 color = onBorder ? borderColor : fillColor;
+    if (color.a <= 0.0) {
+        discard;
+    }
+    fragColor = color * ColorModulator;
 }

@@ -1,7 +1,6 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.item.proto_terminal.story.client.StoryClient;
@@ -10,6 +9,7 @@ import com.murthinext.ae2pr.item.proto_terminal.story.model.StoryTree;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalButton;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalStencilClip;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.OpeningPixel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.TreeAssembly;
@@ -24,7 +24,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.lwjgl.opengl.GL11;
+import org.joml.Matrix4f;
 
 /**
  * 剧情树节点按钮管理、碎片拼接与新解锁渐进揭示调度。
@@ -149,7 +149,7 @@ final class TreeCanvas {
         }
     }
 
-    void updateNodePositions(long elapsed, boolean hasRunner, TreeViewport viewport, Window window) {
+    void updateNodePositions(long elapsed, boolean hasRunner, TreeViewport viewport) {
         // 剧情块与连线统一吸附到物理像素网格，保持描边亚像素相位恒定
         float deviceScale = viewport.deviceScale();
         float zoom = viewport.contentZoom();
@@ -188,7 +188,6 @@ final class TreeCanvas {
     void render(
             GuiGraphics graphics,
             TreeViewport viewport,
-            Window window,
             OpeningPixel openingPixels,
             boolean hasRunner,
             boolean allowHover,
@@ -196,48 +195,52 @@ final class TreeCanvas {
             int mouseY,
             float partialTick,
             long elapsed) {
-        List<ClipBand> clipBands = viewport.clipBandsFor(elapsed, openingPixels);
-        boolean wasScissored = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        int[] previousScissor = new int[4];
-        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, previousScissor);
         graphics.flush();
-        try {
+        try (TerminalStencilClip ignored = TerminalStencilClip.begin(
+                graphics, (vertices, pose) -> emitClipMask(vertices, pose, elapsed, openingPixels))) {
             float deviceScale = viewport.deviceScale();
             boolean mouseInside = allowHover && viewport.insideTree(mouseX, mouseY);
-            for (ClipBand band : clipBands) {
-                RenderSystem.enableScissor(
-                        band.left(),
-                        window.getHeight() - band.bottom(),
-                        band.right() - band.left(),
-                        band.bottom() - band.top());
-                float left = viewport.toCanvasX(band.left());
-                float top = viewport.toCanvasY(band.top());
-                float right = viewport.toCanvasX(band.right());
-                float bottom = viewport.toCanvasY(band.bottom());
-                renderBand(
-                        graphics,
-                        viewport,
-                        deviceScale,
-                        hasRunner,
-                        mouseInside,
-                        mouseX,
-                        mouseY,
-                        partialTick,
-                        elapsed,
-                        left,
-                        top,
-                        right,
-                        bottom);
-                graphics.flush();
-            }
-        } finally {
-            if (wasScissored) {
-                RenderSystem.enableScissor(
-                        previousScissor[0], previousScissor[1], previousScissor[2], previousScissor[3]);
-            } else {
-                RenderSystem.disableScissor();
-            }
+            renderBand(
+                    graphics,
+                    viewport,
+                    deviceScale,
+                    hasRunner,
+                    mouseInside,
+                    mouseX,
+                    mouseY,
+                    partialTick,
+                    elapsed,
+                    TreeViewport.MAIN_X,
+                    TreeViewport.MAIN_Y,
+                    TreeViewport.MAIN_X + TreeViewport.MAIN_WIDTH,
+                    TreeViewport.MAIN_Y + TreeViewport.MAIN_HEIGHT);
+            graphics.flush();
         }
+    }
+
+    private static void emitClipMask(VertexConsumer vertices, Matrix4f pose, long elapsed, OpeningPixel openingPixels) {
+        if (elapsed >= EntranceTimeline.OPEN_DURATION) {
+            float x = TreeViewport.MAIN_X;
+            float y = TreeViewport.MAIN_Y;
+            float width = TreeViewport.MAIN_WIDTH;
+            float height = TreeViewport.MAIN_HEIGHT;
+            float slant = TreeViewport.MAIN_SLANT;
+            maskVertex(vertices, pose, x + slant, y);
+            maskVertex(vertices, pose, x, y + height);
+            maskVertex(vertices, pose, x + width - slant, y + height);
+            maskVertex(vertices, pose, x + width, y);
+            return;
+        }
+        for (ClipBand band : openingPixels.bands()) {
+            maskVertex(vertices, pose, band.left(), band.top());
+            maskVertex(vertices, pose, band.left(), band.bottom());
+            maskVertex(vertices, pose, band.right(), band.bottom());
+            maskVertex(vertices, pose, band.right(), band.top());
+        }
+    }
+
+    private static void maskVertex(VertexConsumer vertices, Matrix4f pose, float x, float y) {
+        vertices.vertex(pose, x, y, 0.0F).color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
     }
 
     boolean isNodeVisible(StoryTree.Node node, boolean hasRunner) {

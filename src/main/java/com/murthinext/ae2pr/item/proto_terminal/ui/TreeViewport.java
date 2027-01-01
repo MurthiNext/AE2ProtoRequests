@@ -3,13 +3,8 @@ package com.murthinext.ae2pr.item.proto_terminal.ui;
 import com.mojang.blaze3d.platform.Window;
 import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
-import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ClipBand;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalPanel;
-import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.EntranceTimeline;
-import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.OpeningPixel;
 import com.murthinext.ae2pr.item.proto_terminal.ui.vfx.Starfield;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,7 +33,6 @@ final class TreeViewport {
     private static final float INTEGER_SCALE_TOLERANCE = 0.85F;
     private static final long ZOOM_DURATION = 200;
 
-    private List<ClipBand> treeClipBands = List.of();
     private float panX;
     private float panY;
     private boolean panning;
@@ -52,8 +46,6 @@ final class TreeViewport {
     private float canvasLeft;
     private float canvasTop;
     private float deviceScale = 1;
-    private int canvasLeftPx;
-    private int canvasTopPx;
     private int framebufferWidth;
     private int framebufferHeight;
 
@@ -95,18 +87,12 @@ final class TreeViewport {
         canvasScale = (float) (deviceScale / guiScale);
         double scaledWidth = CANVAS_WIDTH * (double) deviceScale;
         double scaledHeight = CANVAS_HEIGHT * (double) deviceScale;
-        canvasLeftPx = (int) Math.round((frameWidth - scaledWidth) / 2.0D);
-        canvasTopPx = (int) Math.round((frameHeight - scaledHeight) / 2.0D);
+        int canvasLeftPx = (int) Math.round((frameWidth - scaledWidth) / 2.0D);
+        int canvasTopPx = (int) Math.round((frameHeight - scaledHeight) / 2.0D);
         canvasLeft = (float) (canvasLeftPx / guiScale);
         canvasTop = (float) (canvasTopPx / guiScale);
         panX = snap(panX, deviceScale);
         panY = snap(panY, deviceScale);
-        treeClipBands = ClipBand.slantPanel(
-                canvasLeftPx + MAIN_X * (double) deviceScale,
-                canvasTopPx + MAIN_Y * (double) deviceScale,
-                MAIN_WIDTH * (double) deviceScale,
-                MAIN_HEIGHT * (double) deviceScale,
-                MAIN_SLANT * (double) deviceScale);
         framebufferWidth = frameWidth;
         framebufferHeight = frameHeight;
     }
@@ -168,23 +154,6 @@ final class TreeViewport {
         panY = nextPanY;
     }
 
-    List<ClipBand> clipBandsFor(long elapsed, OpeningPixel openingPixels) {
-        if (elapsed >= EntranceTimeline.OPEN_DURATION) {
-            return treeClipBands;
-        }
-        List<ClipBand> clipBands = new ArrayList<>();
-        for (ClipBand band : openingPixels.bands()) {
-            int left = (int) Math.ceil(canvasLeftPx + band.left() * deviceScale - 0.5);
-            int top = (int) Math.ceil(canvasTopPx + band.top() * deviceScale - 0.5);
-            int right = (int) Math.ceil(canvasLeftPx + band.right() * deviceScale - 0.5);
-            int bottom = (int) Math.ceil(canvasTopPx + band.bottom() * deviceScale - 0.5);
-            if (right > left && bottom > top) {
-                clipBands.add(new ClipBand(left, top, right, bottom));
-            }
-        }
-        return clipBands;
-    }
-
     float canvasScale() {
         return canvasScale;
     }
@@ -207,14 +176,6 @@ final class TreeViewport {
 
     double localY(double screenY) {
         return (screenY - canvasTop) / canvasScale;
-    }
-
-    float toCanvasX(int pixelX) {
-        return (float) ((pixelX - canvasLeftPx) / deviceScale);
-    }
-
-    float toCanvasY(int pixelY) {
-        return (float) ((pixelY - canvasTopPx) / deviceScale);
     }
 
     float deviceScale() {
