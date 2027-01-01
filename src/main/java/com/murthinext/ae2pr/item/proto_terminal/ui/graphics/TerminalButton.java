@@ -86,16 +86,18 @@ public final class TerminalButton extends Button {
             } else if (height > 22) {
                 List<FormattedCharSequence> lines = font.split(getMessage(), width - 34);
                 int count = Math.min(2, lines.size());
-                for (int i = 0; i < count; i++) {
-                    FormattedCharSequence line = lines.get(i);
-                    TerminalPanel.text(
-                            graphics,
-                            font,
-                            line,
-                            (width - font.width(line)) / 2.0F,
-                            (height - count * 12) / 2.0F + i * 12 + 2,
-                            text);
-                }
+                graphics.drawManaged(() -> {
+                    for (int i = 0; i < count; i++) {
+                        FormattedCharSequence line = lines.get(i);
+                        TerminalPanel.text(
+                                graphics,
+                                font,
+                                line,
+                                (width - font.width(line)) / 2.0F,
+                                (height - count * 12) / 2.0F + i * 12 + 2,
+                                text);
+                    }
+                });
             } else {
                 TerminalPanel.text(
                         graphics, font, getMessage(), width / 2.0F - font.width(getMessage()) / 2.0F, 7, text);

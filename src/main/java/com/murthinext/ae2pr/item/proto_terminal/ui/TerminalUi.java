@@ -1,6 +1,7 @@
 package com.murthinext.ae2pr.item.proto_terminal.ui;
 
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.ShapeRenderer;
+import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalIconRenderer;
 import com.murthinext.ae2pr.item.proto_terminal.ui.graphics.TerminalSvg;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.api.distmarker.Dist;
@@ -16,6 +17,7 @@ public final class TerminalUi {
 
     public static void registerEvents(IEventBus modBus, IEventBus forgeBus) {
         modBus.addListener(ShapeRenderer::registerShaders);
+        modBus.addListener(TerminalIconRenderer::registerShaders);
         modBus.addListener((RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((ResourceManagerReloadListener) TerminalSvg::reload));
         forgeBus.addListener(FadeOut::onRenderGui);

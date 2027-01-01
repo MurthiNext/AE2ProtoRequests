@@ -245,11 +245,14 @@ public final class ToolCallEffect {
             TerminalPanel.text(graphics, font, clipEllipsis(font, name, maxWidth), x, y, nameColor);
             return;
         }
-        TerminalPanel.text(graphics, font, name, x, y, nameColor);
-        int remaining = maxWidth - nameWidth;
-        if (remaining > 6) {
-            TerminalPanel.text(graphics, font, clipEllipsis(font, argsPart, remaining), x + nameWidth, y, argsColor);
-        }
+        graphics.drawManaged(() -> {
+            TerminalPanel.text(graphics, font, name, x, y, nameColor);
+            int remaining = maxWidth - nameWidth;
+            if (remaining > 6) {
+                TerminalPanel.text(
+                        graphics, font, clipEllipsis(font, argsPart, remaining), x + nameWidth, y, argsColor);
+            }
+        });
     }
 
     private static void renderSpinner(GuiGraphics graphics, float centerX, float centerY, long now, float alpha) {

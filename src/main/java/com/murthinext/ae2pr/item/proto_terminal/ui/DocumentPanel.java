@@ -281,26 +281,33 @@ final class DocumentPanel extends DetailPanel {
             boolean forceBold,
             float reveal,
             int shift) {
-        for (int i = 0; i < lines.size(); i++) {
-            float lineY = startY + i * lineHeight;
-            if (lineY + lineHeight < VIEW_TOP || lineY > VIEW_BOTTOM) {
-                continue;
-            }
-            float cursorX = bandLeft(lineY) + indentX + shift;
-            for (Span span : lines.get(i).spans()) {
-                if (span.text().isEmpty()) {
+        graphics.drawManaged(() -> {
+            for (int i = 0; i < lines.size(); i++) {
+                float lineY = startY + i * lineHeight;
+                if (lineY + lineHeight < VIEW_TOP || lineY > VIEW_BOTTOM) {
                     continue;
                 }
-                int color = ColorUtils.withAlpha(colorFor(span.style(), baseColor), reveal);
-                if (!forceBold && span.style() == InlineStyle.NORMAL) {
-                    TerminalPanel.text(graphics, font, span.text(), cursorX, lineY, color);
-                } else {
-                    TerminalPanel.text(
-                            graphics, font, DocumentContent.styledComponent(span, forceBold), cursorX, lineY, color);
+                float cursorX = bandLeft(lineY) + indentX + shift;
+                for (Span span : lines.get(i).spans()) {
+                    if (span.text().isEmpty()) {
+                        continue;
+                    }
+                    int color = ColorUtils.withAlpha(colorFor(span.style(), baseColor), reveal);
+                    if (!forceBold && span.style() == InlineStyle.NORMAL) {
+                        TerminalPanel.text(graphics, font, span.text(), cursorX, lineY, color);
+                    } else {
+                        TerminalPanel.text(
+                                graphics,
+                                font,
+                                DocumentContent.styledComponent(span, forceBold),
+                                cursorX,
+                                lineY,
+                                color);
+                    }
+                    cursorX += DocumentContent.measureWidth(font, span, forceBold);
                 }
-                cursorX += DocumentContent.measureWidth(font, span, forceBold);
             }
-        }
+        });
     }
 
     private static int colorFor(InlineStyle style, int baseColor) {

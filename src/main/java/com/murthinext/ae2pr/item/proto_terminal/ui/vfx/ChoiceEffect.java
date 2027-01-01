@@ -59,20 +59,22 @@ public final class ChoiceEffect {
                 ColorUtils.withAlpha(hovered ? 0xFF10233D : TerminalPanel.PANEL, alpha),
                 ColorUtils.withAlpha(hovered ? TerminalPanel.ACCENT : TerminalPanel.BORDER, alpha));
 
-        graphics.pose().pushPose();
-        try {
-            graphics.pose().translate(jitter, 0, 0);
-            if (cyan >>> 24 >= 4) {
-                graphics.pose().translate(-split, 0, 0);
-                graphics.drawString(font, text, x + 12, y + 6, cyan, false);
-                graphics.pose().translate(split * 2, 0, 0);
-                graphics.drawString(font, text, x + 12, y + 6, red, false);
-                graphics.pose().translate(-split, 0, 0);
+        graphics.drawManaged(() -> {
+            graphics.pose().pushPose();
+            try {
+                graphics.pose().translate(jitter, 0, 0);
+                if (cyan >>> 24 >= 4) {
+                    graphics.pose().translate(-split, 0, 0);
+                    graphics.drawString(font, text, x + 12, y + 6, cyan, false);
+                    graphics.pose().translate(split * 2, 0, 0);
+                    graphics.drawString(font, text, x + 12, y + 6, red, false);
+                    graphics.pose().translate(-split, 0, 0);
+                }
+                graphics.drawString(font, text, x + 12, y + 6, ColorUtils.withAlpha(TerminalPanel.TEXT, alpha), false);
+            } finally {
+                graphics.pose().popPose();
             }
-            graphics.drawString(font, text, x + 12, y + 6, ColorUtils.withAlpha(TerminalPanel.TEXT, alpha), false);
-        } finally {
-            graphics.pose().popPose();
-        }
+        });
 
         if (glitch > 0.06F) {
             int tearY = y + 2 + (signal >>> 6 & 15) % (height - 4);

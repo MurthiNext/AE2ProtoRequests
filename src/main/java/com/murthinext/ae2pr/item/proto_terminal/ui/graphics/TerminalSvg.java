@@ -6,72 +6,80 @@ import com.murthinext.ae2pr.api.client.render.GuiPixelUtils;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.ae2pr.third_party.jsvg.SvgDocument;
 import java.io.IOException;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 源始终端 SVG 资产注册表：统一管理加载、光栅化纹理缓存、资源重载与显存释放。
+ * 源始终端图形资产注册表：静态图标走 SDF/RGBA 图集，标题帧走预烘焙图集，动画图标走程序化绘制。
  */
 @OnlyIn(Dist.CLIENT)
 public enum TerminalSvg {
-    TITLE("title", 360, 1080, 1.5F),
-    CLOSE("close", 96),
-    BACK("back", 96),
-    DOCUMENT("document", 96),
-    DOCUMENT_HOVER("document_hover", 96),
-    DOCUMENT_LOCKED("document_locked", 96),
-    DOCUMENT_LOCKED_HOVER("document_locked_hover", 96),
-    CHECKMARK("checkmark", 64),
-    RESULT_ARROW("result_arrow", 64),
-    ADVANCE_MARKER("advance_marker", 64),
-    TOOL_SPINNER("tool_spinner", 48),
-    TOOL_RUNNING_DOTS("tool_running_dots", 72);
+    TITLE("title", Kind.TITLE),
+    CLOSE("close", Kind.SDF_ICON),
+    BACK("back", Kind.SDF_ICON),
+    DOCUMENT("document", Kind.DOCUMENT_ICON),
+    DOCUMENT_HOVER("document_hover", Kind.DOCUMENT_ICON),
+    DOCUMENT_LOCKED("document_locked", Kind.DOCUMENT_ICON),
+    DOCUMENT_LOCKED_HOVER("document_locked_hover", Kind.DOCUMENT_ICON),
+    CHECKMARK("checkmark", Kind.SDF_ICON),
+    RESULT_ARROW("result_arrow", Kind.SDF_ICON),
+    ADVANCE_MARKER("advance_marker", Kind.SDF_ICON),
+    TOOL_SPINNER("tool_spinner", Kind.SPINNER),
+    TOOL_RUNNING_DOTS("tool_running_dots", Kind.RUNNING_DOTS);
 
-    private static final String SVG_PREFIX = "textures/gui/proto_terminal/";
-    private static final String TEXTURE_PREFIX = "dynamic/proto_terminal/";
-
-    private final ResourceLocation svgLocation;
-    private final ResourceLocation textureLocation;
-    private final int minWidth;
-    private final int maxWidth;
-    private final float oversample;
-    private final AtomicInteger documentVersion = new AtomicInteger();
-
-    private volatile SvgDocument cachedDocument;
-    private volatile boolean loadFailed;
-    private SvgTexture activeTexture;
-    private int activeVersion = -1;
-
-    TerminalSvg(String name, int fixedWidth) {
-        this(name, fixedWidth, fixedWidth, 0.0F);
+    enum Kind {
+        TITLE,
+        SDF_ICON,
+        DOCUMENT_ICON,
+        SPINNER,
+        RUNNING_DOTS
     }
 
-    TerminalSvg(String name, int minWidth, int maxWidth, float oversample) {
+    private static final String SVG_PREFIX = "textures/gui/proto_terminal/";
+
+    private static volatile TerminalIconAtlasData.Bundle atlasData;
+    private static final AtomicInteger atlasVersion = new AtomicInteger();
+
+    private final ResourceLocation svgLocation;
+    private final Kind kind;
+
+    TerminalSvg(String name, Kind kind) {
         this.svgLocation = Ids.of(SVG_PREFIX + name + ".svg");
-        this.textureLocation = Ids.of(TEXTURE_PREFIX + name);
-        this.minWidth = minWidth;
-        this.maxWidth = maxWidth;
-        this.oversample = oversample;
+        this.kind = kind;
+    }
+
+    Kind kind() {
+        return kind;
     }
 
     public static void reload(ResourceManager resourceManager) {
+        Map<TerminalSvg, SvgDocument> documents = new EnumMap<>(TerminalSvg.class);
         for (TerminalSvg asset : values()) {
-            asset.loadFailed = false;
-            asset.cachedDocument = asset.load(resourceManager);
-            asset.documentVersion.incrementAndGet();
+            if (asset.kind == Kind.SPINNER || asset.kind == Kind.RUNNING_DOTS) {
+                continue;
+            }
+            SvgDocument document = asset.load(resourceManager);
+            if (document != null) {
+                documents.put(asset, document);
+            }
+        }
+        try {
+            atlasData = TerminalIconAtlasBuilder.build(documents);
+            atlasVersion.incrementAndGet();
+        } catch (RuntimeException exception) {
+            ae2pr.LOGGER.error("Failed to build proto terminal icon atlases", exception);
         }
     }
 
     public static void release() {
-        for (TerminalSvg asset : values()) {
-            asset.releaseTexture();
-        }
+        TerminalIconRenderer.releaseAtlases();
     }
 
     public void render(
@@ -79,15 +87,7 @@ public enum TerminalSvg {
         if (opacity <= 1.0F / 255.0F || width <= 0.0F || height <= 0.0F || elapsedMillis < 0L) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
-        float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
-        float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
-        SvgTexture texture = resolveTexture(graphics, snappedWidth);
-        if (texture != null) {
-            texture.render(graphics, snappedX, snappedY, snappedWidth, snappedHeight, opacity, elapsedMillis);
-        }
+        renderInternal(graphics, x, y, width, height, ColorUtils.withAlpha(0xFFFFFF, opacity), opacity, elapsedMillis);
     }
 
     public void render(
@@ -95,15 +95,8 @@ public enum TerminalSvg {
         if (ColorUtils.alpha(tintColor) <= 1 || width <= 0.0F || height <= 0.0F || elapsedMillis < 0L) {
             return;
         }
-        float deviceScale = GuiPixelUtils.deviceScale(graphics);
-        float snappedX = GuiPixelUtils.snap(x, deviceScale);
-        float snappedY = GuiPixelUtils.snap(y, deviceScale);
-        float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
-        float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
-        SvgTexture texture = resolveTexture(graphics, snappedWidth);
-        if (texture != null) {
-            texture.render(graphics, snappedX, snappedY, snappedWidth, snappedHeight, tintColor, elapsedMillis);
-        }
+        float opacity = ColorUtils.alpha(tintColor) / 255.0F;
+        renderInternal(graphics, x, y, width, height, tintColor, opacity, elapsedMillis);
     }
 
     public void renderCentered(
@@ -136,15 +129,20 @@ public enum TerminalSvg {
             float boxHeight,
             float opacity,
             long elapsedMillis) {
-        if (opacity <= 1.0F / 255.0F || boxWidth <= 0.0F || boxHeight <= 0.0F || elapsedMillis < 0L) {
+        if (kind != Kind.TITLE
+                || opacity <= 1.0F / 255.0F
+                || boxWidth <= 0.0F
+                || boxHeight <= 0.0F
+                || elapsedMillis < 0L) {
             return;
         }
-        SvgDocument document = resolveDocument();
-        if (document == null) {
+        TerminalIconAtlasData.Bundle data = resolveAtlasData();
+        if (data == null || !TerminalIconRenderer.isReady() || data.title().frames().length == 0) {
             return;
         }
-        float docW = document.width();
-        float docH = document.height();
+        TerminalIconAtlasData.TitleAtlas title = data.title();
+        float docW = title.docWidth();
+        float docH = title.docHeight();
         if (docW <= 0.0F || docH <= 0.0F) {
             return;
         }
@@ -158,74 +156,109 @@ public enum TerminalSvg {
         float snappedY = GuiPixelUtils.snap(drawY, deviceScale);
         float snappedWidth = GuiPixelUtils.snapLength(drawW, deviceScale);
         float snappedHeight = GuiPixelUtils.snapLength(drawH, deviceScale);
-        SvgTexture texture = ensureTexture(document, targetWidth(graphics, snappedWidth), docW, docH);
-        texture.render(graphics, snappedX, snappedY, snappedWidth, snappedHeight, opacity, elapsedMillis);
+        TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
+        TerminalIconAtlasData.UvRect[] frames = title.frames();
+        int frameIndex = titleFrame(title, elapsedMillis, frames.length);
+        TerminalIconRenderer.renderTitle(
+                graphics,
+                frames[frameIndex],
+                snappedX,
+                snappedY,
+                snappedWidth,
+                snappedHeight,
+                ColorUtils.withAlpha(0xFFFFFF, opacity));
     }
 
-    private SvgTexture resolveTexture(GuiGraphics graphics, float drawWidth) {
-        SvgDocument document = resolveDocument();
-        if (document == null) {
-            return null;
-        }
-        float docW = document.width();
-        float docH = document.height();
-        if (docW <= 0.0F || docH <= 0.0F) {
-            return null;
-        }
-        return ensureTexture(document, targetWidth(graphics, drawWidth), docW, docH);
-    }
-
-    private int targetWidth(GuiGraphics graphics, float drawWidth) {
-        if (minWidth >= maxWidth) {
-            return minWidth;
-        }
-        float pixelSize = ShapeRenderer.pixelSize(graphics.pose().last().pose());
-        float deviceRatio = pixelSize > 1.0E-5F ? 1.0F / pixelSize : 2.0F;
-        return Mth.clamp(Mth.ceil(drawWidth * deviceRatio * oversample), minWidth, maxWidth);
-    }
-
-    private SvgTexture ensureTexture(SvgDocument document, int targetW, float docW, float docH) {
-        int targetH = Math.max(1, Math.round(targetW * (docH / docW)));
-        int currentVersion = documentVersion.get();
-        boolean resolutionDrifted = minWidth < maxWidth
-                && activeTexture != null
-                && (Math.abs(activeTexture.pixelWidth() - targetW) > activeTexture.pixelWidth() / 4
-                        || Math.abs(activeTexture.pixelHeight() - targetH) > activeTexture.pixelHeight() / 4);
-        if (activeTexture == null || activeVersion != currentVersion || resolutionDrifted) {
-            releaseTexture();
-            activeTexture = new SvgTexture(document, textureLocation, targetW, targetH);
-            activeVersion = currentVersion;
-        }
-        return activeTexture;
-    }
-
-    private void releaseTexture() {
-        if (activeTexture != null) {
-            activeTexture.close();
-            activeTexture = null;
-            activeVersion = -1;
+    private void renderInternal(
+            GuiGraphics graphics,
+            float x,
+            float y,
+            float width,
+            float height,
+            int color,
+            float opacity,
+            long elapsedMillis) {
+        float deviceScale = GuiPixelUtils.deviceScale(graphics);
+        float snappedX = GuiPixelUtils.snap(x, deviceScale);
+        float snappedY = GuiPixelUtils.snap(y, deviceScale);
+        float snappedWidth = GuiPixelUtils.snapLength(width, deviceScale);
+        float snappedHeight = GuiPixelUtils.snapLength(height, deviceScale);
+        switch (kind) {
+            case SPINNER ->
+                TerminalAnimatedIcons.renderSpinner(
+                        graphics, snappedX, snappedY, snappedWidth, snappedHeight, opacity, elapsedMillis);
+            case RUNNING_DOTS ->
+                TerminalAnimatedIcons.renderRunningDots(
+                        graphics, snappedX, snappedY, snappedWidth, snappedHeight, opacity, elapsedMillis);
+            case SDF_ICON, DOCUMENT_ICON ->
+                renderAtlasIcon(graphics, snappedX, snappedY, snappedWidth, snappedHeight, color);
+            case TITLE ->
+                renderTitleFrame(graphics, snappedX, snappedY, snappedWidth, snappedHeight, color, elapsedMillis);
         }
     }
 
-    private SvgDocument resolveDocument() {
-        SvgDocument current = cachedDocument;
-        if (current != null || loadFailed) {
+    private void renderAtlasIcon(GuiGraphics graphics, float x, float y, float width, float height, int color) {
+        TerminalIconAtlasData.Bundle data = resolveAtlasData();
+        if (data == null || !TerminalIconRenderer.isReady()) {
+            return;
+        }
+        TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
+        if (kind == Kind.SDF_ICON) {
+            TerminalIconAtlasData.UvRect uv = data.sdf().regions().get(this);
+            if (uv != null) {
+                TerminalIconRenderer.renderSdf(graphics, uv, x, y, width, height, color);
+            }
+            return;
+        }
+        TerminalIconAtlasData.UvRect uv = data.documents().regions().get(this);
+        if (uv != null) {
+            TerminalIconRenderer.renderDocument(graphics, uv, x, y, width, height, color);
+        }
+    }
+
+    private void renderTitleFrame(
+            GuiGraphics graphics, float x, float y, float width, float height, int color, long elapsedMillis) {
+        TerminalIconAtlasData.Bundle data = resolveAtlasData();
+        if (data == null || !TerminalIconRenderer.isReady() || data.title().frames().length == 0) {
+            return;
+        }
+        TerminalIconRenderer.ensureAtlases(data, atlasVersion.get());
+        TerminalIconAtlasData.TitleAtlas title = data.title();
+        TerminalIconAtlasData.UvRect[] frames = title.frames();
+        int frameIndex = titleFrame(title, elapsedMillis, frames.length);
+        TerminalIconRenderer.renderTitle(graphics, frames[frameIndex], x, y, width, height, color);
+    }
+
+    private static int titleFrame(TerminalIconAtlasData.TitleAtlas title, long elapsedMillis, int frameCount) {
+        if (frameCount <= 1) {
+            return 0;
+        }
+        long endMillis = title.animationEndMillis();
+        if (endMillis <= 0L || endMillis == Long.MAX_VALUE) {
+            long period = 1200L;
+            long wrapped = Math.max(0L, elapsedMillis) % period;
+            return (int) Math.min(frameCount - 1, wrapped * frameCount / period);
+        }
+        long clamped = Math.max(0L, Math.min(elapsedMillis, endMillis));
+        return (int) Math.round(clamped * (frameCount - 1) / (double) endMillis);
+    }
+
+    private static TerminalIconAtlasData.Bundle resolveAtlasData() {
+        TerminalIconAtlasData.Bundle current = atlasData;
+        if (current != null) {
             return current;
         }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getResourceManager() == null) {
             return null;
         }
-        SvgDocument loaded = load(minecraft.getResourceManager());
-        cachedDocument = loaded;
-        loadFailed = loaded == null;
-        documentVersion.incrementAndGet();
-        return loaded;
+        reload(minecraft.getResourceManager());
+        return atlasData;
     }
 
     private SvgDocument load(ResourceManager resourceManager) {
         try {
-            return SvgTexture.loadDocument(resourceManager, svgLocation);
+            return TerminalIconAtlasBuilder.loadDocument(resourceManager, svgLocation);
         } catch (IOException | RuntimeException exception) {
             ae2pr.LOGGER.error("Failed to load proto terminal SVG resource: {}", svgLocation, exception);
             return null;

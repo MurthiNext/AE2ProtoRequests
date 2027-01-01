@@ -421,12 +421,14 @@ final class StoryPanel extends DetailPanel {
                     ColorUtils.blendOpaque(TerminalPanel.TEXT, TEXT_PAST, past), alpha * Mth.lerp(past, 1.0F, 0.88F));
             int padY = block.kind() == EntryKind.PLAIN ? PLAIN_PAD_Y : CARD_PAD_Y;
             List<String> lines = block.visibleLines();
-            for (int i = 0; i < lines.size(); i++) {
-                String line = lines.get(i);
-                float lineY = cardY + padY + i * LINE_HEIGHT;
-                float lineX = bandLeft(lineY) + CARD_PAD_X + shift;
-                TerminalPanel.text(graphics, font, line, lineX, lineY, textColor);
-            }
+            graphics.drawManaged(() -> {
+                for (int i = 0; i < lines.size(); i++) {
+                    String line = lines.get(i);
+                    float lineY = cardY + padY + i * LINE_HEIGHT;
+                    float lineX = bandLeft(lineY) + CARD_PAD_X + shift;
+                    TerminalPanel.text(graphics, font, line, lineX, lineY, textColor);
+                }
+            });
 
             if (block.showCursor() && !lines.isEmpty()) {
                 int lastLineIndex = lines.size() - 1;
