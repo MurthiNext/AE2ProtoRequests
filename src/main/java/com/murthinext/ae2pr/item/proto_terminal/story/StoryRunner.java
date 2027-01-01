@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.Line;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.NodeProgress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
+import com.murthinext.ae2pr.item.proto_terminal.story.model.ToolCallTag;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryValue;
@@ -304,11 +305,12 @@ public final class StoryRunner {
                 if (!story.asyncContinueComplete()) {
                     throw new IllegalStateException("Story execution timed out, check for loops without output");
                 }
+                List<String> tags = story.getCurrentTags();
+                collectToolCallTags(tags, calls);
                 String output = story.getCurrentText().strip();
                 if (output.isBlank()) {
                     continue;
                 }
-                List<String> tags = story.getCurrentTags();
                 String id = tag(tags, "id", story.getState().getCurrentPathString());
                 String speaker = tag(tags, "speaker", "");
                 int separator = output.indexOf(':');
@@ -338,6 +340,21 @@ public final class StoryRunner {
             return new Step(null, List.copyOf(calls));
         } finally {
             stepToolCalls = null;
+        }
+    }
+
+    private void collectToolCallTags(@Nullable List<String> tags, List<ToolCall> calls) {
+        if (tags == null || tags.isEmpty()) {
+            return;
+        }
+        for (String rawTag : tags) {
+            if (!ToolCallTag.isToolCallTag(rawTag)) {
+                continue;
+            }
+            ToolCall call = ToolCallTag.parse(rawTag);
+            if (calls.size() < Progress.MAX_STEP_TOOL_CALLS) {
+                calls.add(call);
+            }
         }
     }
 

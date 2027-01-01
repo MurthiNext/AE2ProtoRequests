@@ -34,6 +34,7 @@ public enum TerminalSvg {
     DOCUMENT_LOCKED("document_locked", Kind.DOCUMENT_ICON),
     DOCUMENT_LOCKED_HOVER("document_locked_hover", Kind.DOCUMENT_ICON),
     CHECKMARK("checkmark", Kind.SDF_ICON),
+    CROSS("cross", Kind.SDF_ICON),
     RESULT_ARROW("result_arrow", Kind.SDF_ICON),
     ADVANCE_MARKER("advance_marker", Kind.SDF_ICON),
     TOOL_SPINNER("tool_spinner", Kind.SPINNER),

@@ -351,8 +351,9 @@ final class StoryPackLoader {
             ExternalCallScanner.ScanResult scan = ExternalCallScanner.scan(programJson);
             try {
                 StoryFunctions.validateCalls(scan.arities());
+                ToolCallTag.validateCompiledProgram(programJson, langName);
             } catch (RuntimeException exception) {
-                throw new IOException("Invalid Ink external functions in language " + langName, exception);
+                throw new IOException("Invalid Ink script metadata in language " + langName, exception);
             }
 
             CompiledInkInspector inspector = CompiledInkInspector.inspect(programJson);

@@ -31,7 +31,15 @@ final class Playback {
     static final long LINE_ENTER_DURATION = 190;
     static final long TOOL_RUNNING_DURATION = 620;
     static final long TOOL_SETTLE_DURATION = 260;
-    static final long TOOL_TOTAL_DURATION = TOOL_RUNNING_DURATION + TOOL_SETTLE_DURATION;
+    static final long TOOL_FAIL_SETTLE_DURATION = 380;
+
+    static long toolSettleDuration(@Nullable ToolCall call) {
+        return call != null && call.failed() ? TOOL_FAIL_SETTLE_DURATION : TOOL_SETTLE_DURATION;
+    }
+
+    static long toolTotalDuration(@Nullable ToolCall call) {
+        return TOOL_RUNNING_DURATION + toolSettleDuration(call);
+    }
 
     private final StoryRunner runner;
     private final String nodeId;
@@ -256,7 +264,8 @@ final class Playback {
                 if (current != null && current.toolCompletedAt < 0 && elapsed >= TOOL_RUNNING_DURATION) {
                     current.toolCompletedAt = toolCallStarted + TOOL_RUNNING_DURATION;
                 }
-                if (elapsed >= TOOL_TOTAL_DURATION) {
+                ToolCall activeCall = current == null ? null : current.toolCall();
+                if (elapsed >= toolTotalDuration(activeCall)) {
                     playingToolCall = false;
                     toolCallStarted = -1;
                     playQueued(now);

@@ -22,17 +22,26 @@ public final class ToolCallEffect {
     private static final int FLASH_WHITE = 0xFFDDF6FF;
     private static final int DONE_GREEN = 0xFF56E3B6;
     private static final int DONE_GREEN_PAST = 0xFF3E8C79;
+    private static final int FAIL_RED = 0xFFFF5C6C;
+    private static final int FAIL_RED_PAST = 0xFF9E424D;
+    private static final int FAIL_FLASH = 0xFFFFC4CA;
     private static final int RESULT_FALSE = 0xFFF28B82;
     private static final int RESULT_NUMBER = 0xFFF6D58E;
     private static final int RESULT_STRING = 0xFFD6EEFF;
     private static final int RESULT_NULL = 0xFF8AA4BE;
+    private static final int FAIL_REASON = 0xFFFF9CA6;
+    private static final int FAIL_REASON_PAST = 0xFFB56E78;
 
     private static final int RUNNING_BG = 0xFF061B2B;
     private static final int DONE_BG = 0xFF071625;
     private static final int PAST_BG = 0xFF040C17;
+    private static final int FAIL_BG = 0xFF210A15;
+    private static final int FAIL_PAST_BG = 0xFF110710;
     private static final int RUNNING_BORDER = 0xFF3E9AB8;
     private static final int DONE_BORDER = 0xFF4483A4;
     private static final int PAST_BORDER = 0xFF233C54;
+    private static final int FAIL_BORDER = 0xFFC24658;
+    private static final int FAIL_PAST_BORDER = 0xFF5E2935;
     private static final int NAME_ACTIVE = 0xFF6BE8FF;
     private static final int NAME_PAST = 0xFF6E9BB8;
     private static final int ARGS_ACTIVE = 0xFFB8D6EE;
@@ -47,6 +56,8 @@ public final class ToolCallEffect {
     private static final float RUNNING_BAR_WIDTH = 1.8F;
     private static final float DONE_BAR_WIDTH = 1.5F;
     private static final float PAST_BAR_WIDTH = 1.0F;
+    private static final float FAIL_SHAKE_AMPLITUDE = 4.5F;
+    private static final float FAIL_SHAKE_CYCLES = 3.0F;
 
     public record RenderState(
             boolean running, float runProgress, float settleProgress, float past, float enter, float opacity) {}
@@ -75,6 +86,7 @@ public final class ToolCallEffect {
             return;
         }
         boolean running = state.running();
+        boolean failed = call.failed();
         float past = state.past();
         float settleProgress = state.settleProgress();
         float slant = TerminalPanel.slant(height);
@@ -82,6 +94,9 @@ public final class ToolCallEffect {
         float panelWidth = span + slant;
         float settleFlash = settleProgress > 0.0F && settleProgress < 1.0F
                 ? (1.0F - settleProgress) * (1.0F - settleProgress)
+                : 0.0F;
+        float shakeX = !running && failed && settleFlash > 0.0F
+                ? Mth.sin(settleProgress * Mth.TWO_PI * FAIL_SHAKE_CYCLES) * settleFlash * FAIL_SHAKE_AMPLITUDE
                 : 0.0F;
         float pulse = 0.5F + 0.5F * Mth.sin(now / 150.0F);
 
@@ -92,10 +107,18 @@ public final class ToolCallEffect {
             borderColor =
                     ColorUtils.withAlpha(ColorUtils.blendOpaque(RUNNING_BORDER, ACTIVE_CYAN, pulse * 0.7F), alpha);
         } else {
-            int settledFill = ColorUtils.blendOpaque(DONE_BG, PAST_BG, past);
-            int settledBorder = ColorUtils.blendOpaque(DONE_BORDER, PAST_BORDER, past);
+            int settledFill = failed
+                    ? ColorUtils.blendOpaque(FAIL_BG, FAIL_PAST_BG, past)
+                    : ColorUtils.blendOpaque(DONE_BG, PAST_BG, past);
+            int settledBorder = failed
+                    ? ColorUtils.blendOpaque(FAIL_BORDER, FAIL_PAST_BORDER, past)
+                    : ColorUtils.blendOpaque(DONE_BORDER, PAST_BORDER, past);
             if (settleFlash > 0.01F) {
-                settledBorder = ColorUtils.blendOpaque(settledBorder, FLASH_WHITE, settleFlash * 0.75F);
+                if (failed) {
+                    settledFill = ColorUtils.blendOpaque(settledFill, FAIL_RED, settleFlash * 0.18F);
+                }
+                settledBorder =
+                        ColorUtils.blendOpaque(settledBorder, failed ? FAIL_FLASH : FLASH_WHITE, settleFlash * 0.75F);
             }
             fillColor = ColorUtils.withAlpha(settledFill, alpha * Mth.lerp(past, 0.88F, 0.62F));
             borderColor = ColorUtils.withAlpha(settledBorder, alpha * Mth.lerp(past, 0.92F, 0.72F));
@@ -103,14 +126,17 @@ public final class ToolCallEffect {
 
         graphics.pose().pushPose();
         try {
-            graphics.pose().translate((1.0F - state.enter()) * 10.0F, 0.0F, 0.0F);
+            graphics.pose().translate((1.0F - state.enter()) * 10.0F + shakeX, 0.0F, 0.0F);
             TerminalPanel.batch(graphics, () -> {
                 TerminalPanel.panel(graphics, panelX, topY, panelWidth, height, slant, fillColor, borderColor);
 
+                int settledBarBase = failed
+                        ? (settleFlash > 0.01F
+                                ? ColorUtils.blendOpaque(FAIL_RED, FAIL_FLASH, settleFlash * 0.55F)
+                                : ColorUtils.blendOpaque(FAIL_RED, FAIL_RED_PAST, past))
+                        : ColorUtils.blendOpaque(DONE_GREEN, DONE_GREEN_PAST, past);
                 int barColor = ColorUtils.withAlpha(
-                        running
-                                ? ColorUtils.blendOpaque(ACTIVE_CYAN, FLASH_WHITE, pulse * 0.4F)
-                                : ColorUtils.blendOpaque(DONE_GREEN, DONE_GREEN_PAST, past),
+                        running ? ColorUtils.blendOpaque(ACTIVE_CYAN, FLASH_WHITE, pulse * 0.4F) : settledBarBase,
                         alpha * (running ? 0.95F : Mth.lerp(past, 0.9F, 0.6F)));
                 float settledBarWidth = Mth.lerp(past, DONE_BAR_WIDTH, PAST_BAR_WIDTH);
                 float barWidth = running
@@ -134,6 +160,8 @@ public final class ToolCallEffect {
                             ACTIVE_CYAN);
                     renderProgressBar(graphics, panelX, topY, span, height, state.runProgress(), alpha);
                 } else if (settleFlash > 0.01F) {
+                    int sweepColor = failed ? ColorUtils.blendOpaque(FAIL_RED, FAIL_FLASH, 0.45F) : FLASH_WHITE;
+                    float sweepPeak = failed ? 0.42F : 0.34F;
                     TerminalPanel.sweep(
                             graphics,
                             panelX,
@@ -143,8 +171,8 @@ public final class ToolCallEffect {
                             slant,
                             settleProgress,
                             SWEEP_HALF_WIDTH,
-                            alpha * settleFlash * 0.34F,
-                            FLASH_WHITE);
+                            alpha * settleFlash * sweepPeak,
+                            sweepColor);
                 }
 
                 float slope = TerminalPanel.EDGE_SLOPE;
@@ -152,6 +180,13 @@ public final class ToolCallEffect {
                 float iconCenterX = topLeftX - 10.0F * slope + INNER_PADDING_LEFT + 4.0F;
                 if (running) {
                     renderSpinner(graphics, iconCenterX, iconCenterY, now, alpha);
+                } else if (failed) {
+                    int crossColor = ColorUtils.withAlpha(
+                            settleFlash > 0.01F
+                                    ? ColorUtils.blendOpaque(FAIL_RED, FAIL_FLASH, settleFlash * 0.65F)
+                                    : ColorUtils.blendOpaque(FAIL_RED, FAIL_RED_PAST, past),
+                            alpha);
+                    renderCross(graphics, iconCenterX, iconCenterY, crossColor);
                 } else {
                     int checkColor = ColorUtils.withAlpha(
                             settleFlash > 0.01F
@@ -201,13 +236,18 @@ public final class ToolCallEffect {
                     renderRunningDots(graphics, statusRight - dotsWidth + 2.0F, statusY + 4.0F, now, alpha);
                 } else {
                     String resultText = call.result();
-                    int resultMaxWidth =
-                            Math.max(24, Math.round((firstRowRight - firstRowLeft) / (twoLine ? 1.0F : 2.0F)));
+                    int rowWidth = Math.max(24, Math.round(firstRowRight - firstRowLeft));
+                    int resultMaxWidth;
+                    if (twoLine) {
+                        resultMaxWidth = Math.max(24, Math.round(secondRowRight - secondRowLeft - ARROW_WIDTH - 2.0F));
+                    } else {
+                        int remainingForResult = rowWidth - font.width(call.signature()) - RESULT_GAP - ARROW_WIDTH;
+                        int cappedMax = Math.max(24, rowWidth - 24 - RESULT_GAP - ARROW_WIDTH);
+                        resultMaxWidth = Mth.clamp(Math.max(rowWidth / 2, remainingForResult), 24, cappedMax);
+                    }
                     String shownResult = clipEllipsis(font, resultText, resultMaxWidth);
                     int resultBlockWidth = ARROW_WIDTH + font.width(shownResult);
-                    int signatureBudget = twoLine
-                            ? Math.max(24, Math.round(firstRowRight - firstRowLeft))
-                            : Math.max(24, Math.round(firstRowRight - firstRowLeft - resultBlockWidth - RESULT_GAP));
+                    int signatureBudget = twoLine ? rowWidth : Math.max(24, rowWidth - resultBlockWidth - RESULT_GAP);
                     renderSignature(
                             graphics, font, firstRowLeft, firstRowY, signatureBudget, call, nameColor, argsColor);
 
@@ -218,10 +258,16 @@ public final class ToolCallEffect {
                     if (resultAlpha >= 4.0F / 255.0F) {
                         float resultY = twoLine ? secondRowY : firstRowY;
                         float resultX = twoLine ? secondRowLeft + 2.0F : firstRowRight - resultBlockWidth;
-                        int arrowColor = ColorUtils.withAlpha(
-                                ColorUtils.blendOpaque(TerminalPanel.ACCENT, ARGS_PAST, past), resultAlpha * 0.85F);
+                        int arrowBase = failed
+                                ? (settleFlash > 0.01F
+                                        ? ColorUtils.blendOpaque(FAIL_RED, FAIL_FLASH, settleFlash * 0.5F)
+                                        : ColorUtils.blendOpaque(FAIL_RED, FAIL_RED_PAST, past))
+                                : ColorUtils.blendOpaque(TerminalPanel.ACCENT, ARGS_PAST, past);
+                        int arrowColor = ColorUtils.withAlpha(arrowBase, resultAlpha * 0.85F);
                         renderResultArrow(graphics, resultX, resultY + 4.0F, arrowColor);
-                        int valueColor = resultColor(resultText, past, settleFlash);
+                        int valueColor = failed
+                                ? failedResultColor(past, settleFlash)
+                                : resultColor(resultText, past, settleFlash);
                         TerminalPanel.text(
                                 graphics,
                                 font,
@@ -271,6 +317,10 @@ public final class ToolCallEffect {
         TerminalSvg.CHECKMARK.renderCentered(graphics, centerX + 0.2F, centerY, 10.5F, 10.5F, color, 0L);
     }
 
+    private static void renderCross(GuiGraphics graphics, float centerX, float centerY, int color) {
+        TerminalSvg.CROSS.renderCentered(graphics, centerX + 0.2F, centerY, 10.0F, 10.0F, color, 0L);
+    }
+
     private static void renderResultArrow(GuiGraphics graphics, float x, float y, int color) {
         TerminalSvg.RESULT_ARROW.render(graphics, x - 1.5F, y - 4.0F, 10.0F, 8.0F, color, 0L);
     }
@@ -303,6 +353,11 @@ public final class ToolCallEffect {
                     ColorUtils.withAlpha(FLASH_WHITE, alpha * 0.95F),
                     1.0F);
         });
+    }
+
+    private static int failedResultColor(float past, float settleFlash) {
+        int mixed = ColorUtils.blendOpaque(FAIL_REASON, FAIL_REASON_PAST, past);
+        return settleFlash > 0.01F ? ColorUtils.blendOpaque(mixed, FAIL_FLASH, settleFlash * 0.55F) : mixed;
     }
 
     private static int resultColor(String value, float past, float settleFlash) {

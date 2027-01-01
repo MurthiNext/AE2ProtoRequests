@@ -51,7 +51,11 @@ public final class Progress {
     public Set<String> revealedNodes = new LinkedHashSet<>();
     public Set<String> unlockedNodes = new LinkedHashSet<>();
 
-    public record ToolCall(String name, String args, String result) {
+    public record ToolCall(String name, String args, String result, boolean failed) {
+
+        public ToolCall(String name, String args, String result) {
+            this(name, args, result, false);
+        }
 
         public String signature() {
             return name + "(" + args + ")";

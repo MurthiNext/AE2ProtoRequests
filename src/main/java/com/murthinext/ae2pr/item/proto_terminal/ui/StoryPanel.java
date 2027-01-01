@@ -353,9 +353,10 @@ final class StoryPanel extends DetailPanel {
         float runProgress = entry.enteredAt() < 0
                 ? 1.0F
                 : Mth.clamp((now - entry.enteredAt()) / (float) Playback.TOOL_RUNNING_DURATION, 0.0F, 1.0F);
+        long settleDuration = Playback.toolSettleDuration(call);
         float settleProgress = entry.toolCompletedAt() <= 0
                 ? 0.0F
-                : Mth.clamp((now - entry.toolCompletedAt()) / (float) Playback.TOOL_SETTLE_DURATION, 0.0F, 1.0F);
+                : Mth.clamp((now - entry.toolCompletedAt()) / (float) settleDuration, 0.0F, 1.0F);
         ToolCallEffect.RenderState state =
                 new ToolCallEffect.RenderState(running, runProgress, settleProgress, past, enter, reveal);
         ToolCallEffect.render(graphics, font, topLeftX, cardY, span, block.cardHeight(), call, state, now);
