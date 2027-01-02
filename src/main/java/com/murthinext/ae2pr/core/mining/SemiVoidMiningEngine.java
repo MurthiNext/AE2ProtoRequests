@@ -28,7 +28,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
@@ -255,7 +254,7 @@ final class SemiVoidMiningEngine implements MiningEngineHook.Engine {
     }
 
     private static boolean isOre(BlockState state, @Nullable MiningPoolRule.OverrideSpec override) {
-        return state.is(Tags.Blocks.ORES) || override != null;
+        return MiningStratum.isOreBlock(state) || override != null;
     }
 
     @Nullable

@@ -1,19 +1,28 @@
 package com.murthinext.ae2pr.core.mining;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import com.murthinext.ae2pr.api.Log;
+import com.murthinext.ae2pr.api.mining.MiningHeightRange;
 import com.murthinext.ae2pr.api.mining.MiningPoolEntry;
 import com.murthinext.ae2pr.api.mining.MiningStratum;
 import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.api.util.ReflectionUtils;
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.resources.ResourceKey;
@@ -26,17 +35,20 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.GenerationStep;
-import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.GeodeConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
+import net.minecraft.world.level.levelgen.feature.configurations.ReplaceBlockConfiguration;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementContext;
+import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
-import net.minecraftforge.common.Tags;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,11 +56,21 @@ final class WorldgenOreScanner {
 
     private static final double MIN_WEIGHT = 0.5D;
     private static final double MAX_WEIGHT = 60.0D;
-    private static final int FALLBACK_HEIGHT_SAMPLES = 256;
+    private static final int DEFAULT_CUSTOM_SIZE = 8;
+
+    private static final String MEKANISM_DISABLEABLE_FILTER = "mekanism.common.world.DisableableFeaturePlacement";
+    private static final String THERMAL_CONFIG_FILTER = "cofh.thermal.core.common.world.ConfigPlacementFilter";
 
     private static final GenerationStep.Decoration[] ORE_STEPS = {
-        GenerationStep.Decoration.UNDERGROUND_ORES, GenerationStep.Decoration.UNDERGROUND_DECORATION
+        GenerationStep.Decoration.RAW_GENERATION,
+        GenerationStep.Decoration.LOCAL_MODIFICATIONS,
+        GenerationStep.Decoration.UNDERGROUND_ORES,
+        GenerationStep.Decoration.UNDERGROUND_DECORATION
     };
+
+    private static final Map<Class<?>, List<Field>> CONFIG_FIELDS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Optional<Method>> SHOULD_PLACE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Optional<Field>> RETRO_GEN_CACHE = new ConcurrentHashMap<>();
 
     private WorldgenOreScanner() {}
 
@@ -61,6 +83,7 @@ final class WorldgenOreScanner {
         int totalBiomes = possibleBiomes.size();
         WorldGenerationContext genContext =
                 new WorldGenerationContext(level.getChunkSource().getGenerator(), level);
+        RandomSource probeRandom = RandomSource.create(42L);
 
         Map<FeatureKey, FeatureAccumulator> accumulators = new LinkedHashMap<>();
         for (Holder<Biome> biomeHolder : possibleBiomes) {
@@ -74,7 +97,7 @@ final class WorldgenOreScanner {
                     continue;
                 }
                 for (Holder<PlacedFeature> placedHolder : steps.get(idx)) {
-                    collectPlacedFeature(placedHolder, biomeId, genContext, level, accumulators);
+                    collectPlacedFeature(placedHolder, biomeId, genContext, level, probeRandom, accumulators);
                 }
             }
         }
@@ -91,11 +114,11 @@ final class WorldgenOreScanner {
             results.add(new MiningPoolEntry(
                     acc.blockId,
                     weight,
-                    acc.height.minY,
-                    acc.height.maxY,
-                    acc.height.peakY,
-                    acc.height.plateau,
-                    acc.height.trapezoid,
+                    acc.height.minY(),
+                    acc.height.maxY(),
+                    acc.height.peakY(),
+                    acc.height.plateau(),
+                    acc.height.trapezoid(),
                     acc.biomes,
                     coverage,
                     null,
@@ -110,44 +133,274 @@ final class WorldgenOreScanner {
             @Nullable ResourceLocation biomeId,
             WorldGenerationContext genContext,
             ServerLevel level,
+            RandomSource probeRandom,
             Map<FeatureKey, FeatureAccumulator> accumulators) {
         PlacedFeature placed = placedHolder.value();
-        ConfiguredFeature<?, ?> rootFeature = placed.feature().value();
-        List<OreConfiguration> oreConfigs = new ArrayList<>();
-        rootFeature.getFeatures().forEach(configured -> {
-            if (configured.config() instanceof OreConfiguration oreConfig) {
-                oreConfigs.add(oreConfig);
-            }
-        });
-        if (oreConfigs.isEmpty()) {
+        List<PlacementModifier> modifiers = placed.placement();
+        if (isDisabledByPlacementFilter(modifiers, probeRandom)) {
+            return;
+        }
+        double frequency = extractFrequency(modifiers);
+        if (frequency <= 0.0D) {
             return;
         }
 
-        HeightShape height = extractHeight(placed.placement(), genContext, level);
-        double frequency = extractFrequency(placed.placement());
+        ConfiguredFeature<?, ?> rootFeature = placed.feature().value();
+        List<ExtractedOreGroup> oreGroups = new ArrayList<>();
+        rootFeature.getFeatures().forEach(configured -> {
+            ExtractedOreGroup group = extractOreGroup(configured.config(), probeRandom);
+            if (group != null && !group.states.isEmpty() && group.size > 0) {
+                oreGroups.add(group);
+            }
+        });
+        if (oreGroups.isEmpty()) {
+            return;
+        }
+
+        MiningHeightRange height = extractHeight(modifiers, genContext, level);
+        if (height == null) {
+            return;
+        }
         ResourceLocation featureId =
                 placedHolder.unwrapKey().map(ResourceKey::location).orElse(null);
 
-        for (OreConfiguration oreConfig : oreConfigs) {
-            Set<ResourceLocation> seenBlocksInConfig = new LinkedHashSet<>();
-            for (OreConfiguration.TargetBlockState target : oreConfig.targetStates) {
-                BlockState state = target.state;
-                if (!state.is(Tags.Blocks.ORES) || state.is(MiningStratum.POOL_BLACKLIST)) {
+        for (ExtractedOreGroup group : oreGroups) {
+            Set<ResourceLocation> seenBlocksInGroup = new LinkedHashSet<>();
+            for (BlockState state : group.states) {
+                if (!MiningStratum.isOreBlock(state) || state.is(MiningStratum.POOL_BLACKLIST)) {
                     continue;
                 }
                 Block block = state.getBlock();
                 ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(block);
-                if (blockId == null || !seenBlocksInConfig.add(blockId)) {
+                if (blockId == null || !seenBlocksInGroup.add(blockId)) {
                     continue;
                 }
-                FeatureKey key = new FeatureKey(featureId, blockId, height.minY, height.maxY);
+                FeatureKey key = new FeatureKey(featureId, blockId, height.minY(), height.maxY());
                 FeatureAccumulator acc = accumulators.computeIfAbsent(
-                        key, k -> new FeatureAccumulator(blockId, oreConfig.size, frequency, height));
+                        key, k -> new FeatureAccumulator(blockId, group.size, frequency, height));
                 acc.biomeCount++;
                 if (biomeId != null) {
                     acc.biomes.add(biomeId);
                 }
             }
+        }
+    }
+
+    @Nullable
+    private static ExtractedOreGroup extractOreGroup(FeatureConfiguration config, RandomSource probeRandom) {
+        if (config instanceof OreConfiguration oreConfig) {
+            if (oreConfig.size <= 0 || oreConfig.targetStates.isEmpty()) {
+                return null;
+            }
+            List<BlockState> states = new ArrayList<>(oreConfig.targetStates.size());
+            for (OreConfiguration.TargetBlockState target : oreConfig.targetStates) {
+                if (target != null && target.state != null) {
+                    states.add(target.state);
+                }
+            }
+            return new ExtractedOreGroup(states, oreConfig.size);
+        }
+        if (config instanceof ReplaceBlockConfiguration replaceConfig) {
+            List<BlockState> states = new ArrayList<>(replaceConfig.targetStates.size());
+            for (OreConfiguration.TargetBlockState target : replaceConfig.targetStates) {
+                if (target != null && target.state != null) {
+                    states.add(target.state);
+                }
+            }
+            return new ExtractedOreGroup(states, 1);
+        }
+        if (config instanceof GeodeConfiguration geodeConfig) {
+            List<BlockState> states = new ArrayList<>(4);
+            sampleStateProvider(geodeConfig.geodeBlockSettings.innerLayerProvider, probeRandom, states);
+            sampleStateProvider(geodeConfig.geodeBlockSettings.alternateInnerLayerProvider, probeRandom, states);
+            sampleStateProvider(geodeConfig.geodeBlockSettings.middleLayerProvider, probeRandom, states);
+            sampleStateProvider(geodeConfig.geodeBlockSettings.outerLayerProvider, probeRandom, states);
+            return states.isEmpty() ? null : new ExtractedOreGroup(states, DEFAULT_CUSTOM_SIZE);
+        }
+        return extractReflectiveOreGroup(config, probeRandom);
+    }
+
+    // 兼容 Mekanism ResizableOreFeatureConfig 等直接实现 FeatureConfiguration 的自定义矿石配置
+    @Nullable
+    private static ExtractedOreGroup extractReflectiveOreGroup(FeatureConfiguration config, RandomSource probeRandom) {
+        List<Field> fields =
+                CONFIG_FIELDS_CACHE.computeIfAbsent(config.getClass(), WorldgenOreScanner::collectInstanceFields);
+        if (fields.isEmpty()) {
+            return null;
+        }
+        List<BlockState> states = new ArrayList<>();
+        Integer detectedSize = null;
+        for (Field field : fields) {
+            Object value;
+            try {
+                value = field.get(config);
+            } catch (IllegalAccessException exception) {
+                continue;
+            }
+            if (value == null) {
+                continue;
+            }
+            collectBlockStates(value, probeRandom, states);
+            if (detectedSize == null && field.getName().toLowerCase(Locale.ROOT).contains("size")) {
+                detectedSize = readSizeValue(value);
+            }
+        }
+        if (states.isEmpty()) {
+            return null;
+        }
+        int size = detectedSize != null ? detectedSize : DEFAULT_CUSTOM_SIZE;
+        return size > 0 ? new ExtractedOreGroup(states, size) : null;
+    }
+
+    private static List<Field> collectInstanceFields(Class<?> type) {
+        List<Field> result = new ArrayList<>();
+        Class<?> current = type;
+        while (current != null && current != Object.class) {
+            for (Field field : current.getDeclaredFields()) {
+                int mods = field.getModifiers();
+                if (Modifier.isStatic(mods) || field.isSynthetic()) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    result.add(field);
+                } catch (RuntimeException ignored) {
+                    // 跳过不可访问字段
+                }
+            }
+            current = current.getSuperclass();
+        }
+        return List.copyOf(result);
+    }
+
+    private static void collectBlockStates(Object value, RandomSource probeRandom, List<BlockState> out) {
+        if (value instanceof OreConfiguration.TargetBlockState target) {
+            if (target.state != null) {
+                out.add(target.state);
+            }
+            return;
+        }
+        if (value instanceof BlockState state) {
+            out.add(state);
+            return;
+        }
+        if (value instanceof Block block) {
+            out.add(block.defaultBlockState());
+            return;
+        }
+        if (value instanceof BlockStateProvider provider) {
+            sampleStateProvider(provider, probeRandom, out);
+            return;
+        }
+        if (value instanceof Iterable<?> iterable) {
+            for (Object item : iterable) {
+                if (item instanceof OreConfiguration.TargetBlockState target && target.state != null) {
+                    out.add(target.state);
+                } else if (item instanceof BlockState state) {
+                    out.add(state);
+                } else if (item instanceof Block block) {
+                    out.add(block.defaultBlockState());
+                }
+            }
+            return;
+        }
+        if (value.getClass().isArray()) {
+            int length = Array.getLength(value);
+            for (int i = 0; i < length; i++) {
+                Object item = Array.get(value, i);
+                if (item instanceof OreConfiguration.TargetBlockState target && target.state != null) {
+                    out.add(target.state);
+                } else if (item instanceof BlockState state) {
+                    out.add(state);
+                } else if (item instanceof Block block) {
+                    out.add(block.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private static void sampleStateProvider(
+            @Nullable BlockStateProvider provider, RandomSource random, List<BlockState> out) {
+        if (provider == null) {
+            return;
+        }
+        try {
+            BlockState state = provider.getState(random, BlockPos.ZERO);
+            if (state != null) {
+                out.add(state);
+            }
+        } catch (RuntimeException ignored) {
+            // 依赖真实坐标的自定义 provider 安全跳过
+        }
+    }
+
+    @Nullable
+    private static Integer readSizeValue(Object value) {
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        if (value instanceof IntSupplier supplier) {
+            try {
+                return supplier.getAsInt();
+            } catch (RuntimeException ignored) {
+                return null;
+            }
+        }
+        if (value instanceof IntProvider provider) {
+            return (provider.getMinValue() + provider.getMaxValue()) / 2;
+        }
+        return null;
+    }
+
+    private static boolean isDisabledByPlacementFilter(List<PlacementModifier> modifiers, RandomSource random) {
+        for (PlacementModifier modifier : modifiers) {
+            if (!(modifier instanceof PlacementFilter)) {
+                continue;
+            }
+            String className = modifier.getClass().getName();
+            if (MEKANISM_DISABLEABLE_FILTER.equals(className)) {
+                if (isRetroGenFilter(modifier) || !invokeShouldPlace(modifier, random)) {
+                    return true;
+                }
+            } else if (THERMAL_CONFIG_FILTER.equals(className)) {
+                if (!invokeShouldPlace(modifier, random)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRetroGenFilter(PlacementModifier modifier) {
+        Optional<Field> field = RETRO_GEN_CACHE.computeIfAbsent(
+                modifier.getClass(), type -> Optional.ofNullable(ReflectionUtils.findField(type, "retroGen")));
+        if (field.isEmpty()) {
+            return false;
+        }
+        try {
+            return field.get().getBoolean(modifier);
+        } catch (IllegalAccessException exception) {
+            return false;
+        }
+    }
+
+    private static boolean invokeShouldPlace(PlacementModifier modifier, RandomSource random) {
+        Optional<Method> method = SHOULD_PLACE_CACHE.computeIfAbsent(
+                modifier.getClass(),
+                type -> Optional.ofNullable(ReflectionUtils.findMethod(
+                        type, "shouldPlace", PlacementContext.class, RandomSource.class, BlockPos.class)));
+        if (method.isEmpty()) {
+            return true;
+        }
+        try {
+            Object result = method.get().invoke(modifier, null, random, BlockPos.ZERO);
+            return !(result instanceof Boolean allowed) || allowed;
+        } catch (Throwable throwable) {
+            Log.LOGGER.debug(
+                    "Failed to evaluate config placement filter {}",
+                    modifier.getClass().getName(),
+                    throwable);
+            return true;
         }
     }
 
@@ -166,7 +419,11 @@ final class WorldgenOreScanner {
                                 .result();
                         if (parsed.isPresent()) {
                             IntProvider provider = parsed.get();
-                            frequency *= Math.max(0.1D, (provider.getMinValue() + provider.getMaxValue()) * 0.5D);
+                            double avg = (provider.getMinValue() + provider.getMaxValue()) * 0.5D;
+                            if (avg <= 0.0D) {
+                                return 0.0D;
+                            }
+                            frequency *= avg;
                         }
                     }
                 }
@@ -186,101 +443,35 @@ final class WorldgenOreScanner {
         return frequency;
     }
 
-    private static HeightShape extractHeight(
+    @Nullable
+    private static MiningHeightRange extractHeight(
             List<PlacementModifier> modifiers, WorldGenerationContext genContext, ServerLevel level) {
+        boolean sawHeightModifier = false;
         for (PlacementModifier modifier : modifiers) {
             if (modifier instanceof HeightRangePlacement heightPlacement) {
-                Optional<JsonElement> encoded = HeightRangePlacement.CODEC
-                        .encodeStart(JsonOps.INSTANCE, heightPlacement)
-                        .result();
-                if (encoded.isPresent() && encoded.get().isJsonObject()) {
-                    JsonElement heightJson = encoded.get().getAsJsonObject().get("height");
-                    if (heightJson != null) {
-                        HeightShape parsed = parseHeightJson(heightJson, genContext, level);
-                        if (parsed != null) {
-                            return parsed;
-                        }
-                    }
+                sawHeightModifier = true;
+                MiningHeightRange parsed = MiningHeightRange.parse(heightPlacement, genContext, level);
+                if (parsed != null) {
+                    return parsed;
                 }
             }
         }
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight() - 1;
-        return new HeightShape(minY, maxY, (minY + maxY) / 2, 0, false);
+        return sawHeightModifier ? null : MiningHeightRange.fullWorld(level);
     }
 
-    @Nullable
-    private static HeightShape parseHeightJson(
-            JsonElement heightJson, WorldGenerationContext genContext, ServerLevel level) {
-        if (heightJson.isJsonObject()) {
-            JsonObject obj = heightJson.getAsJsonObject();
-            String type = obj.has("type") ? obj.get("type").getAsString() : "";
-            if (obj.has("min_inclusive") && obj.has("max_inclusive")) {
-                Optional<VerticalAnchor> minAnchor = VerticalAnchor.CODEC
-                        .parse(JsonOps.INSTANCE, obj.get("min_inclusive"))
-                        .result();
-                Optional<VerticalAnchor> maxAnchor = VerticalAnchor.CODEC
-                        .parse(JsonOps.INSTANCE, obj.get("max_inclusive"))
-                        .result();
-                if (minAnchor.isPresent() && maxAnchor.isPresent()) {
-                    int minY = minAnchor.get().resolveY(genContext);
-                    int maxY = maxAnchor.get().resolveY(genContext);
-                    if (maxY < minY) {
-                        int tmp = minY;
-                        minY = maxY;
-                        maxY = tmp;
-                    }
-                    boolean trapezoid = type.contains("trapezoid");
-                    int plateau =
-                            obj.has("plateau") ? Math.max(0, obj.get("plateau").getAsInt()) : 0;
-                    int peakY = (minY + maxY) / 2;
-                    return new HeightShape(minY, maxY, peakY, plateau, trapezoid);
-                }
-            }
-        }
-        // 无法直接解析的自定义高度提供器采用确定性采样拟合区间
-        Optional<HeightProvider> provider =
-                HeightProvider.CODEC.parse(JsonOps.INSTANCE, heightJson).result();
-        if (provider.isEmpty()) {
-            return null;
-        }
-        try {
-            RandomSource random = RandomSource.create(42L);
-            int minY = Integer.MAX_VALUE;
-            int maxY = Integer.MIN_VALUE;
-            long sum = 0L;
-            for (int i = 0; i < FALLBACK_HEIGHT_SAMPLES; i++) {
-                int sampled = provider.get().sample(random, genContext);
-                minY = Math.min(minY, sampled);
-                maxY = Math.max(maxY, sampled);
-                sum += sampled;
-            }
-            int peakY = (int) (sum / FALLBACK_HEIGHT_SAMPLES);
-            return new HeightShape(
-                    Math.max(minY, level.getMinBuildHeight()),
-                    Math.min(maxY, level.getMaxBuildHeight() - 1),
-                    peakY,
-                    0,
-                    false);
-        } catch (RuntimeException exception) {
-            Log.LOGGER.debug("Failed to sample custom HeightProvider during ore scan", exception);
-            return null;
-        }
-    }
+    private record ExtractedOreGroup(List<BlockState> states, int size) {}
 
     private record FeatureKey(@Nullable ResourceLocation featureId, ResourceLocation blockId, int minY, int maxY) {}
-
-    private record HeightShape(int minY, int maxY, int peakY, int plateau, boolean trapezoid) {}
 
     private static final class FeatureAccumulator {
         final ResourceLocation blockId;
         final int size;
         final double frequency;
-        final HeightShape height;
+        final MiningHeightRange height;
         final Set<ResourceLocation> biomes = new LinkedHashSet<>();
         int biomeCount;
 
-        FeatureAccumulator(ResourceLocation blockId, int size, double frequency, HeightShape height) {
+        FeatureAccumulator(ResourceLocation blockId, int size, double frequency, MiningHeightRange height) {
             this.blockId = blockId;
             this.size = size;
             this.frequency = frequency;

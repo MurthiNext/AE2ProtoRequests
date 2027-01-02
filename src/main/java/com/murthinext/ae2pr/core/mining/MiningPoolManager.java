@@ -8,6 +8,7 @@ import com.murthinext.ae2pr.api.mining.MiningEngineHook;
 import com.murthinext.ae2pr.api.mining.MiningPoolEntry;
 import com.murthinext.ae2pr.api.mining.MiningPoolSnapshot;
 import com.murthinext.ae2pr.api.mining.MiningStratum;
+import com.murthinext.ae2pr.api.mining.OrePoolSource;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,10 +41,12 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
     private static final MiningPoolManager INSTANCE = new MiningPoolManager();
 
     private final SemiVoidMiningEngine engine = new SemiVoidMiningEngine(this);
+    private final List<OrePoolSource> extraSources = new CopyOnWriteArrayList<>();
     private volatile Map<ResourceLocation, List<MiningPoolRule>> rulesByDimension = Map.of();
     private final Map<ResourceLocation, DimensionMiningPool> poolsByDimension = new ConcurrentHashMap<>();
     private volatile MiningPoolSnapshot serverSnapshot = MiningPoolSnapshot.EMPTY;
     private volatile MiningPoolSnapshot clientSnapshot = MiningPoolSnapshot.EMPTY;
+    private volatile boolean dirty = true;
     private final List<Consumer<MiningPoolSnapshot>> clientListeners = new CopyOnWriteArrayList<>();
 
     private MiningPoolManager() {
@@ -52,6 +55,10 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
 
     public static void install() {
         MiningEngineHook.install(INSTANCE.engine);
+    }
+
+    public static void registerSource(OrePoolSource source) {
+        INSTANCE.extraSources.add(source);
     }
 
     public static void registerEvents(IEventBus eventBus) {
@@ -101,12 +108,8 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
         rulesByDimension = parsed;
         poolsByDimension.clear();
         engine.clearCaches();
-
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            rebuildAll(server);
-            ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), new MiningPoolSyncPacket(serverSnapshot));
-        }
+        // 延迟到 OnDatapackSyncEvent 再重建，确保 GTCEu GTOreLoader 等其他重载监听器先执行完毕
+        dirty = true;
     }
 
     private void onAddReloadListeners(AddReloadListenerEvent event) {
@@ -118,7 +121,7 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
     }
 
     private void onDatapackSync(OnDatapackSyncEvent event) {
-        if (serverSnapshot.pages().isEmpty()) {
+        if (dirty || serverSnapshot.pages().isEmpty()) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
             if (server != null) {
                 rebuildAll(server);
@@ -138,6 +141,7 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
         engine.clearCaches();
         serverSnapshot = MiningPoolSnapshot.EMPTY;
         clientSnapshot = MiningPoolSnapshot.EMPTY;
+        dirty = true;
     }
 
     private void rebuildAll(MinecraftServer server) {
@@ -151,6 +155,7 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
             collectSnapshotPages(level, pool, pages);
         }
         serverSnapshot = new MiningPoolSnapshot(pages);
+        dirty = false;
         Log.LOGGER.info(
                 "Built semi-void mining pools across {} dimensions ({} JEI pages)",
                 poolsByDimension.size(),
@@ -158,7 +163,13 @@ public final class MiningPoolManager extends SimpleJsonResourceReloadListener {
     }
 
     private DimensionMiningPool buildDimensionPool(ServerLevel level, ResourceLocation dimId) {
-        List<MiningPoolEntry> scanned = WorldgenOreScanner.scanDimension(level);
+        List<MiningPoolEntry> scanned = new ArrayList<>(WorldgenOreScanner.scanDimension(level));
+        for (OrePoolSource source : extraSources) {
+            List<MiningPoolEntry> external = source.scan(level);
+            if (external != null && !external.isEmpty()) {
+                scanned.addAll(external);
+            }
+        }
         List<MiningPoolRule> rules = rulesByDimension.getOrDefault(dimId, List.of());
         return DimensionMiningPool.build(dimId, scanned, rules);
     }

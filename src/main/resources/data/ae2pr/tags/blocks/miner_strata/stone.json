@@ -15,7 +15,23 @@
             "required": false
         },
         {
+            "id": "#forge:netherrack",
+            "required": false
+        },
+        {
+            "id": "#forge:sandstone",
+            "required": false
+        },
+        {
             "id": "#forge:end_stones",
+            "required": false
+        },
+        {
+            "id": "gtceu:red_granite",
+            "required": false
+        },
+        {
+            "id": "gtceu:marble",
             "required": false
         }
     ]

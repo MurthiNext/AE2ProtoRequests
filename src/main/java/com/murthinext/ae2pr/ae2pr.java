@@ -123,6 +123,7 @@ public class ae2pr {
         ModBlocks.installStructureHook();
         ExternalPartHook.install(GtceuCompat.externalParts());
         MiningPoolManager.install();
+        MiningPoolManager.registerSource(GtceuCompat.orePoolSource());
     }
 
     // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期

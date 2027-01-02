@@ -2,10 +2,12 @@ package com.murthinext.ae2pr.api.mining;
 
 import com.murthinext.ae2pr.api.Ids;
 import java.util.Locale;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 
 public enum MiningStratum {
@@ -17,6 +19,8 @@ public enum MiningStratum {
     public static final TagKey<Block> ALL_STRATA = BlockTags.create(Ids.of("miner_strata"));
     public static final TagKey<Block> UNBREAKABLE = BlockTags.create(Ids.of("miner_unbreakable"));
     public static final TagKey<Block> POOL_BLACKLIST = BlockTags.create(Ids.of("miner_pool_blacklist"));
+    public static final TagKey<Block> COMMON_ORES =
+            BlockTags.create(ResourceLocation.fromNamespaceAndPath("c", "ores"));
 
     // 判定优先级：更具体的特殊岩层优先于宽泛的 STONE 标签（例如深板岩同时属于 base_stone_overworld）
     private static final MiningStratum[] MATCH_ORDER = {METEORITE, DEEP_STONE, SOIL, STONE};
@@ -51,6 +55,10 @@ public enum MiningStratum {
 
     public String translationKey() {
         return "ae2pr.mining.stratum." + id;
+    }
+
+    public static boolean isOreBlock(BlockState state) {
+        return state.is(Tags.Blocks.ORES) || state.is(COMMON_ORES);
     }
 
     @Nullable
