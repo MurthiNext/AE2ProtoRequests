@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -65,7 +66,8 @@ final class DimensionMiningPool {
             @Nullable MiningStratum stratum,
             int y,
             @Nullable ResourceLocation biomeId,
-            double localBiomeMultiplier) {
+            double localBiomeMultiplier,
+            @Nullable Predicate<MiningPoolEntry> filter) {
         List<MiningPoolEntry> pool = entriesFor(stratum);
         if (pool.isEmpty()) {
             return null;
@@ -73,7 +75,11 @@ final class DimensionMiningPool {
         double totalWeight = 0.0D;
         double[] weights = new double[pool.size()];
         for (int i = 0; i < pool.size(); i++) {
-            double w = pool.get(i).weightAt(y, biomeId, localBiomeMultiplier);
+            MiningPoolEntry entry = pool.get(i);
+            if (filter != null && !filter.test(entry)) {
+                continue;
+            }
+            double w = entry.weightAt(y, biomeId, localBiomeMultiplier);
             weights[i] = w;
             totalWeight += w;
         }
@@ -210,7 +216,8 @@ final class DimensionMiningPool {
                         entry.biomeCoverage(),
                         ov.overrideLootItem() != null ? ov.overrideLootItem() : entry.overrideLootItem(),
                         ov.enrichmentMin() > 0 ? ov.enrichmentMin() : entry.enrichmentMin(),
-                        ov.enrichmentMax() > 0 ? ov.enrichmentMax() : entry.enrichmentMax()));
+                        ov.enrichmentMax() > 0 ? ov.enrichmentMax() : entry.enrichmentMax(),
+                        entry.veinId()));
             } else if (entry.baseWeight() > 0.0D) {
                 result.add(entry);
             }

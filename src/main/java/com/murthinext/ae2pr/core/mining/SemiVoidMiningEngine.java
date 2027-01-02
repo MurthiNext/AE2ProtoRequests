@@ -186,7 +186,8 @@ final class SemiVoidMiningEngine implements MiningEngineHook.Engine {
             ResourceLocation biomeId =
                     biomeHolder.unwrapKey().map(ResourceKey::location).orElse(null);
             double biomeMultiplier = ServerConfig.MINER_LOCAL_BIOME_MULTIPLIER.get();
-            MiningPoolEntry picked = pool.sampleOre(random, stratum, pos.getY(), biomeId, biomeMultiplier);
+            MiningPoolEntry picked = pool.sampleOre(
+                    random, stratum, pos.getY(), biomeId, biomeMultiplier, manager.entryFilterAt(level, pos));
             if (picked != null) {
                 List<ItemStack> oreDrops = rollSampledOreDrops(level, pos, picked);
                 if (!oreDrops.isEmpty()) {

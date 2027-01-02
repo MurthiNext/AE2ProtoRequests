@@ -12,6 +12,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,10 +20,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -31,17 +37,21 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 通过反射扫描 GregTech Modern（GTCEu）的 GTRegistries.ORE_VEINS 矿脉定义，
- * 覆盖其绕过原版 PlacedFeature 的自定义矿脉体系及数据包/KubeJS 矿脉修改。
+ * 通过反射扫描 GregTech Modern（GTCEu）的 GTRegistries.ORE_VEINS 矿脉定义与全部 TagPrefix.ORES 石种变种，
+ * 并在开启 needVeinForSemiVoidMining 时按 ServerCache 校验采集点是否落在未枯竭 GT 矿脉的 XZ 范围内。
  */
 final class GtceuOreVeinBridge {
 
     private static final double MIN_WEIGHT = 0.5D;
     private static final double MAX_WEIGHT = 60.0D;
+    private static final int DEFAULT_LARGEST_VEIN_SIZE = 80;
+    private static final int MIN_SEARCH_RADIUS = 64;
+    private static final double MIN_VEIN_RADIUS = 8.0D;
 
     private static final ReflectiveBridge<Handles> BRIDGE = new ReflectiveBridge<>(GtceuOreVeinBridge::createHandles);
 
@@ -66,6 +76,79 @@ final class GtceuOreVeinBridge {
         }
     }
 
+    static Predicate<MiningPoolEntry> filterAt(ServerLevel level, BlockPos pos) {
+        if (!GtceuCompat.needVeinForSemiVoidMining()) {
+            return entry -> true;
+        }
+        Handles handles = BRIDGE.get();
+        if (handles == null || !handles.supportsVeinPresence()) {
+            return entry -> true;
+        }
+        try {
+            Set<ResourceLocation> activeVeins = findActiveVeinsAt(handles, level, pos);
+            if (activeVeins.isEmpty()) {
+                return entry -> entry.veinId() == null;
+            }
+            return entry -> entry.veinId() == null || activeVeins.contains(entry.veinId());
+        } catch (Throwable throwable) {
+            BRIDGE.failOnce("Failed to query GTCEu ServerCache veins at " + pos, throwable);
+            return entry -> true;
+        }
+    }
+
+    private static Set<ResourceLocation> findActiveVeinsAt(Handles handles, ServerLevel level, BlockPos pos)
+            throws Exception {
+        if (handles.serverCacheMaybeInit != null) {
+            handles.serverCacheMaybeInit.invoke(handles.serverCacheInstance, level);
+        }
+        int largestVeinSize = DEFAULT_LARGEST_VEIN_SIZE;
+        if (handles.gtOresLargestVeinSize != null) {
+            Object rawLargest = handles.gtOresLargestVeinSize.invoke(null);
+            if (rawLargest instanceof Number number && number.intValue() > 0) {
+                largestVeinSize = number.intValue();
+            }
+        }
+        int searchRadius = Math.max(MIN_SEARCH_RADIUS, largestVeinSize + 32);
+        Object rawNearby = handles.serverCacheGetNearbyVeins.invoke(
+                handles.serverCacheInstance, level.dimension(), pos, searchRadius);
+        if (!(rawNearby instanceof Collection<?> nearby) || nearby.isEmpty()) {
+            return Set.of();
+        }
+
+        Set<ResourceLocation> active = new HashSet<>();
+        for (Object meta : nearby) {
+            if (meta == null) {
+                continue;
+            }
+            if (handles.metaDepleted != null && Boolean.TRUE.equals(handles.metaDepleted.invoke(meta))) {
+                continue;
+            }
+            Object rawCenter = handles.metaCenter.invoke(meta);
+            Object rawDef = handles.metaDefinition.invoke(meta);
+            Object rawId = handles.metaId.invoke(meta);
+            if (!(rawCenter instanceof BlockPos center)
+                    || rawDef == null
+                    || !(rawId instanceof ResourceLocation veinId)) {
+                continue;
+            }
+            double radius = resolveVeinHorizontalRadius(handles, rawDef);
+            long dx = (long) pos.getX() - center.getX();
+            long dz = (long) pos.getZ() - center.getZ();
+            if (dx * dx + dz * dz <= radius * radius) {
+                active.add(veinId);
+            }
+        }
+        return active;
+    }
+
+    private static double resolveVeinHorizontalRadius(Handles handles, Object definition) throws Exception {
+        Object rawCluster = handles.veinClusterSize.invoke(definition);
+        if (rawCluster instanceof IntProvider intProvider) {
+            return Math.max(MIN_VEIN_RADIUS, Math.ceil(intProvider.getMaxValue() * 0.5D));
+        }
+        return 16.0D;
+    }
+
     @SuppressWarnings("unchecked")
     private static List<MiningPoolEntry> scanWithHandles(Handles handles, ServerLevel level) throws Exception {
         Set<Holder<Biome>> possibleBiomes =
@@ -78,6 +161,7 @@ final class GtceuOreVeinBridge {
         ResourceLocation dimensionId = dimensionKey.location();
         WorldGenerationContext genContext =
                 new WorldGenerationContext(level.getChunkSource().getGenerator(), level);
+        RandomSource probeRandom = RandomSource.create(42L);
 
         Object rawEntries = handles.registryEntries.invoke(handles.oreVeinsRegistry);
         if (!(rawEntries instanceof Collection<?> entryCollection) || entryCollection.isEmpty()) {
@@ -96,6 +180,7 @@ final class GtceuOreVeinBridge {
 
         List<MiningPoolEntry> results = new ArrayList<>();
         for (Map.Entry<ResourceLocation, Object> veinPair : sortedVeins) {
+            ResourceLocation veinId = veinPair.getKey();
             Object definition = veinPair.getValue();
             if (!matchesDimension(handles, definition, dimensionKey, dimensionId)) {
                 continue;
@@ -146,42 +231,45 @@ final class GtceuOreVeinBridge {
             }
             double effectiveSize = Math.max(1.0D, clusterAvg * density);
 
-            Object preferredPrefix = resolvePreferredPrefix(handles, handles.veinLayer.invoke(definition));
+            Object layer = handles.veinLayer.invoke(definition);
+            List<Object> layerPrefixes = resolveLayerPrefixes(handles, layer, dimensionId, probeRandom);
             Object rawAllEntries = handles.generatorGetAllEntries.invoke(generator);
             if (!(rawAllEntries instanceof List<?> veinEntries) || veinEntries.isEmpty()) {
                 continue;
             }
 
-            Map<ResourceLocation, Integer> blockChances = new LinkedHashMap<>();
+            List<ResolvedVeinGroup> resolvedGroups = new ArrayList<>();
             long totalChance = 0L;
             for (Object rawEntry : veinEntries) {
-                ResolvedVeinItem resolved = resolveVeinItem(handles, rawEntry, preferredPrefix);
-                if (resolved == null || resolved.chance <= 0) {
+                ResolvedVeinGroup resolved = resolveVeinGroup(handles, rawEntry, layerPrefixes);
+                if (resolved == null || resolved.chance <= 0 || resolved.blockIds.isEmpty()) {
                     continue;
                 }
-                BlockState state = resolved.state;
-                if (!MiningStratum.isOreBlock(state) || state.is(MiningStratum.POOL_BLACKLIST)) {
-                    continue;
-                }
-                ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(state.getBlock());
-                if (blockId == null) {
-                    continue;
-                }
-                blockChances.merge(blockId, resolved.chance, Integer::sum);
+                resolvedGroups.add(resolved);
                 totalChance += resolved.chance;
             }
-            if (blockChances.isEmpty() || totalChance <= 0L) {
+            if (resolvedGroups.isEmpty() || totalChance <= 0L) {
                 continue;
             }
 
             double veinScore =
                     Math.pow(avgVeinWeight, 0.72D) * Math.pow(effectiveSize, 0.25D) * (0.35D + 0.65D * coverage);
-            for (Map.Entry<ResourceLocation, Integer> oreEntry : blockChances.entrySet()) {
-                double share = (double) oreEntry.getValue() / totalChance;
-                double weight = MathUtils.clamp(veinScore * share, MIN_WEIGHT, MAX_WEIGHT);
+
+            // 同一矿脉内先合并相同方块集合的权重，再将每个矿物条目总权重均摊至全部匹配石种变种，避免变种数放大总概率
+            Map<ResourceLocation, Double> blockWeights = new LinkedHashMap<>();
+            for (ResolvedVeinGroup group : resolvedGroups) {
+                double share = (double) group.chance / totalChance;
+                double groupWeight = MathUtils.clamp(veinScore * share, MIN_WEIGHT, MAX_WEIGHT);
+                double perVariant = groupWeight / group.blockIds.size();
+                for (ResourceLocation blockId : group.blockIds) {
+                    blockWeights.merge(blockId, perVariant, Double::sum);
+                }
+            }
+
+            for (Map.Entry<ResourceLocation, Double> oreEntry : blockWeights.entrySet()) {
                 results.add(new MiningPoolEntry(
                         oreEntry.getKey(),
-                        weight,
+                        oreEntry.getValue(),
                         height.minY(),
                         height.maxY(),
                         height.peakY(),
@@ -191,7 +279,8 @@ final class GtceuOreVeinBridge {
                         coverage,
                         null,
                         0,
-                        0));
+                        0,
+                        veinId));
             }
         }
         return results;
@@ -219,8 +308,73 @@ final class GtceuOreVeinBridge {
         return false;
     }
 
+    private static List<Object> resolveLayerPrefixes(
+            Handles handles, @Nullable Object layer, ResourceLocation dimensionId, RandomSource probeRandom)
+            throws Exception {
+        Object primary = resolvePrimaryPrefix(handles, layer);
+        RuleTest layerTarget = null;
+        if (layer != null && handles.layerGetTarget != null) {
+            Object rawTarget = handles.layerGetTarget.invoke(layer);
+            if (rawTarget instanceof RuleTest rule) {
+                layerTarget = rule;
+            }
+        }
+        boolean netherLayer = isNetherLayer(handles, layer, dimensionId);
+
+        List<Object> matched = new ArrayList<>();
+        if (handles.tagPrefixOres != null && handles.oreTypeStoneType != null && layerTarget != null) {
+            for (Map.Entry<?, ?> oreEntry : handles.tagPrefixOres.entrySet()) {
+                Object prefix = oreEntry.getKey();
+                Object oreType = oreEntry.getValue();
+                if (prefix == null || oreType == null || matched.contains(prefix)) {
+                    continue;
+                }
+                Object rawSupplier = handles.oreTypeStoneType.invoke(oreType);
+                if (!(rawSupplier instanceof Supplier<?> supplier)) {
+                    continue;
+                }
+                Object rawStone = supplier.get();
+                if (!(rawStone instanceof BlockState stoneState) || stoneState.isAir()) {
+                    continue;
+                }
+                // 原版 nether_carver_replaceables 包含 base_stone_overworld，下界层需排除主世界石种避免污染与稀释双倍掉落
+                if (netherLayer
+                        && stoneState.is(BlockTags.BASE_STONE_OVERWORLD)
+                        && !stoneState.is(BlockTags.BASE_STONE_NETHER)) {
+                    continue;
+                }
+                if (layerTarget.test(stoneState, probeRandom)) {
+                    matched.add(prefix);
+                }
+            }
+        }
+
+        if (matched.isEmpty() && primary != null) {
+            matched.add(primary);
+        } else if (primary != null) {
+            int primaryIndex = matched.indexOf(primary);
+            if (primaryIndex > 0) {
+                matched.remove(primaryIndex);
+                matched.add(0, primary);
+            }
+        }
+        return matched;
+    }
+
+    private static boolean isNetherLayer(Handles handles, @Nullable Object layer, ResourceLocation dimensionId)
+            throws Exception {
+        if (Level.NETHER.location().equals(dimensionId)) {
+            return true;
+        }
+        if (layer == null || handles.layerSerializedName == null) {
+            return false;
+        }
+        Object rawName = handles.layerSerializedName.invoke(layer);
+        return rawName instanceof String name && name.toLowerCase(Locale.ROOT).contains("nether");
+    }
+
     @Nullable
-    private static Object resolvePreferredPrefix(Handles handles, @Nullable Object layer) throws Exception {
+    private static Object resolvePrimaryPrefix(Handles handles, @Nullable Object layer) throws Exception {
         if (layer == null || handles.layerSerializedName == null) {
             return handles.prefixOre;
         }
@@ -242,58 +396,76 @@ final class GtceuOreVeinBridge {
     }
 
     @Nullable
-    private static ResolvedVeinItem resolveVeinItem(
-            Handles handles, @Nullable Object rawEntry, @Nullable Object preferredPrefix) throws Exception {
+    private static ResolvedVeinGroup resolveVeinGroup(
+            Handles handles, @Nullable Object rawEntry, List<Object> layerPrefixes) throws Exception {
         if (rawEntry == null) {
             return null;
         }
+        int chance;
+        Object rawVein;
         if (rawEntry instanceof Map.Entry<?, ?> legacyEntry) {
-            int chance = legacyEntry.getKey() instanceof Number num ? num.intValue() : 1;
-            BlockState state = resolveEitherState(handles, legacyEntry.getValue(), preferredPrefix);
-            return state != null ? new ResolvedVeinItem(state, chance) : null;
+            chance = legacyEntry.getKey() instanceof Number num ? num.intValue() : 1;
+            rawVein = legacyEntry.getValue();
+        } else if (handles.veinEntryChance != null && handles.veinEntryVein != null) {
+            chance = ((Number) handles.veinEntryChance.invoke(rawEntry)).intValue();
+            rawVein = handles.veinEntryVein.invoke(rawEntry);
+        } else {
+            return null;
         }
-        if (handles.veinEntryChance != null && handles.veinEntryVein != null) {
-            int chance = ((Number) handles.veinEntryChance.invoke(rawEntry)).intValue();
-            BlockState state = resolveEitherState(handles, handles.veinEntryVein.invoke(rawEntry), preferredPrefix);
-            if (state == null && handles.veinEntryMapToBlockState != null) {
-                Object mapped = handles.veinEntryMapToBlockState.invoke(rawEntry);
-                if (mapped instanceof BlockState mappedState) {
-                    state = mappedState;
-                }
+        if (chance <= 0) {
+            return null;
+        }
+
+        List<BlockState> states = resolveEitherStates(handles, rawVein, layerPrefixes);
+        if (states.isEmpty() && !(rawEntry instanceof Map.Entry<?, ?>) && handles.veinEntryMapToBlockState != null) {
+            Object mapped = handles.veinEntryMapToBlockState.invoke(rawEntry);
+            if (mapped instanceof BlockState mappedState) {
+                states = List.of(mappedState);
             }
-            return state != null ? new ResolvedVeinItem(state, chance) : null;
         }
-        return null;
+
+        Set<ResourceLocation> blockIds = new LinkedHashSet<>();
+        for (BlockState state : states) {
+            if (!MiningStratum.isOreBlock(state) || state.is(MiningStratum.POOL_BLACKLIST)) {
+                continue;
+            }
+            ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+            if (blockId != null) {
+                blockIds.add(blockId);
+            }
+        }
+        return blockIds.isEmpty() ? null : new ResolvedVeinGroup(new ArrayList<>(blockIds), chance);
     }
 
-    @Nullable
-    private static BlockState resolveEitherState(
-            Handles handles, @Nullable Object rawVein, @Nullable Object preferredPrefix) throws Exception {
+    private static List<BlockState> resolveEitherStates(
+            Handles handles, @Nullable Object rawVein, List<Object> layerPrefixes) throws Exception {
         if (!(rawVein instanceof Either<?, ?> either)) {
-            return rawVein instanceof BlockState state ? state : null;
+            return rawVein instanceof BlockState state ? List.of(state) : List.of();
         }
         Optional<?> left = either.left();
         if (left.isPresent() && left.get() instanceof BlockState state) {
-            return state;
+            return List.of(state);
         }
         Optional<?> right = either.right();
         if (right.isEmpty()) {
-            return null;
+            return List.of();
         }
         Object material = right.get();
-        if (preferredPrefix != null) {
-            Block preferred = invokeGetBlock(handles, preferredPrefix, material);
-            if (preferred != null && preferred != Blocks.AIR) {
-                return preferred.defaultBlockState();
+        List<BlockState> resolved = new ArrayList<>();
+        Set<Block> seen = new LinkedHashSet<>();
+        for (Object prefix : layerPrefixes) {
+            Block block = invokeGetBlock(handles, prefix, material);
+            if (block != null && block != Blocks.AIR && seen.add(block)) {
+                resolved.add(block.defaultBlockState());
             }
         }
-        if (handles.prefixOre != null && handles.prefixOre != preferredPrefix) {
+        if (resolved.isEmpty() && handles.prefixOre != null) {
             Block fallback = invokeGetBlock(handles, handles.prefixOre, material);
             if (fallback != null && fallback != Blocks.AIR) {
-                return fallback.defaultBlockState();
+                resolved.add(fallback.defaultBlockState());
             }
         }
-        return null;
+        return resolved;
     }
 
     @Nullable
@@ -314,6 +486,7 @@ final class GtceuOreVeinBridge {
             Class<?> veinEntryClass = ReflectionUtils.findClass(
                     "com.gregtechceu.gtceu.api.data.worldgen.generator.VeinGenerator$VeinEntry");
             Class<?> tagPrefixClass = ReflectionUtils.findClass("com.gregtechceu.gtceu.api.data.tag.TagPrefix");
+            Class<?> oreTypeClass = ReflectionUtils.findClass("com.gregtechceu.gtceu.api.data.tag.TagPrefix$OreType");
             Class<?> materialClass =
                     ReflectionUtils.findClass("com.gregtechceu.gtceu.api.data.chemical.material.Material");
             Class<?> chemicalHelperClass =
@@ -343,6 +516,7 @@ final class GtceuOreVeinBridge {
             Method layerIsApplicable =
                     ReflectionUtils.findMethod(layerClass, "isApplicableForLevel", ResourceLocation.class);
             Method layerSerializedName = ReflectionUtils.findMethod(layerClass, "getSerializedName");
+            Method layerGetTarget = ReflectionUtils.findMethod(layerClass, "getTarget");
             Method generatorGetAllEntries = ReflectionUtils.findMethod(veinGenClass, "getAllEntries");
             Method chemicalGetBlock =
                     ReflectionUtils.findMethod(chemicalHelperClass, "getBlock", tagPrefixClass, materialClass);
@@ -353,10 +527,45 @@ final class GtceuOreVeinBridge {
             Method veinEntryMapToBlockState =
                     veinEntryClass != null ? ReflectionUtils.findMethod(veinEntryClass, "mapToBlockState") : null;
 
+            Object rawTagPrefixOres = readStaticField(tagPrefixClass, "ORES");
+            Map<?, ?> tagPrefixOres = rawTagPrefixOres instanceof Map<?, ?> map ? map : null;
+            Method oreTypeStoneType =
+                    oreTypeClass != null ? ReflectionUtils.findMethod(oreTypeClass, "stoneType") : null;
+
             Object prefixOre = readStaticField(tagPrefixClass, "ore");
             Object prefixOreDeepslate = readStaticField(tagPrefixClass, "oreDeepslate");
             Object prefixOreNetherrack = readStaticField(tagPrefixClass, "oreNetherrack");
             Object prefixOreEndstone = readStaticField(tagPrefixClass, "oreEndstone");
+
+            // 可选：ServerCache 实时矿脉存在查询（用于 integration.gtceu.needVeinForSemiVoidMining）
+            Object serverCacheInstance = null;
+            Method serverCacheMaybeInit = null;
+            Method serverCacheGetNearbyVeins = null;
+            Method metaId = null;
+            Method metaCenter = null;
+            Method metaDefinition = null;
+            Method metaDepleted = null;
+            Method gtOresLargestVeinSize = null;
+
+            Class<?> serverCacheClass =
+                    ReflectionUtils.findClass("com.gregtechceu.gtceu.integration.map.cache.server.ServerCache");
+            Class<?> metaClass =
+                    ReflectionUtils.findClass("com.gregtechceu.gtceu.api.data.worldgen.ores.GeneratedVeinMetadata");
+            Class<?> gtOresClass = ReflectionUtils.findClass("com.gregtechceu.gtceu.common.data.GTOres");
+            if (serverCacheClass != null && metaClass != null) {
+                serverCacheInstance = readStaticField(serverCacheClass, "instance");
+                serverCacheMaybeInit =
+                        ReflectionUtils.findMethod(serverCacheClass, "maybeInitWorld", ServerLevel.class);
+                serverCacheGetNearbyVeins = ReflectionUtils.findMethod(
+                        serverCacheClass, "getNearbyVeins", ResourceKey.class, BlockPos.class, int.class);
+                metaId = ReflectionUtils.findMethod(metaClass, "id");
+                metaCenter = ReflectionUtils.findMethod(metaClass, "center");
+                metaDefinition = ReflectionUtils.findMethod(metaClass, "definition");
+                metaDepleted = ReflectionUtils.findMethod(metaClass, "depleted");
+            }
+            if (gtOresClass != null) {
+                gtOresLargestVeinSize = ReflectionUtils.findMethod(gtOresClass, "getLargestVeinSize");
+            }
 
             if (oreVeinsField == null
                     || registryEntries == null
@@ -393,15 +602,26 @@ final class GtceuOreVeinBridge {
                     veinGenerator,
                     layerIsApplicable,
                     layerSerializedName,
+                    layerGetTarget,
                     generatorGetAllEntries,
                     veinEntryVein,
                     veinEntryChance,
                     veinEntryMapToBlockState,
                     chemicalGetBlock,
+                    tagPrefixOres,
+                    oreTypeStoneType,
                     prefixOre,
                     prefixOreDeepslate,
                     prefixOreNetherrack,
-                    prefixOreEndstone);
+                    prefixOreEndstone,
+                    serverCacheInstance,
+                    serverCacheMaybeInit,
+                    serverCacheGetNearbyVeins,
+                    metaId,
+                    metaCenter,
+                    metaDefinition,
+                    metaDepleted,
+                    gtOresLargestVeinSize);
         } catch (Throwable throwable) {
             BRIDGE.failOnce("Failed to initialize GTCEu ore vein integration", throwable);
             return null;
@@ -414,7 +634,7 @@ final class GtceuOreVeinBridge {
         return field != null ? field.get(null) : null;
     }
 
-    private record ResolvedVeinItem(BlockState state, int chance) {}
+    private record ResolvedVeinGroup(List<ResourceLocation> blockIds, int chance) {}
 
     private record Handles(
             Object oreVeinsRegistry,
@@ -429,13 +649,33 @@ final class GtceuOreVeinBridge {
             Method veinGenerator,
             @Nullable Method layerIsApplicable,
             @Nullable Method layerSerializedName,
+            @Nullable Method layerGetTarget,
             Method generatorGetAllEntries,
             @Nullable Method veinEntryVein,
             @Nullable Method veinEntryChance,
             @Nullable Method veinEntryMapToBlockState,
             Method chemicalGetBlock,
+            @Nullable Map<?, ?> tagPrefixOres,
+            @Nullable Method oreTypeStoneType,
             @Nullable Object prefixOre,
             @Nullable Object prefixOreDeepslate,
             @Nullable Object prefixOreNetherrack,
-            @Nullable Object prefixOreEndstone) {}
+            @Nullable Object prefixOreEndstone,
+            @Nullable Object serverCacheInstance,
+            @Nullable Method serverCacheMaybeInit,
+            @Nullable Method serverCacheGetNearbyVeins,
+            @Nullable Method metaId,
+            @Nullable Method metaCenter,
+            @Nullable Method metaDefinition,
+            @Nullable Method metaDepleted,
+            @Nullable Method gtOresLargestVeinSize) {
+
+        boolean supportsVeinPresence() {
+            return serverCacheInstance != null
+                    && serverCacheGetNearbyVeins != null
+                    && metaId != null
+                    && metaCenter != null
+                    && metaDefinition != null;
+        }
+    }
 }

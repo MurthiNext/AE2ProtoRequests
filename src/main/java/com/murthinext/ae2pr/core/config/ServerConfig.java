@@ -37,6 +37,10 @@ public final class ServerConfig {
             "integration.gtceu.enableGTPollution",
             false,
             "是否允许本模组产生 GTCEu 环境污染（熔岩冶炼炉按电力高炉标准排放，需同时开启 GTM 本身的 environmentalHazards）");
+    public static final Supplier<Boolean> NEED_GT_VEIN_FOR_SEMI_VOID_MINING = CONFIG.bool(
+            "integration.gtceu.needVeinForSemiVoidMining",
+            false,
+            "开启后，半虚空采矿仅在采集点位于对应 GTCEu 矿脉 XZ 范围内时才允许抽取该矿脉的 GT 矿石（非 GT 矿石不受影响）");
 
     // device
     // .redstoneRequester

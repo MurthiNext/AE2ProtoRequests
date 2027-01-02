@@ -17,7 +17,37 @@ public record MiningPoolEntry(
         double biomeCoverage,
         @Nullable ResourceLocation overrideLootItem,
         int enrichmentMin,
-        int enrichmentMax) {
+        int enrichmentMax,
+        @Nullable ResourceLocation veinId) {
+
+    public MiningPoolEntry(
+            ResourceLocation blockId,
+            double baseWeight,
+            int minY,
+            int maxY,
+            int peakY,
+            int plateau,
+            boolean trapezoid,
+            Set<ResourceLocation> biomes,
+            double biomeCoverage,
+            @Nullable ResourceLocation overrideLootItem,
+            int enrichmentMin,
+            int enrichmentMax) {
+        this(
+                blockId,
+                baseWeight,
+                minY,
+                maxY,
+                peakY,
+                plateau,
+                trapezoid,
+                biomes,
+                biomeCoverage,
+                overrideLootItem,
+                enrichmentMin,
+                enrichmentMax,
+                null);
+    }
 
     private static final double EDGE_MIN_FACTOR = 0.15D;
     private static final double LOCAL_BIOME_COVERAGE_THRESHOLD = 0.5D;

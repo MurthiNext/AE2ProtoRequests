@@ -54,13 +54,17 @@ public final class SpecialWorldInteractionCategory implements IRecipeCategory<Sp
 
     private static final int TITLE_COLOR = 0xFF2F3A44;
     private static final int TEXT_COLOR = 0xFF404040;
-    private static final int SEPARATOR_COLOR = 0xFFC2CCD4;
+    private static final int SEPARATOR_COLOR = 0xFF3C5F80;
 
     private final IDrawable icon;
 
     public SpecialWorldInteractionCategory(IGuiHelper guiHelper) {
-        icon = guiHelper.createDrawableItemStack(
-                ModMaterials.REBIRTH_CATALYST.fluid().orElseThrow().bucket().get().getDefaultInstance());
+        icon = guiHelper.createDrawableItemStack(ModMaterials.REBIRTH_CATALYST
+                .fluid()
+                .orElseThrow()
+                .bucket()
+                .get()
+                .getDefaultInstance());
     }
 
     public record Guide(
@@ -93,7 +97,12 @@ public final class SpecialWorldInteractionCategory implements IRecipeCategory<Sp
 
     private static Guide rebirthCauldronGuide() {
         ItemStack crystal = AEItems.CERTUS_QUARTZ_CRYSTAL.stack();
-        ItemStack bucket = ModMaterials.REBIRTH_CATALYST.fluid().orElseThrow().bucket().get().getDefaultInstance();
+        ItemStack bucket = ModMaterials.REBIRTH_CATALYST
+                .fluid()
+                .orElseThrow()
+                .bucket()
+                .get()
+                .getDefaultInstance();
         PlanarInteractionDiagram diagram = PlanarInteractionDiagram.builder(2, 2)
                 .pitch(CAULDRON_PITCH)
                 .item(1, 0, crystal)
@@ -115,7 +124,8 @@ public final class SpecialWorldInteractionCategory implements IRecipeCategory<Sp
     }
 
     private static Guide sculkSpreadGuide(String id, List<Block> inputs) {
-        List<BlockState> inputStates = inputs.stream().map(Block::defaultBlockState).toList();
+        List<BlockState> inputStates =
+                inputs.stream().map(Block::defaultBlockState).toList();
         List<ItemStack> outputs = inputStates.stream()
                 .map(SculkInfection::conversionResult)
                 .map(Objects::requireNonNull)
@@ -205,8 +215,7 @@ public final class SpecialWorldInteractionCategory implements IRecipeCategory<Sp
     }
 
     @Override
-    public void getTooltip(
-            ITooltipBuilder tooltip, Guide guide, IRecipeSlotsView slots, double mouseX, double mouseY) {
+    public void getTooltip(ITooltipBuilder tooltip, Guide guide, IRecipeSlotsView slots, double mouseX, double mouseY) {
         guide.diagram().addTooltip(tooltip, DIAGRAM_X, DIAGRAM_Y, DIAGRAM_WIDTH, DIAGRAM_HEIGHT, mouseX, mouseY);
     }
 

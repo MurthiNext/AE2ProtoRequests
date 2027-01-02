@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.integration.gtceu;
 
 import com.murthinext.ae2pr.api.machine.multiblock.port.MachinePart;
 import com.murthinext.ae2pr.api.material.MaterialDataHook;
+import com.murthinext.ae2pr.api.mining.OreEntryFilter;
 import com.murthinext.ae2pr.api.mining.OrePoolSource;
 import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.util.ModLoadedCache;
@@ -49,6 +50,10 @@ public final class GtceuCompat {
         return isLoaded() && ServerConfig.ENABLE_GT_POLLUTION.get();
     }
 
+    public static boolean needVeinForSemiVoidMining() {
+        return isLoaded() && ServerConfig.NEED_GT_VEIN_FOR_SEMI_VOID_MINING.get();
+    }
+
     public static ExternalPartHook.ExternalParts externalParts() {
         return EXTERNAL_PARTS;
     }
@@ -59,6 +64,10 @@ public final class GtceuCompat {
 
     public static OrePoolSource orePoolSource() {
         return GtceuOreVeinBridge::scanDimension;
+    }
+
+    public static OreEntryFilter oreEntryFilter() {
+        return GtceuOreVeinBridge::filterAt;
     }
 
     @Nullable

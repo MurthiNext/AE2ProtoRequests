@@ -27,13 +27,18 @@ public record MiningPoolSnapshot(List<Page> pages) {
     }
 
     public record DisplayEntry(
-            ResourceLocation blockId,
-            @Nullable ResourceLocation previewDropItem,
+            ResourceLocation outputItem,
+            List<ResourceLocation> sourceBlocks,
             int minY,
             int maxY,
             int peakY,
             double relativeChance,
-            boolean biomeBoosted) {}
+            boolean biomeBoosted) {
+
+        public DisplayEntry {
+            sourceBlocks = List.copyOf(sourceBlocks);
+        }
+    }
 
     public void writeToStream(FriendlyByteBuf buffer) {
         buffer.writeVarInt(pages.size());
@@ -47,10 +52,10 @@ public record MiningPoolSnapshot(List<Page> pages) {
             buffer.writeDouble(page.oreChance());
             buffer.writeVarInt(page.entries().size());
             for (DisplayEntry entry : page.entries()) {
-                buffer.writeResourceLocation(entry.blockId());
-                buffer.writeBoolean(entry.previewDropItem() != null);
-                if (entry.previewDropItem() != null) {
-                    buffer.writeResourceLocation(entry.previewDropItem());
+                buffer.writeResourceLocation(entry.outputItem());
+                buffer.writeVarInt(entry.sourceBlocks().size());
+                for (ResourceLocation blockId : entry.sourceBlocks()) {
+                    buffer.writeResourceLocation(blockId);
                 }
                 buffer.writeVarInt(entry.minY());
                 buffer.writeVarInt(entry.maxY());
@@ -72,14 +77,19 @@ public record MiningPoolSnapshot(List<Page> pages) {
             int entryCount = buffer.readVarInt();
             List<DisplayEntry> entries = new ArrayList<>(entryCount);
             for (int j = 0; j < entryCount; j++) {
-                ResourceLocation blockId = buffer.readResourceLocation();
-                ResourceLocation previewDrop = buffer.readBoolean() ? buffer.readResourceLocation() : null;
+                ResourceLocation outputItem = buffer.readResourceLocation();
+                int sourceCount = buffer.readVarInt();
+                List<ResourceLocation> sourceBlocks = new ArrayList<>(sourceCount);
+                for (int k = 0; k < sourceCount; k++) {
+                    sourceBlocks.add(buffer.readResourceLocation());
+                }
                 int minY = buffer.readVarInt();
                 int maxY = buffer.readVarInt();
                 int peakY = buffer.readVarInt();
                 double relativeChance = buffer.readDouble();
                 boolean biomeBoosted = buffer.readBoolean();
-                entries.add(new DisplayEntry(blockId, previewDrop, minY, maxY, peakY, relativeChance, biomeBoosted));
+                entries.add(
+                        new DisplayEntry(outputItem, sourceBlocks, minY, maxY, peakY, relativeChance, biomeBoosted));
             }
             pages.add(new Page(dimension, stratum, breakChance, oreChance, entries));
         }

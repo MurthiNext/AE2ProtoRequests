@@ -537,7 +537,7 @@
     "jei.ae2pr.semi_void_mining.header": "%1$s · %2$s",
     "jei.ae2pr.semi_void_mining.rates": "出矿率 %1$s | 破坏率 %2$s",
     "jei.ae2pr.semi_void_mining.share": "相对权重：%s",
-    "jei.ae2pr.semi_void_mining.source_ore": "来源矿石：%s",
+    "jei.ae2pr.semi_void_mining.source_ores": "来源矿石：",
     "jei.ae2pr.semi_void_mining.stratum.default": "通用岩层",
     "jei.ae2pr.semi_void_mining.title": "半虚空采矿",
     "jei.ae2pr.semi_void_mining.y_range": "有效高度：Y %1$s ~ %2$s（峰值 %3$s）",

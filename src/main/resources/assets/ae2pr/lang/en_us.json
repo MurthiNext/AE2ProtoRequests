@@ -537,7 +537,7 @@
     "jei.ae2pr.semi_void_mining.header": "%1$s · %2$s",
     "jei.ae2pr.semi_void_mining.rates": "Ore %1$s | Break %2$s",
     "jei.ae2pr.semi_void_mining.share": "Pool Weight: %s",
-    "jei.ae2pr.semi_void_mining.source_ore": "Source Ore: %s",
+    "jei.ae2pr.semi_void_mining.source_ores": "Source Ores:",
     "jei.ae2pr.semi_void_mining.stratum.default": "General Strata",
     "jei.ae2pr.semi_void_mining.title": "Semi-Void Mining",
     "jei.ae2pr.semi_void_mining.y_range": "Valid Y: %1$s to %2$s (Peak %3$s)",

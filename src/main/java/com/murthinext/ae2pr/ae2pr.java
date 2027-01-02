@@ -124,6 +124,7 @@ public class ae2pr {
         ExternalPartHook.install(GtceuCompat.externalParts());
         MiningPoolManager.install();
         MiningPoolManager.registerSource(GtceuCompat.orePoolSource());
+        MiningPoolManager.registerFilter(GtceuCompat.oreEntryFilter());
     }
 
     // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期
