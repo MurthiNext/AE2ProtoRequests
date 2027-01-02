@@ -5,6 +5,8 @@ import com.bladecoder.ink.compiler.IFileHandler;
 import com.bladecoder.ink.runtime.Error.ErrorType;
 import com.bladecoder.ink.runtime.SimpleJson;
 import com.bladecoder.ink.runtime.Story;
+import com.murthinext.ae2pr.story.dsl.compiled.CompiledInkValidator;
+import com.murthinext.ae2pr.story.dsl.compiled.ExternalCallScanner;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,10 +30,6 @@ public final class InkStoryCompiler {
 
     private static final Pattern LINE_ID = Pattern.compile("#\\s*id:\\s*([^#\\]\\r\\n]+)");
     private static final Pattern EXTERNAL_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
-    private static final Pattern TOOLCALL_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_.-]*");
-    private static final Pattern TOOLCALL_NAME_PART = Pattern.compile("[A-Za-z0-9_.-]*");
-    private static final String TOOLCALL_PREFIX = "toolcall:";
-    private static final char DYNAMIC_MARKER = '\u0001';
     private static final Pattern LANGUAGE_NAME = Pattern.compile("[a-z0-9_]+");
     private static final Pattern DOCUMENT_KEY = Pattern.compile("[a-z0-9_./-]+");
 
@@ -309,9 +307,14 @@ public final class InkStoryCompiler {
             throw new IllegalStateException("Story compilation failed: " + langName);
         }
         String compiledJson = program.toJson();
-        Map<String, Object> compiledTree = SimpleJson.textToDictionary(compiledJson);
-        Map<String, Integer> externals = scanExternalCalls(compiledTree, langName);
-        validateToolCallTags(compiledTree, langName);
+        CompiledInkValidator.validateProgram(compiledJson, langName);
+        ExternalCallScanner.ScanResult scan = ExternalCallScanner.scan(compiledJson);
+        for (String name : scan.arities().keySet()) {
+            if (name.length() > 128 || !EXTERNAL_NAME.matcher(name).matches()) {
+                throw new IllegalArgumentException("Invalid Ink external function name in " + langName + ": " + name);
+            }
+        }
+        Map<String, Integer> externals = scan.arities();
 
         for (Map.Entry<String, String> entry : ((Map<String, String>) sharedNodes[1]).entrySet()) {
             if (!program.hasFunction(entry.getValue())) {
@@ -365,187 +368,6 @@ public final class InkStoryCompiler {
                         Files.deleteIfExists(dir);
                     }
                 }
-            }
-        }
-    }
-
-    private static void validateToolCallTags(Object node, String langName) {
-        if (node instanceof List<?> list) {
-            for (int i = 0; i < list.size(); i++) {
-                Object child = list.get(i);
-                if ("#".equals(child)) {
-                    i = validateToolCallTagSequence(list, i, langName);
-                } else {
-                    validateToolCallTags(child, langName);
-                }
-            }
-            return;
-        }
-        if (node instanceof Map<?, ?> map) {
-            for (Object value : map.values()) {
-                validateToolCallTags(value, langName);
-            }
-        }
-    }
-
-    private static int validateToolCallTagSequence(List<?> list, int startIndex, String langName) {
-        StringBuilder builder = new StringBuilder();
-        boolean inEval = false;
-        int cursor = startIndex + 1;
-        while (cursor < list.size()) {
-            Object token = list.get(cursor);
-            if ("/#".equals(token)) {
-                break;
-            }
-            if (token instanceof String value) {
-                if ("ev".equals(value)) {
-                    inEval = true;
-                    builder.append(DYNAMIC_MARKER);
-                } else if ("/ev".equals(value)) {
-                    inEval = false;
-                } else if (!inEval && value.startsWith("^")) {
-                    builder.append(value.substring(1));
-                }
-            } else if (!inEval) {
-                builder.append(DYNAMIC_MARKER);
-                validateToolCallTags(token, langName);
-            }
-            cursor++;
-        }
-        String rawTag = builder.toString();
-        String trimmed = rawTag.strip();
-        if (trimmed.startsWith(TOOLCALL_PREFIX)) {
-            validateToolCallSpec(
-                    trimmed.substring(TOOLCALL_PREFIX.length()).strip(),
-                    rawTag.replace(String.valueOf(DYNAMIC_MARKER), "{...}"),
-                    langName);
-        }
-        return cursor;
-    }
-
-    private static void validateToolCallSpec(String body, String displayTag, String langName) {
-        if (body.isEmpty()) {
-            throw new IllegalArgumentException("Empty # toolcall tag in " + langName + ": " + displayTag);
-        }
-        int openParen = body.indexOf('(');
-        if (openParen <= 0) {
-            throw new IllegalArgumentException("Invalid # toolcall tag in " + langName
-                    + " (expected '[ok|fail] name(args) => result'): " + displayTag);
-        }
-        String head = body.substring(0, openParen).strip();
-        String[] headParts = head.split("\\s+");
-        String name;
-        if (headParts.length == 1) {
-            name = headParts[0];
-        } else if (headParts.length == 2) {
-            String status = headParts[0];
-            if (!"ok".equals(status) && !"fail".equals(status) && status.indexOf(DYNAMIC_MARKER) < 0) {
-                throw new IllegalArgumentException(
-                        "Unsupported # toolcall status '" + status + "' in " + langName + ": " + displayTag);
-            }
-            name = headParts[1];
-        } else {
-            throw new IllegalArgumentException(
-                    "Invalid # toolcall header before '(' in " + langName + ": " + displayTag);
-        }
-        if (name.isEmpty()) {
-            throw new IllegalArgumentException("Missing # toolcall function name in " + langName + ": " + displayTag);
-        }
-        if (name.indexOf(DYNAMIC_MARKER) >= 0) {
-            String stripped = name.replace(String.valueOf(DYNAMIC_MARKER), "");
-            if (!TOOLCALL_NAME_PART.matcher(stripped).matches() || stripped.length() > 128) {
-                throw new IllegalArgumentException(
-                        "Invalid # toolcall function name in " + langName + ": " + displayTag);
-            }
-        } else if (name.length() > 128 || !TOOLCALL_NAME.matcher(name).matches()) {
-            throw new IllegalArgumentException(
-                    "Invalid # toolcall function name '" + name + "' in " + langName + ": " + displayTag);
-        }
-        int closeParen = findClosingParen(body, openParen);
-        if (closeParen < 0) {
-            throw new IllegalArgumentException(
-                    "Unclosed argument list in # toolcall tag in " + langName + ": " + displayTag);
-        }
-        String args = body.substring(openParen + 1, closeParen).strip();
-        if (args.indexOf(DYNAMIC_MARKER) < 0 && args.length() > 256) {
-            throw new IllegalArgumentException(
-                    "# toolcall arguments exceed 256 characters in " + langName + ": " + displayTag);
-        }
-        String afterArgs = body.substring(closeParen + 1).strip();
-        if (!afterArgs.startsWith("=>")) {
-            throw new IllegalArgumentException(
-                    "# toolcall tag must use '=>' before result in " + langName + ": " + displayTag);
-        }
-        String result = afterArgs.substring(2).strip();
-        if (result.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Missing result after '=>' in # toolcall tag in " + langName + ": " + displayTag);
-        }
-        if (result.indexOf(DYNAMIC_MARKER) < 0 && result.length() > 256) {
-            throw new IllegalArgumentException(
-                    "# toolcall result exceeds 256 characters in " + langName + ": " + displayTag);
-        }
-    }
-
-    private static int findClosingParen(String text, int openIndex) {
-        int depth = 0;
-        char quote = 0;
-        boolean escaped = false;
-        for (int i = openIndex; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (quote != 0) {
-                if (escaped) {
-                    escaped = false;
-                } else if (c == '\\') {
-                    escaped = true;
-                } else if (c == quote) {
-                    quote = 0;
-                }
-                continue;
-            }
-            if (c == '"' || c == '\'') {
-                quote = c;
-            } else if (c == '(') {
-                depth++;
-            } else if (c == ')') {
-                depth--;
-                if (depth == 0) {
-                    return i;
-                }
-            }
-        }
-        return -1;
-    }
-
-    private static Map<String, Integer> scanExternalCalls(Object node, String langName) {
-        Map<String, Integer> externals = new TreeMap<>();
-        collectExternalCalls(node, langName, externals);
-        return externals;
-    }
-
-    private static void collectExternalCalls(Object node, String langName, Map<String, Integer> externals) {
-        if (node instanceof List<?> list) {
-            for (Object child : list) {
-                collectExternalCalls(child, langName, externals);
-            }
-            return;
-        }
-        if (node instanceof Map<?, ?> map) {
-            Object rawName = map.get("x()");
-            if (rawName instanceof String name) {
-                if (name.length() > 128 || !EXTERNAL_NAME.matcher(name).matches()) {
-                    throw new IllegalArgumentException(
-                            "Invalid Ink external function name in " + langName + ": " + name);
-                }
-                int arity = map.get("exArgs") instanceof Number number ? number.intValue() : 0;
-                Integer existing = externals.putIfAbsent(name, arity);
-                if (existing != null && existing != arity) {
-                    throw new IllegalArgumentException("Inconsistent argument count for external function '" + name
-                            + "' in " + langName + ": " + existing + " vs " + arity);
-                }
-            }
-            for (Object value : map.values()) {
-                collectExternalCalls(value, langName, externals);
             }
         }
     }

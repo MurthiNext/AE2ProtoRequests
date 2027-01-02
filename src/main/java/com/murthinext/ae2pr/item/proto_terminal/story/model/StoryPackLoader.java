@@ -8,10 +8,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.murthinext.ae2pr.ae2pr;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.CompiledInkInspector;
-import com.murthinext.ae2pr.item.proto_terminal.story.runtime.ExternalCallScanner;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunction;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctionCall;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
+import com.murthinext.ae2pr.story.dsl.compiled.CompiledInkValidator;
+import com.murthinext.ae2pr.story.dsl.compiled.ExternalCallScanner;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -351,7 +352,7 @@ final class StoryPackLoader {
             ExternalCallScanner.ScanResult scan = ExternalCallScanner.scan(programJson);
             try {
                 StoryFunctions.validateCalls(scan.arities());
-                ToolCallTag.validateCompiledProgram(programJson, langName);
+                CompiledInkValidator.validateProgram(programJson, langName);
             } catch (RuntimeException exception) {
                 throw new IOException("Invalid Ink script metadata in language " + langName, exception);
             }
@@ -363,10 +364,11 @@ final class StoryPackLoader {
             }
 
             Set<StoryFunctionCall> scriptServerCalls = new LinkedHashSet<>();
-            for (StoryFunctionCall call : scan.staticCalls()) {
-                Optional<StoryFunction> fn = StoryFunctions.get(call.name());
+            for (ExternalCallScanner.ExternalCall call : scan.staticCalls()) {
+                StoryFunctionCall functionCall = new StoryFunctionCall(call.name(), call.args());
+                Optional<StoryFunction> fn = StoryFunctions.get(functionCall.name());
                 if (fn.isPresent() && fn.get().requiresServer()) {
-                    scriptServerCalls.add(call);
+                    scriptServerCalls.add(functionCall);
                 }
             }
 

@@ -1,4 +1,4 @@
-package com.murthinext.ae2pr.item.proto_terminal.story.runtime;
+package com.murthinext.ae2pr.story.dsl.compiled;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -15,7 +15,16 @@ import java.util.TreeMap;
 
 public final class ExternalCallScanner {
 
-    public record ScanResult(Map<String, Integer> arities, List<StoryFunctionCall> staticCalls) {}
+    public static final int MAX_ARGS = 16;
+
+    public record ExternalCall(String name, List<Object> args) {
+
+        public ExternalCall {
+            args = List.copyOf(args);
+        }
+    }
+
+    public record ScanResult(Map<String, Integer> arities, List<ExternalCall> staticCalls) {}
 
     private ExternalCallScanner() {}
 
@@ -25,12 +34,12 @@ public final class ExternalCallScanner {
 
     public static ScanResult scan(JsonElement root) {
         Map<String, Integer> arities = new TreeMap<>();
-        Set<StoryFunctionCall> staticCalls = new LinkedHashSet<>();
+        Set<ExternalCall> staticCalls = new LinkedHashSet<>();
         walk(root, arities, staticCalls);
         return new ScanResult(Collections.unmodifiableMap(arities), List.copyOf(staticCalls));
     }
 
-    private static void walk(JsonElement node, Map<String, Integer> arities, Set<StoryFunctionCall> staticCalls) {
+    private static void walk(JsonElement node, Map<String, Integer> arities, Set<ExternalCall> staticCalls) {
         if (node == null || node.isJsonNull() || node.isJsonPrimitive()) {
             return;
         }
@@ -48,7 +57,7 @@ public final class ExternalCallScanner {
                         recordArity(arities, name, arity);
                         List<Object> literalArgs = extractStaticArgs(array, i, arity);
                         if (literalArgs != null) {
-                            staticCalls.add(new StoryFunctionCall(name, literalArgs));
+                            staticCalls.add(new ExternalCall(name, literalArgs));
                         }
                     }
                 }
@@ -72,12 +81,11 @@ public final class ExternalCallScanner {
         }
     }
 
-    // 在 Ink 字节码数组中向前回溯提取静态字面量参数（数字、布尔或 "str","^...","/str" 块）
     private static List<Object> extractStaticArgs(JsonArray array, int callIndex, int arity) {
         if (arity == 0) {
             return List.of();
         }
-        if (arity < 0 || arity > StoryFunctionCall.MAX_ARGS) {
+        if (arity < 0 || arity > MAX_ARGS) {
             return null;
         }
         List<Object> reversed = new ArrayList<>(arity);
@@ -92,7 +100,7 @@ public final class ExternalCallScanner {
             }
             JsonPrimitive primitive = element.getAsJsonPrimitive();
             if (primitive.isBoolean() || primitive.isNumber()) {
-                reversed.add(StoryValue.fromJson(primitive));
+                reversed.add(DslValues.fromPrimitive(primitive));
                 cursor--;
             } else if (primitive.isString() && "/str".equals(primitive.getAsString())) {
                 StringBuilder text = new StringBuilder();
@@ -122,7 +130,7 @@ public final class ExternalCallScanner {
                 for (int j = parts.size() - 1; j >= 0; j--) {
                     text.append(parts.get(j));
                 }
-                reversed.add(StoryValue.normalize(text.toString()));
+                reversed.add(DslValues.normalize(text.toString()));
             } else {
                 return null;
             }

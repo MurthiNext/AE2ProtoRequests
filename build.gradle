@@ -31,6 +31,7 @@ java {
 
 sourceSets {
     util
+    storyDsl
 }
 
 configurations {
@@ -63,6 +64,7 @@ minecraft {
                 "${mod_id}" {
                     source sourceSets.main
                     source sourceSets.util
+                    source sourceSets.storyDsl
                 }
             }
         }
@@ -131,6 +133,7 @@ dependencies {
     implementation fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
     implementation fg.deobf(nextUi)
     implementation "com.bladecoder.ink:blade-ink:${ink_version}"
+    implementation sourceSets.storyDsl.output.classesDirs
 
     jarJar(nextUi) {
         jarJar.ranged(it, nextUiRange)
@@ -138,8 +141,11 @@ dependencies {
     jarJar("com.bladecoder.ink:blade-ink:[$ink_version]")
     storyCompilerTools "com.bladecoder.ink:blade-ink-compiler:${ink_version}"
     storyCompilerTools "com.bladecoder.ink:blade-ink:${ink_version}"
+    storyCompilerTools "com.google.code.gson:gson:2.10.1"
+    storyDslImplementation "com.google.code.gson:gson:2.10.1"
 
     utilImplementation sourceSets.main.output.classesDirs
+    utilImplementation sourceSets.storyDsl.output.classesDirs
     utilImplementation "com.bladecoder.ink:blade-ink-compiler:${ink_version}"
     utilImplementation "com.bladecoder.ink:blade-ink:${ink_version}"
 
@@ -171,7 +177,7 @@ def compileStories = tasks.register('compileStories', JavaExec) {
     group = 'build'
     description = 'compile and check Ink story'
     dependsOn tasks.named('compileUtilJava')
-    classpath = files(sourceSets.util.output.classesDirs, configurations.storyCompilerTools)
+    classpath = files(sourceSets.storyDsl.output.classesDirs, sourceSets.util.output.classesDirs, configurations.storyCompilerTools)
     mainClass = 'com.murthinext.ae2pr.tools.InkStoryCompiler'
     inputs.dir(storySource)
     outputs.dir(storyResources)
@@ -251,7 +257,9 @@ tasks.register('relJar', Jar) {
     description = 'Builds the release mod jar without local variable tables and without util classes.'
     archiveClassifier = ''
     dependsOn compileRelJava, tasks.named('compileJava'), tasks.named('processResources'), tasks.named('jarJar')
+    dependsOn tasks.named('storyDslClasses')
     from(compileRelJava)
+    from(sourceSets.storyDsl.output)
     from(sourceSets.main.output.resourcesDir)
     from({
         zipTree(tasks.named('jarJar').get().archiveFile.get().asFile)
@@ -264,9 +272,10 @@ tasks.register('devJar', Jar) {
     group = 'build'
     description = 'Builds the development mod jar with local variable tables and util classes.'
     archiveClassifier = 'dev'
-    dependsOn tasks.named('classes'), tasks.named('utilClasses'), tasks.named('jarJar')
+    dependsOn tasks.named('classes'), tasks.named('utilClasses'), tasks.named('storyDslClasses'), tasks.named('jarJar')
     from(sourceSets.main.output)
     from(sourceSets.util.output)
+    from(sourceSets.storyDsl.output)
     from({
         zipTree(tasks.named('jarJar').get().archiveFile.get().asFile)
     }) {

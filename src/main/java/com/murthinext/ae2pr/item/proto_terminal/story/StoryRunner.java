@@ -8,10 +8,11 @@ import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.Line;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.NodeProgress;
 import com.murthinext.ae2pr.item.proto_terminal.story.model.Progress.ToolCall;
-import com.murthinext.ae2pr.item.proto_terminal.story.model.ToolCallTag;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryFunctions;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryRuntimeContext;
 import com.murthinext.ae2pr.item.proto_terminal.story.runtime.StoryValue;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.tag.LineDirectives;
+import com.murthinext.ae2pr.item.proto_terminal.story.runtime.tag.StoryTagProcessor;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -58,6 +59,7 @@ public final class StoryRunner {
 
     private final Story story;
     private final Progress progress;
+    private final StoryTagProcessor tagProcessor = new StoryTagProcessor();
     private String activeNode;
     private boolean programChanged;
     private boolean peeking;
@@ -199,11 +201,10 @@ public final class StoryRunner {
         return story.getCurrentChoices().stream()
                 .map(choice -> {
                     try {
+                        LineDirectives directives =
+                                tagProcessor.process(choice.getTags() == null ? List.of() : choice.getTags());
                         return new Choice(
-                                tag(
-                                        choice.getTags() == null ? List.of() : choice.getTags(),
-                                        "id",
-                                        choice.getPathStringOnChoice()),
+                                directives.resolvedId(choice.getPathStringOnChoice()),
                                 choice.getText(),
                                 choice.getIndex());
                     } catch (Exception exception) {
@@ -305,14 +306,14 @@ public final class StoryRunner {
                 if (!story.asyncContinueComplete()) {
                     throw new IllegalStateException("Story execution timed out, check for loops without output");
                 }
-                List<String> tags = story.getCurrentTags();
-                collectToolCallTags(tags, calls);
+                LineDirectives directives = tagProcessor.process(story.getCurrentTags());
+                appendToolCalls(calls, directives);
                 String output = story.getCurrentText().strip();
                 if (output.isBlank()) {
                     continue;
                 }
-                String id = tag(tags, "id", story.getState().getCurrentPathString());
-                String speaker = tag(tags, "speaker", "");
+                String id = directives.resolvedId(story.getState().getCurrentPathString());
+                String speaker = directives.resolvedSpeaker();
                 int separator = output.indexOf(':');
                 if (speaker.isEmpty()
                         && separator > 0
@@ -321,19 +322,13 @@ public final class StoryRunner {
                     speaker = output.substring(0, separator).strip();
                     output = output.substring(separator + 1).stripLeading();
                 }
-                boolean auto = hasTag(tags, "auto");
-                String rawDelay = tag(tags, "delay", null);
-                int delay = rawDelay != null ? Integer.parseInt(rawDelay) : auto ? 1000 : Line.UNSET_DELAY;
-                if (rawDelay != null && (delay < 0 || delay > 60000)) {
-                    throw new IllegalArgumentException("Story delay must be between 0 and 60000 ms");
-                }
                 Line line = Line.dialogue(
                         id == null ? activeNode + "/end" : id,
                         speaker,
                         LINE_BREAK.matcher(output).replaceAll("\n"),
-                        delay,
-                        hasTag(tags, "option"),
-                        auto);
+                        directives.delayMillis(),
+                        directives.option(),
+                        directives.auto());
                 Progress.validate(line);
                 return new Step(line, List.copyOf(calls));
             }
@@ -343,18 +338,12 @@ public final class StoryRunner {
         }
     }
 
-    private void collectToolCallTags(@Nullable List<String> tags, List<ToolCall> calls) {
-        if (tags == null || tags.isEmpty()) {
-            return;
-        }
-        for (String rawTag : tags) {
-            if (!ToolCallTag.isToolCallTag(rawTag)) {
-                continue;
+    private static void appendToolCalls(List<ToolCall> calls, LineDirectives directives) {
+        for (ToolCall call : directives.toolCalls()) {
+            if (calls.size() >= Progress.MAX_STEP_TOOL_CALLS) {
+                return;
             }
-            ToolCall call = ToolCallTag.parse(rawTag);
-            if (calls.size() < Progress.MAX_STEP_TOOL_CALLS) {
-                calls.add(call);
-            }
+            calls.add(call);
         }
     }
 
@@ -426,19 +415,6 @@ public final class StoryRunner {
             return text;
         }
         return maxLength <= 3 ? text.substring(0, maxLength) : text.substring(0, maxLength - 3) + "...";
-    }
-
-    private static String tag(List<String> tags, String key, String fallback) {
-        return tags.stream()
-                .map(String::strip)
-                .filter(tag -> tag.startsWith(key + ":"))
-                .map(tag -> tag.substring(key.length() + 1).strip())
-                .findFirst()
-                .orElse(fallback);
-    }
-
-    private static boolean hasTag(List<String> tags, String name) {
-        return tags.stream().map(String::strip).anyMatch(name::equals);
     }
 
     private void recordAdvance() {
