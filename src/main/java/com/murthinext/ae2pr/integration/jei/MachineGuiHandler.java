@@ -1,9 +1,13 @@
 package com.murthinext.ae2pr.integration.jei;
 
+import com.murthinext.ae2pr.api.machine.MachineDefinition;
 import com.murthinext.ae2pr.api.machine.client.CustomIngredientSource;
 import com.murthinext.ae2pr.api.machine.multiblock.AbstractMultiblockControllerMenu;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.client.AbstractMultiblockControllerScreen;
+import com.murthinext.ae2pr.api.machine.singleblock.client.AbstractSingleblockMachineScreen;
+import com.murthinext.ae2pr.core.registry.ModMachines;
+import com.murthinext.ae2pr.integration.jei.category.SemiVoidMiningCategory;
 import com.murthinext.nextui.client.GuiExtraAreas;
 import java.util.Collection;
 import java.util.List;
@@ -24,6 +28,16 @@ class MachineGuiHandler implements IGuiContainerHandler<AbstractContainerScreen<
     @Override
     public Collection<IGuiClickableArea> getGuiClickableAreas(
             AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
+        if (screen instanceof AbstractSingleblockMachineScreen<?> singleScreen) {
+            Rect2i area = singleScreen.recipeArea();
+            RecipeType<?> recipeType =
+                    singleblockRecipeType(singleScreen.getMenu().definition());
+            if (area == null || recipeType == null || area.getWidth() <= 0 || area.getHeight() <= 0) {
+                return List.of();
+            }
+            return List.of(IGuiClickableArea.createBasic(
+                    area.getX(), area.getY(), area.getWidth(), area.getHeight(), recipeType));
+        }
         if (!(screen instanceof AbstractMultiblockControllerScreen<?> machineScreen) || machineScreen.isDataPage()) {
             return List.of();
         }
@@ -37,6 +51,13 @@ class MachineGuiHandler implements IGuiContainerHandler<AbstractContainerScreen<
         }
         return List.of(
                 IGuiClickableArea.createBasic(area.getX(), area.getY(), area.getWidth(), area.getHeight(), recipeType));
+    }
+
+    private static RecipeType<?> singleblockRecipeType(MachineDefinition<?> definition) {
+        if (definition == ModMachines.geoProspector()) {
+            return SemiVoidMiningCategory.RECIPE_TYPE;
+        }
+        return null;
     }
 
     private static RecipeType<?> recipeType(AbstractMultiblockControllerMenu<?> menu) {

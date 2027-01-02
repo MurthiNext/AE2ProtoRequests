@@ -16,9 +16,15 @@ import appeng.core.definitions.AEItems;
 import appeng.util.SettingsFrom;
 import appeng.util.inv.AppEngInternalInventory;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
+import com.murthinext.ae2pr.api.machine.RedstoneControlHost;
+import com.murthinext.ae2pr.api.machine.RedstoneMode;
+import com.murthinext.ae2pr.api.machine.WorkPhase;
+import com.murthinext.ae2pr.api.machine.WorkSwitchHost;
 import com.murthinext.ae2pr.api.machine.side.SideConfig;
 import com.murthinext.ae2pr.api.machine.side.SideMode;
+import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
+import com.murthinext.ae2pr.api.util.NbtUtils;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -40,13 +46,16 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPowerBlockEntity
-        implements IUpgradeableObject {
+        implements IUpgradeableObject, WorkSwitchHost, RedstoneControlHost {
 
     private static final int AUTO_TRANSFER_LIMIT = 64;
     private static final double ENERGY_EPSILON = 0.01;
 
     private static final String TAG_UPGRADES = "upgrades";
     private static final String TAG_SIDE_CONFIG = "sideConfig";
+    private static final String TAG_WORK_PAUSED = "workPaused";
+    private static final String TAG_PAUSE_AFTER_ROUND = "pauseAfterRound";
+    private static final String TAG_REDSTONE = "redstone";
 
     private final int slotCount;
     private final int upgradeSlots;
@@ -54,6 +63,9 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
     private final IUpgradeInventory upgrades;
     private final Map<Direction, InternalInventory> sidedInventories = new EnumMap<>(Direction.class);
     private final SideConfig sideConfig = new SideConfig();
+    private WorkPhase workPhase = WorkPhase.IDLE;
+    private RedstoneMode redstoneMode = RedstoneMode.IGNORE;
+    private boolean redstoneBlocked;
 
     protected AbstractSingleblockMachineBlockEntity(
             SingleblockMachineDefinition<?> definition, BlockPos pos, BlockState state) {
@@ -140,6 +152,100 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
         return true;
     }
 
+    public WorkPhase getWorkPhase() {
+        return workPhase;
+    }
+
+    @Override
+    public boolean isWorkPaused() {
+        return workPhase.workPaused();
+    }
+
+    @Override
+    public boolean isPauseAfterRound() {
+        return workPhase.pending();
+    }
+
+    @Override
+    public boolean pressWorkSwitch(boolean delayed) {
+        if (level == null || level.isClientSide) {
+            return false;
+        }
+        boolean activeJob = workPhase.hasJob() || hasActiveJob();
+        if (!workPhase.workPaused()) {
+            updateWorkPhase(activeJob, true, delayed && activeJob, workPhase.hasError());
+            saveChanges();
+            markForUpdate();
+            return true;
+        }
+        if (delayed) {
+            return false;
+        }
+        updateWorkPhase(activeJob, false, false, workPhase.hasError());
+        saveChanges();
+        markForUpdate();
+        return true;
+    }
+
+    @Override
+    public RedstoneMode getRedstoneMode() {
+        return redstoneMode;
+    }
+
+    @Override
+    public boolean isRedstoneBlocked() {
+        return redstoneBlocked;
+    }
+
+    @Override
+    public boolean cycleRedstoneMode() {
+        if (level == null || level.isClientSide) {
+            return false;
+        }
+        redstoneMode = redstoneMode.next();
+        updateRedstoneState();
+        saveChanges();
+        markForUpdate();
+        return true;
+    }
+
+    public boolean isWorkAllowed() {
+        return !redstoneBlocked && (!workPhase.workPaused() || workPhase.pending());
+    }
+
+    protected boolean hasActiveJob() {
+        return workPhase.hasJob();
+    }
+
+    protected boolean hasWorkError() {
+        return false;
+    }
+
+    protected void tickAlways() {}
+
+    protected void onWorkBlocked() {}
+
+    protected final void updateWorkPhase(boolean hasJob, boolean workPaused, boolean pending, boolean hasError) {
+        WorkPhase next = WorkPhase.resolve(hasJob, workPaused, pending, hasError);
+        if (workPhase != next) {
+            workPhase = next;
+            setChanged();
+            markForUpdate();
+        }
+    }
+
+    protected final void markWorkStarted() {
+        updateWorkPhase(true, workPhase.workPaused(), workPhase.pending(), false);
+    }
+
+    protected final void markWorkFinished() {
+        updateWorkPhase(false, workPhase.workPaused(), false, false);
+    }
+
+    protected final void setWorkError(boolean hasError) {
+        updateWorkPhase(workPhase.hasJob(), workPhase.workPaused(), workPhase.pending(), hasError);
+    }
+
     @Override
     public Component getDisplayName() {
         Component custom = getCustomName();
@@ -154,7 +260,27 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
             return;
         }
         tickAutoTransfer();
+        if (updateRedstoneState()) {
+            markForUpdate();
+        }
+        tickAlways();
+        if (!isWorkAllowed()) {
+            if (!redstoneBlocked && workPhase.workPaused() && !workPhase.pending() && workPhase.hasError()) {
+                updateWorkPhase(workPhase.hasJob(), true, false, false);
+            }
+            onWorkBlocked();
+            return;
+        }
         tickMachine();
+    }
+
+    private boolean updateRedstoneState() {
+        boolean blocked = level != null && !redstoneMode.isAllowed(level.hasNeighborSignal(worldPosition));
+        if (blocked != redstoneBlocked) {
+            redstoneBlocked = blocked;
+            return true;
+        }
+        return false;
     }
 
     protected abstract void tickMachine();
@@ -336,6 +462,8 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
             CompoundTag configTag = new CompoundTag();
             sideConfig.save(configTag);
             output.put(TAG_SIDE_CONFIG, configTag);
+            output.putBoolean(TAG_WORK_PAUSED, workPhase.workPaused());
+            output.putString(TAG_REDSTONE, redstoneMode.name());
         }
         exportMachineSettings(mode, output, player);
     }
@@ -343,8 +471,21 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
     @Override
     public void importSettings(SettingsFrom mode, CompoundTag input, @Nullable Player player) {
         super.importSettings(mode, input, player);
-        if (mode == SettingsFrom.MEMORY_CARD && input.contains(TAG_SIDE_CONFIG, Tag.TAG_COMPOUND)) {
-            sideConfig.load(input.getCompound(TAG_SIDE_CONFIG));
+        if (mode == SettingsFrom.MEMORY_CARD) {
+            if (input.contains(TAG_SIDE_CONFIG, Tag.TAG_COMPOUND)) {
+                sideConfig.load(input.getCompound(TAG_SIDE_CONFIG));
+            }
+            if (input.contains(TAG_WORK_PAUSED)) {
+                updateWorkPhase(
+                        workPhase.hasJob() || hasActiveJob(),
+                        input.getBoolean(TAG_WORK_PAUSED),
+                        false,
+                        workPhase.hasError());
+            }
+            if (input.contains(TAG_REDSTONE)) {
+                redstoneMode = EnumUtils.byName(RedstoneMode.class, input.getString(TAG_REDSTONE), RedstoneMode.IGNORE);
+                updateRedstoneState();
+            }
         }
         importMachineSettings(mode, input, player);
         saveChanges();
@@ -377,6 +518,11 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
         CompoundTag configTag = new CompoundTag();
         sideConfig.save(configTag);
         tag.put(TAG_SIDE_CONFIG, configTag);
+        tag.putBoolean(TAG_WORK_PAUSED, workPhase.workPaused());
+        if (workPhase.pending()) {
+            tag.putBoolean(TAG_PAUSE_AFTER_ROUND, true);
+        }
+        tag.putString(TAG_REDSTONE, redstoneMode.name());
         if (upgradeSlots > 0) {
             upgrades.writeToNBT(tag, TAG_UPGRADES);
         }
@@ -391,6 +537,11 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
             upgrades.readFromNBT(tag, TAG_UPGRADES);
         }
         loadMachineData(tag);
+        redstoneMode = NbtUtils.getEnum(tag, TAG_REDSTONE, RedstoneMode.class, RedstoneMode.IGNORE);
+        boolean paused = NbtUtils.getBoolean(tag, TAG_WORK_PAUSED, false);
+        boolean activeJob = hasActiveJob();
+        boolean pending = NbtUtils.getBoolean(tag, TAG_PAUSE_AFTER_ROUND, false) && paused && activeJob;
+        workPhase = WorkPhase.resolve(activeJob, paused, pending, hasWorkError());
     }
 
     protected void saveMachineData(CompoundTag tag) {}
@@ -404,6 +555,9 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
             data.writeItem(internalInventory.getStackInSlot(slot));
         }
         sideConfig.writeToStream(data);
+        data.writeByte(workPhase.ordinal());
+        data.writeByte(redstoneMode.ordinal());
+        data.writeBoolean(redstoneBlocked);
         writeMachineStream(data);
     }
 
@@ -414,6 +568,13 @@ public abstract class AbstractSingleblockMachineBlockEntity extends AENetworkPow
             internalInventory.setItemDirect(slot, data.readItem());
         }
         sideConfig.readFromStream(data);
+        WorkPhase[] phases = WorkPhase.values();
+        int pIdx = data.readUnsignedByte();
+        workPhase = pIdx < phases.length ? phases[pIdx] : WorkPhase.IDLE;
+        RedstoneMode[] modes = RedstoneMode.values();
+        int rIdx = data.readUnsignedByte();
+        redstoneMode = rIdx < modes.length ? modes[rIdx] : RedstoneMode.IGNORE;
+        redstoneBlocked = data.readBoolean();
         readMachineStream(data);
         return changed;
     }

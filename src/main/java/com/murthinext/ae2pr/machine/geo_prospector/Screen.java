@@ -11,10 +11,9 @@ import com.murthinext.nextui.client.IconButton;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -27,45 +26,22 @@ final class Screen extends AbstractSingleblockMachineScreen<Menu> {
 
     private static final int ARROW_X = 53;
     private static final int ARROW_Y = 65;
+    private static final int ARROW_WIDTH = 39;
+    private static final int ARROW_HEIGHT = 10;
 
     private static final GuiProgressBar PROGRESS_ARROW = new GuiProgressBar(
             texture("components/progress_arrow_right"),
-            39,
-            20,
-            new GuiProgressBar.Region(0, 0, 39, 10),
-            new GuiProgressBar.Region(0, 10, 39, 10),
+            ARROW_WIDTH,
+            ARROW_HEIGHT * 2,
+            new GuiProgressBar.Region(0, 0, ARROW_WIDTH, ARROW_HEIGHT),
+            new GuiProgressBar.Region(0, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT),
             GuiProgressBar.Direction.RIGHT);
 
     @Nullable
     private IconButton rescanButton;
 
-    @Nullable
-    private IconButton redstoneButton;
-
     Screen(Menu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-    }
-
-    @Override
-    protected boolean hasWorkSwitch() {
-        return true;
-    }
-
-    @Override
-    protected boolean isWorkPaused() {
-        Controller machine = menu.getMachine();
-        return machine != null && machine.isWorkPaused();
-    }
-
-    @Override
-    protected boolean isPauseAfterRound() {
-        Controller machine = menu.getMachine();
-        return machine != null && machine.isPauseAfterRound();
-    }
-
-    @Override
-    protected void onPressWorkSwitch(boolean delayed) {
-        pressControlButton(delayed ? Controller.BUTTON_WORK_SWITCH_DELAYED : Controller.BUTTON_WORK_SWITCH);
     }
 
     @Override
@@ -74,8 +50,8 @@ final class Screen extends AbstractSingleblockMachineScreen<Menu> {
     }
 
     @Override
-    protected int bottomRightButtons() {
-        return 1;
+    public Rect2i recipeArea() {
+        return new Rect2i(ARROW_X, ARROW_Y, ARROW_WIDTH, ARROW_HEIGHT);
     }
 
     @Override
@@ -89,19 +65,8 @@ final class Screen extends AbstractSingleblockMachineScreen<Menu> {
                 GuiTextures.BUTTON_SKIN,
                 () -> GuiTextures.REPEAT,
                 () -> false,
-                () -> pressControlButton(Controller.BUTTON_RESCAN));
+                () -> sendMenuButton(Menu.BUTTON_RESCAN));
         addRenderableWidget(rescanButton);
-
-        GuiSidebar bottomRight = bottomRightSidebar();
-        redstoneButton = new IconButton(
-                bottomRight.cellX(),
-                bottomRight.cellY(0),
-                Component.translatable("gui.ae2pr.geo_prospector.redstone"),
-                GuiTextures.BUTTON_SKIN,
-                this::redstoneIcon,
-                () -> false,
-                () -> pressControlButton(Controller.BUTTON_CYCLE_REDSTONE));
-        addRenderableWidget(redstoneButton);
     }
 
     @Override
@@ -145,15 +110,6 @@ final class Screen extends AbstractSingleblockMachineScreen<Menu> {
             GuiTooltips.render(graphics, font, lines, mouseX, mouseY);
             return true;
         }
-        if (redstoneButton != null && GuiTooltips.isTooltipTarget(redstoneButton)) {
-            Controller.RedstoneMode mode = redstoneMode();
-            List<Component> lines = List.of(
-                    Component.translatable("gui.ae2pr.geo_prospector.redstone"),
-                    Component.translatable(
-                            "gui.ae2pr.geo_prospector.redstone." + mode.name().toLowerCase(Locale.ROOT)));
-            GuiTooltips.render(graphics, font, lines, mouseX, mouseY);
-            return true;
-        }
         return false;
     }
 
@@ -194,26 +150,6 @@ final class Screen extends AbstractSingleblockMachineScreen<Menu> {
         int rx = mouseX - leftPos;
         int ry = mouseY - topPos;
         return rx >= TARGET_X - 1 && rx <= TARGET_X + TARGET_SIZE && ry >= TARGET_Y - 1 && ry <= TARGET_Y + TARGET_SIZE;
-    }
-
-    private Controller.RedstoneMode redstoneMode() {
-        Controller machine = menu.getMachine();
-        return machine != null ? machine.getRedstoneMode() : Controller.RedstoneMode.IGNORE;
-    }
-
-    private ResourceLocation redstoneIcon() {
-        return switch (redstoneMode()) {
-            case IGNORE -> GuiTextures.REDSTONE_IGNORE;
-            case HIGH -> GuiTextures.REDSTONE_HIGH;
-            case LOW -> GuiTextures.REDSTONE_LOW;
-        };
-    }
-
-    private void pressControlButton(int id) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gameMode != null) {
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
-        }
     }
 
     private static String formatPercent(double ratio) {

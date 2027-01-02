@@ -2,6 +2,7 @@ package com.murthinext.ae2pr.api.machine.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.murthinext.ae2pr.api.Ids;
+import com.murthinext.ae2pr.api.machine.RedstoneMode;
 import com.murthinext.ae2pr.api.machine.side.AutoTransfer;
 import com.murthinext.ae2pr.api.util.ColorUtils;
 import com.murthinext.nextui.client.IconButton;
@@ -54,6 +55,14 @@ public final class GuiTextures {
         return switch (transfer) {
             case PULL -> enabled ? PULL_ON : PULL_OFF;
             case PUSH -> enabled ? PUSH_ON : PUSH_OFF;
+        };
+    }
+
+    public static ResourceLocation redstoneIcon(RedstoneMode mode) {
+        return switch (mode) {
+            case IGNORE -> REDSTONE_IGNORE;
+            case HIGH -> REDSTONE_HIGH;
+            case LOW -> REDSTONE_LOW;
         };
     }
 

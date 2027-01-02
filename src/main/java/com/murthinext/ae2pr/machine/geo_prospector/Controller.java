@@ -1,9 +1,6 @@
 package com.murthinext.ae2pr.machine.geo_prospector;
 
 import appeng.api.orientation.RelativeSide;
-import appeng.util.SettingsFrom;
-import com.murthinext.ae2pr.api.machine.WorkPhase;
-import com.murthinext.ae2pr.api.machine.WorkSwitchHost;
 import com.murthinext.ae2pr.api.machine.side.SideMode;
 import com.murthinext.ae2pr.api.machine.singleblock.AbstractSingleblockMachineBlockEntity;
 import com.murthinext.ae2pr.api.machine.singleblock.SingleblockMachineDefinition;
@@ -11,7 +8,6 @@ import com.murthinext.ae2pr.api.mining.MiningEngineHook;
 import com.murthinext.ae2pr.api.mining.MiningOutcome;
 import com.murthinext.ae2pr.api.mining.MiningProfile;
 import com.murthinext.ae2pr.api.mining.MiningStratum;
-import com.murthinext.ae2pr.api.util.EnumUtils;
 import com.murthinext.ae2pr.api.util.MathUtils;
 import com.murthinext.ae2pr.api.util.NbtUtils;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
@@ -29,7 +25,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -39,13 +34,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
-final class Controller extends AbstractSingleblockMachineBlockEntity implements WorkSwitchHost {
+final class Controller extends AbstractSingleblockMachineBlockEntity {
 
     static final int SLOT_COUNT = 9;
-    static final int BUTTON_WORK_SWITCH = 100;
-    static final int BUTTON_WORK_SWITCH_DELAYED = 101;
-    static final int BUTTON_RESCAN = 102;
-    static final int BUTTON_CYCLE_REDSTONE = 103;
 
     private static final int MAX_SCAN_STEPS_PER_TICK = 16;
 
@@ -54,9 +45,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
     private static final DustParticleOptions ENRICH_DUST =
             new DustParticleOptions(new Vector3f(0.81F, 0.95F, 1.00F), 0.9F);
 
-    private static final String TAG_WORK_PAUSED = "workPaused";
-    private static final String TAG_PAUSE_AFTER_ROUND = "pauseAfterRound";
-    private static final String TAG_REDSTONE = "redstone";
     private static final String TAG_CURSOR_Y = "cursorY";
     private static final String TAG_CURSOR_INIT = "cursorInit";
     private static final String TAG_PROGRESS = "progress";
@@ -64,20 +52,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
     private static final String TAG_HALTED = "halted";
     private static final String TAG_PENDING = "pendingOutputs";
 
-    enum RedstoneMode {
-        IGNORE,
-        HIGH,
-        LOW;
-
-        RedstoneMode next() {
-            RedstoneMode[] all = values();
-            return all[(ordinal() + 1) % all.length];
-        }
-    }
-
-    private WorkPhase phase = WorkPhase.IDLE;
-    private RedstoneMode redstoneMode = RedstoneMode.IGNORE;
-    private boolean redstoneBlocked;
     private boolean haltedAtBottom;
     private int cursorY;
     private boolean cursorInitialized;
@@ -137,42 +111,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         return scaledDuration(ExtraConfig.GEO_PROSPECTOR_BASE_TICKS);
     }
 
-    @Override
-    public boolean isWorkPaused() {
-        return phase.workPaused();
-    }
-
-    @Override
-    public boolean isPauseAfterRound() {
-        return phase.pending();
-    }
-
-    @Override
-    public boolean pressWorkSwitch(boolean delayed) {
-        if (level == null || level.isClientSide) {
-            return false;
-        }
-        if (!phase.workPaused()) {
-            updatePhase(phase.hasJob(), true, delayed && phase.hasJob(), phase.hasError());
-            saveChanges();
-            markForUpdate();
-            return true;
-        }
-        if (delayed) {
-            return false;
-        }
-        updatePhase(phase.hasJob(), false, false, phase.hasError());
-        saveChanges();
-        markForUpdate();
-        return true;
-    }
-
     boolean isActivelyDrilling() {
-        return phase.hasJob() && !phase.paused() && !redstoneBlocked;
-    }
-
-    RedstoneMode getRedstoneMode() {
-        return redstoneMode;
+        return getWorkPhase().hasJob() && !getWorkPhase().paused() && !isRedstoneBlocked();
     }
 
     int getCursorY() {
@@ -211,26 +151,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         return lastPulseEnriched;
     }
 
-    boolean handleControlButton(int id) {
-        if (id == BUTTON_WORK_SWITCH || id == BUTTON_WORK_SWITCH_DELAYED) {
-            return pressWorkSwitch(id == BUTTON_WORK_SWITCH_DELAYED);
-        }
-        if (id == BUTTON_RESCAN) {
-            resetScanFromTop();
-            saveChanges();
-            markForUpdate();
-            return true;
-        }
-        if (id == BUTTON_CYCLE_REDSTONE) {
-            redstoneMode = redstoneMode.next();
-            saveChanges();
-            markForUpdate();
-            return true;
-        }
-        return false;
-    }
-
-    private void resetScanFromTop() {
+    void rescanFromTop() {
         cursorY = worldPosition.getY() - 1;
         cursorInitialized = true;
         progress = 0;
@@ -241,7 +162,19 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         targetStratum = null;
         targetBreakChance = 0.0D;
         targetOreChance = 0.0D;
-        updatePhase(false, phase.workPaused(), false, false);
+        markWorkFinished();
+        saveChanges();
+        markForUpdate();
+    }
+
+    @Override
+    protected boolean hasActiveJob() {
+        return progress > 0;
+    }
+
+    @Override
+    protected boolean hasWorkError() {
+        return haltedAtBottom;
     }
 
     @Override
@@ -254,36 +187,24 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
     }
 
     @Override
-    protected void tickMachine() {
-        if (!(level instanceof ServerLevel serverLevel)) {
-            return;
-        }
+    protected void tickAlways() {
         if (!cursorInitialized) {
             cursorY = worldPosition.getY() - 1;
             cursorInitialized = true;
         }
-
         if (flushPendingOutputs()) {
             setChanged();
         }
+    }
 
-        boolean blockedByRedstone = !isRedstoneAllowed(serverLevel);
-        if (blockedByRedstone != redstoneBlocked) {
-            redstoneBlocked = blockedByRedstone;
-            markForUpdate();
-        }
-        if (blockedByRedstone) {
-            return;
-        }
-
-        // 手动暂停且非“本轮完成后暂停”时冻结当前进度，恢复后继续
-        if (phase.workPaused() && !phase.pending()) {
-            updatePhase(phase.hasJob(), true, false, false);
+    @Override
+    protected void tickMachine() {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
 
         if (!pendingOutputs.isEmpty() || !hasFreeOutputSlot()) {
-            updatePhase(phase.hasJob(), phase.workPaused(), phase.pending(), true);
+            setWorkError(true);
             return;
         }
 
@@ -304,12 +225,12 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
 
         double energyCost = getCycleEnergy();
         if (!hasEnergy(energyCost)) {
-            updatePhase(phase.hasJob(), phase.workPaused(), phase.pending(), true);
+            setWorkError(true);
             return;
         }
 
         cycleTicks = getEffectiveCycleTicks();
-        updatePhase(true, phase.workPaused(), phase.pending(), false);
+        markWorkStarted();
         progress++;
         if (progress < cycleTicks) {
             if (progress % 2 == 0) {
@@ -320,7 +241,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
 
         progress = 0;
         if (!consumeEnergy(energyCost)) {
-            updatePhase(false, phase.workPaused(), false, true);
+            updateWorkPhase(false, isWorkPaused(), false, true);
             return;
         }
 
@@ -340,7 +261,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
                 clearTargetSnapshot();
                 haltedAtBottom = true;
                 progress = 0;
-                updatePhase(false, phase.workPaused(), false, true);
+                updateWorkPhase(false, isWorkPaused(), false, true);
                 rescanCooldown = ExtraConfig.GEO_PROSPECTOR_RESCAN_INTERVAL_TICKS;
                 return null;
             }
@@ -355,7 +276,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
             if (info.kind() == MiningEngineHook.TargetKind.UNBREAKABLE) {
                 haltedAtBottom = true;
                 progress = 0;
-                updatePhase(false, phase.workPaused(), false, true);
+                updateWorkPhase(false, isWorkPaused(), false, true);
                 rescanCooldown = ExtraConfig.GEO_PROSPECTOR_RESCAN_INTERVAL_TICKS;
                 return null;
             }
@@ -369,13 +290,13 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         MiningOutcome outcome = MiningEngineHook.mine(serverLevel, targetPos, profile);
         if (outcome.action() == MiningOutcome.ActionType.PASS_THROUGH) {
             cursorY--;
-            updatePhase(false, phase.workPaused(), false, false);
+            markWorkFinished();
             markForUpdate();
             return;
         }
         if (outcome.action() == MiningOutcome.ActionType.STOP_UNBREAKABLE) {
             haltedAtBottom = true;
-            updatePhase(false, phase.workPaused(), false, true);
+            updateWorkPhase(false, isWorkPaused(), false, true);
             rescanCooldown = ExtraConfig.GEO_PROSPECTOR_RESCAN_INTERVAL_TICKS;
             return;
         }
@@ -393,7 +314,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         }
 
         // 本轮结束后保留 workPaused 并清空 pending，实现 Shift+左键“本轮完成后暂停”
-        updatePhase(false, phase.workPaused(), false, false);
+        markWorkFinished();
 
         boolean enriched =
                 outcome.action() == MiningOutcome.ActionType.ENRICHED_ORE && outcome.enrichmentMultiplier() > 1;
@@ -416,15 +337,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         } else {
             serverLevel.sendParticles(PULSE_DUST, cx, cy, cz, 2, 0.08D, 0.04D, 0.08D, 0.0D);
         }
-    }
-
-    private boolean isRedstoneAllowed(Level level) {
-        boolean powered = level.hasNeighborSignal(worldPosition);
-        return switch (redstoneMode) {
-            case IGNORE -> true;
-            case HIGH -> powered;
-            case LOW -> !powered;
-        };
     }
 
     private void enqueueOutput(ItemStack stack) {
@@ -523,15 +435,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         }
     }
 
-    private void updatePhase(boolean hasJob, boolean workPaused, boolean pending, boolean hasError) {
-        WorkPhase next = WorkPhase.resolve(hasJob, workPaused, pending, hasError);
-        if (phase != next) {
-            phase = next;
-            setChanged();
-            markForUpdate();
-        }
-    }
-
     private static MiningProfile currentProfile() {
         return new MiningProfile(
                 ExtraConfig.GEO_PROSPECTOR_ENRICHMENT_GAMMA,
@@ -553,26 +456,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
     }
 
     @Override
-    protected void exportMachineSettings(SettingsFrom mode, CompoundTag output, @Nullable Player player) {
-        if (mode == SettingsFrom.MEMORY_CARD) {
-            output.putBoolean(TAG_WORK_PAUSED, phase.workPaused());
-            output.putString(TAG_REDSTONE, redstoneMode.name());
-        }
-    }
-
-    @Override
-    protected void importMachineSettings(SettingsFrom mode, CompoundTag input, @Nullable Player player) {
-        if (mode == SettingsFrom.MEMORY_CARD) {
-            if (input.contains(TAG_WORK_PAUSED)) {
-                updatePhase(phase.hasJob(), input.getBoolean(TAG_WORK_PAUSED), false, phase.hasError());
-            }
-            if (input.contains(TAG_REDSTONE)) {
-                redstoneMode = EnumUtils.byName(RedstoneMode.class, input.getString(TAG_REDSTONE), RedstoneMode.IGNORE);
-            }
-        }
-    }
-
-    @Override
     public void addAdditionalDrops(Level level, BlockPos pos, List<ItemStack> drops) {
         super.addAdditionalDrops(level, pos, drops);
         for (ItemStack pending : pendingOutputs) {
@@ -590,11 +473,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
 
     @Override
     protected void saveMachineData(CompoundTag tag) {
-        tag.putBoolean(TAG_WORK_PAUSED, phase.workPaused());
-        if (phase.pending()) {
-            tag.putBoolean(TAG_PAUSE_AFTER_ROUND, true);
-        }
-        tag.putString(TAG_REDSTONE, redstoneMode.name());
         tag.putInt(TAG_CURSOR_Y, cursorY);
         tag.putBoolean(TAG_CURSOR_INIT, cursorInitialized);
         tag.putInt(TAG_PROGRESS, progress);
@@ -618,12 +496,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
         progress = Math.max(0, NbtUtils.getInt(tag, TAG_PROGRESS, 0));
         cycleTicks = Math.max(1, NbtUtils.getInt(tag, TAG_CYCLE_TICKS, ExtraConfig.GEO_PROSPECTOR_BASE_TICKS));
         haltedAtBottom = NbtUtils.getBoolean(tag, TAG_HALTED, false);
-        boolean loadedWorkPaused = NbtUtils.getBoolean(tag, TAG_WORK_PAUSED, false);
-        boolean loadedHasJob = progress > 0;
-        boolean loadedPending =
-                NbtUtils.getBoolean(tag, TAG_PAUSE_AFTER_ROUND, false) && loadedWorkPaused && loadedHasJob;
-        phase = WorkPhase.resolve(loadedHasJob, loadedWorkPaused, loadedPending, haltedAtBottom);
-        redstoneMode = NbtUtils.getEnum(tag, TAG_REDSTONE, RedstoneMode.class, RedstoneMode.IGNORE);
         cursorY = NbtUtils.getInt(tag, TAG_CURSOR_Y, worldPosition.getY() - 1);
         cursorInitialized = NbtUtils.getBoolean(tag, TAG_CURSOR_INIT, false);
         pendingOutputs.clear();
@@ -640,9 +512,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
 
     @Override
     protected void writeMachineStream(FriendlyByteBuf data) {
-        data.writeByte(phase.ordinal());
-        data.writeByte(redstoneMode.ordinal());
-        data.writeBoolean(redstoneBlocked);
         data.writeVarInt(getCursorY());
         data.writeVarInt(progress);
         data.writeVarInt(cycleTicks);
@@ -663,13 +532,6 @@ final class Controller extends AbstractSingleblockMachineBlockEntity implements 
 
     @Override
     protected void readMachineStream(FriendlyByteBuf data) {
-        WorkPhase[] phases = WorkPhase.values();
-        int pIdx = data.readUnsignedByte();
-        phase = pIdx < phases.length ? phases[pIdx] : WorkPhase.IDLE;
-        RedstoneMode[] modes = RedstoneMode.values();
-        int rIdx = data.readUnsignedByte();
-        redstoneMode = rIdx < modes.length ? modes[rIdx] : RedstoneMode.IGNORE;
-        redstoneBlocked = data.readBoolean();
         cursorY = data.readVarInt();
         cursorInitialized = true;
         progress = data.readVarInt();

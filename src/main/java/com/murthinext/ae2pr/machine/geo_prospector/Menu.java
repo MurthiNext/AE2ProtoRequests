@@ -19,6 +19,7 @@ final class Menu extends AbstractSingleblockMachineMenu<Controller> {
     static final int OUTPUT_COLS = 3;
     static final int OUTPUT_ROWS = 3;
     static final int OUTPUT_STEP = 18;
+    static final int BUTTON_RESCAN = CUSTOM_BUTTON_START;
 
     Menu(MachineDefinition<Controller> definition, int id, Inventory playerInventory, @Nullable Controller machine) {
         super(definition, id, playerInventory, machine);
@@ -46,7 +47,8 @@ final class Menu extends AbstractSingleblockMachineMenu<Controller> {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (machine != null && stillValid(player) && machine.handleControlButton(id)) {
+        if (id == BUTTON_RESCAN && machine != null && stillValid(player)) {
+            machine.rescanFromTop();
             return true;
         }
         return super.clickMenuButton(player, id);

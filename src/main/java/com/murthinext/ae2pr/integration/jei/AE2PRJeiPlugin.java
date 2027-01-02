@@ -16,10 +16,13 @@ import com.murthinext.ae2pr.integration.jei.multiblock.MultiblockPreviewRecipe;
 import com.murthinext.ae2pr.integration.jei.transfer.MultiblockPatternTransferHandler;
 import com.murthinext.ae2pr.integration.jei.transfer.MultiblockRecipePatternTransferHandler;
 import com.murthinext.ae2pr.machine.matter_phase_transformer.MatterPhaseTransformer;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -47,7 +50,9 @@ public class AE2PRJeiPlugin implements IModPlugin {
     @Nullable
     private static IJeiRuntime jeiRuntime;
 
+    private static MiningPoolSnapshot appliedMiningSnapshot = MiningPoolSnapshot.EMPTY;
     private static List<SemiVoidMiningCategory.Recipe> registeredMiningRecipes = List.of();
+    private static final Set<SemiVoidMiningCategory.Recipe> everAddedMiningRecipes = new HashSet<>();
     private static boolean miningListenerRegistered;
 
     private record MachineCategory(
@@ -143,9 +148,12 @@ public class AE2PRJeiPlugin implements IModPlugin {
                 ComplexWorldInteractionCategory.RECIPE_TYPE,
                 ModRecipes.COMPLEX_WORLD_INTERACTION_TYPE.get());
         registration.addRecipes(SpecialWorldInteractionCategory.RECIPE_TYPE, SpecialWorldInteractionCategory.guides());
-        List<SemiVoidMiningCategory.Recipe> miningRecipes =
-                SemiVoidMiningCategory.buildRecipes(MiningEngineHook.clientSnapshot());
+        MiningPoolSnapshot snapshot = MiningEngineHook.clientSnapshot();
+        List<SemiVoidMiningCategory.Recipe> miningRecipes = SemiVoidMiningCategory.buildRecipes(snapshot);
+        appliedMiningSnapshot = snapshot;
         registeredMiningRecipes = miningRecipes;
+        everAddedMiningRecipes.clear();
+        everAddedMiningRecipes.addAll(miningRecipes);
         if (!miningRecipes.isEmpty()) {
             registration.addRecipes(SemiVoidMiningCategory.RECIPE_TYPE, miningRecipes);
         }
@@ -158,27 +166,60 @@ public class AE2PRJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         jeiRuntime = runtime;
-        onMiningSnapshotUpdated(MiningEngineHook.clientSnapshot());
+        MiningPoolSnapshot current = MiningEngineHook.clientSnapshot();
+        if (!current.equals(appliedMiningSnapshot)) {
+            onMiningSnapshotUpdated(current);
+        }
     }
 
     @Override
     public void onRuntimeUnavailable() {
         jeiRuntime = null;
+        appliedMiningSnapshot = MiningPoolSnapshot.EMPTY;
+        registeredMiningRecipes = List.of();
+        everAddedMiningRecipes.clear();
     }
 
     private static void onMiningSnapshotUpdated(MiningPoolSnapshot snapshot) {
         IJeiRuntime runtime = jeiRuntime;
-        if (runtime == null) {
+        if (runtime == null || snapshot.equals(appliedMiningSnapshot)) {
             return;
         }
-        if (!registeredMiningRecipes.isEmpty()) {
-            runtime.getRecipeManager().hideRecipes(SemiVoidMiningCategory.RECIPE_TYPE, registeredMiningRecipes);
-        }
         List<SemiVoidMiningCategory.Recipe> updated = SemiVoidMiningCategory.buildRecipes(snapshot);
-        registeredMiningRecipes = updated;
-        if (!updated.isEmpty()) {
-            runtime.getRecipeManager().addRecipes(SemiVoidMiningCategory.RECIPE_TYPE, updated);
+        Set<SemiVoidMiningCategory.Recipe> prevSet = Set.copyOf(registeredMiningRecipes);
+        Set<SemiVoidMiningCategory.Recipe> nextSet = Set.copyOf(updated);
+
+        List<SemiVoidMiningCategory.Recipe> toHide = new ArrayList<>();
+        for (SemiVoidMiningCategory.Recipe oldRecipe : registeredMiningRecipes) {
+            if (!nextSet.contains(oldRecipe)) {
+                toHide.add(oldRecipe);
+            }
         }
+        List<SemiVoidMiningCategory.Recipe> toUnhide = new ArrayList<>();
+        List<SemiVoidMiningCategory.Recipe> toAdd = new ArrayList<>();
+        for (SemiVoidMiningCategory.Recipe nextRecipe : updated) {
+            if (!everAddedMiningRecipes.contains(nextRecipe)) {
+                toAdd.add(nextRecipe);
+            } else if (!prevSet.contains(nextRecipe)) {
+                toUnhide.add(nextRecipe);
+            }
+        }
+
+        if (!toHide.isEmpty()) {
+            runtime.getRecipeManager().hideRecipes(SemiVoidMiningCategory.RECIPE_TYPE, toHide);
+        }
+        if (!toUnhide.isEmpty()) {
+            runtime.getRecipeManager().unhideRecipes(SemiVoidMiningCategory.RECIPE_TYPE, toUnhide);
+        }
+        if (!toAdd.isEmpty()) {
+            runtime.getRecipeManager().addRecipes(SemiVoidMiningCategory.RECIPE_TYPE, toAdd);
+            everAddedMiningRecipes.addAll(toAdd);
+        }
+        if (!updated.isEmpty()) {
+            runtime.getRecipeManager().unhideRecipeCategory(SemiVoidMiningCategory.RECIPE_TYPE);
+        }
+        appliedMiningSnapshot = snapshot;
+        registeredMiningRecipes = updated;
     }
 
     @Override

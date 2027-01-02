@@ -36,6 +36,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     private static final String TAG_CHARGE_TICKS = "chargeTicks";
     private static final String TAG_PRESS_TICKS = "pressTicks";
     private static final String TAG_RETRACT_TICKS = "retractTicks";
+    private static final String TAG_FROZEN = "frozen";
+    private static final String TAG_FROZEN_ELAPSED = "frozenElapsed";
 
     private enum WorkState {
         IDLE,
@@ -49,6 +51,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     private int chargeTicks = CHARGE_TICKS;
     private int pressTicks = PRESS_TICKS;
     private int retractTicks = RETRACT_TICKS;
+    private boolean frozen;
+    private int frozenElapsed;
 
     Controller(SingleblockMachineDefinition<?> definition, BlockPos pos, BlockState state) {
         super(definition, pos, state);
@@ -109,7 +113,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         if (level == null) {
             return 0;
         }
-        float elapsed = level.getGameTime() + partialTicks - workStart;
+        float elapsed = currentElapsed(partialTicks);
         return switch (state) {
             case CHARGING -> Mth.clamp(elapsed / chargeTicks, 0, 1);
             case PRESSING -> 1;
@@ -121,12 +125,16 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         if (level == null) {
             return 0;
         }
-        float elapsed = level.getGameTime() + partialTicks - workStart;
+        float elapsed = currentElapsed(partialTicks);
         return switch (state) {
             case PRESSING -> TRAVEL * MathUtils.easeOutCubic(elapsed / pressTicks);
             case RETRACTING -> TRAVEL * (1 - MathUtils.easeInOutCubic(elapsed / retractTicks));
             case CHARGING, IDLE -> 0;
         };
+    }
+
+    private float currentElapsed(float partialTicks) {
+        return frozen ? frozenElapsed : level.getGameTime() + partialTicks - workStart;
     }
 
     // 名称压印工厂沿用自身的加速档位，与多方块机器的有损超频不同
@@ -141,15 +149,38 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         };
     }
 
+    @Override
+    protected boolean hasActiveJob() {
+        return state != WorkState.IDLE;
+    }
+
+    @Override
+    protected void onWorkBlocked() {
+        if (state != WorkState.IDLE && !frozen && level != null) {
+            frozenElapsed = (int) Math.max(0L, level.getGameTime() - workStart);
+            frozen = true;
+            setChanged();
+            markForUpdate();
+        }
+    }
+
     // 服务端每 tick 推进状态机：蓄力 → 下压输出 → 回升
     @Override
     protected void tickMachine() {
+        if (frozen) {
+            workStart = level.getGameTime() - frozenElapsed;
+            frozen = false;
+            frozenElapsed = 0;
+            setChanged();
+            markForUpdate();
+        }
         long elapsed = level.getGameTime() - workStart;
         switch (state) {
             case IDLE -> {
                 if (canWork() && hasEnergy(cost(getInputStack().getCount()))) {
                     updatePhaseDurations();
                     beginState(WorkState.CHARGING);
+                    markWorkStarted();
                 }
             }
             case CHARGING -> {
@@ -159,6 +190,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
                         beginState(WorkState.PRESSING);
                     } else {
                         beginState(WorkState.IDLE);
+                        markWorkFinished();
                     }
                 }
             }
@@ -171,6 +203,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
             case RETRACTING -> {
                 if (elapsed >= retractTicks) {
                     beginState(WorkState.IDLE);
+                    markWorkFinished();
                 }
             }
         }
@@ -237,6 +270,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
     private void beginState(WorkState newState) {
         this.state = newState;
         this.workStart = level != null ? level.getGameTime() : 0;
+        this.frozen = false;
+        this.frozenElapsed = 0;
         setChanged();
         markForUpdate();
     }
@@ -252,6 +287,10 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         tag.putInt(TAG_CHARGE_TICKS, chargeTicks);
         tag.putInt(TAG_PRESS_TICKS, pressTicks);
         tag.putInt(TAG_RETRACT_TICKS, retractTicks);
+        if (frozen) {
+            tag.putBoolean(TAG_FROZEN, true);
+            tag.putInt(TAG_FROZEN_ELAPSED, frozenElapsed);
+        }
     }
 
     @Override
@@ -263,6 +302,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         chargeTicks = NbtUtils.getInt(tag, TAG_CHARGE_TICKS, CHARGE_TICKS);
         pressTicks = NbtUtils.getInt(tag, TAG_PRESS_TICKS, PRESS_TICKS);
         retractTicks = NbtUtils.getInt(tag, TAG_RETRACT_TICKS, RETRACT_TICKS);
+        frozen = NbtUtils.getBoolean(tag, TAG_FROZEN, false);
+        frozenElapsed = Math.max(0, NbtUtils.getInt(tag, TAG_FROZEN_ELAPSED, 0));
     }
 
     @Override
@@ -272,6 +313,8 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         data.writeVarInt(chargeTicks);
         data.writeVarInt(pressTicks);
         data.writeVarInt(retractTicks);
+        data.writeBoolean(frozen);
+        data.writeVarInt(frozenElapsed);
     }
 
     @Override
@@ -281,5 +324,7 @@ final class Controller extends AbstractSingleblockMachineBlockEntity {
         chargeTicks = data.readVarInt();
         pressTicks = data.readVarInt();
         retractTicks = data.readVarInt();
+        frozen = data.readBoolean();
+        frozenElapsed = data.readVarInt();
     }
 }

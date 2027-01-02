@@ -23,6 +23,11 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
     protected static final int UPGRADE_Y = 4;
     protected static final int UPGRADE_STEP = 20;
 
+    public static final int BUTTON_WORK_SWITCH = 16;
+    public static final int BUTTON_WORK_SWITCH_DELAYED = 17;
+    public static final int BUTTON_CYCLE_REDSTONE = 18;
+    protected static final int CUSTOM_BUTTON_START = 32;
+
     @Nullable
     protected final E machine;
 
@@ -124,7 +129,16 @@ public abstract class AbstractSingleblockMachineMenu<E extends AbstractSingleblo
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        return machine != null && stillValid(player) && machine.applySideConfigButton(id);
+        if (machine == null || !stillValid(player)) {
+            return false;
+        }
+        if (id == BUTTON_WORK_SWITCH || id == BUTTON_WORK_SWITCH_DELAYED) {
+            return machine.pressWorkSwitch(id == BUTTON_WORK_SWITCH_DELAYED);
+        }
+        if (id == BUTTON_CYCLE_REDSTONE) {
+            return machine.cycleRedstoneMode();
+        }
+        return machine.applySideConfigButton(id);
     }
 
     public SideConfig getSideConfig() {

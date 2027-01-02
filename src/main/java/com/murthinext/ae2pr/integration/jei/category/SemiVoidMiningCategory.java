@@ -128,6 +128,8 @@ public final class SemiVoidMiningCategory implements IRecipeCategory<SemiVoidMin
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, Recipe recipe, IFocusGroup focuses) {
+        builder.addInvisibleIngredients(RecipeIngredientRole.CATALYST)
+                .addItemStack(ModMachines.geoProspector().item().getDefaultInstance());
         List<MiningPoolSnapshot.DisplayEntry> entries = recipe.entries();
         for (int i = 0; i < entries.size() && i < PAGE_CAPACITY; i++) {
             MiningPoolSnapshot.DisplayEntry entry = entries.get(i);
