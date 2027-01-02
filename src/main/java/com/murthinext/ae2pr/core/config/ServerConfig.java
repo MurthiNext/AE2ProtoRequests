@@ -54,6 +54,12 @@ public final class ServerConfig {
     public static final Supplier<Boolean> CRYSTAL_ASSEMBLY_LINE_FLUID_INPUTS_ORDERED =
             CONFIG.bool("machine.crystalAssemblyLine.fluidInputsOrdered", false, "水晶装配线流体输入是否有序");
 
+    // .mining
+    public static final Supplier<Double> MINER_LOCAL_BIOME_MULTIPLIER = CONFIG.range(
+            "machine.mining.localBiomeMultiplier", 2.0, 1.0, 10.0, "半虚空采矿命中本地生物群系专属矿石时的权重加成倍率（设为 1.0 关闭加成）");
+    public static final Supplier<Boolean> MINER_ENABLE_ORE_ENRICHMENT =
+            CONFIG.bool("machine.mining.enableOreEnrichment", true, "采矿机直接挖掘矿石方块时是否启用超富集产出");
+
     // feature
     // .sculk
     public static final Supplier<Boolean> SHRIEKER_REQUIRES_CAN_SUMMON = CONFIG.bool(

@@ -15,6 +15,7 @@ import com.murthinext.ae2pr.block.machine_part.MEPatternBufferBlock;
 import com.murthinext.ae2pr.block.machine_part.MachinePartBlock;
 import com.murthinext.ae2pr.block.sculk.SculkCrystalClusterBlock;
 import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLine;
+import com.murthinext.ae2pr.machine.geo_prospector.GeoProspector;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactory;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
@@ -93,6 +94,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             formed6(block, existing("block/" + path), existing("block/" + path + "_formed"));
         } else if (block == NamingFactory.definition().block()) {
             horizontal4(block, existing("block/naming_factory/naming_factory_base"), false);
+        } else if (block == GeoProspector.definition().block()) {
+            horizontal4(block, existing("block/geo_prospector/geo_prospector_base"), false);
         } else if (CrystalAssemblyLine.isUnit(block)) {
             active(block, path);
         } else if (block instanceof EnergyCoreBlock) {

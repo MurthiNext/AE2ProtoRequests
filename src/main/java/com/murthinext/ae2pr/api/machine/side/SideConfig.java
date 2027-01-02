@@ -80,6 +80,10 @@ public final class SideConfig {
         return get(orientation.getRelativeSide(worldSide));
     }
 
+    public void set(RelativeSide side, SideMode mode) {
+        modes.put(side, mode);
+    }
+
     public void reset(SideMode mode) {
         for (RelativeSide side : RelativeSide.values()) {
             modes.put(side, mode);

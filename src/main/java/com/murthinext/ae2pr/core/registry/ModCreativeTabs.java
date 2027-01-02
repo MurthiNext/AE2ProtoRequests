@@ -133,6 +133,7 @@ public final class ModCreativeTabs {
 
                         // 单方块机器
                         output.accept(ModMachines.namingFactory().item());
+                        output.accept(ModMachines.geoProspector().item());
 
                         // 多方块结构 - 主机
                         output.accept(ModMachines.crystalAssemblyLine().item());

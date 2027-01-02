@@ -9,6 +9,7 @@ import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionCham
 import com.murthinext.ae2pr.machine.crystal_reactor.CrystalReactor;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstation;
 import com.murthinext.ae2pr.machine.filter_press.FilterPress;
+import com.murthinext.ae2pr.machine.geo_prospector.GeoProspector;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelter;
 import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricator;
 import com.murthinext.ae2pr.machine.jig.Jig;
@@ -46,6 +47,7 @@ public final class ModMachines {
                 AppliedEnergyBatteryStation.register(),
                 MatterEnergyConversionTower.register(),
                 NamingFactory.register(),
+                GeoProspector.register(),
                 CrystalReactor.register());
     }
 
@@ -87,6 +89,10 @@ public final class ModMachines {
 
     public static SingleblockMachineDefinition<?> namingFactory() {
         return NamingFactory.definition();
+    }
+
+    public static SingleblockMachineDefinition<?> geoProspector() {
+        return GeoProspector.definition();
     }
 
     public static MultiblockMachineDefinition<?> matterRefiningPool() {

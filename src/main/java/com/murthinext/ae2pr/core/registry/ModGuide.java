@@ -31,6 +31,7 @@ public final class ModGuide {
     public static final ResourceLocation MATTER_ENERGY_CONVERSION_TOWER_PAGE =
             Ids.of("multiblocks/matter_energy_conversion_tower.md");
     public static final ResourceLocation NAMING_FACTORY_PAGE = Ids.of("devices/naming_factory.md");
+    public static final ResourceLocation GEO_PROSPECTOR_PAGE = Ids.of("devices/geo_prospector.md");
     public static final ResourceLocation CHAMBERS_PAGE = Ids.of("multiblocks/chambers.md");
 
     private ModGuide() {}

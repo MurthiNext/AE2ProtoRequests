@@ -1,0 +1,19 @@
+{
+    "replace": false,
+    "values": [
+        "#minecraft:dirt",
+        "#minecraft:sand",
+        "minecraft:gravel",
+        "minecraft:clay",
+        "minecraft:mud",
+        "minecraft:soul_sand",
+        "minecraft:soul_soil",
+        "minecraft:snow_block",
+        "minecraft:mycelium",
+        "minecraft:podzol",
+        {
+            "id": "#forge:gravel",
+            "required": false
+        }
+    ]
+}

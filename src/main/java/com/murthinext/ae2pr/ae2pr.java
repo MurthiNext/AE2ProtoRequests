@@ -30,6 +30,7 @@ import com.murthinext.ae2pr.core.WrenchInteractions;
 import com.murthinext.ae2pr.core.config.ClientConfig;
 import com.murthinext.ae2pr.core.config.ExtraConfig;
 import com.murthinext.ae2pr.core.config.ServerConfig;
+import com.murthinext.ae2pr.core.mining.MiningPoolManager;
 import com.murthinext.ae2pr.core.network.ModNetwork;
 import com.murthinext.ae2pr.core.registry.*;
 import com.murthinext.ae2pr.device.budding_accelerator.BuddingAcceleratorBlockEntity;
@@ -121,6 +122,7 @@ public class ae2pr {
         UpgradeModifierHook.install(FormulaUpgrades::apply);
         ModBlocks.installStructureHook();
         ExternalPartHook.install(GtceuCompat.externalParts());
+        MiningPoolManager.install();
     }
 
     // AE2 在 ModelEvent.RegisterAdditional 时冻结 part models，注册时机必须留在构造期
@@ -152,6 +154,7 @@ public class ae2pr {
         DenseMatterCannonItem.registerEvents(eventBus);
         LaserPointerItem.registerEvents(eventBus);
         ProtoTerminal.registerEvents(eventBus);
+        MiningPoolManager.registerEvents(eventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

@@ -5,6 +5,7 @@ import com.murthinext.ae2pr.api.machine.MachineRegistryHook;
 import com.murthinext.ae2pr.api.machine.MachineStatsHook;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
 import com.murthinext.ae2pr.api.machine.multiblock.CollapseHook;
+import com.murthinext.ae2pr.api.mining.MiningEngineHook;
 import com.murthinext.ae2pr.api.multiblock.ExternalPartHook;
 import com.murthinext.ae2pr.api.multiblock.StructureHook;
 import com.murthinext.ae2pr.api.upgrade.BaseUpgradeCard;
@@ -46,6 +47,9 @@ public final class ModSelfCheck {
         }
         if (!ExternalPartHook.isInstalled()) {
             missing.add("ExternalPartHook");
+        }
+        if (!MiningEngineHook.isInstalled()) {
+            missing.add("MiningEngineHook");
         }
         if (BaseUpgradeCard.Registry.all().isEmpty()) {
             missing.add("BaseUpgradeCard.Registry");

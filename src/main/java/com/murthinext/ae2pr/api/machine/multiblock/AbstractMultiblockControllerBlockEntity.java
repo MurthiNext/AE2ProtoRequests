@@ -12,6 +12,8 @@ import com.murthinext.ae2pr.api.machine.DataStat;
 import com.murthinext.ae2pr.api.machine.MachineStat;
 import com.murthinext.ae2pr.api.machine.MachineStats;
 import com.murthinext.ae2pr.api.machine.MachineTuningHook;
+import com.murthinext.ae2pr.api.machine.WorkPhase;
+import com.murthinext.ae2pr.api.machine.WorkSwitchHost;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelRequest;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ChannelStatus;
 import com.murthinext.ae2pr.api.machine.multiblock.port.ControllerHost;
@@ -71,7 +73,7 @@ import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntity
-        implements ControllerHost, IUpgradeableObject, BaseUpgradeHost {
+        implements ControllerHost, IUpgradeableObject, BaseUpgradeHost, WorkSwitchHost {
 
     public enum Error {
         NONE(null),
@@ -89,53 +91,6 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         // 无错误返回 null，其余返回共享错误文案的 key 后缀
         public String key() {
             return key;
-        }
-    }
-
-    private enum Phase {
-        IDLE(false, false, false, false),
-        RUNNING(true, false, false, false),
-        PAUSED_MANUAL_IDLE(false, true, false, false),
-        PAUSED_MANUAL_JOB(true, true, false, false),
-        PAUSE_PENDING(true, true, true, false),
-        PAUSED_ERROR_IDLE(false, false, false, true),
-        PAUSED_ERROR_JOB(true, false, false, true),
-        PAUSED_ERROR_MANUAL_IDLE(false, true, false, true),
-        PAUSED_ERROR_MANUAL_JOB(true, true, false, true),
-        PAUSED_ERROR_PAUSE_PENDING(true, true, true, true);
-
-        final boolean hasJob;
-        final boolean workPaused;
-        final boolean pending;
-        final boolean hasError;
-        final boolean paused;
-
-        Phase(boolean hasJob, boolean workPaused, boolean pending, boolean hasError) {
-            this.hasJob = hasJob;
-            this.workPaused = workPaused;
-            this.pending = pending;
-            this.hasError = hasError;
-            this.paused = hasError || (workPaused && !(pending && hasJob));
-        }
-
-        static Phase resolve(boolean hasJob, boolean workPaused, boolean pending, boolean hasError) {
-            boolean pendingValid = pending && workPaused && hasJob;
-            if (hasError) {
-                if (!workPaused) {
-                    return hasJob ? PAUSED_ERROR_JOB : PAUSED_ERROR_IDLE;
-                }
-                if (pendingValid) {
-                    return PAUSED_ERROR_PAUSE_PENDING;
-                }
-                return hasJob ? PAUSED_ERROR_MANUAL_JOB : PAUSED_ERROR_MANUAL_IDLE;
-            }
-            if (!workPaused) {
-                return hasJob ? RUNNING : IDLE;
-            }
-            if (pendingValid) {
-                return PAUSE_PENDING;
-            }
-            return hasJob ? PAUSED_MANUAL_JOB : PAUSED_MANUAL_IDLE;
         }
     }
 
@@ -208,7 +163,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     protected int jobTotalTicks;
     protected int jobParallel;
     private boolean jobMeOutput;
-    private Phase phase = Phase.IDLE;
+    private WorkPhase phase = WorkPhase.IDLE;
     private Error error = Error.NONE;
 
     @Nullable
@@ -480,7 +435,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     // 作业状态机
 
     private boolean hasJob() {
-        return phase.hasJob;
+        return phase.hasJob();
     }
 
     private void updatePhase(boolean hasJob, boolean workPaused, boolean pending) {
@@ -489,18 +444,18 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     private void updatePhase(boolean hasJob, boolean workPaused, boolean pending, Error nextError) {
         this.error = nextError;
-        this.phase = Phase.resolve(hasJob, workPaused, pending, nextError != Error.NONE);
+        this.phase = WorkPhase.resolve(hasJob, workPaused, pending, nextError != Error.NONE);
     }
 
     private void applyPauseChange(boolean wasPaused, boolean hadError) {
-        if (wasPaused != phase.paused || hadError) {
+        if (wasPaused != phase.paused() || hadError) {
             applyControllerState();
         }
     }
 
     private void holdForWorkPause() {
-        boolean wasPaused = phase.paused;
-        updatePhase(phase.hasJob, true, false);
+        boolean wasPaused = phase.paused();
+        updatePhase(phase.hasJob(), true, false);
         if (!wasPaused) {
             applyControllerState();
         }
@@ -512,8 +467,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             return;
         }
         if (!isNetworkConnected()) {
-            if (!phase.paused || error != Error.NETWORK) {
-                updatePhase(phase.hasJob, phase.workPaused, phase.pending, Error.NETWORK);
+            if (!phase.paused() || error != Error.NETWORK) {
+                updatePhase(phase.hasJob(), phase.workPaused(), phase.pending(), Error.NETWORK);
                 applyControllerState();
             }
             return;
@@ -522,7 +477,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             clearPause();
             wakeUpJobSearch();
         }
-        if (phase.workPaused && !phase.pending) {
+        if (phase.workPaused() && !phase.pending()) {
             holdForWorkPause();
             return;
         }
@@ -595,7 +550,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (level == null) {
             return;
         }
-        if (phase.workPaused) {
+        if (phase.workPaused()) {
             holdForWorkPause();
             return;
         }
@@ -681,7 +636,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         int parallel = jobParallel;
         boolean returnToME = jobMeOutput;
         clearJobFields();
-        updatePhase(false, phase.workPaused, false);
+        updatePhase(false, phase.workPaused(), false);
         if (recipe != null) {
             if (returnToME) {
                 queueMEProducts(recipe, parallel);
@@ -691,7 +646,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             }
             onJobFinished(recipe, parallel);
         }
-        boolean holdPaused = phase.workPaused;
+        boolean holdPaused = phase.workPaused();
         if (isFormed() && !holdPaused) {
             tryStartJob();
         }
@@ -703,13 +658,13 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected void cancelJob() {
-        if (phase == Phase.IDLE) {
+        if (phase == WorkPhase.IDLE) {
             return;
         }
-        boolean wasPaused = phase.paused;
-        boolean hadError = phase.hasError;
+        boolean wasPaused = phase.paused();
+        boolean hadError = phase.hasError();
         clearJobFields();
-        updatePhase(false, phase.workPaused, false, Error.NONE);
+        updatePhase(false, phase.workPaused(), false, Error.NONE);
         applyPauseChange(wasPaused, hadError);
     }
 
@@ -775,23 +730,24 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     private void pause(Error reason) {
         clearJobFields();
-        updatePhase(false, phase.workPaused, false, reason);
+        updatePhase(false, phase.workPaused(), false, reason);
         applyControllerState();
     }
 
     protected void clearPause() {
-        boolean wasPaused = phase.paused;
-        boolean hadError = phase.hasError;
-        updatePhase(phase.hasJob, phase.workPaused, phase.pending, Error.NONE);
+        boolean wasPaused = phase.paused();
+        boolean hadError = phase.hasError();
+        updatePhase(phase.hasJob(), phase.workPaused(), phase.pending(), Error.NONE);
         applyPauseChange(wasPaused, hadError);
     }
 
+    @Override
     public boolean pressWorkSwitch(boolean delayed) {
         if (level == null || level.isClientSide) {
             return false;
         }
-        if (!phase.workPaused) {
-            updatePhase(phase.hasJob, true, delayed && hasJob());
+        if (!phase.workPaused()) {
+            updatePhase(phase.hasJob(), true, delayed && hasJob());
             onWorkPausedChanged(true);
             applyControllerState();
             markStateChanged();
@@ -800,7 +756,7 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
         if (delayed) {
             return false;
         }
-        updatePhase(phase.hasJob, false, false);
+        updatePhase(phase.hasJob(), false, false);
         onWorkPausedChanged(false);
         wakeUpJobSearch();
         applyControllerState();
@@ -1261,11 +1217,11 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
     }
 
     protected boolean shouldShowRunning(boolean formed) {
-        return formed && phase.hasJob && !phase.paused;
+        return formed && phase.hasJob() && !phase.paused();
     }
 
     protected boolean shouldShowPaused(boolean formed) {
-        return formed && phase.paused;
+        return formed && phase.paused();
     }
 
     protected void applyControllerState(boolean formed) {
@@ -1388,8 +1344,8 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
             meOutput.forEach(stack -> queue.add(GenericStack.writeTag(stack)));
             tag.put(ME_OUTPUT_QUEUE, queue);
         }
-        tag.putBoolean(WORK_PAUSED_ID, phase.workPaused);
-        if (phase.pending) {
+        tag.putBoolean(WORK_PAUSED_ID, phase.workPaused());
+        if (phase.pending()) {
             tag.putBoolean(PAUSE_AFTER_ROUND_ID, true);
         }
         tag.putString(ERROR_ID, error.name());
@@ -1545,11 +1501,12 @@ public abstract class AbstractMultiblockControllerBlockEntity extends BlockEntit
 
     @Override
     public boolean isWorkPaused() {
-        return phase.workPaused;
+        return phase.workPaused();
     }
 
+    @Override
     public boolean isPauseAfterRound() {
-        return phase.pending;
+        return phase.pending();
     }
 
     public Error getError() {

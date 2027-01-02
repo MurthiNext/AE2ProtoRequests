@@ -17,6 +17,7 @@ import com.murthinext.ae2pr.machine.crystal_assembly_line.CrystalAssemblyLineCli
 import com.murthinext.ae2pr.machine.crystal_reaction_chamber.CrystalReactionChamberClient;
 import com.murthinext.ae2pr.machine.crystal_workstation.CrystalWorkstationClient;
 import com.murthinext.ae2pr.machine.filter_press.FilterPressClient;
+import com.murthinext.ae2pr.machine.geo_prospector.GeoProspectorClient;
 import com.murthinext.ae2pr.machine.high_reactivity_lava_smelter.HighReactivityLavaSmelterClient;
 import com.murthinext.ae2pr.machine.integrated_mass_fabricator.IntegratedMassFabricatorClient;
 import com.murthinext.ae2pr.machine.jig.JigClient;
@@ -62,6 +63,7 @@ public final class MachineClients {
         AppliedEnergyBatteryStationClient.registerScreen();
         MatterEnergyConversionTowerClient.registerScreen();
         NamingFactoryClient.registerScreen();
+        GeoProspectorClient.registerScreen();
     }
 
     public static <E extends AbstractMultiblockControllerBlockEntity> void registerDefaultScreen(
@@ -87,6 +89,7 @@ public final class MachineClients {
 
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         NamingFactoryClient.registerRenderer(event);
+        GeoProspectorClient.registerRenderer(event);
         HighReactivityLavaSmelterClient.registerRenderer(event);
         MatterPhaseTransformerClient.registerRenderer(event);
         CrystalReactionChamberClient.registerRenderer(event);

@@ -1,0 +1,50 @@
+{
+    "dimension": "minecraft:overworld",
+    "mode": "merge",
+    "stratum": "meteorite",
+    "replace_auto_scan": true,
+    "entries": [
+        {
+            "block": "ae2pr:meteorite_iron_ore",
+            "weight": 26.0,
+            "min_y": -64,
+            "max_y": 320
+        },
+        {
+            "block": "ae2pr:meteorite_copper_ore",
+            "weight": 24.0,
+            "min_y": -64,
+            "max_y": 320
+        },
+        {
+            "block": "ae2pr:meteorite_zircon_ore",
+            "weight": 18.0,
+            "min_y": -64,
+            "max_y": 320
+        },
+        {
+            "block": "ae2pr:meteorite_gold_ore",
+            "weight": 14.0,
+            "min_y": -64,
+            "max_y": 320
+        },
+        {
+            "block": "ae2pr:meteorite_lapis_ore",
+            "weight": 12.0,
+            "min_y": -64,
+            "max_y": 320
+        },
+        {
+            "block": "ae2pr:meteorite_diamond_ore",
+            "weight": 8.0,
+            "min_y": -64,
+            "max_y": 320
+        },
+        {
+            "block": "ae2pr:meteorite_emerald_ore",
+            "weight": 6.0,
+            "min_y": -64,
+            "max_y": 320
+        }
+    ]
+}

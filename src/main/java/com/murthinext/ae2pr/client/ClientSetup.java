@@ -33,6 +33,7 @@ import com.murthinext.ae2pr.item.laser_pointer.LaserPointerClient;
 import com.murthinext.ae2pr.item.matter_armor.MatterArmorClient;
 import com.murthinext.ae2pr.item.matter_confinement_frame.Model;
 import com.murthinext.ae2pr.item.proto_terminal.ProtoTerminalClient;
+import com.murthinext.ae2pr.machine.geo_prospector.GeoProspectorClient;
 import com.murthinext.ae2pr.machine.naming_factory.NamingFactoryClient;
 import com.murthinext.ae2pr.third_party.merequester.client.RedstoneRequesterScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -177,12 +178,14 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         NamingFactoryClient.registerModel(event);
+        GeoProspectorClient.registerModel(event);
         event.register(CollapsedCellHandler.MODEL);
     }
 
     @SubscribeEvent
     public static void onBakingCompleted(ModelEvent.BakingCompleted event) {
         NamingFactoryClient.onBakingCompleted(event);
+        GeoProspectorClient.onBakingCompleted(event);
         ProtoTerminalClient.onBakingCompleted();
     }
 

@@ -27,6 +27,10 @@ public final class GuiTextures {
     public static final ResourceLocation PUSH_OFF = Ids.of("textures/gui/push_off.png");
     public static final ResourceLocation WORK_SWITCH_ON = Ids.of("textures/gui/work_switch_on.png");
     public static final ResourceLocation WORK_SWITCH_OFF = Ids.of("textures/gui/work_switch_off.png");
+    public static final ResourceLocation REPEAT = Ids.of("textures/gui/repeat_blue.png");
+    public static final ResourceLocation REDSTONE_IGNORE = Ids.of("textures/gui/redstone_ignore.png");
+    public static final ResourceLocation REDSTONE_HIGH = Ids.of("textures/gui/redstone_high.png");
+    public static final ResourceLocation REDSTONE_LOW = Ids.of("textures/gui/redstone_low.png");
 
     public static final ResourceLocation TAB_HOME = Ids.of("textures/gui/tab_home.png");
     public static final ResourceLocation TAB_DATA = Ids.of("textures/gui/tab_data.png");

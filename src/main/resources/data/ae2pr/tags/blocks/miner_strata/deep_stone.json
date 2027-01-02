@@ -1,0 +1,14 @@
+{
+    "replace": false,
+    "values": [
+        "minecraft:deepslate",
+        "minecraft:cobbled_deepslate",
+        "minecraft:blackstone",
+        "minecraft:basalt",
+        "minecraft:smooth_basalt",
+        "minecraft:calcite",
+        "minecraft:tuff",
+        "minecraft:obsidian",
+        "minecraft:crying_obsidian"
+    ]
+}

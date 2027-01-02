@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 public class RepeatOrderButton extends IconButton {
 
-    private static final Blitter ICON = Blitter.texture(Ids.of("textures/gui/repeat_order.png"), 16, 16);
+    private static final Blitter ICON = Blitter.texture(Ids.of("textures/gui/repeat.png"), 16, 16);
 
     public RepeatOrderButton(OnPress onPress) {
         super(onPress);

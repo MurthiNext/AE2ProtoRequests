@@ -7,6 +7,7 @@ import com.murthinext.ae2pr.block.machine_part.network.HatchTankClickPacket;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartFluidPacket;
 import com.murthinext.ae2pr.block.machine_part.network.MachinePartStackPacket;
 import com.murthinext.ae2pr.block.machine_part.network.PatternBufferFluidPacket;
+import com.murthinext.ae2pr.core.mining.MiningPoolSyncPacket;
 import com.murthinext.ae2pr.effect.screen_corruption.network.ScreenCorruptionImpactPacket;
 import com.murthinext.ae2pr.integration.ae2.item_feat.matter_cannon.MatterCannonShotPacket;
 import com.murthinext.ae2pr.integration.ae2.repeat_order.network.RepeatOrderFailedPacket;
@@ -162,6 +163,14 @@ public final class ModNetwork {
                 MatterCannonShotPacket::encode,
                 MatterCannonShotPacket::decode,
                 MatterCannonShotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        CHANNEL.registerMessage(
+                nextMessageId++,
+                MiningPoolSyncPacket.class,
+                MiningPoolSyncPacket::encode,
+                MiningPoolSyncPacket::decode,
+                MiningPoolSyncPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         // 外部模块：ME Requester

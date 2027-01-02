@@ -1,0 +1,22 @@
+{
+    "replace": false,
+    "values": [
+        "#minecraft:base_stone_overworld",
+        "#minecraft:base_stone_nether",
+        "#minecraft:terracotta",
+        "minecraft:cobblestone",
+        "minecraft:sandstone",
+        "minecraft:red_sandstone",
+        "minecraft:dripstone_block",
+        "minecraft:end_stone",
+        "minecraft:netherrack",
+        {
+            "id": "#forge:stone",
+            "required": false
+        },
+        {
+            "id": "#forge:end_stones",
+            "required": false
+        }
+    ]
+}

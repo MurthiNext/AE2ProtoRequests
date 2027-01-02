@@ -1,0 +1,9 @@
+{
+    "replace": false,
+    "values": [
+        "#ae2pr:miner_strata/soil",
+        "#ae2pr:miner_strata/stone",
+        "#ae2pr:miner_strata/deep_stone",
+        "#ae2pr:miner_strata/meteorite"
+    ]
+}

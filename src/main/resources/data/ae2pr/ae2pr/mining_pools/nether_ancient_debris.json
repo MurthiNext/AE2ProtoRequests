@@ -1,0 +1,13 @@
+{
+    "dimension": "minecraft:the_nether",
+    "mode": "merge",
+    "overrides": [
+        {
+            "block": "minecraft:ancient_debris",
+            "override_loot_item": "minecraft:netherite_scrap",
+            "enrichment_min": 2,
+            "enrichment_max": 8,
+            "weight_multiplier": 0.4
+        }
+    ]
+}

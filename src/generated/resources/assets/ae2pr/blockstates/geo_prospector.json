@@ -1,0 +1,19 @@
+{
+    "variants": {
+        "facing=east": {
+            "model": "ae2pr:block/geo_prospector/geo_prospector_base",
+            "y": 90
+        },
+        "facing=north": {
+            "model": "ae2pr:block/geo_prospector/geo_prospector_base"
+        },
+        "facing=south": {
+            "model": "ae2pr:block/geo_prospector/geo_prospector_base",
+            "y": 180
+        },
+        "facing=west": {
+            "model": "ae2pr:block/geo_prospector/geo_prospector_base",
+            "y": 270
+        }
+    }
+}

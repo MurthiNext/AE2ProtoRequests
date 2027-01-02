@@ -6,6 +6,9 @@ import com.murthinext.ae2pr.api.Ids;
 import com.murthinext.ae2pr.api.machine.client.AbstractMachineScreen;
 import com.murthinext.ae2pr.api.machine.multiblock.MultiblockMode;
 import com.murthinext.ae2pr.api.machine.multiblock.recipe.SimpleMultiblockRecipe;
+import com.murthinext.ae2pr.api.mining.MiningEngineHook;
+import com.murthinext.ae2pr.api.mining.MiningPoolSnapshot;
+import com.murthinext.ae2pr.core.mining.MiningPoolManager;
 import com.murthinext.ae2pr.core.registry.ModMachines;
 import com.murthinext.ae2pr.core.registry.ModRecipes;
 import com.murthinext.ae2pr.integration.jei.category.*;
@@ -23,6 +26,7 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.*;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +43,12 @@ public class AE2PRJeiPlugin implements IModPlugin {
 
     @Nullable
     private static Map<RecipeType<?>, mezz.jei.api.recipe.RecipeType<?>> recipeTypes;
+
+    @Nullable
+    private static IJeiRuntime jeiRuntime;
+
+    private static List<SemiVoidMiningCategory.Recipe> registeredMiningRecipes = List.of();
+    private static boolean miningListenerRegistered;
 
     private record MachineCategory(
             mezz.jei.api.recipe.RecipeType<?> jeiType,
@@ -116,6 +126,7 @@ public class AE2PRJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new MultiblockPreviewCategory(guiHelper));
         registration.addRecipeCategories(new ComplexWorldInteractionCategory(guiHelper));
         registration.addRecipeCategories(new SpecialWorldInteractionCategory(guiHelper));
+        registration.addRecipeCategories(new SemiVoidMiningCategory(guiHelper));
     }
 
     @Override
@@ -132,6 +143,42 @@ public class AE2PRJeiPlugin implements IModPlugin {
                 ComplexWorldInteractionCategory.RECIPE_TYPE,
                 ModRecipes.COMPLEX_WORLD_INTERACTION_TYPE.get());
         registration.addRecipes(SpecialWorldInteractionCategory.RECIPE_TYPE, SpecialWorldInteractionCategory.guides());
+        List<SemiVoidMiningCategory.Recipe> miningRecipes =
+                SemiVoidMiningCategory.buildRecipes(MiningEngineHook.clientSnapshot());
+        registeredMiningRecipes = miningRecipes;
+        if (!miningRecipes.isEmpty()) {
+            registration.addRecipes(SemiVoidMiningCategory.RECIPE_TYPE, miningRecipes);
+        }
+        if (!miningListenerRegistered) {
+            miningListenerRegistered = true;
+            MiningPoolManager.addClientSnapshotListener(AE2PRJeiPlugin::onMiningSnapshotUpdated);
+        }
+    }
+
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        jeiRuntime = runtime;
+        onMiningSnapshotUpdated(MiningEngineHook.clientSnapshot());
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        jeiRuntime = null;
+    }
+
+    private static void onMiningSnapshotUpdated(MiningPoolSnapshot snapshot) {
+        IJeiRuntime runtime = jeiRuntime;
+        if (runtime == null) {
+            return;
+        }
+        if (!registeredMiningRecipes.isEmpty()) {
+            runtime.getRecipeManager().hideRecipes(SemiVoidMiningCategory.RECIPE_TYPE, registeredMiningRecipes);
+        }
+        List<SemiVoidMiningCategory.Recipe> updated = SemiVoidMiningCategory.buildRecipes(snapshot);
+        registeredMiningRecipes = updated;
+        if (!updated.isEmpty()) {
+            runtime.getRecipeManager().addRecipes(SemiVoidMiningCategory.RECIPE_TYPE, updated);
+        }
     }
 
     @Override
@@ -145,6 +192,10 @@ public class AE2PRJeiPlugin implements IModPlugin {
         ItemStack multiFactory = ModMachines.multiFactory().item().getDefaultInstance();
         addCatalyst(registration, AE2_INSCRIBER, multiFactory);
         addCatalyst(registration, AE2_CHARGER, multiFactory);
+        addCatalyst(
+                registration,
+                SemiVoidMiningCategory.RECIPE_TYPE,
+                ModMachines.geoProspector().item().getDefaultInstance());
     }
 
     @Override

@@ -26,6 +26,16 @@ public final class ExtraConfig {
     public static final double NAMING_FACTORY_MAX_POWER = 16000.0;
     public static final double NAMING_FACTORY_ENERGY_PER_ITEM = 250.0;
 
+    // 地质勘探仪
+    public static final double GEO_PROSPECTOR_MAX_POWER = 16000.0;
+    public static final int GEO_PROSPECTOR_BASE_TICKS = 40;
+    public static final double GEO_PROSPECTOR_BASE_ENERGY = 320.0;
+    public static final double GEO_PROSPECTOR_ENRICHMENT_GAMMA = 2.2;
+    public static final int GEO_PROSPECTOR_ENRICHMENT_MIN = 4;
+    public static final int GEO_PROSPECTOR_ENRICHMENT_MAX = 32;
+    public static final double GEO_PROSPECTOR_ORE_BREAK_CHANCE = 0.25;
+    public static final int GEO_PROSPECTOR_RESCAN_INTERVAL_TICKS = 100;
+
     // 母岩催生器
     public static final double BUDDING_ACCELERATOR_POWER_PER_TICK = 8.0;
     public static final int BUDDING_ACCELERATOR_INTERVAL_TICKS = 20;

@@ -1,6 +1,5 @@
-package com.murthinext.ae2pr.api.machine.multiblock.client;
+package com.murthinext.ae2pr.api.machine.client;
 
-import com.murthinext.ae2pr.api.machine.client.GuiTextures;
 import com.murthinext.nextui.client.GuiTooltips;
 import com.murthinext.nextui.client.IconButton;
 import java.util.ArrayList;
@@ -12,13 +11,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class MultiblockWorkSwitchButton extends IconButton {
+public final class WorkSwitchButton extends IconButton {
 
     private final BooleanSupplier workPaused;
     private final BooleanSupplier pauseAfterRound;
     private final Consumer<Boolean> onPress;
 
-    public MultiblockWorkSwitchButton(
+    public WorkSwitchButton(
             int x, int y, BooleanSupplier workPaused, BooleanSupplier pauseAfterRound, Consumer<Boolean> onPress) {
         super(
                 x,

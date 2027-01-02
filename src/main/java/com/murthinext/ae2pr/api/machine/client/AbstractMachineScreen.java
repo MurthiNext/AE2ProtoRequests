@@ -10,6 +10,7 @@ import com.murthinext.nextui.client.GuiSidebar;
 import com.murthinext.nextui.client.GuiSlots;
 import com.murthinext.nextui.client.GuiTheme;
 import com.murthinext.nextui.client.GuiTooltips;
+import com.murthinext.nextui.client.IconButton;
 import com.murthinext.nextui.layout.PlayerInventoryLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,8 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
 
     private static final int TOOLBAR_X = -22;
     private static final int SIDEBAR_Y = 2;
+    private static final int BOTTOM_SIDEBAR_MARGIN = 4;
+    private static final int SWITCH_LEFT_MARGIN = 24;
     private static final int UPGRADE_PANEL_GAP = 2;
     private static final int BASE_PANEL_GAP = 4;
     private static final int UPGRADE_SLOTS = 4;
@@ -57,6 +60,9 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
     @Nullable
     private GuideButton guideButton;
 
+    @Nullable
+    private WorkSwitchButton workSwitchButton;
+
     protected AbstractMachineScreen(M menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         this.imageWidth = ContainerChrome.DEFAULT_WIDTH;
@@ -78,10 +84,38 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         return false;
     }
 
+    protected boolean hasWorkSwitch() {
+        return false;
+    }
+
+    protected boolean isWorkPaused() {
+        return false;
+    }
+
+    protected boolean isPauseAfterRound() {
+        return false;
+    }
+
+    protected void onPressWorkSwitch(boolean delayed) {}
+
+    protected int bottomLeftExtraButtons() {
+        return 0;
+    }
+
+    protected int bottomRightButtons() {
+        return 0;
+    }
+
     @Override
     public List<Rect2i> getGuiExtraAreas() {
-        List<Rect2i> areas = new ArrayList<>(3);
+        List<Rect2i> areas = new ArrayList<>(5);
         areas.add(toolbar().bounds());
+        if (bottomLeftButtonCount() > 0) {
+            areas.add(bottomLeftSidebar().bounds());
+        }
+        if (bottomRightButtons() > 0) {
+            areas.add(bottomRightSidebar().bounds());
+        }
         if (upgradeMachine() != null) {
             if (hasBaseUpgradeSlot()) {
                 areas.add(baseUpgradePanel().bounds());
@@ -98,6 +132,24 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
 
     protected GuiSidebar toolbar() {
         return new GuiSidebar(leftPos + TOOLBAR_X, topPos + SIDEBAR_Y, toolbarButtons());
+    }
+
+    protected int bottomLeftButtonCount() {
+        return bottomLeftExtraButtons() + (hasWorkSwitch() ? 1 : 0);
+    }
+
+    protected GuiSidebar bottomLeftSidebar() {
+        int rows = bottomLeftButtonCount();
+        int step = IconButton.SIZE + 2;
+        int y = topPos + imageHeight - IconButton.SIZE - BOTTOM_SIDEBAR_MARGIN - Math.max(0, rows - 1) * step;
+        return new GuiSidebar(leftPos + TOOLBAR_X, y, rows);
+    }
+
+    protected GuiSidebar bottomRightSidebar() {
+        int rows = bottomRightButtons();
+        int step = IconButton.SIZE + 2;
+        int y = topPos + imageHeight - IconButton.SIZE - BOTTOM_SIDEBAR_MARGIN - Math.max(0, rows - 1) * step;
+        return new GuiSidebar(leftPos + imageWidth + UPGRADE_PANEL_GAP, y, rows);
     }
 
     private GuiSidebar baseUpgradePanel() {
@@ -124,7 +176,7 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
     }
 
     protected int minimumLeftMargin() {
-        return 0;
+        return bottomLeftButtonCount() > 0 ? SWITCH_LEFT_MARGIN : 0;
     }
 
     @Override
@@ -135,6 +187,19 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         GuiSidebar toolbar = toolbar();
         guideButton = new GuideButton(toolbar.cellX(), toolbar.cellY(0), () -> GuideOpenerHook.open(guidePage()));
         addRenderableWidget(guideButton);
+        if (hasWorkSwitch()) {
+            GuiSidebar bottomLeft = bottomLeftSidebar();
+            int row = bottomLeftExtraButtons();
+            workSwitchButton = new WorkSwitchButton(
+                    bottomLeft.cellX(),
+                    bottomLeft.cellY(row),
+                    this::isWorkPaused,
+                    this::isPauseAfterRound,
+                    this::onPressWorkSwitch);
+            addRenderableWidget(workSwitchButton);
+        } else {
+            workSwitchButton = null;
+        }
     }
 
     @Override
@@ -153,6 +218,12 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
         ContainerChrome.drawBackground(
                 graphics, leftPos, topPos, imageWidth, imageHeight, playerInventoryLayout(), theme());
         toolbar().draw(graphics);
+        if (bottomLeftButtonCount() > 0) {
+            bottomLeftSidebar().draw(graphics);
+        }
+        if (bottomRightButtons() > 0) {
+            bottomRightSidebar().draw(graphics);
+        }
         if (upgradeMachine() != null) {
             renderUpgradeSlots(graphics);
         }
@@ -212,7 +283,10 @@ public abstract class AbstractMachineScreen<M extends AbstractContainerMenu> ext
     }
 
     protected boolean renderToolbarTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        return guideButton != null && guideButton.renderTooltipIfTarget(graphics, font, mouseX, mouseY);
+        if (guideButton != null && guideButton.renderTooltipIfTarget(graphics, font, mouseX, mouseY)) {
+            return true;
+        }
+        return workSwitchButton != null && workSwitchButton.renderTooltipIfTarget(graphics, font, mouseX, mouseY);
     }
 
     protected boolean renderUpgradeTooltip(GuiGraphics graphics, int mouseX, int mouseY) {

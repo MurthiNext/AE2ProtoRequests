@@ -38,6 +38,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
             "applied_energy_battery_station",
             "multi_factory",
             "naming_factory",
+            "geo_prospector",
             "ore_processing_terminal");
 
     private static final Set<String> BESPOKE = Set.of(
