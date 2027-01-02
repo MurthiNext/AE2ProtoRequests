@@ -173,6 +173,15 @@ dependencies {
 
 def storySource = file('src/main/resources/assets/ae2pr/story')
 def storyResources = layout.buildDirectory.dir('generated/storyResources')
+def validateStories = tasks.register('validateStories', JavaExec) {
+    group = 'build'
+    description = 'validate Ink story sources and DSL tags'
+    dependsOn tasks.named('compileUtilJava')
+    classpath = files(sourceSets.storyDsl.output.classesDirs, sourceSets.util.output.classesDirs, configurations.storyCompilerTools)
+    mainClass = 'com.murthinext.ae2pr.tools.InkStoryCompiler'
+    inputs.dir(storySource)
+    args 'validate', storySource.absolutePath
+}
 def compileStories = tasks.register('compileStories', JavaExec) {
     group = 'build'
     description = 'compile and check Ink story'
@@ -181,7 +190,7 @@ def compileStories = tasks.register('compileStories', JavaExec) {
     mainClass = 'com.murthinext.ae2pr.tools.InkStoryCompiler'
     inputs.dir(storySource)
     outputs.dir(storyResources)
-    args storySource.absolutePath, storyResources.get().asFile.absolutePath
+    args 'compile', storySource.absolutePath, storyResources.get().asFile.absolutePath
 }
 
 sourceSets.main.resources.srcDir('src/generated/resources')
